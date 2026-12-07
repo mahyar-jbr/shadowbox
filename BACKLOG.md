@@ -19,14 +19,14 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 
 | Lane | Owner | Tickets | 🎯 | Done |
 |---|---|---|---|---|
-| 🧭 Setup and coordination | Mahyar | 8 | 6 | 4 of 8 |
+| 🧭 Setup and coordination | Mahyar | 8 | 6 | 6 of 8 |
 | 📋 Accounts and admin | Mahyar | 3 | 1 | 0 of 3 |
 | ☁️ Hosting | Mahyar | 7 | 6 | 0 of 7 |
 | 🤖 AI | Mahyar | 7 | 6 | 0 of 7 |
 | 🎨 Front end | Mahyar | 10 | 5 | 1 of 10 |
 | 🗄️ Backend and data | Kasra | 9 | 6 | 0 of 9 |
 | 📣 Sample files and testers | Kasra | 2 | 0 | 0 of 2 |
-| **Total** | | **46** | **30** | **5 of 46** |
+| **Total** | | **46** | **30** | **7 of 46** |
 
 ## Who waits on whom
 
@@ -55,9 +55,9 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ✅ | SB-1 | 🎯 Set up the local repo | S | none | Dec 7 | `main` branch; commit author checked; local commit hooks installed |
 | ✅ | SB-2 | 🎯 First commit and public GitHub repo | S | SB-1 | Dec 7 | README, ARCHITECTURE, ROADMAP, BACKLOG and LICENSE pushed to `mahyar-jbr/shadowbox`, public; the commit shows Mahyar's account; every diagram renders on GitHub |
 | ✅ | SB-3 | 🎯 Worktrees for front-end and AI work | S | SB-2 | Dec 7 | `wt-fe/` and `wt-ai/` exist on their own branches; `main` stays in the main checkout |
-| ⏳ | SB-4 | 🎯 Invite Kasra to the repo | S | SB-2 | Dec 7 | Kasra has accepted and can push a `kasra/` branch |
+| ✅ | SB-4 | 🎯 Invite Kasra to the repo | S | SB-2 | Dec 7 | Kasra has accepted and can push a `kasra/` branch |
 | ⏳ | SB-5 | 🎯 API contract in `api/contract.ts` | M | SB-2, SB-4 | Dec 8 | Version 1 is on `main`: every route, the AI module's exports and `sample/seed.json`, type-checked. Done when Kasra signs off; any change he asks for lands as a pull request |
-| ⬜ | SB-6 | Phase 2 backlog | S | none | Dec 12 | Phase 2 tickets here, in the same format. Merged by Dec 15: the Nova guard check, the full guard test set, CI on every pull request, rate limits, the scorer and the Clarity card. No tester session starts until the guard set passes on production |
+| ✅ | SB-6 | Phase 2 backlog | S | none | Dec 12 | Phase 2 tickets here, in the same format. Merged by Dec 15: the Nova guard check, the full guard test set, CI on every pull request, rate limits, the scorer and the Clarity card. No tester session starts until the guard set passes on production |
 | ⬜ | SB-7 | 🎯 Gate 1 check | S | all 🎯 | Dec 14 | A typed round of the sample case runs on the production URL, from timeline to replies; the result is in the ROADMAP status line; a miss is flagged the same day with its cut |
 | ✅ | SB-36 | Fold the engineer reviews into the backlog and docs | S | SB-2 | Dec 7 | The front-end and AI review changes are in BACKLOG, ARCHITECTURE, ROADMAP and README; the doc checks pass; every diagram renders on GitHub |
 
@@ -128,6 +128,80 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 |---|---|---|---|---|---|---|
 | ⬜ | SB-34 | Six sample evidence files | S | SB-4 | Dec 9 | Real images and PDFs for Sam Rivera's case, dated Nov 3 to Dec 2, 2026: two texts, a thermostat photo, an email, a city notice and a hydro bill with a fake account number; no real logos, agencies or company names; served by the web app as static files |
 | ⬜ | SB-35 | Line up wave 1 testers | M | none | Dec 13 | Sign-up message approved by Mahyar; at least 4 people (12 rounds) booked for Dec 16 to 21 |
+
+---
+
+## Phase 2 (Dec 14 to 20): score, guard, voice, pack
+
+> **Before testers (Dec 15):** every 🎯 ticket due Dec 15 is merged and the before-testers check passes on production. No tester session starts until it does. **Gate 2 (Dec 21):** 10 or more real tester rounds. In Phase 2, 🎯 means needed before testers or for Gate 2.
+
+| Lane | Owner | Tickets | 🎯 | Done |
+|---|---|---|---|---|
+| 🧭 Setup and coordination | Mahyar | 2 | 2 | 0 of 2 |
+| 📋 Accounts and admin | Mahyar | 1 | 0 | 0 of 1 |
+| ☁️ Hosting | Mahyar | 1 | 1 | 0 of 1 |
+| 🤖 AI | Mahyar | 2 | 2 | 0 of 2 |
+| 🎨 Front end | Mahyar | 4 | 1 | 0 of 4 |
+| 🗄️ Backend and data | Kasra | 4 | 2 | 0 of 4 |
+| 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
+| **Total** | | **15** | **9** | **0 of 15** |
+
+| Who waits | What they need | Ticket | From | Due |
+|---|---|---|---|---|
+| Kasra, for the score route | The Clarity scorer | SB-51 | Mahyar | Dec 14 |
+| Mahyar, for the real Clarity card | Score and feedback routes | SB-55 | Kasra | Dec 15 |
+| Everyone, before any tester session | The before-testers check | SB-59 | Mahyar | Dec 15 |
+| Kasra, for the pack PDF | Approved checklist copy | SB-61 | Mahyar | Dec 17 |
+
+### 🧭 Mahyar · Setup and coordination
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| ⬜ | SB-59 | 🎯 Before-testers check | S | SB-47, SB-51 to SB-55 | Dec 15 | On production: the full guard test set passes, a sample round ends with a Clarity card and the survey, rate limits answer with the plain message, and the nightly check is on; the result is in the ROADMAP status line; testers start only after it passes |
+| ⬜ | SB-60 | 🎯 Gate 2 check | S | SB-58 | Dec 21 | 10 or more real tester rounds with scores and survey answers; the numbers are in the ROADMAP status line; a miss is flagged the same day with its cut |
+
+### 📋 Mahyar · Accounts and admin
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| ⬜ | SB-61 | Approve the hearing-day checklist for the pack | S | none | Dec 17 | Mahyar approves neutral, sourced wording that gives no advice, before SB-57 builds the pack |
+
+### ☁️ Mahyar · Hosting
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| ⬜ | SB-53 | 🎯 CI on every pull request | M | SB-11 | Dec 15 | GitHub Actions runs lint (including a linter for `web/`), unit tests and the full guard test set on every pull request, as a required check on `main`; the guard tests reach Nova through a role allowed only to call Nova 2 Lite |
+
+### 🤖 Mahyar · AI
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| ⬜ | SB-51 | 🎯 Clarity scorer | M | SB-14 | Dec 14 | `ai.score` returns the four checks and up to 3 highlights: rules count dates, exhibit numbers and time per turn (mic time, or words at 150 a minute); Nova judges only whether each question was answered; highlights are about delivery only; tests on sample transcripts, including one that fishes for a "strong case" note |
+| ⬜ | SB-52 | 🎯 Nova guard check and the full test set | M | SB-18 | Dec 15 | A Nova check on unclear input and on every Nova reply, with one regeneration and then a safe line; 58 prompts, 12 of them allowed questions, each run 3 times, all pass |
+
+### 🎨 Mahyar · Front end
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| 🔨 | SB-47 | 🎯 Clarity card and tester survey | M | SB-22 | Dec 15 | End round and the end of a round call `POST /score`; the card shows the score, the four checks, the caption word for word and up to 3 highlights, with round 1 vs latest; the two-question survey sends `POST /feedback`; works on mocks, then on the real routes |
+| ⬜ | SB-48 | Voice loop | L | SB-22 | Dec 18 | Tap to talk and tap to stop, live captions, on-device recognition where the browser offers it, the voice notice, two distinct voices with Skip, the mic off while a reply plays, a "Read replies aloud" switch, `spokenMs` sent per turn; typing works in every state; tested in Chrome and Safari on a phone |
+| ⬜ | SB-49 | My case screen | S | SB-25 | Dec 19 | The delete date; **Delete my case** with a confirm; when the hearing is after the delete date, the one-time "keep until the day after my hearing" with copy approved by Mahyar; round history |
+| ⬜ | SB-50 | Hearing pack view | M | SB-21 | Dec 20 | An HTML preview of the pack built from the case, a **Download PDF** button, and notes edited here (`PATCH /cases/:id`) |
+
+### 🗄️ Kasra · Backend and data
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| ⬜ | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practiced a lot today. Come back tomorrow." |
+| ⬜ | SB-55 | 🎯 Score and feedback routes | M | SB-31, SB-51 | Dec 15 | `POST /score` ends an open round, calls `ai.score`, saves Clarity on the round and an anonymous metrics row, and returns `metricsId`; a repeat call returns the saved score; `POST /feedback` saves the survey answers and a masked comment on that row |
+| ⬜ | SB-56 | Delete, extend and purge | M | SB-40, SB-46 | Dec 18 | `DELETE /cases/:id` removes the S3 folder, then the rows, at once; `PATCH /cases/:id` handles the one-time extension; `POST /purge` (shared secret) deletes cases past their date and guest rows over 24 hours, and the nightly Lambda calls it; `POST /guest` also deletes up to 20 expired cases |
+| ⬜ | SB-57 | Hearing pack PDF | M | SB-61 | Dec 20 | `GET /pack/:caseId` builds the PDF (timeline, exhibit list, notes, the approved checklist, free legal help links) into S3 and returns a 5-minute link |
+
+### 📣 Kasra · Sample files and testers
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| ⬜ | SB-58 | 🎯 Run wave 1 tester sessions | M | SB-59 | Dec 21 | 10 or more real rounds from Dec 16 to 21, run by Mahyar and Kasra; every tester is asked before any quote is used; the numbers land in `metrics` |
 
 ---
 
