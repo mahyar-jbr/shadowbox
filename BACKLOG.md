@@ -184,7 +184,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | ✅ | SB-47 | 🎯 Clarity card and tester survey | M | SB-22 | Dec 15 | End round and the end of a round call `POST /score`; the card shows the score, the four checks, the caption word for word and up to 3 highlights, with round 1 vs latest; the two-question survey sends `POST /feedback`; works on mocks, then on the real routes |
-| 👀 | SB-48 | Voice loop | L | SB-22 | Dec 18 | Tap to talk and tap to stop, live captions, on-device recognition where the browser offers it, the voice notice, two distinct voices with Skip, the mic off while a reply plays, a "Read replies aloud" switch, `spokenMs` sent per turn; typing works in every state; tested in Chrome and Safari on a phone |
+| ✅ | SB-48 | Voice loop | L | SB-22 | Dec 18 | Tap to talk and tap to stop, live captions, on-device recognition where the browser offers it, the voice notice, two distinct voices with Skip, the mic off while a reply plays, a "Read replies aloud" switch, `spokenMs` sent per turn; typing works in every state; tested in Chrome and Safari on a phone |
 | ✅ | SB-49 | My case screen | S | SB-25 | Dec 19 | The delete date; **Delete my case** with a confirm; when the hearing is after the delete date, the one-time "keep until the day after my hearing" with copy approved by Mahyar; round history |
 | ✅ | SB-50 | Hearing pack view | M | SB-21 | Dec 20 | An HTML preview of the pack built from the case, a **Download PDF** button, and notes edited here (`PATCH /cases/:id`) |
 
@@ -213,7 +213,7 @@ The front end finished Phases 1 and 2 early, so these move up from Phase 3 (Dec 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| 👀 | SB-62 | Accessibility and phone check | M | SB-50 | Dec 12 | Every screen passes a keyboard-only run and a VoiceOver run on an iPhone; focus order, labels, captions and contrast checked; tested at 320, 390 and 430 px wide and in landscape; iOS Safari issues fixed (input zoom, safe areas, viewport height) |
+| ✅ | SB-62 | Accessibility and phone check | M | SB-50 | Dec 12 | Every screen passes a keyboard-only run and a VoiceOver run on an iPhone; focus order, labels, captions and contrast checked; tested at 320, 390 and 430 px wide and in landscape; iOS Safari issues fixed (input zoom, safe areas, viewport height) |
 | ✅ | SB-63 | README screenshots | S | SB-50 | Dec 12 | Three phone screenshots of the fictional sample case (rehearsal, Clarity card, hearing pack) in `docs/screenshots/`, shown in the README's Screenshots table; retaken on the live app by Jan 10 |
 
 ---
