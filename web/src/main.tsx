@@ -12,10 +12,13 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { configureApi } from "./api/client";
 import { App } from "./App";
+import { AuthProvider } from "./auth/AuthContext";
+import { createAuthClient, type AuthClient } from "./auth/authClient";
 
 async function start() {
   const env = import.meta.env;
   const useMock = env.VITE_MOCK_API === "1" || (env.DEV && !env.VITE_API_BASE_URL);
+  let auth: AuthClient = createAuthClient((env.VITE_AUTH_BASE_URL ?? "/api/auth").replace(/\/+$/, ""));
 
   if (useMock) {
     const { createMockFetch } = await import("./api/mock");
@@ -23,6 +26,8 @@ async function start() {
     configureApi({ baseUrl: "/api", fetch: mock, upload: mock.upload });
     // Dev only: lets us check what a photo looks like after the browser prepares it.
     Object.assign(window, { __mockUploads: mock.uploads });
+    const { createMockAuth } = await import("./auth/mockAuth");
+    auth = createMockAuth();
   } else if (env.VITE_API_BASE_URL) {
     configureApi({ baseUrl: env.VITE_API_BASE_URL.replace(/\/+$/, "") });
   } else {
@@ -31,9 +36,11 @@ async function start() {
 
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <AuthProvider client={auth}>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </AuthProvider>
     </StrictMode>,
   );
 }

@@ -270,6 +270,14 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
     });
 
     const route = `${method} ${path}`;
+    const signedIn = /^Bearer \S+/.test(new Headers(init.headers).get("Authorization") ?? "");
+    const ownRoute =
+      route === "POST /cases" ||
+      route === "GET /cases" ||
+      route === "POST /evidence/upload-url" ||
+      /^POST \/evidence\//.test(route) ||
+      (/^GET \/cases\/[\w-]+$/.test(route) && route !== `GET /cases/${SAMPLE_ID}`);
+    if (ownRoute && !signedIn) return fail(401, "unauthorized", "Sign in to see your own cases.");
     if (route === "GET /health") return json(200, { ok: true, version: "mock", db: "ok" } satisfies HealthRes);
     if (route === "POST /guest")
       return json(200, {

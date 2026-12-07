@@ -1,0 +1,72 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Navigate, useLocation } from "react-router";
+import { configureApi } from "../api/client";
+import type { AuthClient, User } from "./authClient";
+
+type AuthState = {
+  status: "loading" | "signed-in" | "signed-out";
+  user: User | null;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthState | null>(null);
+
+export function AuthProvider(props: { client: AuthClient; children: ReactNode }) {
+  const { client } = props;
+  const [user, setUser] = useState<User | null>(null);
+  const [status, setStatus] = useState<AuthState["status"]>("loading");
+
+  useEffect(() => {
+    // Every API call asks for a fresh token; signed out, there is none.
+    configureApi({ getAuthToken: () => client.getToken() });
+    let live = true;
+    void client.getSession().then((u) => {
+      if (!live) return;
+      setUser(u);
+      setStatus(u ? "signed-in" : "signed-out");
+    });
+    return () => {
+      live = false;
+    };
+  }, [client]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      setUser(await client.signIn(email, password));
+      setStatus("signed-in");
+    },
+    [client],
+  );
+  const signUp = useCallback(
+    async (email: string, password: string) => {
+      setUser(await client.signUp(email, password));
+      setStatus("signed-in");
+    },
+    [client],
+  );
+  const signOut = useCallback(async () => {
+    await client.signOut();
+    setUser(null);
+    setStatus("signed-out");
+  }, [client]);
+
+  const value = useMemo(() => ({ status, user, signIn, signUp, signOut }), [status, user, signIn, signUp, signOut]);
+  return <AuthContext.Provider value={value}>{props.children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthState {
+  const auth = useContext(AuthContext);
+  if (!auth) throw new Error("useAuth needs an AuthProvider");
+  return auth;
+}
+
+/** Screens for your own cases. Signed out, it sends you to sign in and back again after. */
+export function RequireAuth(props: { children: ReactNode }) {
+  const { status } = useAuth();
+  const location = useLocation();
+  if (status === "loading") return <p className="loading">Checking your sign-in</p>;
+  if (status === "signed-out") return <Navigate to={`/sign-in?next=${encodeURIComponent(location.pathname)}`} replace />;
+  return <>{props.children}</>;
+}

@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
   /** The API's address, for example the Lambda Function URL. Empty in dev means the mock backend. */
   readonly VITE_API_BASE_URL?: string;
+  /** Gen 3's Better Auth address. Defaults to /api/auth on the app's own origin. */
+  readonly VITE_AUTH_BASE_URL?: string;
   /** "1" forces the mock backend. */
   readonly VITE_MOCK_API?: string;
 }
