@@ -1,0 +1,102 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { App } from "../App";
+import { configureApi } from "../api/client";
+import { createMockFetch } from "../api/mock";
+import { AuthProvider } from "../auth/AuthContext";
+import { createMockAuth } from "../auth/mockAuth";
+
+beforeEach(() => {
+  localStorage.clear();
+  const mock = createMockFetch({ delayMs: 0 });
+  configureApi({ baseUrl: "/api", fetch: mock, upload: mock.upload });
+});
+
+function renderApp(path: string, auth = createMockAuth()) {
+  render(
+    <AuthProvider client={auth}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+  return auth;
+}
+
+const account = () => screen.getByRole("navigation", { name: "Your account" });
+
+async function createAccount(email = "sam@example.test", password = "warm-home-2026") {
+  await userEvent.click(await screen.findByRole("button", { name: "Create an account" }));
+  await userEvent.type(screen.getByLabelText("Email"), email);
+  await userEvent.type(screen.getByLabelText("Password"), password);
+  await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+}
+
+it("asks for sign-in before My cases, then comes back to it", async () => {
+  renderApp("/cases");
+  expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+  await createAccount();
+  expect(await screen.findByRole("heading", { name: "My cases" })).toBeTruthy();
+  expect(await screen.findByText("No cases yet. Start one when you're ready.")).toBeTruthy();
+  expect(within(account()).getByRole("button", { name: "Sign out" })).toBeTruthy();
+});
+
+it("lists a new case in My cases", async () => {
+  renderApp("/cases");
+  await createAccount();
+  await userEvent.click(await screen.findByRole("link", { name: "Start a new case" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "I understand" }));
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await userEvent.type(screen.getByLabelText("Short title"), "No heat in winter");
+  await userEvent.type(screen.getByLabelText("Hearing date, if you know it"), "2027-02-10");
+  await userEvent.click(screen.getByRole("button", { name: "Create my case" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "No heat in winter" })).toBeTruthy();
+
+  await userEvent.click(within(account()).getByRole("link", { name: "My cases" }));
+  const item = (await screen.findByRole("link", { name: "No heat in winter" })).closest("li")!;
+  expect(item.textContent).toContain("Hearing on February 10, 2027");
+  expect(item.textContent).toContain("0 practice rounds");
+  expect(item.textContent).toMatch(/Deleted on \w+ \d+, 20\d\d/);
+});
+
+it("signs out, and My cases asks for sign-in again", async () => {
+  renderApp("/cases");
+  await createAccount();
+  await screen.findByRole("heading", { name: "My cases" });
+  await userEvent.click(within(account()).getByRole("button", { name: "Sign out" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Practice your hearing out loud" })).toBeTruthy();
+  expect(within(account()).getByRole("link", { name: "Sign in" })).toBeTruthy();
+  await userEvent.click(screen.getByRole("link", { name: "Start my own" }));
+  expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+});
+
+it("says plainly when the password is wrong or too short", async () => {
+  const auth = createMockAuth();
+  await auth.signUp("sam@example.test", "warm-home-2026");
+  await auth.signOut();
+  renderApp("/sign-in", auth);
+  await userEvent.type(await screen.findByLabelText("Email"), "sam@example.test");
+  await userEvent.type(screen.getByLabelText("Password"), "wrong-password");
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("That email and password don't match. Check them and try again.");
+
+  await userEvent.click(screen.getByRole("button", { name: "Create an account" }));
+  await userEvent.clear(screen.getByLabelText("Password"));
+  await userEvent.type(screen.getByLabelText("Password"), "short");
+  await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+  expect(screen.getByText("Use at least 8 characters for your password.")).toBeTruthy();
+});
+
+it("keeps the sample case open to anyone signed out", async () => {
+  renderApp("/");
+  await userEvent.click(await screen.findByRole("button", { name: "Try the sample case" }));
+  expect(await screen.findByText(/^Sample case\./)).toBeTruthy();
+  expect(within(account()).getByRole("link", { name: "Sign in" })).toBeTruthy();
+});
+
+it("never sends someone off the site after sign-in", async () => {
+  renderApp("/sign-in?next=//evil.example");
+  await createAccount();
+  expect(await screen.findByRole("heading", { name: "My cases" })).toBeTruthy();
+});

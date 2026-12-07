@@ -48,7 +48,7 @@ export function Landing() {
           {opening ? "Opening the sample case" : "Try the sample case"}
         </button>
         <p className="landing__hint">No account needed.</p>
-        <Link className="button button--secondary" to="/sign-in">
+        <Link className="button button--secondary" to="/cases">
           Start my own
         </Link>
       </div>

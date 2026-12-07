@@ -357,3 +357,42 @@ fieldset.field {
 .evidence__stuck h2 {
   font-size: var(--text-lg);
 }
+
+/* My cases and the header links */
+
+.my-cases {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
+.my-cases h1 {
+  margin-bottom: 0;
+}
+
+.case-list {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.case-list__item {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+.case-list__title {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.case-list__meta {
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}

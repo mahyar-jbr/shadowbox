@@ -1,8 +1,12 @@
-import { Link, Outlet } from "react-router";
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import { useAuth } from "../auth/AuthContext";
 import { FOOTER_NOTE } from "../copy";
 
 /** The frame around every screen: skip link, header, the screen, and the footer note. */
 export function Layout() {
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const onSignIn = useLocation().pathname === "/sign-in";
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
@@ -12,6 +16,29 @@ export function Layout() {
         <Link className="wordmark" to="/">
           Shadowbox
         </Link>
+        {auth.status === "signed-in" ? (
+          <nav className="shell__account" aria-label="Your account">
+            <Link to="/cases">My cases</Link>
+            <button
+              className="link-button"
+              type="button"
+              onClick={() => {
+                // Leave first, so a page that needs sign-in doesn't redirect to the sign-in form.
+                navigate("/", { replace: true });
+                void auth.signOut();
+              }}
+            >
+              Sign out
+            </button>
+          </nav>
+        ) : (
+          auth.status === "signed-out" &&
+          !onSignIn && (
+            <nav className="shell__account" aria-label="Your account">
+              <Link to="/sign-in">Sign in</Link>
+            </nav>
+          )
+        )}
       </header>
       <main className="shell__main" id="main" tabIndex={-1}>
         <Outlet />

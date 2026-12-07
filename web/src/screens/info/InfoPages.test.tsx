@@ -1,5 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { AuthProvider } from "../../auth/AuthContext";
+import { createMockAuth } from "../../auth/mockAuth";
 import { MemoryRouter } from "react-router";
 import { App } from "../../App";
 import { configureApi } from "../../api/client";
@@ -16,9 +18,11 @@ beforeEach(() => {
 
 function renderAt(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
+    <AuthProvider client={createMockAuth()}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    </AuthProvider>,
   );
 }
 

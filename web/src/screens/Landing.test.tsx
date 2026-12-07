@@ -1,5 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { AuthProvider } from "../auth/AuthContext";
+import { createMockAuth } from "../auth/mockAuth";
 import { MemoryRouter, Route, Routes, useParams } from "react-router";
 import { MESSAGES, configureApi } from "../api/client";
 import { createMockFetch } from "../api/mock";
@@ -14,15 +16,17 @@ function CaseStandIn() {
 
 function renderLanding() {
   return render(
-    <MemoryRouter initialEntries={["/"]}>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Landing />} />
-          <Route path="cases/:id" element={<CaseStandIn />} />
-          <Route path="sign-in" element={<p>Sign in</p>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <AuthProvider client={createMockAuth()}>
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Landing />} />
+            <Route path="cases/:id" element={<CaseStandIn />} />
+            <Route path="cases" element={<p>My cases</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
   );
 }
 
@@ -74,8 +78,8 @@ it("says plainly when the sample case can't open", async () => {
   expect(screen.getByRole("button", { name: "Try the sample case" })).toBeTruthy();
 });
 
-it("sends Start my own to sign-in", async () => {
+it("sends Start my own to My cases", async () => {
   renderLanding();
   await userEvent.click(screen.getByRole("link", { name: "Start my own" }));
-  expect(await screen.findByText("Sign in")).toBeTruthy();
+  expect(await screen.findByText("My cases")).toBeTruthy();
 });
