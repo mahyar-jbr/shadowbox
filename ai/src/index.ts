@@ -1,11 +1,17 @@
 // The AI module. The API routes call these four functions; nothing else calls Nova.
-// For now every function returns canned data in the contract's shapes. The hearing
-// logic, replies, guard, reader and scorer replace them ticket by ticket.
+// The hearing logic (openRound, turn) is plain code over the question bank. The
+// reader and the scorer still return canned data until their tickets land.
 import type { AiModule } from "../../api/contract.ts";
-import { cannedAi } from "./canned.ts";
+import { cannedReadEvidence, cannedScore } from "./canned.ts";
+import * as hearing from "./hearing.ts";
 
 export function createAi(): AiModule {
-  return cannedAi;
+  return {
+    openRound: async (facts, opts) => hearing.openRound(facts, opts),
+    turn: async (facts, round, userText) => hearing.turn(facts, round, userText),
+    readEvidence: cannedReadEvidence,
+    score: cannedScore,
+  };
 }
 
 export { NOVA_MODEL_ID, NOVA_REGION } from "./config.ts";

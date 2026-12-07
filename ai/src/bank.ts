@@ -1,0 +1,47 @@
+import type { CaseType, Phase } from "../../api/contract.ts";
+import t6 from "../bank/t6.json" with { type: "json" };
+
+export type BankKind = "question" | "statement" | "position" | "answer" | "followup";
+export type BankExpects = "opening" | "answer" | "question" | "none";
+
+export type BankItem = {
+  id: string;
+  phase: Phase | "any";
+  speaker: "adjudicator" | "other_side";
+  kind: BankKind;
+  expects: BankExpects;
+  text: string;
+  /** Placeholder name to the case or timeline field that fills it. */
+  slots: Record<string, string>;
+  /** Said instead of `text` when a slot has no value. */
+  fallback?: string;
+  source: string;
+  note?: string;
+};
+
+export type Bank = {
+  version: 1;
+  caseType: CaseType;
+  about: string;
+  slotFields: Record<string, string>;
+  sources: Record<string, { title: string; publisher: string; url: string }>;
+  items: BankItem[];
+};
+
+// The JSON's strings are checked against these types by bank/check-bank.ts.
+const BANKS: Partial<Record<CaseType, Bank>> = { LTB_T6: t6 as unknown as Bank };
+
+export function getBank(caseType: CaseType): Bank {
+  const bank = BANKS[caseType];
+  if (!bank) throw new Error(`There is no question bank for ${caseType} yet.`);
+  return bank;
+}
+
+/** Lines that run in order: questions and statements. */
+export function sequenceOf(bank: Bank): BankItem[] {
+  return bank.items.filter((i) => i.kind === "question" || i.kind === "statement");
+}
+
+export function poolOf(bank: Bank, kind: "position" | "answer" | "followup"): BankItem[] {
+  return bank.items.filter((i) => i.kind === kind);
+}
