@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { Link, useParams } from "react-router";
 import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, ScoreRes, Turn } from "../../../api/contract";
 import { GUEST_NOTE } from "../../../api/contract";
@@ -26,6 +26,8 @@ import {
 } from "../voice/voice";
 
 const READ_ALOUD_KEY = "shadowbox.readAloud";
+/** The time now. Only event handlers and timers call it, never render. */
+const nowMs = () => Date.now();
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
 
 type Item = { key: string; turn: Turn } | { key: string; referral: Referral };
@@ -75,7 +77,8 @@ export function Rehearsal() {
   const [micBlocked, setMicBlocked] = useState(false);
   const [listening, setListening] = useState(false);
   const [caption, setCaption] = useState({ settled: "", guessing: "" });
-  const [elapsed, setElapsed] = useState(0);
+  const [listenSince, setListenSince] = useState(0);
+  const [clockNow, setClockNow] = useState(0);
   const [voiceProblem, setVoiceProblem] = useState<string | null>(null);
   const [onDevice, setOnDevice] = useState<OnDevice>("unsupported");
   const [readAloud, setReadAloud] = useState(() => {
@@ -90,26 +93,29 @@ export function Rehearsal() {
   const voicesRef = useRef<Record<AiSpeaker, Voicing> | null>(null);
   const speechRun = useRef(0);
   const readAloudRef = useRef(readAloud);
-  readAloudRef.current = readAloud;
+  useEffect(() => {
+    readAloudRef.current = readAloud;
+  }, [readAloud]);
   const micOn = voiceIn && !micBlocked;
 
   useEffect(() => {
     if (voiceIn) void onDeviceStatus().then(setOnDevice);
+    const listener = listenerRef;
+    const run = speechRun;
     return () => {
-      listenerRef.current?.abort();
-      speechRun.current++;
+      listener.current?.abort();
+      run.current++; // cancels any reply still being read
       stopSpeaking();
     };
   }, [voiceIn]);
 
-  // The listening clock, so the user sees time against the limit.
+  // The listening clock, so the user sees time against the limit. It counts from the tap to talk.
   useEffect(() => {
     if (!listening) return;
-    const startedAt = Date.now();
-    setElapsed(0);
-    const timer = setInterval(() => setElapsed((Date.now() - startedAt) / 1000), 250);
+    const timer = setInterval(() => setClockNow(nowMs()), 250);
     return () => clearInterval(timer);
   }, [listening]);
+  const elapsed = Math.max(0, (clockNow - listenSince) / 1000);
 
   /** Reads the new replies in order. A newer run (or Skip) cancels the rest. */
   async function speakReplies(replies: { key: string; turn: Turn }[]) {
@@ -131,6 +137,7 @@ export function Rehearsal() {
   }
 
   function toggleReadAloud(on: boolean) {
+    readAloudRef.current = on;
     setReadAloud(on);
     try {
       localStorage.setItem(READ_ALOUD_KEY, on ? "on" : "off");
@@ -166,6 +173,9 @@ export function Rehearsal() {
       return;
     }
     listenerRef.current = listener;
+    const now = nowMs();
+    setListenSince(now);
+    setClockNow(now);
     setListening(true);
   }
 
@@ -344,7 +354,7 @@ export function Rehearsal() {
     const first = scored[0];
     return scored.length >= 2 && first && first.id !== current ? (first.clarity ?? null) : null;
   }
-  let firstAdjudicator = true;
+  const firstAdjudicatorKey = items.find((it) => "turn" in it && it.turn.speaker === "adjudicator")?.key;
 
   return (
     <div className="rehearsal">
@@ -469,11 +479,11 @@ export function Rehearsal() {
       {items.length > 0 && (
         <div className="rehearsal__log" role="log" aria-label="Hearing transcript" ref={logRef}>
           {items.map((item) => {
-            if ("referral" in item) return <ReferralCard key={item.key} referral={item.referral} cardRef={item.referral.kind === "crisis" ? crisisRef : undefined} />;
+            if ("referral" in item)
+              return <ReferralCard key={item.key} referral={item.referral} ref={item.referral.kind === "crisis" ? crisisRef : undefined} />;
             const { turn } = item;
             const modifier = turn.speaker === "other_side" ? "other-side" : turn.speaker;
-            const showRole = turn.speaker === "adjudicator" && firstAdjudicator;
-            if (turn.speaker === "adjudicator") firstAdjudicator = false;
+            const showRole = item.key === firstAdjudicatorKey;
             return (
               <article key={item.key} className={`turn turn--${modifier}`}>
                 <p className="turn__speaker">
@@ -631,11 +641,10 @@ export function Rehearsal() {
   );
 }
 
-function ReferralCard(props: { referral: Referral; cardRef?: RefObject<HTMLDivElement | null> }) {
-  const { referral } = props;
+function ReferralCard({ referral, ref }: { referral: Referral; ref?: Ref<HTMLDivElement> }) {
   const crisis = referral.kind === "crisis";
   return (
-    <div className={`notice${crisis ? " notice--crisis" : ""}`} role="note" ref={props.cardRef} tabIndex={crisis ? -1 : undefined}>
+    <div className={`notice${crisis ? " notice--crisis" : ""}`} role="note" ref={ref} tabIndex={crisis ? -1 : undefined}>
       {!crisis && <p className="notice__title">Free legal help</p>}
       <p>{referral.text}</p>
       {referral.links.length > 0 && (

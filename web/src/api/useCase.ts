@@ -7,27 +7,38 @@ export type CaseState =
   | { status: "error"; message: string }
   | { status: "ready"; data: CaseRes };
 
+/** The last answer from the API, tagged with the request it answers. */
+type Result = { key: string; data?: CaseRes; message?: string };
+
 /** Loads one case. `reload` tries again; `replace` swaps in data a later call returned. */
 export function useCase(id: string) {
-  const [state, setState] = useState<CaseState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<Result | null>(null);
+  const key = `${id}#${attempt}`;
 
   useEffect(() => {
     const controller = new AbortController();
-    // A reload keeps what's on screen; only the first load (or one after an error) shows loading.
-    setState((s) => (s.status === "ready" && s.data.id === id ? s : { status: "loading" }));
     api("GET /cases/:id", { params: { id }, signal: controller.signal })
-      .then((data) => setState({ status: "ready", data }))
+      .then((data) => setResult({ key, data }))
       .catch((e: unknown) => {
         if (controller.signal.aborted) return;
-        setState({ status: "error", message: e instanceof ApiRequestError ? e.message : MESSAGES.server });
+        setResult({ key, message: e instanceof ApiRequestError ? e.message : MESSAGES.server });
       });
     return () => controller.abort();
-  }, [id, attempt]);
+  }, [id, key]);
+
+  // Worked out from the last answer, so nothing is set during the effect itself.
+  // A reload keeps the case on screen; only a first load (or one after an error) shows loading.
+  let state: CaseState = { status: "loading" };
+  if (result?.key === key) {
+    state = result.data ? { status: "ready", data: result.data } : { status: "error", message: result.message ?? MESSAGES.server };
+  } else if (result?.data && result.data.id === id) {
+    state = { status: "ready", data: result.data };
+  }
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   const replace = useCallback((update: (data: CaseRes) => CaseRes) => {
-    setState((s) => (s.status === "ready" ? { status: "ready", data: update(s.data) } : s));
+    setResult((r) => (r?.data ? { ...r, data: update(r.data) } : r));
   }, []);
 
   return { state, reload, replace };
