@@ -1,0 +1,107 @@
+import { Link, useParams } from "react-router";
+import { loadGuest } from "../api/client";
+import { useCase } from "../api/useCase";
+import { Timeline } from "../components/Timeline";
+import { formatDay } from "../lib/dates";
+
+export function CaseScreen() {
+  const { id = "" } = useParams();
+  const { state, reload, replace } = useCase(id);
+
+  if (state.status === "loading") {
+    return (
+      <p className="loading" aria-busy="true">
+        Loading your case
+      </p>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <div className="notice notice--error" role="alert">
+        <p className="notice__title">Your case didn't load</p>
+        <p>{state.message}</p>
+        <button className="button" type="button" onClick={reload}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  const c = state.data;
+  const isSample = loadGuest()?.sampleCaseId === c.id;
+  const exhibits = [...c.exhibits].sort((a, b) => a.number - b.number);
+  const canPractice = c.timeline.some((e) => e.approved);
+
+  return (
+    <div className="case">
+      <header className="case__header">
+        {isSample && <p className="case__tag">Sample case. The people and places are made up.</p>}
+        <h1>{c.title}</h1>
+        {c.hearingDate && (
+          <p className="case__meta">
+            Hearing on <time dateTime={c.hearingDate}>{formatDay(c.hearingDate)}</time>
+          </p>
+        )}
+      </header>
+
+      <section className="case__section" aria-labelledby="timeline-title">
+        <h2 id="timeline-title">Timeline</h2>
+        <Timeline
+          caseId={c.id}
+          events={c.timeline}
+          exhibits={exhibits}
+          onSaved={(timeline) => replace((data) => ({ ...data, timeline }))}
+        />
+      </section>
+
+      <section className="case__section" aria-labelledby="evidence-title">
+        <h2 id="evidence-title">Evidence</h2>
+        {exhibits.length === 0 ? (
+          <p>No evidence yet.</p>
+        ) : (
+          <ul className="exhibit-list">
+            {exhibits.map((x) => (
+              <li key={x.id} className="exhibit-list__item">
+                <span className="exhibit-tab">Exhibit {x.number}</span>
+                <span className="exhibit-list__title">{x.title}</span>
+                {x.date && (
+                  <time className="exhibit-list__date" dateTime={x.date}>
+                    {formatDay(x.date)}
+                  </time>
+                )}
+                {x.fileUrl && (
+                  <a
+                    className="exhibit-list__open"
+                    href={x.fileUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`View exhibit ${x.number} (opens in a new tab)`}
+                  >
+                    View
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!isSample && (
+          <Link className="button button--secondary" to={`/cases/${c.id}/evidence`}>
+            Add evidence
+          </Link>
+        )}
+      </section>
+
+      <section className="case__section" aria-labelledby="practice-title">
+        <h2 id="practice-title">Practice</h2>
+        {canPractice ? (
+          <Link className="button" to={`/cases/${c.id}/rehearse`}>
+            Start a practice round
+          </Link>
+        ) : (
+          <p>Check your timeline first, then you can practice.</p>
+        )}
+      </section>
+    </div>
+  );
+}

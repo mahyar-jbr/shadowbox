@@ -1,0 +1,188 @@
+/* The case page: timeline, evidence and practice. */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.loading {
+  color: var(--color-ink-muted);
+}
+
+.case__tag {
+  margin-bottom: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.case__meta {
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.case__section {
+  margin-top: var(--space-6);
+}
+
+/* Timeline */
+
+.timeline__list {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  border-left: 2px solid var(--color-line);
+}
+
+.timeline__item {
+  position: relative;
+  margin: 0 0 var(--space-3);
+  padding: 0 0 0 var(--space-4);
+}
+
+/* A dot on the line for each event */
+.timeline__list > .timeline__item::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 0.5em;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-paper);
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+
+.timeline__date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+.timeline__flag {
+  padding: 0 var(--space-2);
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-tab);
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.timeline__what {
+  margin: var(--space-1) 0 0;
+}
+
+.timeline__actions,
+.timeline__confirm,
+.event-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.timeline__confirm {
+  margin-top: var(--space-2);
+}
+
+.timeline__confirm p {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+.timeline__approve {
+  margin-top: var(--space-5);
+}
+
+.timeline__done {
+  font-weight: var(--weight-bold);
+}
+
+.timeline__status:empty {
+  display: none;
+}
+
+.timeline__status {
+  margin-top: var(--space-3);
+  font-weight: var(--weight-medium);
+}
+
+.event-form {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+/* A text-style button for small row actions, still 48 px to tap */
+.link-button {
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-action);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.link-button:disabled {
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+}
+
+.button--small {
+  min-height: 40px;
+  padding-inline: var(--space-4);
+}
+
+/* Evidence */
+
+.exhibit-list {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.exhibit-list__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+.exhibit-list__title {
+  font-weight: var(--weight-medium);
+}
+
+.exhibit-list__date {
+  grid-column: 2;
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.exhibit-list__open {
+  grid-column: 3;
+  grid-row: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-size: var(--text-base);
+}
