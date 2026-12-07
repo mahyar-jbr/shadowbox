@@ -50,8 +50,9 @@ export function ClarityCard(props: { score: ScoreRes; firstRound?: number | null
         <>
           <h3 className="clarity__subtitle">From your answers</h3>
           <ul className="clarity__highlights">
-            {score.highlights.slice(0, 3).map((h) => (
-              <li key={h.quote}>
+            {score.highlights.slice(0, 3).map((h, i) => (
+              // Two notes can quote the same answer, so the position is the key.
+              <li key={i}>
                 <blockquote className="clarity__quote">"{h.quote}"</blockquote>
                 <p className="clarity__note">{h.note}</p>
               </li>
