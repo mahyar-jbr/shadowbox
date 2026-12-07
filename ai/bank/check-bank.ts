@@ -1,0 +1,118 @@
+// Checks a question bank file's format. Run from the repo root:
+//   node ai/bank/check-bank.ts            (checks ai/bank/t6.json)
+//   node ai/bank/check-bank.ts <file>     (checks another bank)
+// Node 22.18 or later runs TypeScript directly.
+import { readFileSync } from "node:fs";
+import type { CaseType, Phase } from "../../api/contract.ts";
+
+type Kind = "question" | "statement" | "position" | "answer" | "followup";
+type Expects = "opening" | "answer" | "question" | "none";
+type Item = {
+  id: string;
+  phase: Phase | "any";
+  speaker: "adjudicator" | "other_side";
+  kind: Kind;
+  expects: Expects;
+  text: string;
+  slots: Record<string, string>;
+  fallback?: string;
+  source: string;
+  note?: string;
+};
+type Bank = {
+  version: 1;
+  caseType: CaseType;
+  about: string;
+  slotFields: Record<string, string>;
+  sources: Record<string, { title: string; publisher: string; url: string }>;
+  items: Item[];
+};
+
+const PHASES: Phase[] = ["roll_call", "procedure", "applicant_case", "respondent_case", "questions", "closing"];
+const KINDS: Kind[] = ["question", "statement", "position", "answer", "followup"];
+const EXPECTS: Expects[] = ["opening", "answer", "question", "none"];
+const SEQUENCE_KINDS: Kind[] = ["question", "statement"];
+const PREFIX: Record<CaseType, string> = { LTB_T6: "t6", SMALL_CLAIMS: "sc" };
+// Words that would turn a practice line into advice, a judgment or a prediction.
+const NOT_ALLOWED = /\b(should|recommend|advise|advice|win|lose|chances?|likely|strong|weak|guarantee|lawyer)\b/i;
+const MAX_WORDS = 40;
+
+const file = process.argv[2] ?? new URL("./t6.json", import.meta.url).pathname;
+const bank: Bank = JSON.parse(readFileSync(file, "utf8"));
+
+const problems: string[] = [];
+const fail = (msg: string) => problems.push(msg);
+const words = (s: string) => s.trim().split(/\s+/).length;
+const placeholders = (s: string) => [...s.matchAll(/\{([A-Za-z]+)\}/g)].map((m) => m[1]);
+
+if (bank.version !== 1) fail("version must be 1");
+if (!(bank.caseType in PREFIX)) fail("caseType is not a CaseType");
+for (const [key, src] of Object.entries(bank.sources)) {
+  if (!src.title?.trim() || !src.publisher?.trim()) fail(`source ${key}: needs a title and a publisher`);
+  if (!/^https:\/\//.test(src.url ?? "")) fail(`source ${key}: url must start with https://`);
+}
+
+const seen = new Set<string>();
+for (const item of bank.items) {
+  const at = item.id || "(an item with no id)";
+  const idPattern = new RegExp(`^${PREFIX[bank.caseType]}\\.[a-z_]+\\.[a-z_]+$`);
+  if (!idPattern.test(item.id)) fail(`${at}: id must look like ${PREFIX[bank.caseType]}.<group>.<name>`);
+  if (seen.has(item.id)) fail(`${at}: id is used twice`);
+  seen.add(item.id);
+
+  if (!KINDS.includes(item.kind)) fail(`${at}: unknown kind "${item.kind}"`);
+  if (item.phase === "any") {
+    if (item.kind !== "followup") fail(`${at}: only followups can have phase "any"`);
+  } else if (!PHASES.includes(item.phase)) fail(`${at}: unknown phase "${item.phase}"`);
+  if (item.speaker !== "adjudicator" && item.speaker !== "other_side") fail(`${at}: unknown speaker`);
+  if (!EXPECTS.includes(item.expects)) fail(`${at}: unknown expects "${item.expects}"`);
+  if (item.kind === "question" && item.expects === "none") fail(`${at}: a question must expect a user turn`);
+  if (["statement", "position", "answer"].includes(item.kind) && item.expects !== "none")
+    fail(`${at}: a ${item.kind} must expect "none"`);
+  if (!(item.source in bank.sources)) fail(`${at}: source "${item.source}" isn't in sources`);
+
+  for (const [label, line] of [["text", item.text], ["fallback", item.fallback]] as const) {
+    if (line === undefined) continue;
+    if (!line.trim()) fail(`${at}: ${label} is empty`);
+    if (words(line) > MAX_WORDS) fail(`${at}: ${label} is over ${MAX_WORDS} words`);
+    const bad = line.match(NOT_ALLOWED);
+    if (bad) fail(`${at}: ${label} uses "${bad[0]}", which reads like advice or a prediction`);
+    if (line.includes("\u2014")) fail(`${at}: ${label} has an em dash`);
+  }
+
+  // Every placeholder is a slot, every slot is a placeholder, and every slot names a known field.
+  const inText = placeholders(item.text).sort();
+  const slotNames = Object.keys(item.slots ?? {}).sort();
+  if (inText.join() !== slotNames.join())
+    fail(`${at}: placeholders {${inText.join(", ")}} don't match slots {${slotNames.join(", ")}}`);
+  for (const [name, field] of Object.entries(item.slots ?? {}))
+    if (!(field in bank.slotFields)) fail(`${at}: slot ${name} names an unknown field "${field}"`);
+  if (slotNames.length && !item.fallback) fail(`${at}: has slots, so it needs a fallback for missing values`);
+  if (item.fallback && placeholders(item.fallback).length) fail(`${at}: the fallback can't have placeholders`);
+}
+
+// The hearing runs in order: every phase has lines, the tenant's side opens, the tenant
+// gets to question the landlord, and the round ends on a closing line that expects nothing.
+const sequence = bank.items.filter((i) => SEQUENCE_KINDS.includes(i.kind));
+const phaseOrder = sequence.map((i) => PHASES.indexOf(i.phase as Phase));
+if (phaseOrder.some((p, i) => i > 0 && p < phaseOrder[i - 1]))
+  fail("question and statement lines must be listed in hearing order");
+for (const phase of PHASES)
+  if (!sequence.some((i) => i.phase === phase)) fail(`phase ${phase} has no question or statement lines`);
+const firstApplicant = sequence.find((i) => i.phase === "applicant_case");
+if (firstApplicant && firstApplicant.expects !== "opening") fail("the tenant's side must start with an opening");
+if (!sequence.some((i) => i.phase === "respondent_case" && i.expects === "question"))
+  fail("the landlord's side needs a line that lets the tenant ask a question");
+const last = sequence.at(-1);
+if (!last || last.phase !== "closing" || last.expects !== "none")
+  fail("the last line must be a closing line that expects nothing, so the round ends");
+for (const kind of ["position", "answer", "followup"] as Kind[])
+  if (!bank.items.some((i) => i.kind === kind)) fail(`the bank needs at least one ${kind}`);
+
+if (problems.length) {
+  console.error(`${file}: ${problems.length} problem(s)\n- ${problems.join("\n- ")}`);
+  process.exit(1);
+}
+console.log(
+  `${file} is OK: ${bank.items.length} items (${sequence.length} in sequence), ${Object.keys(bank.sources).length} sources.`,
+);
