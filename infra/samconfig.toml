@@ -1,0 +1,20 @@
+# sam deploy --config-file infra/samconfig.toml --config-env <dev|prod> --parameter-overrides ...
+# The per-app values (backend URL, publishable key, branch ARN, purge secret, alert
+# email, allowed origins) are passed at deploy time; see infra/README.md.
+version = 0.1
+
+[dev.deploy.parameters]
+stack_name = "shadowbox-dev-api"
+template_file = "template.yaml"
+region = "us-east-1"
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+confirm_changeset = true
+
+[prod.deploy.parameters]
+stack_name = "shadowbox-api"
+template_file = "template.yaml"
+region = "us-east-1"
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+confirm_changeset = true

@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { createApp } from "../src/app.ts";
+
+const reply = (status: number) => (async () => new Response("{}", { status })) as unknown as typeof fetch;
+
+describe("GET /health", () => {
+  it("is ok when the backend answers", async () => {
+    let seen: { url: string; key?: string } | undefined;
+    const fakeFetch = (async (url: string, init?: RequestInit) => {
+      seen = { url, key: (init?.headers as Record<string, string>)?.apikey };
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    const app = createApp({ backendUrl: "https://backend.example/", publishableKey: "pk", version: "abc123", fetch: fakeFetch });
+    const res = await app.request("/health");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, version: "abc123", db: "ok" });
+    expect(seen).toEqual({ url: "https://backend.example/rest/", key: "pk" });
+  });
+
+  it("counts a 4xx from the backend as reachable", async () => {
+    const app = createApp({ backendUrl: "https://b.example", version: "v", fetch: reply(401) });
+    expect((await (await app.request("/health")).json()).db).toBe("ok");
+  });
+
+  it("answers 503 when the backend is down, unreachable or not set", async () => {
+    const thrower = (async () => {
+      throw new Error("ECONNREFUSED");
+    }) as unknown as typeof fetch;
+    for (const env of [
+      { backendUrl: "https://b.example", version: "v", fetch: reply(503) },
+      { backendUrl: "https://b.example", version: "v", fetch: thrower },
+      { version: "v" },
+    ]) {
+      const res = await createApp(env).request("/health");
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ ok: false, version: "v", db: "down" });
+    }
+  });
+
+  it("answers unknown paths with the contract's error shape", async () => {
+    const res = await createApp({ version: "v" }).request("/nope");
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: { code: "not_found", message: "That page doesn't exist." } });
+  });
+});

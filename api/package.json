@@ -1,0 +1,27 @@
+{
+  "name": "shadowbox-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node src/dev.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "bundle": "node scripts/bundle.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-sns": "^3.1185.0",
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.164",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
