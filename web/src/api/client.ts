@@ -47,7 +47,35 @@ export const MESSAGES = {
   server: "Something went wrong on our side. Try again in a minute.",
 } as const;
 
+/** Sends one file to a pre-signed POST: every field first, then the file. */
+export type UploadFn = (
+  upload: { url: string; fields: Record<string, string> },
+  file: Blob,
+  fileName: string,
+  onProgress: (fraction: number) => void,
+) => Promise<void>;
+
+const xhrUpload: UploadFn = (upload, file, fileName, onProgress) =>
+  new Promise((resolve, reject) => {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(upload.fields)) form.append(key, value);
+    form.append("file", file, fileName);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", upload.url);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300
+        ? resolve()
+        : reject(new ApiRequestError("server_error", "The upload didn't finish. Try again.", xhr.status));
+    xhr.onerror = () => reject(new ApiRequestError("network", MESSAGES.network, null));
+    xhr.send(form);
+  });
+
 type ApiConfig = {
+  /** Sends a file straight to storage. The mock swaps this out. */
+  upload: UploadFn;
   /** The API's address (its own origin, a Lambda Function URL), or "/api" for the mock. */
   baseUrl: string;
   timeoutMs: number;
@@ -57,6 +85,7 @@ type ApiConfig = {
 };
 
 const config: ApiConfig = {
+  upload: xhrUpload,
   baseUrl: "",
   timeoutMs: 20_000,
   fetch: (input, init) => globalThis.fetch(input, init),
@@ -188,4 +217,9 @@ export async function api<K extends RouteKey>(route: K, options: CallOptions<K>)
   if (response.ok && data !== null) return data as ResOf<K>;
   if (isApiError(data)) throw new ApiRequestError(data.error.code, data.error.message, response.status);
   throw new ApiRequestError("server_error", MESSAGES.server, response.status);
+}
+
+/** Uploads a prepared file to the link from POST /evidence/upload-url. */
+export function uploadFile(...args: Parameters<UploadFn>): Promise<void> {
+  return config.upload(...args);
 }

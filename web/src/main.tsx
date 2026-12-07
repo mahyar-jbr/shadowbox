@@ -19,7 +19,10 @@ async function start() {
 
   if (useMock) {
     const { createMockFetch } = await import("./api/mock");
-    configureApi({ baseUrl: "/api", fetch: createMockFetch() });
+    const mock = createMockFetch();
+    configureApi({ baseUrl: "/api", fetch: mock, upload: mock.upload });
+    // Dev only: lets us check what a photo looks like after the browser prepares it.
+    Object.assign(window, { __mockUploads: mock.uploads });
   } else if (env.VITE_API_BASE_URL) {
     configureApi({ baseUrl: env.VITE_API_BASE_URL.replace(/\/+$/, "") });
   } else {

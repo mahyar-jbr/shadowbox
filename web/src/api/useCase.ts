@@ -14,7 +14,8 @@ export function useCase(id: string) {
 
   useEffect(() => {
     const controller = new AbortController();
-    setState({ status: "loading" });
+    // A reload keeps what's on screen; only the first load (or one after an error) shows loading.
+    setState((s) => (s.status === "ready" && s.data.id === id ? s : { status: "loading" }));
     api("GET /cases/:id", { params: { id }, signal: controller.signal })
       .then((data) => setState({ status: "ready", data }))
       .catch((e: unknown) => {
