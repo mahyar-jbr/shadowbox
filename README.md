@@ -37,7 +37,7 @@ flowchart LR
 *From your own files to a practice hearing, a score and a pack for the day.*
 
 1. **Pick** a hearing: LTB Form T6 (a tenant's application about repairs), Small Claims (later), or the sample case.
-2. **Add evidence:** photos, screenshots of texts, emails and PDFs. Amazon Nova reads each file into dated events and a numbered exhibit. You check and fix the timeline.
+2. **Add evidence:** up to 10 files per case: photos, screenshots of texts, emails and PDFs (screenshots from one text thread can share one PDF). Amazon Nova reads each file into dated events and a numbered exhibit. You check and fix the timeline.
 3. **Rehearse** out loud, or by typing, with an AI adjudicator and an AI "other side", in the same order a real LTB hearing runs.
 4. **Get a Clarity score:** four checks on how you spoke, never on the merits of your case.
 5. **Take the hearing pack:** a PDF with your timeline, your exhibit list, your own notes, a hearing-day checklist and links to free legal help.
@@ -50,9 +50,9 @@ The sample case is fictional and needs no account.
 
 - **The story:** tenant Sam Rivera rents Unit 4 at 88 Example Avenue, Toronto. There was no heat from Nov 3 to Dec 14, 2026, and the T6 hearing is on Jan 20, 2027. All of it is made up.
 - **The evidence:** six exhibits are ready: a text to the property manager, the reply, a photo of the thermostat, a follow-up email, a city inspection notice and a hydro bill.
-- **What to tap:** open the live app, tap **Try the sample case**, look over the timeline, then start a round. Speak, or type if you have no microphone. You can end the round after a few answers to see your Clarity score.
+- **What to tap:** open the live app, tap **Try the sample case**, look over the timeline, then start a round. Speak, or type if you have no microphone. You can end the round after a few answers to see your Clarity score. Voice works in Chrome and Safari; in other browsers, type your answers (to verify). The first reply can take a few seconds while the app wakes up.
 
-Sample case data is deleted after 24 hours.
+Your practice answers in the sample case are saved for 24 hours, then deleted.
 
 ## What a practice hearing sounds like
 
@@ -91,7 +91,7 @@ The adjudicator's questions come from a fixed bank built on public LTB guides (T
 | **Clarity, not case strength** | The score checks only dates, exhibit numbers, answers and time, and every score card says *How clearly you spoke, not how strong your case is.* |
 | **Private by default** | You agree to how we handle your files before any upload, your files are private to you, account and card numbers are hidden, and everything is deleted after 30 days or as soon as you tap **Delete my case**. |
 
-A guard checks every message in both directions. It runs against a set of 50 test prompts before every deploy, and a single failure blocks the deploy.
+A guard checks every message in both directions. A set of 58 test prompts runs on every change, and a single failure stops that change from going live.
 
 ## How it's built
 
@@ -100,16 +100,16 @@ flowchart LR
     B["Browser app<br/>screens, voice, upload"] --> AUTH["Better Auth<br/>sign-in"]
     B --> API["Backend API"]
     B -- "direct upload" --> S3[("S3<br/>evidence and packs")]
-    API --> AI["AI module<br/>roles, scorer, guard"]
+    API --> AI["AI module<br/>hearing logic, guard, scorer"]
     QB["Question bank"] --> AI
     AI --> NOVA["Amazon Nova 2 Lite"]
     API --> DB[("Postgres")]
     API --> S3
-    EB["EventBridge and Lambda<br/>keep-alive, nightly purge"] --> API
+    EB["EventBridge and Lambda<br/>nightly check and purge"] --> API
 ```
 *Everything runs on AWS Amplify Gen 3, plus a small scheduler in our own AWS account.*
 
-Your browser turns speech into text and reads replies aloud, so each turn of a practice hearing is one HTTP call. The backend API checks your message, asks Nova to reply in role, checks the reply, and saves both. Evidence goes straight from your browser to private storage. The full design is in [ARCHITECTURE.md](ARCHITECTURE.md).
+Your browser turns speech into text and reads replies aloud, so each turn of a practice hearing is one HTTP call. The backend API passes your answer to the AI module. There, plain code runs the hearing in the LTB's order, a guard checks both sides, and Nova words the lines that need it. Evidence goes straight from your browser to private storage. The full design is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Built on AWS
 
@@ -117,7 +117,7 @@ Your browser turns speech into text and reads replies aloud, so each turn of a p
 |---|---|
 | AWS Amplify Gen 3, free Basic plan | Hosting with preview and production, the Postgres database, Better Auth sign-in, the Data API, the backend and S3 storage |
 | Amazon Bedrock with Amazon Nova 2 Lite | Reads evidence, plays the adjudicator and the other side, scores clarity, and checks every message |
-| Amazon EventBridge and AWS Lambda | Pings the app every 4 minutes so it never sleeps during judging, and runs the nightly purge |
+| Amazon EventBridge and AWS Lambda | Every night: checks the app is healthy and within the free plan's limits, emails us if not, and deletes expired cases |
 | AWS Budgets | Email alerts at $25 and $50 |
 | AWS Agent Toolkit, Amplify skill | Tested steps for building on Gen 3. Proof of the install goes in [docs/proof/](docs/proof/) |
 
@@ -134,6 +134,8 @@ Gen 3 is new, and some details are still being confirmed. They are listed under 
 
 - **Consent first.** The app explains all of this, and you tick "I understand", before any upload.
 - **Hidden numbers.** Text that looks like a SIN, a card number or a bank account number is replaced with `[hidden]` before we save it.
+- **Photos.** Your browser shrinks photos before upload, which also removes location data.
+- **Later hearing?** If your hearing is after the delete date, you can choose once to keep your case until the day after the hearing, 60 days at most.
 - **Your voice.** When your browser supports it, your speech is turned into text on your device. Otherwise your browser's speech service may process it. You can always type instead.
 - **Delete my case** removes your files and everything saved about the case right away.
 - **No transcripts in logs.** We log timings, token counts and guard flags, never what you say or write. AWS says Bedrock doesn't use prompts or replies to train models.
@@ -144,11 +146,11 @@ Gen 3 is new, and some details are still being confirmed. They are listed under 
 |---|---|
 | Nova 2 Lite, 240 to 900 practice rounds | $9 to $33 |
 | S3 storage and uploads | $1 to $4 |
-| Lambda and EventBridge (keep-alive pings fit the free tier) | $0 to $3 |
+| Lambda and EventBridge (one nightly call fits the free tier) | $0 |
 | Amplify Gen 3, Basic plan | $0 |
-| **Total** | **$10 to $40** |
+| **Total** | **$10 to $37** |
 
-That is about 3 cents of AI per 15-minute practice round, plus about 1 cent to read a case's files. These are estimates based on Nova 2 Lite's list price (about $0.30 per million input tokens and $2.50 per million output tokens, to verify). We will replace them with numbers from our own token logs.
+That is about 3 cents of AI per 15-minute practice round, plus about 1 cent to read a case's files. These are estimates based on Nova 2 Lite's list price (about $0.30 per million input tokens and $2.50 per million output tokens, to verify). We will replace them with numbers from our own token logs. If guests hit our daily cap of 200 rounds every day, guest rounds alone would cost about $6 a day, and our budget alerts would catch it early.
 
 ## Results
 
@@ -164,7 +166,7 @@ That is about 3 cents of AI per 15-minute practice round, plus about 1 cent to r
 | Criterion | Where to see it |
 |---|---|
 | Impact | [The problem](#the-problem), [Results](#results) from real testers, [Free legal help](#free-legal-help) |
-| Technical execution | [How it's built](#how-its-built), [Built on AWS](#built-on-aws), [ARCHITECTURE.md](ARCHITECTURE.md): the guard and its tests, privacy, keep-alive |
+| Technical execution | [How it's built](#how-its-built), [Built on AWS](#built-on-aws), [ARCHITECTURE.md](ARCHITECTURE.md): the guard and its tests, privacy, staying within the free plan |
 | Communication quality | The demo video, the article and this page |
 | Originality | [Try it in a minute](#try-it-in-a-minute): a real tribunal's hearing, rehearsed out loud from your own files, scored on clarity instead of case strength |
 
@@ -185,11 +187,12 @@ aws amplifygen3 local run                     # run the backend locally
 Planned. We will match Gen 3's real folder layout once the app is scaffolded.
 
 ```
-web/      screens, voice loop, upload, consent, sample case
+web/      React app: screens, voice loop, upload, consent, sample case files
 api/      backend routes and the API contract
 ai/       Nova prompts, question bank, guard and its tests
 db/       Postgres tables, masking, deletion
-infra/    keep-alive and purge Lambda, budget alerts
+sample/   hand-checked seed for the fictional sample case
+infra/    nightly check and purge Lambda, budget alerts
 docs/     Agent Toolkit proof, screenshots
 ```
 
