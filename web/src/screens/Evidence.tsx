@@ -159,6 +159,7 @@ export function Evidence() {
       </p>
       <h1>Add evidence</h1>
       <p>Photos, screenshots of texts, emails and PDFs. Up to 10 files for each case.</p>
+      <p>Have many screenshots from one text thread? Put them in one PDF.</p>
       <ul className="evidence__notes">
         <li>Text that looks like an account or card number is hidden in what we save.</li>
         <li>Photos are made smaller before upload, which also removes location data.</li>

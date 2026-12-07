@@ -86,6 +86,7 @@ it("uploads and reads each file, two at a time, then offers the timeline", async
 it("checks the 10-file limit before asking for any upload link", async () => {
   const { input } = renderEvidence();
   await screen.findByRole("heading", { name: "Add evidence" });
+  expect(screen.getByText("Have many screenshots from one text thread? Put them in one PDF.")).toBeTruthy();
   await userEvent.upload(input(), Array.from({ length: 11 }, (_, i) => pdf(`page-${i + 1}.pdf`)));
   expect(screen.getByRole("alert").textContent).toBe("A case holds up to 10 files. You can add 10 more.");
   expect(linkCalls).toBe(0);
