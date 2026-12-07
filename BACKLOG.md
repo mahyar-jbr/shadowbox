@@ -205,6 +205,19 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 ---
 
+## Pulled forward from Phase 3
+
+The front end finished Phases 1 and 2 early, so these move up from Phase 3 (Dec 22 to Jan 3).
+
+### 🎨 Mahyar · Front end
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| ⬜ | SB-62 | Accessibility and phone check | M | SB-50 | Dec 12 | Every screen passes a keyboard-only run and a VoiceOver run on an iPhone; focus order, labels, captions and contrast checked; tested at 320, 390 and 430 px wide and in landscape; iOS Safari issues fixed (input zoom, safe areas, viewport height) |
+| ⬜ | SB-63 | README screenshots | S | SB-50 | Dec 12 | Three phone screenshots of the fictional sample case (rehearsal, Clarity card, hearing pack) in `docs/screenshots/`, shown in the README's Screenshots table; retaken on the live app by Jan 10 |
+
+---
+
 ## ✅ Done
 
 | State | Item | Closed |
