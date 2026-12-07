@@ -211,7 +211,7 @@ Some folders are still planned; this list grows as each part lands.
 amplify.jsonc  Amplify Gen 3 app: how the web app builds, deep links, sign-in settings
 migrations/    Postgres tables, grants and row-level security, as SQL files
 web/           React app: screens, voice loop, upload, consent, sample case
-api/           the API contract; the Hono API on Lambda lands with the API stack
+api/           the API contract and the pack's hearing-day checklist; the Hono API on Lambda lands with the API stack
 ai/            hearing logic, question bank, guard and its test set, Clarity scorer, evidence reader
 sample/        hand-checked seed for the fictional sample case
 infra/         AWS roles for CI and production deploys; the API stack lands here too

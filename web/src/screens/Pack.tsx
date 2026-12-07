@@ -1,6 +1,7 @@
 /** The hearing pack: a printable preview, the PDF, and the user's notes. */
 import { useId, useState, type SubmitEvent } from "react";
 import { Link, useParams } from "react-router";
+import { HEARING_DAY_CHECKLIST, HEARING_DAY_TITLE } from "../../../api/checklist";
 import type { PackRes } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api, loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";
@@ -161,6 +162,17 @@ export function Pack() {
           <h3 id="pack-notes">Your notes</h3>
           {c.notes ? <p className="pack__notes">{c.notes}</p> : <p className="pack__empty">No notes yet.</p>}
         </section>
+
+        {c.type === "LTB_T6" && (
+          <section aria-labelledby="pack-checklist">
+            <h3 id="pack-checklist">{HEARING_DAY_TITLE}</h3>
+            <ol className="pack__checklist">
+              {HEARING_DAY_CHECKLIST.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ol>
+          </section>
+        )}
 
         <section aria-labelledby="pack-help">
           <h3 id="pack-help">Free legal help</h3>

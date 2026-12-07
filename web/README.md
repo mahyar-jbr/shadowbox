@@ -75,7 +75,7 @@ Tests sit next to the code they test, as `*.test.ts(x)`. The design tokens and t
 
 ## House rules
 
-- **The line holds in every screen.** Practice, never advice. Clarity, not case strength. Private by default. Wording that carries it lives in `copy.ts`, and changes need Mahyar's OK.
+- **The line holds in every screen.** Practice, never advice. Clarity, not case strength. Private by default. Wording that carries it lives in `copy.ts`, and changes need Mahyar's OK. The pack's hearing-day checklist lives in `../api/checklist.ts`, shared with the PDF route, under the same rule.
 - **Plain language,** about a grade 8 reading level. No em dashes.
 - **Use the tokens,** not raw colors or sizes. Add a pair to `check-contrast.mjs` for every new color combination.
 - **Every control can be used with a keyboard,** has a name, and shows the focus ring.

@@ -15,5 +15,5 @@
     "noEmit": true,
     "types": ["vite/client", "vitest/globals", "node"]
   },
-  "include": ["src", "scripts", "vite.config.ts", "../api/contract.ts"]
+  "include": ["src", "scripts", "vite.config.ts", "../api/contract.ts", "../api/checklist.ts"]
 }

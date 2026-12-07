@@ -27,6 +27,16 @@ beforeEach(() => {
   });
 });
 
+/** The checklist as Mahyar approved it, word for word. A change here needs his OK. */
+const APPROVED_CHECKLIST = [
+  "Find the Zoom link in your Notice of Video Hearing. Test your camera, microphone and internet the day before.",
+  "Join a few minutes early, from a quiet place. Have your file number and the rental unit's address ready for the roll call.",
+  "Keep this pack and your numbered exhibits where you can see them. When you talk about an event, say its date and its exhibit number.",
+  "The LTB's rules say each side gives the other side and the LTB the evidence they will rely on at least 7 days before the hearing, unless the LTB orders otherwise (LTB Rules of Procedure, Rule 19.1).",
+  "On your hearing day, you can ask for Tenant Duty Counsel: free legal help at the hearing. Community legal clinics and the Law Society Referral Service can help before then.",
+  "If both sides agree, a Dispute Resolution Officer may help you try to settle on the day.",
+];
+
 function renderPack(id: string) {
   render(
     <MemoryRouter initialEntries={[`/cases/${id}/pack`]}>
@@ -58,6 +68,8 @@ it("previews the pack from the case: checked events, exhibits, help links and th
   expect(within(page).getAllByRole("row")).toHaveLength(7); // header and 6 exhibits
   for (const help of LEGAL_HELP) expect(page.textContent).toContain(help.url);
   expect(within(page).getByText(FOOTER_NOTE)).toBeTruthy();
+  const checklist = within(page).getByRole("region", { name: "Hearing-day checklist" });
+  expect(within(checklist).getAllByRole("listitem").map((li) => li.textContent)).toEqual(APPROVED_CHECKLIST);
   expect(screen.queryByLabelText("Edit your notes")).toBeNull(); // the sample case has no notes to edit
   expect(page.querySelector(".pack__details")?.textContent).toBe(
     "File TST-00000-26. Unit 4, 88 Example Avenue, Toronto. Tenant: Sam Rivera. Landlord: Example Property Management Ltd.",
@@ -94,4 +106,12 @@ it("saves notes for your own case and shows them in the pack", async () => {
   expect(await screen.findByText("Notes saved.")).toBeTruthy();
   expect(within(page).getByText("Bring the hydro bill.")).toBeTruthy();
   expect(patches).toEqual([{ notes: "Bring the hydro bill." }]);
+});
+
+it("leaves out the LTB checklist for a Small Claims case", async () => {
+  const { id } = await api("POST /cases", { body: { type: "SMALL_CLAIMS", title: "Unpaid invoice", consent: true } });
+  renderPack(id);
+  const page = await screen.findByRole("article", { name: "Pack preview" });
+  expect(within(page).queryByRole("region", { name: "Hearing-day checklist" })).toBeNull();
+  expect(within(page).getByRole("region", { name: "Free legal help" })).toBeTruthy();
 });

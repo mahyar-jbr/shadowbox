@@ -89,10 +89,18 @@
   white-space: pre-wrap;
 }
 
+.pack__checklist,
 .pack__help {
   margin: 0;
   padding-left: var(--space-5);
   font-size: var(--text-base);
+}
+
+.pack__checklist li + li {
+  margin-top: var(--space-2);
+}
+
+.pack__help {
   overflow-wrap: anywhere;
 }
 
