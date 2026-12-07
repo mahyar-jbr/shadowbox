@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { Link, useParams } from "react-router";
-import type { NextTurnInfo, Phase, Referral, RoundStepRes, ScoreRes, Turn } from "../../../api/contract";
+import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, ScoreRes, Turn } from "../../../api/contract";
 import { GUEST_NOTE } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api, loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";
@@ -8,6 +8,25 @@ import { ClarityCard } from "../components/ClarityCard";
 import { Survey } from "../components/Survey";
 import { formatDay } from "../lib/dates";
 import { answerLabel, budgetLine, phaseLine, speakerName, wordBudget, wordCount } from "../lib/hearing";
+import { VOICE_NOTICE } from "../copy";
+import {
+  Listener,
+  canListen,
+  canSpeak,
+  installOnDevice,
+  listenProblem,
+  loadVoices,
+  onDeviceStatus,
+  pickVoices,
+  speak,
+  stopSpeaking,
+  unlockSpeech,
+  type OnDevice,
+  type Voicing,
+} from "../voice/voice";
+
+const READ_ALOUD_KEY = "shadowbox.readAloud";
+const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
 
 type Item = { key: string; turn: Turn } | { key: string; referral: Referral };
 type Status = "intro" | "starting" | "active" | "sending" | "paused" | "ended" | "done";
@@ -25,7 +44,7 @@ export function Rehearsal() {
   const [phase, setPhase] = useState<Phase>("roll_call");
   const [next, setNext] = useState<NextTurnInfo | null>(null);
   const [draft, setDraft] = useState("");
-  const [pending, setPending] = useState<{ clientTurnId: string; text: string } | null>(null);
+  const [pending, setPending] = useState<{ clientTurnId: string; text: string; spokenMs?: number } | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [startProblem, setStartProblem] = useState<{ message: string; timelineFirst: boolean } | null>(null);
   const [emptyError, setEmptyError] = useState(false);
@@ -50,6 +69,133 @@ export function Rehearsal() {
       setScore({ status: "error", message: errorMessage(e) });
     }
   }
+  // ---- Voice ----------------------------------------------------------------
+  const voiceIn = canListen();
+  const voiceOut = canSpeak();
+  const [micBlocked, setMicBlocked] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [caption, setCaption] = useState({ settled: "", guessing: "" });
+  const [elapsed, setElapsed] = useState(0);
+  const [voiceProblem, setVoiceProblem] = useState<string | null>(null);
+  const [onDevice, setOnDevice] = useState<OnDevice>("unsupported");
+  const [readAloud, setReadAloud] = useState(() => {
+    try {
+      return localStorage.getItem(READ_ALOUD_KEY) !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const [speakingKey, setSpeakingKey] = useState<string | null>(null);
+  const listenerRef = useRef<Listener | null>(null);
+  const voicesRef = useRef<Record<AiSpeaker, Voicing> | null>(null);
+  const speechRun = useRef(0);
+  const readAloudRef = useRef(readAloud);
+  readAloudRef.current = readAloud;
+  const micOn = voiceIn && !micBlocked;
+
+  useEffect(() => {
+    if (voiceIn) void onDeviceStatus().then(setOnDevice);
+    return () => {
+      listenerRef.current?.abort();
+      speechRun.current++;
+      stopSpeaking();
+    };
+  }, [voiceIn]);
+
+  // The listening clock, so the user sees time against the limit.
+  useEffect(() => {
+    if (!listening) return;
+    const startedAt = Date.now();
+    setElapsed(0);
+    const timer = setInterval(() => setElapsed((Date.now() - startedAt) / 1000), 250);
+    return () => clearInterval(timer);
+  }, [listening]);
+
+  /** Reads the new replies in order. A newer run (or Skip) cancels the rest. */
+  async function speakReplies(replies: { key: string; turn: Turn }[]) {
+    if (!voiceOut || !readAloudRef.current || replies.length === 0) return;
+    const run = ++speechRun.current;
+    voicesRef.current ??= pickVoices(await loadVoices());
+    for (const r of replies) {
+      if (speechRun.current !== run) return;
+      setSpeakingKey(r.key);
+      await speak(r.turn.text, voicesRef.current[r.turn.speaker as AiSpeaker]);
+    }
+    if (speechRun.current === run) setSpeakingKey(null);
+  }
+
+  function skipSpeech() {
+    speechRun.current++;
+    stopSpeaking();
+    setSpeakingKey(null);
+  }
+
+  function toggleReadAloud(on: boolean) {
+    setReadAloud(on);
+    try {
+      localStorage.setItem(READ_ALOUD_KEY, on ? "on" : "off");
+    } catch {
+      // storage off: the switch still works for this visit
+    }
+    if (!on) skipSpeech();
+  }
+
+  function startListening() {
+    skipSpeech(); // the mic never listens over a reply
+    setVoiceProblem(null);
+    setProblem(null);
+    setCaption({ settled: "", guessing: "" });
+    const listener = new Listener({
+      onDevice: onDevice === "available",
+      onText: (settled, guessing) => setCaption({ settled, guessing }),
+      onProblem: (code) => {
+        const found = listenProblem(code);
+        if (!found) return;
+        listenerRef.current?.abort();
+        listenerRef.current = null;
+        setListening(false);
+        setVoiceProblem(found.message);
+        if (found.blocksMic) setMicBlocked(true);
+        setFocusTarget("answer");
+      },
+    });
+    try {
+      listener.start();
+    } catch {
+      setVoiceProblem("Speech stopped working. Try again, or type your answer.");
+      return;
+    }
+    listenerRef.current = listener;
+    setListening(true);
+  }
+
+  async function stopListening() {
+    const listener = listenerRef.current;
+    if (!listener) return;
+    listenerRef.current = null;
+    setListening(false);
+    const { text, spokenMs } = await listener.stop();
+    if (!text) {
+      setVoiceProblem("We didn't catch that. Try again, or type your answer.");
+      return;
+    }
+    setDraft(text); // stays in the box if sending fails
+    await send({ text, spokenMs });
+  }
+
+  function stopVoice() {
+    listenerRef.current?.abort();
+    listenerRef.current = null;
+    setListening(false);
+    skipSpeech();
+  }
+
+  async function keepSpeechOnDevice() {
+    await installOnDevice();
+    setOnDevice(await onDeviceStatus());
+  }
+  // ---------------------------------------------------------------------------
+
   const drawerButtonRef = useRef<HTMLButtonElement>(null);
   const drawerTitleRef = useRef<HTMLHeadingElement>(null);
 
@@ -91,6 +237,7 @@ export function Rehearsal() {
     for (const reply of step.replies) added.push({ key: `t${reply.seq}`, turn: reply });
     if (step.referral) added.push({ key: crypto.randomUUID(), referral: step.referral });
     setItems((prev) => [...prev, ...added]);
+    void speakReplies(added.filter((it): it is { key: string; turn: Turn } => "turn" in it && it.turn.speaker !== "user"));
     setPhase(step.phase);
     setNext(step.next);
     if (step.referral?.kind === "crisis") {
@@ -107,10 +254,11 @@ export function Rehearsal() {
   }
 
   async function start() {
+    if (voiceOut && readAloudRef.current) unlockSpeech(); // iOS speaks only after a tap
     setStatus("starting");
     setStartProblem(null);
     try {
-      const step = await api("POST /rounds", { body: { caseId, mode: "typed" } });
+      const step = await api("POST /rounds", { body: { caseId, mode: micOn ? "voice" : "typed" } });
       setRoundId(step.roundId);
       setItems([]);
       addStep(step);
@@ -121,25 +269,29 @@ export function Rehearsal() {
     }
   }
 
-  async function send() {
-    const text = draft.trim();
+  async function send(spoken?: { text: string; spokenMs: number }) {
+    const text = (spoken?.text ?? draft).trim();
     if (!text) {
       setEmptyError(true);
       answerRef.current?.focus();
       return;
     }
     if (!roundId) return;
+    skipSpeech(); // answering ends any reply still being read
     setEmptyError(false);
     setProblem(null);
-    // Same text after a failure: reuse the id, so the server never saves the turn twice.
-    const clientTurnId = pending?.text === text ? pending.clientTurnId : crypto.randomUUID();
-    setPending({ clientTurnId, text });
+    setVoiceProblem(null);
+    // Same text after a failure: reuse the id (and the spoken time), so the server never saves the turn twice.
+    const same = pending?.text === text ? pending : null;
+    const clientTurnId = same?.clientTurnId ?? crypto.randomUUID();
+    const spokenMs = spoken?.spokenMs ?? same?.spokenMs;
+    setPending({ clientTurnId, text, ...(spokenMs != null ? { spokenMs } : {}) });
     setStatus("sending");
     try {
-      const step = await api("POST /turn", { body: { roundId, clientTurnId, text } });
+      const step = await api("POST /turn", { body: { roundId, clientTurnId, text, ...(spokenMs != null ? { spokenMs } : {}) } });
       setDraft("");
       setPending(null);
-      addStep(step, { key: clientTurnId, turn: { seq: -1, speaker: "user", text } });
+      addStep(step, { key: clientTurnId, turn: { seq: -1, speaker: "user", text, ...(spokenMs != null ? { spokenMs } : {}) } });
     } catch (e) {
       const canRetry = !(e instanceof ApiRequestError && (e.code === "rate_limited" || e.code === "invalid_input"));
       setProblem({ message: errorMessage(e), canRetry });
@@ -155,6 +307,7 @@ export function Rehearsal() {
   }
 
   function endRound() {
+    stopVoice();
     setStatus("ended");
     setProblem(null);
     setFocusTarget("end");
@@ -163,6 +316,7 @@ export function Rehearsal() {
   }
 
   function pause() {
+    stopVoice();
     setStatus("paused");
     setFocusTarget("end");
   }
@@ -227,6 +381,17 @@ export function Rehearsal() {
             End round
           </button>
         )}
+        {speakingKey && (
+          <button className="button button--secondary button--small" type="button" onClick={skipSpeech}>
+            Skip
+          </button>
+        )}
+        {voiceOut && (
+          <label className="switch">
+            <input type="checkbox" role="switch" checked={readAloud} onChange={(e) => toggleReadAloud(e.target.checked)} />
+            <span>Read replies aloud</span>
+          </label>
+        )}
       </div>
 
       {drawerOpen && (
@@ -273,10 +438,21 @@ export function Rehearsal() {
       {(status === "intro" || status === "starting") && (
         <div className="rehearsal__intro">
           <p>
-            The adjudicator runs the hearing in the order the Landlord and Tenant Board uses. Type your answers. You can
-            end the round at any time.
+            The adjudicator runs the hearing in the order the Landlord and Tenant Board uses.{" "}
+            {micOn ? "Speak or type your answers." : "Type your answers."} You can end the round at any time.
           </p>
           {isGuest && <p className="rehearsal__note">{GUEST_NOTE}</p>}
+          {micOn && (
+            <div className="rehearsal__voice">
+              <p className="rehearsal__note">{VOICE_NOTICE}</p>
+              {onDevice === "available" && <p className="rehearsal__note">This browser turns your speech into text on this device.</p>}
+              {(onDevice === "downloadable" || onDevice === "downloading") && (
+                <button className="button button--secondary button--small" type="button" onClick={() => void keepSpeechOnDevice()}>
+                  Keep my speech on this device
+                </button>
+              )}
+            </div>
+          )}
           {startProblem && (
             <div className="notice notice--error" role="alert">
               <p className="notice__title">The round didn't start</p>
@@ -303,6 +479,7 @@ export function Rehearsal() {
                 <p className="turn__speaker">
                   {speakerName(turn.speaker)}
                   {showRole && <span className="turn__role">the Board member who decides</span>}
+                  {speakingKey === item.key && <span className="turn__status">Speaking</span>}
                 </p>
                 <p className="turn__text">{turn.text}</p>
               </article>
@@ -385,6 +562,19 @@ export function Rehearsal() {
               {problem.canRetry && <p className="rehearsal__retry-hint">Your answer is still in the box. Tap Send to try again.</p>}
             </div>
           )}
+          {voiceProblem && (
+            <p className="rehearsal__voice-problem" role="alert">
+              {voiceProblem}
+            </p>
+          )}
+          {listening && (
+            <p className="rehearsal__caption" aria-label="What we heard so far">
+              <span className="rehearsal__clock" aria-hidden="true">
+                {clock(elapsed)} of {clock(next.timeLimitSec)}
+              </span>{" "}
+              {caption.settled} <span className="rehearsal__guess">{caption.guessing}</span>
+            </p>
+          )}
           <div className="field">
             <label className="field__label" htmlFor="answer">
               {answerLabel(next.turn)}
@@ -393,8 +583,9 @@ export function Rehearsal() {
               className="field__input rehearsal__answer"
               id="answer"
               ref={answerRef}
-              rows={3}
+              rows={2}
               value={draft}
+              readOnly={listening}
               onChange={(e) => {
                 setDraft(e.target.value);
                 if (emptyError) setEmptyError(false);
@@ -412,9 +603,28 @@ export function Rehearsal() {
               </p>
             )}
           </div>
-          <button className="button" type="submit" disabled={status === "sending"}>
-            {status === "sending" ? "Sending" : problem?.canRetry ? "Try again" : "Send"}
-          </button>
+          <div className="rehearsal__actions">
+            {micOn && (
+              <button
+                className={`button mic${listening ? " mic--on" : ""}`}
+                type="button"
+                onClick={() => void (listening ? stopListening() : startListening())}
+                disabled={status === "sending" || speakingKey !== null}
+                aria-pressed={listening}
+                aria-describedby={speakingKey && !listening ? "mic-wait" : undefined}
+              >
+                {listening ? "Tap to stop" : "Tap to talk"}
+              </button>
+            )}
+            <button className={micOn ? "button button--secondary" : "button"} type="submit" disabled={status === "sending" || listening}>
+              {status === "sending" ? "Sending" : problem?.canRetry ? "Try again" : "Send"}
+            </button>
+          </div>
+          {micOn && speakingKey && !listening && (
+            <p className="rehearsal__hint" id="mic-wait">
+              The mic turns on after the reply, or tap Skip.
+            </p>
+          )}
         </form>
       )}
     </div>

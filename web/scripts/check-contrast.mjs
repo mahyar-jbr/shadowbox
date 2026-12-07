@@ -69,6 +69,7 @@ const pairs = [
   ["crisis", "surface", TEXT, "crisis card links on white"],
   ["error", "error-tint", TEXT, "error title"],
   ["error", "surface", TEXT, "field error under an input"],
+  ["error", "paper", TEXT, "voice problem line on the page"],
   ["line-strong", "surface", NON_TEXT, "input border on white"],
   ["line-strong", "paper", NON_TEXT, "input border on the page"],
   ["action", "paper", NON_TEXT, "filled button edge on the page"],

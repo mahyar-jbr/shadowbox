@@ -1,0 +1,106 @@
+/** Fake speech engines for tests. jsdom has neither speech recognition nor speech synthesis. */
+import type { RecognitionCtor, RecognitionLike, SynthLike } from "./voice";
+
+type Result = ArrayLike<{ transcript: string }> & { isFinal: boolean };
+
+export class FakeRecognition implements RecognitionLike {
+  static instances: FakeRecognition[] = [];
+  static availability: "available" | "downloadable" | "downloading" | "unavailable" = "downloadable";
+  static installs = 0;
+  static available = async () => FakeRecognition.availability;
+  static install = async () => {
+    FakeRecognition.installs++;
+    FakeRecognition.availability = "available";
+    return true;
+  };
+
+  lang = "";
+  continuous = false;
+  interimResults = false;
+  processLocally?: boolean;
+  onresult: RecognitionLike["onresult"] = null;
+  onerror: RecognitionLike["onerror"] = null;
+  onend: RecognitionLike["onend"] = null;
+  started = false;
+  private results: Result[] = [];
+
+  constructor() {
+    FakeRecognition.instances.push(this);
+  }
+  start() {
+    this.started = true;
+  }
+  stop() {
+    queueMicrotask(() => this.onend?.());
+  }
+  abort() {
+    this.onend = null;
+  }
+
+  /**
+   * The browser heard more: a newly settled piece (it follows the earlier ones,
+   * like a real browser's results), then words it's still guessing.
+   */
+  hear(settled: string | null, guessing = "") {
+    if (settled) this.results = [...this.results, Object.assign([{ transcript: settled }], { isFinal: true })];
+    const list = [...this.results];
+    if (guessing) list.push(Object.assign([{ transcript: guessing }], { isFinal: false }));
+    this.onresult?.({ resultIndex: 0, results: list });
+  }
+  /** The browser ended the session by itself (a pause, or Safari's time limit). */
+  endByItself() {
+    this.onend?.();
+  }
+  fail(error: string) {
+    this.onerror?.({ error });
+  }
+
+  static reset() {
+    FakeRecognition.instances = [];
+    FakeRecognition.availability = "downloadable";
+    FakeRecognition.installs = 0;
+  }
+  static get latest() {
+    return FakeRecognition.instances.at(-1)!;
+  }
+}
+
+export type FakeUtterance = {
+  text: string;
+  voice: SpeechSynthesisVoice | null;
+  pitch: number;
+  rate: number;
+  volume: number;
+  lang: string;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+};
+
+/** A speech engine that finishes each line by itself, or holds it until `finish()` when `manual` is on. */
+export function fakeSynth(voices: Partial<SpeechSynthesisVoice>[] = [], manual = false) {
+  const spoken: FakeUtterance[] = [];
+  let current: FakeUtterance | null = null;
+  const synth: SynthLike = {
+    speak(u) {
+      const utterance = u as unknown as FakeUtterance;
+      spoken.push(utterance);
+      if (!utterance.text) return; // the silent unlock
+      current = utterance;
+      if (!manual) setTimeout(() => finish(), 0);
+    },
+    cancel() {
+      finish();
+    },
+    getVoices: () => voices as SpeechSynthesisVoice[],
+  };
+  function finish() {
+    const u = current;
+    current = null;
+    u?.onend?.();
+  }
+  const makeUtterance = (text: string) =>
+    ({ text, voice: null, pitch: 1, rate: 1, volume: 1, lang: "", onend: null, onerror: null }) as unknown as SpeechSynthesisUtterance;
+  return { synth, makeUtterance, spoken, finish, isSpeaking: () => current !== null };
+}
+
+export const fakeRecognitionCtor = FakeRecognition as unknown as RecognitionCtor;
