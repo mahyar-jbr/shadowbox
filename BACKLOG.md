@@ -79,7 +79,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ⬜ | SB-13 | 🎯 Deploy the dev and production apps | M | SB-11, SB-45 | Dec 9 | A `shadowbox-dev` app for previews, with its own 100 backend hours; the production app deploys only `main`, with deploy-on-push and pull-request previews off; both serve the web app and deep links work; rollback steps in ARCHITECTURE section 11 |
 | ⬜ | SB-41 | 🎯 AWS Budgets alerts at $25 and $50 | S | SB-45 | Dec 9 | Both alerts email us, and they are set before the first Nova call on preview |
 | ⬜ | SB-44 | Nightly check and usage watch | S | SB-46 | Dec 12 | A nightly Lambda in the API stack calls `/health` and reads backend hours, build compute and database size; it emails us when `/health` fails or a limit passes 50% or 80% (`/purge` joins it in Phase 2) |
-| ⬜ | SB-46 | 🎯 API stack on Lambda | M | SB-11, SB-45 | Dec 10 | One SAM template per app deploys the Hono API on a Lambda behind a Function URL (CORS for the app's addresses), the private S3 evidence bucket and the nightly Lambda; `/health` answers through it; rollback by Lambda alias; `api/contract.ts` updated for the API base URL and `Authorization: Bearer` with the user's token, signed off by Kasra; ARCHITECTURE sections 1, 3, 4, 8, 11 and 13 and the README build sections updated |
+| ⏳ | SB-46 | 🎯 API stack on Lambda | M | SB-11, SB-45 | Dec 10 | One SAM template per app deploys the Hono API on a Lambda behind a Function URL (CORS for the app's addresses), the private S3 evidence bucket and the nightly Lambda; `/health` answers through it; rollback by Lambda alias; `api/contract.ts` updated for the API base URL and `Authorization: Bearer` with the user's token, signed off by Kasra; ARCHITECTURE sections 1, 3, 4, 8, 11 and 13 and the README build sections updated |
 
 ## 🤖 Mahyar · AI
 
@@ -177,7 +177,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | ✅ | SB-51 | 🎯 Clarity scorer | M | SB-14 | Dec 14 | `ai.score` returns the four checks and up to 3 highlights: rules count dates, exhibit numbers and time per turn (mic time, or words at 150 a minute); Nova judges only whether each question was answered; highlights are about delivery only; tests on sample transcripts, including one that fishes for a "strong case" note |
-| ⬜ | SB-52 | 🎯 Nova guard check and the full test set | M | SB-18 | Dec 15 | A Nova check on unclear input and on every Nova reply, with one regeneration and then a safe line; 58 prompts, 12 of them allowed questions, each run 3 times, all pass |
+| 🔨 | SB-52 | 🎯 Nova guard check and the full test set | M | SB-18 | Dec 15 | A Nova check on unclear input and on every Nova reply, with one regeneration and then a safe line; 58 prompts, 12 of them allowed questions, each run 3 times, all pass |
 
 ### 🎨 Mahyar · Front end
 
