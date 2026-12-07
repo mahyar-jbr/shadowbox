@@ -3,7 +3,9 @@ import { Link, useParams } from "react-router";
 import type { NextTurnInfo, Phase, Referral, RoundStepRes, Turn } from "../../../api/contract";
 import { GUEST_NOTE } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api, loadGuest } from "../api/client";
-import { answerLabel, phaseLine, speakerName } from "../lib/hearing";
+import { useCase } from "../api/useCase";
+import { formatDay } from "../lib/dates";
+import { answerLabel, budgetLine, phaseLine, speakerName, wordBudget, wordCount } from "../lib/hearing";
 
 type Item = { key: string; turn: Turn } | { key: string; referral: Referral };
 type Status = "intro" | "starting" | "active" | "sending" | "paused" | "ended" | "done";
@@ -25,6 +27,24 @@ export function Rehearsal() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [startProblem, setStartProblem] = useState<{ message: string; timelineFirst: boolean } | null>(null);
   const [emptyError, setEmptyError] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const { state: caseState } = useCase(caseId);
+  const drawerButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerTitleRef = useRef<HTMLHeadingElement>(null);
+
+  // While the drawer is open: focus starts inside it, and Escape closes it from anywhere.
+  useEffect(() => {
+    if (!drawerOpen) return;
+    drawerTitleRef.current?.focus();
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDrawerOpen(false);
+        drawerButtonRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawerOpen]);
 
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const crisisRef = useRef<HTMLDivElement>(null);
@@ -118,12 +138,24 @@ export function Rehearsal() {
     setFocusTarget("end");
   }
 
+  function pause() {
+    setStatus("paused");
+    setFocusTarget("end");
+  }
+
   function resume() {
     setStatus("active");
     setFocusTarget("answer");
   }
 
+  function closeDrawer() {
+    setDrawerOpen(false);
+    drawerButtonRef.current?.focus();
+  }
+
   const inRound = status === "active" || status === "sending" || status === "paused";
+  const exhibits = caseState.status === "ready" ? [...caseState.data.exhibits].sort((a, b) => a.number - b.number) : [];
+  const words = wordCount(draft);
   let firstAdjudicator = true;
 
   return (
@@ -136,12 +168,73 @@ export function Rehearsal() {
           <h1 className="rehearsal__title">Practice round</h1>
           {status !== "intro" && status !== "starting" && <p className="rehearsal__phase">{phaseLine(phase)}</p>}
         </div>
+      </div>
+
+      <div className="rehearsal__tools">
+        {exhibits.length > 0 && (
+          <button
+            className="button button--secondary button--small"
+            type="button"
+            ref={drawerButtonRef}
+            aria-expanded={drawerOpen}
+            aria-controls="exhibit-drawer"
+            onClick={() => (drawerOpen ? closeDrawer() : setDrawerOpen(true))}
+          >
+            Exhibits ({exhibits.length})
+          </button>
+        )}
+        {(status === "active" || status === "sending") && (
+          <button className="button button--secondary button--small" type="button" onClick={pause} disabled={status === "sending"}>
+            Pause
+          </button>
+        )}
         {inRound && (
           <button className="button button--secondary button--small" type="button" onClick={endRound}>
             End round
           </button>
         )}
       </div>
+
+      {drawerOpen && (
+        <section
+          className="drawer"
+          id="exhibit-drawer"
+          aria-labelledby="drawer-title"
+        >
+          <div className="drawer__head">
+            <h2 id="drawer-title" className="drawer__title" ref={drawerTitleRef} tabIndex={-1}>
+              Your exhibits
+            </h2>
+            <button className="link-button" type="button" onClick={closeDrawer}>
+              Close
+            </button>
+          </div>
+          <ul className="exhibit-list">
+            {exhibits.map((x) => (
+              <li key={x.id} className="exhibit-list__item">
+                <span className="exhibit-tab">Exhibit {x.number}</span>
+                <span className="exhibit-list__title">{x.title}</span>
+                {x.date && (
+                  <time className="exhibit-list__date" dateTime={x.date}>
+                    {formatDay(x.date)}
+                  </time>
+                )}
+                {x.fileUrl && (
+                  <a
+                    className="exhibit-list__open"
+                    href={x.fileUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`View exhibit ${x.number} (opens in a new tab)`}
+                  >
+                    View
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {(status === "intro" || status === "starting") && (
         <div className="rehearsal__intro">
@@ -190,7 +283,7 @@ export function Rehearsal() {
       )}
 
       {status === "paused" && (
-        <div className="rehearsal__paused">
+        <div className="rehearsal__paused" ref={endRef} tabIndex={-1}>
           <p>The round is paused. Take the time you need.</p>
           <button className="button" type="button" onClick={resume}>
             Keep practicing
@@ -244,8 +337,11 @@ export function Rehearsal() {
               }}
               onKeyDown={onAnswerKey}
               aria-invalid={emptyError ? true : undefined}
-              aria-describedby={emptyError ? "answer-error" : undefined}
+              aria-describedby={emptyError ? "answer-budget answer-error" : "answer-budget"}
             />
+            <p className={`rehearsal__budget${words > wordBudget(next) ? " rehearsal__budget--over" : ""}`} id="answer-budget">
+              {budgetLine(words, next)}
+            </p>
             {emptyError && (
               <p className="field__error" id="answer-error">
                 Type your answer first.
