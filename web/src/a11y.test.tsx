@@ -1,0 +1,164 @@
+/**
+ * Runs axe over every screen. jsdom has no layout, so color contrast is left to
+ * web/scripts/check-contrast.mjs and the browser check; everything else
+ * (names, labels, roles, headings, lists, landmarks, ARIA) is checked here.
+ */
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
+import { MemoryRouter } from "react-router";
+import { App } from "./App";
+import { api, configureApi, ensureGuest } from "./api/client";
+import { createMockFetch } from "./api/mock";
+import { AuthProvider } from "./auth/AuthContext";
+import { createMockAuth } from "./auth/mockAuth";
+
+async function expectAccessible(container: HTMLElement) {
+  const result = await axe.run(container, {
+    rules: { "color-contrast": { enabled: false } },
+    resultTypes: ["violations"],
+  });
+  const problems = result.violations.map(
+    (v) => `${v.id}: ${v.help}\n  ${v.nodes.map((n) => n.target.join(" ")).join("\n  ")}`,
+  );
+  expect(problems).toEqual([]);
+}
+
+let mock: ReturnType<typeof createMockFetch>;
+
+beforeEach(() => {
+  localStorage.clear();
+  mock = createMockFetch({ delayMs: 0 });
+  configureApi({ baseUrl: "/api", fetch: mock, upload: mock.upload });
+});
+
+async function renderAt(path: string, signedIn = false) {
+  const auth = createMockAuth();
+  if (signedIn) await auth.signUp("sam@example.test", "warm-home-2026");
+  const view = render(
+    <AuthProvider client={auth}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+  return Object.assign(view.container, { unmount: view.unmount });
+}
+
+async function sampleId(checked = false) {
+  const id = (await ensureGuest()).sampleCaseId;
+  if (checked) {
+    const c = await api("GET /cases/:id", { params: { id } });
+    await api("PUT /cases/:id/timeline", {
+      params: { id },
+      body: { events: c.timeline.map(({ id: _id, ...e }) => ({ ...e, approved: true })) },
+    });
+  }
+  return id;
+}
+
+it("landing", async () => {
+  const c = await renderAt("/");
+  await screen.findByRole("heading", { level: 1 });
+  await expectAccessible(c);
+});
+
+it("info pages", async () => {
+  for (const path of ["/how-it-works", "/free-legal-help", "/privacy"]) {
+    const c = await renderAt(path);
+    await screen.findByRole("heading", { level: 1 });
+    await expectAccessible(c);
+    c.unmount();
+  }
+});
+
+it("sign in, with errors showing", async () => {
+  const c = await renderAt("/sign-in");
+  await userEvent.click(await screen.findByRole("button", { name: "Sign in" }));
+  await expectAccessible(c);
+});
+
+it("my cases and a new case, consent and form with errors", async () => {
+  const c = await renderAt("/cases/new", true);
+  await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
+  await expectAccessible(c);
+  await userEvent.click(screen.getByRole("checkbox", { name: "I understand" }));
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await userEvent.click(screen.getByRole("button", { name: "Create my case" }));
+  await expectAccessible(c);
+});
+
+it("case page, timeline editing and the pack", async () => {
+  const id = await sampleId();
+  const c = await renderAt(`/cases/${id}`);
+  await screen.findByRole("button", { name: "Looks right" });
+  await expectAccessible(c);
+  await userEvent.click(screen.getByRole("button", { name: "Edit the event on November 3, 2026" }));
+  await expectAccessible(c);
+  c.unmount();
+
+  const pack = await renderAt(`/cases/${id}/pack`);
+  await screen.findByRole("article", { name: "Pack preview" });
+  await expectAccessible(pack);
+});
+
+it("your own case: data section, delete confirm and evidence upload", async () => {
+  const auth = createMockAuth();
+  await auth.signUp("sam@example.test", "warm-home-2026");
+  configureApi({ getAuthToken: () => auth.getToken() });
+  const { id } = await api("POST /cases", { body: { type: "LTB_T6", title: "No heat", consent: true } });
+  const view = render(
+    <AuthProvider client={auth}>
+      <MemoryRouter initialEntries={[`/cases/${id}`]}>
+        <App />
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+  await userEvent.click(await screen.findByRole("button", { name: "Delete my case" }));
+  await expectAccessible(view.container);
+  view.unmount();
+
+  const evidence = render(
+    <AuthProvider client={auth}>
+      <MemoryRouter initialEntries={[`/cases/${id}/evidence`]}>
+        <App />
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+  await screen.findByRole("heading", { name: "Add evidence" });
+  await expectAccessible(evidence.container);
+});
+
+it("rehearsal: intro, a round with the referral and crisis cards, and the score", async () => {
+  const id = await sampleId(true);
+  const c = await renderAt(`/cases/${id}/rehearse`);
+  await screen.findByRole("button", { name: "Start the round" });
+  await expectAccessible(c);
+
+  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
+  await screen.findByRole("log");
+  await userEvent.click(screen.getByRole("button", { name: /Exhibits/ }));
+  const say = async (text: string) => {
+    await userEvent.type(screen.getByLabelText(/^Your (answer|opening|question)/), text);
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+  };
+  await say("Should I ask for an abatement?");
+  await screen.findByText("Free legal help", { selector: ".notice__title" });
+  await expectAccessible(c);
+
+  await say("test distress");
+  await screen.findByRole("button", { name: "Keep practicing" });
+  await expectAccessible(c);
+  await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
+
+  await say("The heat stopped on November 3, Exhibit 1.");
+  await userEvent.click(screen.getByRole("button", { name: "End round" }));
+  await screen.findByRole("region", { name: "Clarity" });
+  await expectAccessible(c);
+});
+
+it("not found", async () => {
+  const c = await renderAt("/nowhere");
+  await screen.findByRole("heading", { level: 1 });
+  await expectAccessible(c);
+});
