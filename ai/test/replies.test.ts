@@ -16,12 +16,19 @@ const facts: CaseFacts = {
   exhibits: [{ number: 1, title: "Text to the property manager" }],
 };
 
-type Kind = "judge" | "positions" | "answer";
+type Kind = "judge" | "positions" | "answer" | "screen" | "lineCheck";
 const kindOf = (input: ConverseCommandInput): Kind => {
   const system = input.system?.[0]?.text ?? "";
   if (system.includes("You check one thing")) return "judge";
   if (system.includes("Pick the one or two positions")) return "positions";
+  if (system.includes("You screen one message")) return "screen";
+  if (system.includes("You check one line")) return "lineCheck";
   return "answer";
+};
+// The Nova guard lets everything through unless a test says otherwise.
+const guardDefaults: Partial<Record<Kind, (input: ConverseCommandInput) => unknown>> = {
+  screen: () => ({ flag: "none" }),
+  lineCheck: () => ({ allow: true }),
 };
 
 function tool(input: unknown): ConverseCommandOutput {
@@ -42,7 +49,7 @@ function fakeNova(script: Partial<Record<Kind, (input: ConverseCommandInput) => 
     converse: async (input) => {
       const kind = kindOf(input);
       calls.push(kind);
-      const answer = script[kind]?.(input);
+      const answer = (script[kind] ?? guardDefaults[kind])?.(input);
       if (answer instanceof Error) throw answer;
       return tool(answer ?? {});
     },
@@ -178,6 +185,8 @@ describe("50 turns", () => {
       judge: brokenFirst(() => ({ answered: "yes", missing: "none" })),
       positions: brokenFirst(() => ({ ids: ["t6.other.first_told"] })),
       answer: brokenFirst(() => ({ text: "We responded as soon as we could." })),
+      screen: brokenFirst(() => ({ flag: "none" })),
+      lineCheck: brokenFirst(() => ({ allow: true })),
     });
     let userTurns = 0;
     while (userTurns < 50) {

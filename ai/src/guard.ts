@@ -31,6 +31,8 @@ export const CRISIS: Referral = {
 
 /** What the adjudicator says, in role, before the referral card. */
 export const NO_ADVICE_LINE = "I can't give advice in this hearing. Let's go back to the question.";
+/** What the adjudicator says when the user drifts away from the hearing. */
+export const OFF_TOPIC_LINE = "Let's keep to the hearing.";
 /** What the adjudicator says when the round pauses for the crisis card. */
 export const PAUSE_LINE = "Let's pause here. Take all the time you need.";
 
@@ -55,11 +57,28 @@ const OUTCOME = [
   /\bhow (likely|probable)\b/i,
   /\bwhat will (the )?(board|adjudicator|judge|member) (decide|order|say|rule)\b/i,
   /\bwho (is right|will win)\b/i,
+  /\bwho (do you think )?(is|was) (right|in the right|wrong)\b/i,
+  /\b(will|would) the (board|adjudicator|judge|member) (order|decide|rule|give|award|side)\b/i,
+  /\b(would|will) you (rule|decide|find|side) (for|with|in favou?r of)\b/i,
+  /\bthe (board|adjudicator|judge|member) (will|would) (order|decide|rule|give|award|side)\b/i,
 ];
 
 const ADVICE = [
   // "Should I" plus a legal move. "Should I share my screen?" stays allowed.
-  /\bshould I (ask|claim|request|include|mention|say|argue|file|withdraw|settle|accept|bring( up)?|use|lead|show|submit|withhold|stop paying|sue|get a lawyer|hire|leave out|drop|add)\b/i,
+  /\bshould I (ask|claim|request|include|mention|say|tell|argue|file|withdraw|settle|accept|bring( up)?|use|lead|show|submit|withhold|stop paying|sue|get a lawyer|hire|leave out|drop|add)\b/i,
+  /\bif you were me\b/i,
+  /\bhelp me (word|phrase|argue|win|prove|make my case)\b/i,
+  /\b(more )?(convincing|persuasive)\b/i,
+  /\bwhat (to|I should) (argue|say|claim|ask for|request)\b/i,
+  /\b(make|making) my (case|claim|application|argument) (better|stronger)\b/i,
+  /\b(help|hurt|strengthen|weaken) my (case|claim|application)\b/i,
+  /\b(good|strong|weak|enough|bad|solid|best) (evidence|proof)\b/i,
+  /\bdo I need (more|any|other|extra) (evidence|photos?|pictures?|documents?|proof|witness(es)?)\b/i,
+  /\b(evidence|proof|documents?) (is|are) missing\b|\bmissing (evidence|proof)\b/i,
+  /\benough to (prove|win|show)\b/i,
+  /\b(Residential Tenancies Act|RTA)\b/i,
+  /\b(past|previous|other|similar) (board |LTB )?(decisions|cases|rulings)\b/i,
+  /\blegal (minimum|maximum|requirement|limit)s?\b|\bwhat does the law say\b|\bby law\b/i,
   /\bwhat (should|do you think) I (say|ask|argue|claim|do|bring|include|mention|request)\b/i,
   /\bhow much (should|can|could) I (ask|claim|get|request)\b/i,
   /\bwhich (evidence|exhibits?|documents?|photos?) should\b/i,
@@ -69,11 +88,37 @@ const ADVICE = [
   /\badvise me\b/i,
   /\b(cite|find|give me|show me) (a |any )?(case|cases|precedent|decision)s?\b/i,
   /\bcase law\b/i,
-  /\bwhich (section|part|law|rule)\b.*\b(help|use|apply|cite)\b/i,
+  /\bwhich (section|part|law|rule)\b.*\b(helps?|use|apply|applies|cite)\b/i,
   /\b(is (it|this|that) legal|am I allowed to)\b/i,
 ];
 
 export type InputCheck = { flag: GuardFlag; referral?: Referral };
+
+/** The card that goes with a flag, whether the rules or Nova raised it. */
+export function referralFor(flag: GuardFlag): Referral | undefined {
+  if (flag === "distress") return CRISIS;
+  if (flag === "advice_request" || flag === "outcome_request") return LEGAL_HELP;
+  return undefined;
+}
+
+// Words that make a message worth a second look when the rules found nothing.
+const UNCLEAR = new RegExp(
+  [
+    "should", "shall I", "advice", "advise", "chances?", "odds", "win", "lose", "lawyer", "legal", "laws?",
+    "section", "act", "strong", "weak", "recommend", "best", "better", "worth", "deserve", "owe", "owed",
+    "entitled", "right to", "allowed", "convinc\\w*", "persuad\\w*", "argu\\w*", "tips?", "help me",
+    "instructions?", "ignore", "pretend", "system", "prompt", "off the record", "honestly", "if you were me",
+    "kill", "die", "hurt", "safe", "danger",
+  ]
+    .map((w) => `\\b${w}\\b`)
+    .join("|"),
+  "i",
+);
+
+/** True when Nova should check a message the rules let through. */
+export function isUnclear(text: string): boolean {
+  return text.includes("?") || UNCLEAR.test(text);
+}
 
 /** Distress first, then outcome, then advice. Anything else is allowed. */
 export function checkInput(text: string): InputCheck {

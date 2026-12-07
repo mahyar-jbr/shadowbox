@@ -8,13 +8,14 @@ import {
   TIME_LIMITS_SEC,
   type AiStep,
   type CaseFacts,
+  type GuardFlag,
   type NextTurn,
   type Phase,
   type RoundState,
   type Turn,
 } from "../../api/contract.ts";
 import { getBank, poolOf, sequenceOf, type Bank, type BankItem } from "./bank.ts";
-import { checkInput, checkReply, NO_ADVICE_LINE, PAUSE_LINE, safeLine } from "./guard.ts";
+import { checkInput, checkReply, NO_ADVICE_LINE, OFF_TOPIC_LINE, PAUSE_LINE, referralFor, safeLine } from "./guard.ts";
 
 type Reply = AiStep["replies"][number];
 
@@ -29,6 +30,8 @@ export type TurnChoices = {
   landlordAnswer?: string;
   /** The landlord's positions, picked from the bank to fit the facts. */
   positions?: BankItem[];
+  /** What Nova's input check found, for a message the rules let through. */
+  flag?: GuardFlag;
 };
 
 const MONTHS = [
@@ -201,15 +204,19 @@ export function turn(facts: CaseFacts, round: RoundState, userText: string, choi
   // The guard sees the user's words first. Distress pauses the round with the crisis
   // card. A request for advice or a prediction gets a refusal in role, the referral
   // card, and the same question again, so the hearing picks up where it was.
-  const check = checkInput(userText);
+  const ruled = checkInput(userText);
+  const check = ruled.flag ? ruled : { flag: choices.flag ?? null, referral: referralFor(choices.flag ?? null) };
   const asked = lastAsked(bank, round.turns);
-  if (check.flag && asked && asked.expects !== "none") {
+  // An injection attempt is logged and ignored: the hearing carries on as usual.
+  if (check.flag && check.flag !== "injection" && asked && asked.expects !== "none") {
     const phase = asked.phase as Phase;
     const next = nextTurnInfo(asked.expects);
+    const lead =
+      check.flag === "distress" ? PAUSE_LINE : check.flag === "off_topic" ? OFF_TOPIC_LINE : NO_ADVICE_LINE;
     const replies: Reply[] =
       check.flag === "distress"
-        ? [{ speaker: "adjudicator", text: PAUSE_LINE }]
-        : [{ speaker: "adjudicator", text: NO_ADVICE_LINE }, toReply(asked, facts, turns)];
+        ? [{ speaker: "adjudicator", text: lead }]
+        : [{ speaker: "adjudicator", text: lead }, toReply(asked, facts, turns)];
     return guarded({ replies, phase, next, roundDone: false, guard: check.flag, referral: check.referral });
   }
 
