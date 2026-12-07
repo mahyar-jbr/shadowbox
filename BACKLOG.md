@@ -19,14 +19,14 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 
 | Lane | Owner | Tickets | 🎯 | Done |
 |---|---|---|---|---|
-| 🧭 Setup and coordination | Mahyar | 8 | 6 | 1 of 8 |
+| 🧭 Setup and coordination | Mahyar | 8 | 6 | 4 of 8 |
 | 📋 Accounts and admin | Mahyar | 3 | 1 | 0 of 3 |
 | ☁️ Hosting | Mahyar | 6 | 5 | 0 of 6 |
 | 🤖 AI | Mahyar | 7 | 6 | 0 of 7 |
 | 🎨 Front end | Mahyar | 10 | 5 | 0 of 10 |
 | 🗄️ Backend and data | Kasra | 9 | 6 | 0 of 9 |
 | 📣 Sample files and testers | Kasra | 2 | 0 | 0 of 2 |
-| **Total** | | **45** | **29** | **1 of 45** |
+| **Total** | | **45** | **29** | **4 of 45** |
 
 ## Who waits on whom
 
@@ -52,13 +52,13 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | ✅ | SB-1 | 🎯 Set up the local repo | S | none | Dec 7 | `main` branch; commit author checked; local commit hooks installed |
-| 👀 | SB-2 | 🎯 First commit and public GitHub repo | S | SB-1 | Dec 7 | README, ARCHITECTURE, ROADMAP, BACKLOG and LICENSE pushed to `mahyar-jbr/shadowbox`, public; the commit shows Mahyar's account; every diagram renders on GitHub |
-| ⬜ | SB-3 | 🎯 Worktrees for front-end and AI work | S | SB-2 | Dec 7 | `wt-fe/` and `wt-ai/` exist on their own branches; `main` stays in the main checkout |
+| ✅ | SB-2 | 🎯 First commit and public GitHub repo | S | SB-1 | Dec 7 | README, ARCHITECTURE, ROADMAP, BACKLOG and LICENSE pushed to `mahyar-jbr/shadowbox`, public; the commit shows Mahyar's account; every diagram renders on GitHub |
+| ✅ | SB-3 | 🎯 Worktrees for front-end and AI work | S | SB-2 | Dec 7 | `wt-fe/` and `wt-ai/` exist on their own branches; `main` stays in the main checkout |
 | ⏳ | SB-4 | 🎯 Invite Kasra to the repo | S | SB-2 | Dec 7 | Kasra has accepted and can push a `kasra/` branch |
 | ⬜ | SB-5 | 🎯 API contract in `api/contract.ts` | M | SB-2, SB-4 | Dec 8 | Types for every route, the AI module's exports and `sample/seed.json`, with every change listed in ARCHITECTURE section 8; Mahyar and Kasra both sign off |
 | ⬜ | SB-6 | Phase 2 backlog | S | none | Dec 12 | Phase 2 tickets here, in the same format. Merged by Dec 15: the Nova guard check, the full guard test set, CI on every pull request, rate limits, the scorer and the Clarity card. No tester session starts until the guard set passes on production |
 | ⬜ | SB-7 | 🎯 Gate 1 check | S | all 🎯 | Dec 14 | A typed round of the sample case runs on the production URL, from timeline to replies; the result is in the ROADMAP status line; a miss is flagged the same day with its cut |
-| 🔨 | SB-36 | Fold the engineer reviews into the backlog and docs | S | SB-2 | Dec 7 | The front-end and AI review changes are in BACKLOG, ARCHITECTURE, ROADMAP and README; the doc checks pass; every diagram renders on GitHub |
+| ✅ | SB-36 | Fold the engineer reviews into the backlog and docs | S | SB-2 | Dec 7 | The front-end and AI review changes are in BACKLOG, ARCHITECTURE, ROADMAP and README; the doc checks pass; every diagram renders on GitHub |
 
 ## 📋 Mahyar · Accounts and admin
 
