@@ -15,6 +15,7 @@ import type {
   UpdateCaseReq,
   ReadRes,
   FeedbackReq,
+  PackRes,
   ScoreReq,
   ScoreRes,
   UploadUrlReq,
@@ -86,6 +87,16 @@ type MockRound = {
 const MONTHS = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b\d{4}-\d{2}-\d{2}\b/i;
 const EXHIBIT = /\bexhibit\s+\d+\b/i;
 const EVIDENCE_WORDS = /\b(text|photo|picture|email|bill|notice|letter|exhibit|screenshot)\b/i;
+
+/** A one-page PDF that says it's a stand-in, so Download works with the mock. */
+const MOCK_PDF =
+  "data:application/pdf;base64," +
+  btoa(
+    "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
+      "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n" +
+      "4 0 obj<</Length 58>>stream\nBT /F1 18 Tf 72 720 Td (Mock hearing pack: built by the API) Tj ET\nendstream endobj\n" +
+      "5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF",
+  );
 
 /** Mock scoring: simple delivery-only rules, never the merits. The real scorer lives in ai/. */
 export function mockScore(texts: string[], metricsId: string): ScoreRes {
@@ -401,6 +412,12 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
       round.done = true; // scoring ends an open round
       round.score ??= mockScore(round.texts, crypto.randomUUID());
       return json(200, round.score);
+    }
+    const pack = /^GET \/pack\/([\w-]+)$/.exec(route);
+    if (pack?.[1]) {
+      if (pack[1] !== SAMPLE_ID && !ownCases.has(pack[1])) return fail(404, "not_found", "We couldn't find that case.");
+      const res: PackRes = { url: MOCK_PDF, expiresAt: new Date(Date.now() + LIMITS.linkSeconds * 1000).toISOString() };
+      return json(200, res);
     }
     if (route === "POST /feedback") {
       const req = body as FeedbackReq;

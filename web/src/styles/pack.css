@@ -1,0 +1,129 @@
+/* The hearing pack: a page that looks like paper on screen and prints without the app around it. */
+
+.pack {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.pack__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.pack__page {
+  padding: var(--space-5) var(--space-4);
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.pack__page h3 {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.pack__head p {
+  margin: 0;
+}
+
+.pack__title {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xl);
+}
+
+.pack__details,
+.pack__empty,
+.pack__foot {
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.pack__timeline {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pack__timeline li {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: var(--space-3);
+}
+
+.pack__timeline time {
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 30rem) {
+  .pack__timeline li {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+.pack__exhibits {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+}
+
+.pack__exhibits th,
+.pack__exhibits td {
+  padding: var(--space-2);
+  border-bottom: var(--border-thin) solid var(--color-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.pack__exhibits td:first-child {
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.pack__notes {
+  white-space: pre-wrap;
+}
+
+.pack__help {
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+.pack__foot {
+  margin: var(--space-5) 0 0;
+}
+
+.pack__saved {
+  margin: 0;
+}
+
+.pack__notes-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@media print {
+  .shell__header,
+  .shell__footer,
+  .skip-link,
+  .pack__controls,
+  .pack__notes-form {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .pack__page {
+    padding: 0;
+    border: 0;
+  }
+}
