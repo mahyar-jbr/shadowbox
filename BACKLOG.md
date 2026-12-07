@@ -104,7 +104,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ✅ | SB-23 | Consent and new case screens | S | SB-27; SB-25 for a real case | Dec 13 | Exact consent copy and checkbox, asked for every new case; no path to upload without consent; type, hearing date and title create a case |
 | ✅ | SB-24 | Evidence upload screen | M | SB-23 | Dec 13 | Photos converted and shrunk in the browser to JPEG (about 2,000 px, under 2 MB), which drops location data; the picker offers camera, library and files; JPEG, PNG, WebP and PDF only; at most 10 files, checked before any link is asked for; files read 2 at a time; stuck files get Try again; real uploads once SB-33 lands. Test: an iPhone photo arrives as JPEG under 2 MB with no GPS data |
 | ✅ | SB-25 | Sign-in and My cases | S | SB-20, SB-32, SB-40 | Dec 13 | Email and password sign-in and sign-out; after sign-in, My cases lists your cases; signed-out users can still open the sample case |
-| 👀 | SB-37 | Info pages | S | SB-20 | Dec 13 | How it works, Free legal help and Privacy pages; copy approved by Mahyar; every legal help link checked |
+| ✅ | SB-37 | Info pages | S | SB-20 | Dec 13 | How it works, Free legal help and Privacy pages; copy approved by Mahyar; every legal help link checked |
 | ✅ | SB-38 | Rehearsal extras | S | SB-22 | Dec 13 | Exhibit drawer; in typed mode, a word budget (about 150 words for an answer, 450 for the opening) instead of a clock; pause |
 | ⬜ | SB-39 | 🎯 Wire the front end to the real routes | S | SB-22, SB-29, SB-30, SB-31 | Dec 13 | The sample case runs a typed round on the preview with no stubs, from timeline to replies |
 
@@ -185,7 +185,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 |---|---|---|---|---|---|---|
 | ✅ | SB-47 | 🎯 Clarity card and tester survey | M | SB-22 | Dec 15 | End round and the end of a round call `POST /score`; the card shows the score, the four checks, the caption word for word and up to 3 highlights, with round 1 vs latest; the two-question survey sends `POST /feedback`; works on mocks, then on the real routes |
 | 👀 | SB-48 | Voice loop | L | SB-22 | Dec 18 | Tap to talk and tap to stop, live captions, on-device recognition where the browser offers it, the voice notice, two distinct voices with Skip, the mic off while a reply plays, a "Read replies aloud" switch, `spokenMs` sent per turn; typing works in every state; tested in Chrome and Safari on a phone |
-| 👀 | SB-49 | My case screen | S | SB-25 | Dec 19 | The delete date; **Delete my case** with a confirm; when the hearing is after the delete date, the one-time "keep until the day after my hearing" with copy approved by Mahyar; round history |
+| 🔨 | SB-49 | My case screen | S | SB-25 | Dec 19 | The delete date; **Delete my case** with a confirm; when the hearing is after the delete date, the one-time "keep until the day after my hearing" with copy approved by Mahyar; round history |
 | ✅ | SB-50 | Hearing pack view | M | SB-21 | Dec 20 | An HTML preview of the pack built from the case, a **Download PDF** button, and notes edited here (`PATCH /cases/:id`) |
 
 ### 🗄️ Kasra · Backend and data
