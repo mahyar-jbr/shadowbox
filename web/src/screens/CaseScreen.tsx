@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router";
 import { loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";
+import { CaseData } from "../components/CaseData";
 import { Timeline } from "../components/Timeline";
 import { formatDay } from "../lib/dates";
 
@@ -119,6 +120,11 @@ export function CaseScreen() {
           </ol>
         )}
       </section>
+      {isSample ? (
+        <p className="case__tag case__section">The sample case and your practice answers are deleted after 24 hours.</p>
+      ) : (
+        <CaseData data={c} onChange={(update) => replace((data) => ({ ...data, ...update }))} />
+      )}
     </div>
   );
 }
