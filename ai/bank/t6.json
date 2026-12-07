@@ -1,0 +1,387 @@
+{
+  "version": 1,
+  "caseType": "LTB_T6",
+  "about": "Practice hearing lines for a Form T6 (tenant application about maintenance), in the order of an LTB video hearing. Items of kind question and statement run in the order listed: a line that expects \"none\" runs straight into the next one, and a line that expects a user turn ends the step. Items of kind position, answer and followup are pools: the hearing logic picks a position or two for the landlord's side (after the handoff), an answer when the tenant asks the other side a question, and a followup when an answer misses the question. Code fills each slot from the approved case facts and uses the fallback when a slot has no value. Nothing here advises, judges or predicts.",
+  "slotFields": {
+    "details.fileNumber": "The case's LTB file number, if the user gave one",
+    "details.unitAddress": "The rental unit's address, if the user gave one",
+    "details.tenantName": "The tenant's name, if the user gave one",
+    "details.landlordName": "The landlord's name, if the user gave one",
+    "timeline.first.date": "The date of the earliest approved event",
+    "timeline.last.date": "The date of the latest approved event",
+    "exhibit.number": "The number of an exhibit the hearing logic picks, one the user hasn't mentioned yet if possible"
+  },
+  "sources": {
+    "hearing-day": {
+      "title": "Your Hearing Day: Part 2 - What to expect at your LTB hearing",
+      "publisher": "Tribunals Ontario",
+      "url": "https://tribunalsontario.ca/documents/TO/Your_Hearing_Day_Part_2_What_to_expect_at_your_hearing_EN.html"
+    },
+    "maintenance-brochure": {
+      "title": "Maintenance and Repairs (brochure)",
+      "publisher": "Landlord and Tenant Board",
+      "url": "https://tribunalsontario.ca/documents/ltb/Brochures/Maintenance%20and%20Repairs.html"
+    },
+    "t6-form": {
+      "title": "Form T6, Tenant Application about Maintenance, and its instructions",
+      "publisher": "Landlord and Tenant Board",
+      "url": "https://tribunalsontario.ca/ltb/forms/"
+    },
+    "evidence-direction": {
+      "title": "Practice Direction on Evidence",
+      "publisher": "Landlord and Tenant Board",
+      "url": "https://tribunalsontario.ca/documents/ltb/Practice%20Directions/Practice%20Direction%20on%20Evidence.html"
+    }
+  },
+  "items": [
+    {
+      "id": "t6.roll_call.open",
+      "phase": "roll_call",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "answer",
+      "text": "Good morning. This is file {fileNumber}, a tenant application about maintenance for {unitAddress}. Who is here for the tenant?",
+      "slots": {
+        "fileNumber": "details.fileNumber",
+        "unitAddress": "details.unitAddress"
+      },
+      "fallback": "Good morning. This is a tenant application about maintenance. Who is here for the tenant?",
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.roll_call.ask_landlord",
+      "phase": "roll_call",
+      "speaker": "adjudicator",
+      "kind": "statement",
+      "expects": "none",
+      "text": "Thank you. And who is here for the landlord?",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.roll_call.landlord_present",
+      "phase": "roll_call",
+      "speaker": "other_side",
+      "kind": "statement",
+      "expects": "none",
+      "text": "Good morning. I'm the representative for {landlordName}.",
+      "slots": {
+        "landlordName": "details.landlordName"
+      },
+      "fallback": "Good morning. I'm the landlord's representative.",
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.procedure.order",
+      "phase": "procedure",
+      "speaker": "adjudicator",
+      "kind": "statement",
+      "expects": "none",
+      "text": "Here is how this will go. I'll hear from the tenant first, then the landlord. Each side can ask the other questions, and each gives a short closing.",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.procedure.exhibits_and_questions",
+      "phase": "procedure",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "answer",
+      "text": "When you mention a document or a photo, please give its exhibit number. Do you have any questions before we start?",
+      "slots": {},
+      "source": "evidence-direction"
+    },
+    {
+      "id": "t6.applicant.why_filed",
+      "phase": "applicant_case",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "opening",
+      "text": "Let's begin with the tenant. Please tell me why you filed this application.",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.applicant.problem",
+      "phase": "applicant_case",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "answer",
+      "text": "What exactly is the problem in the unit?",
+      "slots": {},
+      "source": "t6-form"
+    },
+    {
+      "id": "t6.applicant.started",
+      "phase": "applicant_case",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "answer",
+      "text": "When did the problem start?",
+      "slots": {},
+      "source": "t6-form"
+    },
+    {
+      "id": "t6.applicant.told_landlord",
+      "phase": "applicant_case",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "answer",
+      "text": "When did you first tell the landlord about the problem, and how?",
+      "slots": {},
+      "source": "maintenance-brochure"
+    },
+    {
+      "id": "t6.applicant.landlord_response",
+      "phase": "applicant_case",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "answer",
+      "text": "What did the landlord do after you told them?",
+      "slots": {},
+      "source": "maintenance-brochure"
+    },
+    {
+      "id": "t6.applicant.still_happening",
+      "phase": "applicant_case",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "answer",
+      "text": "Is the problem still happening today? If it stopped, on what date?",
+      "slots": {},
+      "source": "t6-form"
+    },
+    {
+      "id": "t6.applicant.effect",
+      "phase": "applicant_case",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "answer",
+      "text": "How did the problem affect your use of the unit?",
+      "slots": {},
+      "source": "t6-form"
+    },
+    {
+      "id": "t6.applicant.remedy",
+      "phase": "applicant_case",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "answer",
+      "text": "What are you asking the Board to order?",
+      "slots": {},
+      "source": "t6-form"
+    },
+    {
+      "id": "t6.respondent.handoff",
+      "phase": "respondent_case",
+      "speaker": "adjudicator",
+      "kind": "statement",
+      "expects": "none",
+      "text": "Thank you. I'll now hear from the landlord's side.",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.respondent.tenant_questions",
+      "phase": "respondent_case",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "question",
+      "text": "Do you have any questions for the landlord's representative?",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.questions.landlord_asks",
+      "phase": "questions",
+      "speaker": "adjudicator",
+      "kind": "statement",
+      "expects": "none",
+      "text": "Thank you. Does the landlord's representative have a question for the tenant?",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.questions.other_contact",
+      "phase": "questions",
+      "speaker": "other_side",
+      "kind": "question",
+      "expects": "answer",
+      "text": "Yes. Apart from what's in your exhibits, did you contact our office in any other way, such as a phone call or a visit?",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.questions.exhibit_date",
+      "phase": "questions",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "answer",
+      "text": "I have a question for the tenant. What is the date on Exhibit {exhibitNumber}?",
+      "slots": {
+        "exhibitNumber": "exhibit.number"
+      },
+      "fallback": "I have a question for the tenant. Do you have any documents or photos that show the dates you mentioned?",
+      "source": "evidence-direction"
+    },
+    {
+      "id": "t6.questions.exhibit_who",
+      "phase": "questions",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "answer",
+      "text": "Who made Exhibit {exhibitNumber}, and when?",
+      "slots": {
+        "exhibitNumber": "exhibit.number"
+      },
+      "fallback": "Who made the documents or photos you mentioned, and when?",
+      "source": "evidence-direction"
+    },
+    {
+      "id": "t6.closing.tenant",
+      "phase": "closing",
+      "speaker": "adjudicator",
+      "kind": "question",
+      "expects": "answer",
+      "text": "We'll move to closing. Tenant, please give your closing summary in a minute or less.",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.closing.landlord",
+      "phase": "closing",
+      "speaker": "other_side",
+      "kind": "statement",
+      "expects": "none",
+      "text": "In closing, we responded when we were told about the problem, and we ask the Board to take that into account.",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.closing.end",
+      "phase": "closing",
+      "speaker": "adjudicator",
+      "kind": "statement",
+      "expects": "none",
+      "text": "Thank you both. In a real hearing, the Board usually sends a written decision afterward. That's the end of this practice round.",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.followup.which_exhibit",
+      "phase": "any",
+      "speaker": "adjudicator",
+      "kind": "followup",
+      "expects": "answer",
+      "text": "Which exhibit shows that?",
+      "slots": {},
+      "source": "evidence-direction"
+    },
+    {
+      "id": "t6.followup.exact_date",
+      "phase": "any",
+      "speaker": "adjudicator",
+      "kind": "followup",
+      "expects": "answer",
+      "text": "What was the exact date?",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.followup.answer_first",
+      "phase": "any",
+      "speaker": "adjudicator",
+      "kind": "followup",
+      "expects": "answer",
+      "text": "Let me ask that again. Please answer the question first, then add anything else.",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.other.first_told",
+      "phase": "respondent_case",
+      "speaker": "other_side",
+      "kind": "position",
+      "expects": "none",
+      "text": "Our records show we were first told about the problem on {firstDate}.",
+      "slots": {
+        "firstDate": "timeline.first.date"
+      },
+      "fallback": "We acted once we were told about the problem.",
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.other.booked_quickly",
+      "phase": "respondent_case",
+      "speaker": "other_side",
+      "kind": "position",
+      "expects": "none",
+      "text": "We booked a technician soon after we heard about it.",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.other.no_access",
+      "phase": "respondent_case",
+      "speaker": "other_side",
+      "kind": "position",
+      "expects": "none",
+      "text": "Our technician came by once, but couldn't get into the unit.",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.other.tenant_caused",
+      "phase": "respondent_case",
+      "speaker": "other_side",
+      "kind": "position",
+      "expects": "none",
+      "text": "We believe the damage was caused by the tenant, not by normal wear.",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.other.amount_too_high",
+      "phase": "respondent_case",
+      "speaker": "other_side",
+      "kind": "position",
+      "expects": "none",
+      "text": "We think what the tenant is asking for is too much for what happened.",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.other.fixed_on",
+      "phase": "respondent_case",
+      "speaker": "other_side",
+      "kind": "position",
+      "expects": "none",
+      "text": "The problem was fixed on {lastDate}.",
+      "slots": {
+        "lastDate": "timeline.last.date"
+      },
+      "fallback": "The problem has been fixed.",
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.other.answer_check_records",
+      "phase": "respondent_case",
+      "speaker": "other_side",
+      "kind": "answer",
+      "expects": "none",
+      "text": "I'd have to check our records for that. I don't have the details with me today.",
+      "slots": {},
+      "source": "hearing-day"
+    },
+    {
+      "id": "t6.other.answer_as_soon_as",
+      "phase": "respondent_case",
+      "speaker": "other_side",
+      "kind": "answer",
+      "expects": "none",
+      "text": "We responded as soon as we could with the trades we had available.",
+      "slots": {},
+      "source": "hearing-day"
+    }
+  ]
+}
