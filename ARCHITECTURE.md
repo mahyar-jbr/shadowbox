@@ -126,7 +126,8 @@ sequenceDiagram
     B->>B: speech to text, on the device if possible
     B->>A: POST /turn with roundId, text, clientTurnId
     A->>D: load the round and its turns
-    A->>M: ai.turn with the round state and the text
+    A->>A: mask numbers in the text
+    A->>M: ai.turn with the round state and the masked text
     M->>M: rule check on the input
     alt asks for advice or shows distress
         M-->>A: referral or crisis card, no Nova call
@@ -137,7 +138,7 @@ sequenceDiagram
         M->>M: check the reply, regenerate once if blocked
         M-->>A: replies, phase, flags
     end
-    A->>D: mask and save the turns
+    A->>D: save the turns
     A-->>B: replies, phase, guard flag
     B->>U: speaks each reply with captions
 ```
@@ -221,7 +222,7 @@ stateDiagram-v2
 *Phases follow the LTB's public order. A round can pause, and it can end early and still be scored.*
 
 - **The hearing logic is code.** Plain code in the AI module moves through the phases in order, picks who speaks and the next question from the bank, and ends a phase when its questions are used. Nova never decides the order. A user can also start at one phase (`phase` on `POST /rounds`) to practice just that part.
-- **Who speaks.** In the landlord's side, the other side speaks and then the adjudicator asks if the tenant has questions, so one turn can return two replies. Each reply says what kind of turn comes next (`nextTurn`: opening, answer or question) and its time limit (`timeLimitSec`: 180 seconds for the opening, 60 for an answer).
+- **Who speaks.** In the landlord's side, the other side speaks and then the adjudicator asks if the tenant has questions, so one turn can return two replies. Each step also says what the user's next turn is (`next`: opening, answer or question) and its time limit: 180 seconds for the opening, 60 for an answer.
 - **Pause and stop.** Distress pauses the round and shows the crisis card. The user can pause, resume or end the round at any time; ending early still gives a score. A round also ends at 20 user turns (to tune with testers).
 
 ### The voice loop
@@ -327,6 +328,7 @@ erDiagram
         text type
         text title
         date hearing_date
+        jsonb details
         text notes
         timestamptz consent_at
         timestamptz delete_after
@@ -375,6 +377,7 @@ erDiagram
         int clarity
         int more_prepared
         bool felt_like_advice
+        text comment
     }
 ```
 *Everything hangs off a case, so deleting a case deletes everything. Metrics have no user or case ID on purpose.*
@@ -423,7 +426,7 @@ The sample case's six files are fictional and public, so the web app serves them
 
 ## 8. API
 
-The full types will live in `api/contract.ts` once Mahyar and Kasra sign it off (Phase 1). JSON in and out; every error has a code and a plain message that is safe to show.
+The full types are in [`api/contract.ts`](api/contract.ts): version 1, waiting for Kasra's sign-off. JSON in and out; every error has a code and a plain message that is safe to show.
 
 | Method | Path | Purpose | Auth | Owner |
 |---|---|---|---|---|
@@ -444,18 +447,20 @@ The full types will live in `api/contract.ts` once Mahyar and Kasra sign it off 
 | GET | `/health` | Version and database check | None | Kasra |
 | POST | `/purge` | Delete expired cases | Shared secret | Kasra |
 
-**Changes we propose for the Phase 1 contract:**
+**What version 1 changed from the first draft:**
 - `POST /rounds` and `POST /turn` return `replies` (a list), because some phases have two AI speakers in a row.
-- Each reply says what kind of turn comes next (`nextTurn`: opening, answer or question) and its time limit (`timeLimitSec`).
+- Each step says what the user's next turn is (`next`: opening, answer or question) and its time limit.
 - `Turn` gets `questionId` (and `turns` a `question_id` column), so the hearing logic can rebuild its state from saved turns.
 - `TurnReq.clientTurnId`, so a retried turn isn't saved twice.
 - Time is decided per turn: `spokenMs` (how long the mic was open) when present, otherwise the word count.
-- The AI module exports `openRound`, `turn`, `readEvidence` and `score`. `turn` runs the guard, the hearing logic and the replies; the route loads, masks and saves.
+- The AI module exports `openRound`, `turn`, `readEvidence` and `score`. `turn` runs the guard, the hearing logic and the replies; the route masks the user's text first, then loads and saves.
 - `Exhibit.fileUrl`: a static path for the sample case, a 5-minute signed link for real cases.
 - `notes` on cases; `GET /cases` to list your cases; `PATCH /cases/:id` to edit the title, hearing date and notes, and to extend the delete date once.
 - `POST /score` ends an open round first, and returns the saved score if the round was already scored.
 - `POST /rounds` with no approved events returns `invalid_input` ("Check your timeline first").
 - Uploads accept JPEG, PNG, WebP and PDF (up to 10 pages) through a pre-signed POST with a 10 MB limit and a fixed content type. The browser converts HEIC before upload.
+- Optional case details for the roll call: file number, unit address, tenant and landlord names.
+- `POST /score` returns a `metricsId`, which `POST /feedback` sends back, so survey answers join the anonymous metrics row.
 - The contract also defines the shape of `sample/seed.json`.
 
 **Rate limits.** 15 rounds a day per signed-in user. Guests: 5 rounds per guest token (from the first build), 50 a day per IP address, and 200 guest rounds a day in total (before testers arrive). 10 files per case, 10 MB per file. Over a limit, the API returns `429 rate_limited` with a plain message.
@@ -500,7 +505,7 @@ flowchart LR
     PR["Pull request"] --> CI{"CI passes?<br/>lint, tests, guard set"}
     CI -- "no" --> FIX["Fix on the branch"]
     FIX --> PR
-    CI -- "yes" --> REV["Review, with a preview<br/>check when needed"]
+    CI -- "yes" --> REV["Owner's check, with a preview<br/>check when needed"]
     REV --> MAIN["Squash merge to main"]
     MAIN --> PROD["Production deploy"]
     PROD --> SMOKE{"Health check and a sample round"}
