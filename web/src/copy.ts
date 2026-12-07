@@ -46,3 +46,14 @@ export const LEGAL_HELP = [
     what: "Forms, rules and information about your hearing.",
   },
 ] as const;
+
+/** The consent screen, before any upload. Shown for every new case. */
+export const CONSENT_INTRO = "Before you upload:";
+export const CONSENT_POINTS = [
+  "Your files are private to your account. We use them only to build your timeline and run your practice hearing.",
+  "Files are stored with AWS in the United States.",
+  "Text that looks like an account or card number is hidden in what we save.",
+  "Everything is deleted after 30 days, or right away when you tap Delete my case.",
+  "The AI never gives legal advice and never predicts how your hearing will go.",
+] as const;
+export const CONSENT_CHECKBOX = "I understand";

@@ -186,3 +186,83 @@
   min-height: var(--tap-min);
   font-size: var(--text-base);
 }
+
+/* Consent and new case */
+
+.consent,
+.case-form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--measure);
+}
+
+.consent h1,
+.case-form h1 {
+  margin-bottom: 0;
+}
+
+.consent__intro {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+.consent__points {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+}
+
+.checkbox input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-action);
+}
+
+.checkbox label {
+  font-weight: var(--weight-medium);
+}
+
+.checkbox input:disabled + label {
+  color: var(--color-ink-muted);
+}
+
+fieldset.field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field__hint {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.case-form__details {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.case-form__details summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-action);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.case-form__details[open] > .field,
+.case-form__details[open] > .field__hint {
+  margin-bottom: var(--space-3);
+}
