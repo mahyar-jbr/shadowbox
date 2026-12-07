@@ -91,7 +91,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ⬜ | SB-17 | 🎯 Adjudicator and other-side replies | M | SB-43 | Dec 12 | Code fills bank questions from case facts, so most adjudicator lines need no Nova call; Nova plays the other side and asks one short follow-up when an answer misses the question; code cuts replies at 40 words, at a sentence end; schema-valid on 50 test turns after one retry; median turn under 2.5 s on preview, over 20 turns |
 | ⬜ | SB-18 | 🎯 Guard v1: rules on both sides | S | SB-14 | Dec 12 | Advice, outcome and distress messages get the exact referral or crisis copy without calling Nova; replies are scanned for words like win, chances and recommend, percent amounts, case citations and statute sections, and swapped for a safe line; 14 tests pass, 4 of them allowed questions such as "Should I share my screen?" |
 | ✅ | SB-42 | 🎯 Hand-checked sample seed | S | SB-5 | Dec 9 | `sample/seed.json` in the contract's shape, written from the sample case facts: case fields, six exhibits with static file paths, and events that start unapproved |
-| ⬜ | SB-43 | 🎯 Hearing logic in code | M | SB-14, SB-16 | Dec 11 | Plain code picks the phase, who speaks, the next question and when a phase ends, and ends the round at closing or after 20 user turns; each reply carries `nextTurn` and `timeLimitSec`; state rebuilds from saved turns; unit tests, no Nova calls |
+| ✅ | SB-43 | 🎯 Hearing logic in code | M | SB-14, SB-16 | Dec 11 | Plain code picks the phase, who speaks, the next question and when a phase ends, and ends the round at closing or after 20 user turns; each reply carries `nextTurn` and `timeLimitSec`; state rebuilds from saved turns; unit tests, no Nova calls |
 
 ## 🎨 Mahyar · Front end
 
