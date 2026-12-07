@@ -170,7 +170,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-53 | 🎯 CI on every pull request | M | SB-11 | Dec 15 | GitHub Actions runs lint (including a linter for `web/`), unit tests and the full guard test set on every pull request, as a required check on `main`; the guard tests reach Nova through a role allowed only to call Nova 2 Lite |
+| 🔨 | SB-53 | 🎯 CI on every pull request | M | SB-11 | Dec 15 | GitHub Actions runs lint (including a linter for `web/`), unit tests and the full guard test set on every pull request, as a required check on `main`; the guard tests reach Nova through a role allowed only to call Nova 2 Lite |
 
 ### 🤖 Mahyar · AI
 
