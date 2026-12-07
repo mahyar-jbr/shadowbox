@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "case": {
+    "type": "LTB_T6",
+    "title": "No heat in Unit 4 (sample case)",
+    "hearingDate": "2027-01-20",
+    "details": {
+      "fileNumber": "SAMPLE-T6-0001",
+      "unitAddress": "Unit 4, 88 Example Avenue, Toronto",
+      "tenantName": "Sam Rivera",
+      "landlordName": "Example Property Management Ltd."
+    },
+    "notes": "What I asked for on my form: a rent abatement for Nov 3 to Dec 14, 2026, and the extra hydro cost paid back. Everything in this sample case is made up."
+  },
+  "exhibits": [
+    {
+      "number": 1,
+      "title": "Text to the property manager",
+      "date": "2026-11-03",
+      "file": "/sample/exhibit-1.png",
+      "summary": "A text message from the tenant to the property manager saying the heat isn't working and the apartment is 16°C.",
+      "maskedText": "Nov 3, 2026, 7:42 AM\nTo: Property manager\nHi, the heat isn't working. Apartment is 16°C. Can someone come and fix it? Sam, Unit 4"
+    },
+    {
+      "number": 2,
+      "title": "Reply from the property manager",
+      "date": "2026-11-10",
+      "file": "/sample/exhibit-2.png",
+      "summary": "A text message reply from the property manager saying a technician is booked for next week.",
+      "maskedText": "Nov 10, 2026, 4:15 PM\nFrom: Property manager\nTechnician booked for next week."
+    },
+    {
+      "number": 3,
+      "title": "Photo of the thermostat",
+      "date": "2026-11-12",
+      "file": "/sample/exhibit-3.jpg",
+      "summary": "A photo of a wall thermostat showing a room temperature of 15°C.",
+      "maskedText": "Thermostat display: 15°C"
+    },
+    {
+      "number": 4,
+      "title": "Follow-up email to the property manager",
+      "date": "2026-11-17",
+      "file": "/sample/exhibit-4.pdf",
+      "summary": "An email from the tenant to the property manager saying there is still no heat and the tenant is using space heaters.",
+      "maskedText": "From: Sam Rivera\nTo: Example Property Management Ltd.\nDate: Nov 17, 2026\nSubject: Still no heat in Unit 4\n\nHello,\n\nStill no heat. I'm using space heaters to keep the apartment warm. The technician has not come yet. Please let me know when the heating will be fixed.\n\nSam Rivera, Unit 4, 88 Example Avenue"
+    },
+    {
+      "number": 5,
+      "title": "City property standards inspection notice",
+      "date": "2026-11-24",
+      "file": "/sample/exhibit-5.pdf",
+      "summary": "A city property standards notice recording an inspection of Unit 4 on Nov 24, 2026, which found the heating not working.",
+      "maskedText": "Property Standards Inspection Notice (sample)\nAddress: Unit 4, 88 Example Avenue, Toronto\nInspection date: Nov 24, 2026\nFinding: No heat in the unit. The heating system is not working.\nRequired action: Repair the heating system so the unit is heated.\nOwner: Example Property Management Ltd."
+    },
+    {
+      "number": 6,
+      "title": "Hydro bill for November",
+      "date": "2026-12-02",
+      "file": "/sample/exhibit-6.pdf",
+      "summary": "A hydro bill for Nov 1 to Nov 30, 2026, showing electricity use for the period and for the same period last year.",
+      "maskedText": "Example Hydro (sample)\nBill date: Dec 2, 2026\nAccount number: [hidden]\nService address: Unit 4, 88 Example Avenue, Toronto\nBilling period: Nov 1 to Nov 30, 2026\nElectricity used this period: 912 kWh\nSame period last year: 388 kWh\nAmount due: $148.20"
+    }
+  ],
+  "events": [
+    {
+      "date": "2026-11-03",
+      "what": "The tenant texts the property manager that the heat isn't working and the apartment is 16°C.",
+      "exhibitNumber": 1
+    },
+    {
+      "date": "2026-11-10",
+      "what": "The property manager replies that a technician is booked for next week.",
+      "exhibitNumber": 2
+    },
+    {
+      "date": "2026-11-12",
+      "what": "A photo shows the thermostat at 15°C.",
+      "exhibitNumber": 3
+    },
+    {
+      "date": "2026-11-17",
+      "what": "The tenant emails the property manager that there is still no heat and space heaters are in use.",
+      "exhibitNumber": 4
+    },
+    {
+      "date": "2026-11-24",
+      "what": "A city property standards inspection records that the heating in Unit 4 is not working.",
+      "exhibitNumber": 5
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The hydro bill for November shows 912 kWh used, compared with 388 kWh for the same period last year.",
+      "exhibitNumber": 6
+    },
+    {
+      "date": "2026-12-14",
+      "what": "The heat works again."
+    }
+  ]
+}
