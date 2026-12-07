@@ -515,17 +515,19 @@ flowchart LR
     FIX --> PR
     CI -- "yes" --> REV["Owner's check, with a preview<br/>check when needed"]
     REV --> MAIN["Squash merge to main"]
-    MAIN --> PROD["Production deploy"]
+    MAIN --> CIMAIN{"CI passes on main?"}
+    CIMAIN -- "no" --> FIX
+    CIMAIN -- "yes" --> PROD["CI deploys production"]
     PROD --> SMOKE{"Health check and a sample round"}
     SMOKE -- "fails" --> RB["Roll back the site,<br/>or the API's Lambda alias"]
 ```
-*Tests run in GitHub Actions, not in the Amplify build, so they don't use the free plan's build hours.*
+*Tests run in GitHub Actions, not in the Amplify build, so they don't use the free plan's build hours. Only a green run on `main` deploys production.*
 
 - **Two apps.** A Basic backend's 100 hours are shared by all its environments, and Basic allows 2 backends per account. So previews go to a separate app, `shadowbox-dev`, with its own 100 hours, and testing can never use up production's.
 - **Preview:** deployed to the dev app only for a final check, with `aws amplifygen3 deploy`. Deploy on push and pull-request previews are off (`aws amplifygen3 env edit`), because every pushed branch would otherwise get its own backend branch and database, and a merge doesn't delete them. Every build also uses the account's 5 vCPU-hours.
-- **Production:** the production app deploys only `main`. This is the public URL for judges. The API stack deploys with `sam deploy`, once per app.
+- **Production:** deploys only from CI. After a push to `main`, the "Deploy production" job runs `aws amplifygen3 deploy -e production` once lint, unit tests and the guard test set have passed (and the guard set against Nova, once it's switched on). The production app isn't connected to Git, so Amplify never deploys a commit on its own, and a red commit never reaches judges. The job assumes a role, through GitHub's OIDC, that only this repository's `production` environment can use. This is the public URL for judges. The API stack deploys with `sam deploy`, once per app.
 - **Migrations:** SQL files in `migrations/` run in name order on every deploy, each in its own transaction, before the site builds. A failed migration stops the deploy, and the old site keeps serving. Applied files are never edited.
-- **What blocks a merge:** CI on GitHub Actions (free for public repos) runs lint, unit tests and the guard test set as a required check on `main`. The guard tests reach Nova through a role that can only call Nova 2 Lite. CI lands before the first tester session.
+- **What blocks a merge:** CI on GitHub Actions (free for public repos) runs lint, unit tests and the guard test set on every pull request and on `main`. It isn't a required check, because our merges push a new squash commit to `main`; instead, owners merge only when the pull request is green, and the production deploy waits for the run on `main`. The guard tests reach Nova through a role that can only call Nova 2 Lite.
 - **Rollback:** `aws amplifygen3 rollback` moves the site back to the last good deployment in seconds, but it doesn't undo migrations or touch the API, and Basic has no point-in-time restore. So migrations only add, we dump the database (`aws amplifygen3 db dump`) before any risky one, and we roll the API back by pointing its Lambda alias at the last good version.
 
 ## 12. Observability

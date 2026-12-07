@@ -101,3 +101,42 @@ jobs:
           aws-region: us-east-1
       - run: npm ci
       - run: npm run guard:live
+
+  # Production deploys only from here: a push to main, after every check above passes
+  # (and the live guard set, once it's switched on). Amplify's own deploy-on-push stays
+  # off for production, so a red commit never reaches judges.
+  deploy-production:
+    name: Deploy production
+    needs: [web, ai, api, sample, guard-live]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      vars.AWS_DEPLOY_ROLE_ARN != '' &&
+      needs.web.result == 'success' && needs.ai.result == 'success' &&
+      needs.api.result == 'success' && needs.sample.result == 'success' &&
+      (needs.guard-live.result == 'success' || vars.AWS_GUARD_ROLE_ARN == '')
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install the latest AWS CLI v2 (for aws amplifygen3)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfo awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+          unzip -q awscliv2.zip && sudo ./aws/install --update
+          aws --version
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Deploy the web app and migrations to production
+        run: aws amplifygen3 deploy -e production --app shadowbox
