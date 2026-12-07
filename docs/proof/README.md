@@ -19,7 +19,9 @@ This is the command's own output, copied as it printed.
 
 ## Screenshot
 
-`agent-toolkit-install.png` (coming): a screenshot of the same command and its output in a terminal, with no account IDs or keys on screen.
+![The add-skill command in a terminal, answering that aws-amplify v3 is already installed](agent-toolkit-install.png)
+
+The same command, run again later the same day in Mahyar's terminal, so it answers that `aws-amplify` (v3) is already installed in `~/.agents/skills`. Nothing else is on screen.
 
 ## How we use the skill
 
