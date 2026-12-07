@@ -16,6 +16,8 @@ export function createAi(): AiModule {
 }
 
 export { createNovaAi, type NovaDeps } from "./replies.ts";
+export { ReaderError } from "./reader.ts";
+export { maskNumbers } from "./mask.ts";
 export { NOVA_MODEL_ID, NOVA_REGION } from "./config.ts";
 export { bedrockConverse, callNovaJson, type ConverseFn, type JsonCallOptions, type JsonCallResult } from "./nova.ts";
 export { consoleLogger, type AiCallLog, type AiJob, type Logger } from "./log.ts";

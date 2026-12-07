@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "guard": "node guard-set/run.ts",
-    "guard:live": "node guard-set/run.ts --live"
+    "guard:live": "node guard-set/run.ts --live",
+    "reader:live": "node scripts/check-reader.ts"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1185.0",
