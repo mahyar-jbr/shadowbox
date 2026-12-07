@@ -57,3 +57,7 @@ export const CONSENT_POINTS = [
   "The AI never gives legal advice and never predicts how your hearing will go.",
 ] as const;
 export const CONSENT_CHECKBOX = "I understand";
+
+/** Shown before anyone uses the microphone. */
+export const VOICE_NOTICE =
+  "When your browser supports it, your speech is turned into text on your device. Otherwise your browser's speech service may process it. You can always type instead.";
