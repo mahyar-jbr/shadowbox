@@ -141,10 +141,10 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | 📋 Accounts and admin | Mahyar | 1 | 0 | 0 of 1 |
 | ☁️ Hosting | Mahyar | 1 | 1 | 0 of 1 |
 | 🤖 AI | Mahyar | 2 | 2 | 1 of 2 |
-| 🎨 Front end | Mahyar | 4 | 1 | 1 of 4 |
+| 🎨 Front end | Mahyar | 4 | 1 | 2 of 4 |
 | 🗄️ Backend and data | Kasra | 4 | 2 | 0 of 4 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **15** | **9** | **2 of 15** |
+| **Total** | | **15** | **9** | **3 of 15** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
