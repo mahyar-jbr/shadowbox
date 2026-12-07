@@ -1,0 +1,45 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  The role the CI "Deploy production" job assumes, through GitHub's OIDC, to run
+  `aws amplifygen3 deploy -e production`. Only this repository's `production`
+  environment can assume it, and CI reaches that job only from main after every
+  check passes. Deploy infra/ci-role.yaml first: it creates the OIDC provider.
+
+Parameters:
+  Repository:
+    Type: String
+    Default: mahyar-jbr/shadowbox
+
+Resources:
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: shadowbox-ci-deploy-production
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${Repository}:environment:production
+      Policies:
+        - PolicyName: amplify-gen3-deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # Gen 3's deploy actions aren't listed in its docs yet. Start broad on
+              # Amplify Gen 3 only, then narrow to the actions CloudTrail shows after
+              # the first CI deploy.
+              - Effect: Allow
+                Action: amplifygen3:*
+                Resource: "*"
+
+Outputs:
+  RoleArn:
+    Description: Save as the AWS_DEPLOY_ROLE_ARN repo variable.
+    Value: !GetAtt DeployRole.Arn

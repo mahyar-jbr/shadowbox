@@ -5,6 +5,7 @@
 import { Hono } from "hono";
 import type { HealthRes } from "../contract.ts";
 
+/** What the app needs from its environment; tests pass their own. */
 export type AppEnv = {
   /** The Gen 3 backend's URL (AMPLIFY_BACKEND_URL). */
   backendUrl?: string;
@@ -28,6 +29,7 @@ async function checkBackend(env: AppEnv): Promise<HealthRes["db"]> {
   }
 }
 
+/** The Hono app with every route. */
 export function createApp(env: AppEnv) {
   const app = new Hono();
 
@@ -44,6 +46,7 @@ export function createApp(env: AppEnv) {
   return app;
 }
 
+/** The app's settings from the Lambda's (or the shell's) environment variables. */
 export function envFromProcess(): AppEnv {
   return {
     backendUrl: process.env.AMPLIFY_BACKEND_URL,

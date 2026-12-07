@@ -3,6 +3,7 @@
 // and /purge in Phase 2. It never sends or logs anything a user wrote.
 import { PublishCommand, SNSClient } from "@aws-sdk/client-sns";
 
+/** Everything the check touches, so tests can fake it. */
 export type NightlyDeps = {
   apiUrl: string;
   fetch: typeof fetch;
@@ -10,8 +11,10 @@ export type NightlyDeps = {
   now: () => Date;
 };
 
+/** What one night's check found. */
 export type NightlyResult = { healthy: boolean; status: number | "unreachable"; alerted: boolean };
 
+/** Calls /health and emails an alert if it isn't healthy. */
 export async function runNightly(deps: NightlyDeps): Promise<NightlyResult> {
   const url = `${deps.apiUrl.replace(/\/$/, "")}/health`;
   let status: number | "unreachable" = "unreachable";
@@ -38,6 +41,7 @@ export async function runNightly(deps: NightlyDeps): Promise<NightlyResult> {
   return { healthy, status, alerted: !healthy };
 }
 
+/** Lambda's handler, started by EventBridge Scheduler. */
 export const handler = async (): Promise<NightlyResult> => {
   const sns = new SNSClient({});
   return runNightly({

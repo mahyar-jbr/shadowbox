@@ -1,3 +1,4 @@
+// Tests for the nightly check: quiet when healthy, an alert when the database or the API is down.
 import { describe, expect, it } from "vitest";
 import { runNightly } from "../src/nightly.ts";
 

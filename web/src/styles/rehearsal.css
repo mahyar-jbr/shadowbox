@@ -1,0 +1,233 @@
+/* The rehearsal screen. The answer box stays docked at the bottom on phones. */
+
+.rehearsal__back {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-base);
+}
+
+.rehearsal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.rehearsal__title {
+  margin-bottom: var(--space-1);
+}
+
+.rehearsal__phase {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+}
+
+.rehearsal__note {
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.rehearsal__log {
+  margin-bottom: var(--space-4);
+}
+
+/* Room for the docked answer box when a new message scrolls into view */
+.rehearsal__log > * {
+  scroll-margin-bottom: 16rem;
+}
+
+.rehearsal__waiting {
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.notice__links {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.notice__links li {
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+}
+
+.rehearsal__paused,
+.rehearsal__end {
+  margin-top: var(--space-4);
+}
+
+.rehearsal__end:focus {
+  outline: none;
+}
+
+.rehearsal__end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.rehearsal__dock {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 calc(var(--page-gutter) * -1);
+  /* Clear of the iPhone home bar */
+  padding: var(--space-3) var(--page-gutter) max(var(--space-4), env(safe-area-inset-bottom));
+  background: var(--color-paper);
+  box-shadow: var(--shadow-dock);
+}
+
+.rehearsal__answer {
+  resize: vertical;
+}
+
+.rehearsal__retry-hint {
+  margin: 0;
+}
+
+.rehearsal__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+}
+
+.rehearsal__tools:empty {
+  display: none;
+}
+
+.rehearsal__paused:focus {
+  outline: none;
+}
+
+.rehearsal__budget {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Over the budget: stronger text, never red. It's a pace guide, not an error */
+.rehearsal__budget--over {
+  color: var(--color-ink);
+  font-weight: var(--weight-bold);
+}
+
+.drawer {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.drawer__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.drawer__title:focus {
+  outline: none;
+}
+
+.drawer .exhibit-list {
+  margin-bottom: 0;
+}
+
+.drawer .exhibit-list__item:last-child {
+  border-bottom: 0;
+}
+
+/* Voice */
+
+.rehearsal__voice {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.rehearsal__actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-3);
+}
+
+.rehearsal__hint {
+  margin: calc(var(--space-2) * -1) 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* Listening: a solid ring and the words "Tap to stop", never color alone */
+.mic--on {
+  box-shadow: 0 0 0 3px var(--color-paper), 0 0 0 6px var(--color-action);
+}
+
+.rehearsal__clock {
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.rehearsal__caption {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-user-tint);
+  min-height: 3em;
+}
+
+.rehearsal__guess {
+  color: var(--color-ink-muted);
+}
+
+.rehearsal__voice-problem {
+  margin: 0;
+  color: var(--color-error);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.switch input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-action);
+}
+
+/* Short screens (a phone turned sideways): a docked answer box would cover most of the
+   conversation, so it sits after the transcript and scrolls with the page instead. */
+@media (max-height: 500px) {
+  .rehearsal__dock {
+    position: static;
+    margin-top: var(--space-4);
+    box-shadow: none;
+    border-top: var(--border-thin) solid var(--color-line);
+  }
+
+  .rehearsal__log > * {
+    scroll-margin-bottom: var(--space-4);
+  }
+}

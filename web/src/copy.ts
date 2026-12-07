@@ -1,0 +1,63 @@
+/**
+ * Copy that must appear word for word. Change it only with Mahyar's approval.
+ * Copy shared with the backend (score caption, guest note) lives in api/contract.ts.
+ */
+
+/** On every screen. */
+export const FOOTER_NOTE = "Shadowbox is a practice tool. It is not legal advice and not a lawyer.";
+
+/** On the landing page. */
+export const LINE_PRACTICE = "Practice, never legal advice.";
+
+/** Shown with the crisis card and on the Free legal help page. */
+export const CRISIS_LINE =
+  "If you're thinking about hurting yourself or you don't feel safe, call or text 9-8-8 any time. If you're in danger right now, call 9-1-1.";
+
+/** Free legal help. Every link checked in a browser on Dec 7, 2026. */
+export const LEGAL_HELP = [
+  {
+    name: "Community legal clinics",
+    by: "Legal Aid Ontario",
+    url: "https://www.legalaid.on.ca/legal-clinics/",
+    what: "Find a legal clinic near you.",
+  },
+  {
+    name: "Getting legal help",
+    by: "Tribunals Ontario",
+    url: "https://tribunalsontario.ca/en/supports-and-services/getting-legal-help/",
+    what: "The Landlord and Tenant Board's own list of ways to get legal help.",
+  },
+  {
+    name: "Law Society Referral Service",
+    by: "Law Society of Ontario",
+    url: "https://lso.ca/public-resources/finding-a-lawyer-or-paralegal/law-society-referral-service",
+    what: "A free consultation of up to 30 minutes with a lawyer or paralegal.",
+  },
+  {
+    name: "Steps to Justice",
+    by: "CLEO",
+    url: "https://stepstojustice.ca/legal-topic/housing-law/",
+    what: "Plain-language answers to housing law questions.",
+  },
+  {
+    name: "Landlord and Tenant Board",
+    by: "Tribunals Ontario",
+    url: "https://tribunalsontario.ca/ltb/",
+    what: "Forms, rules and information about your hearing.",
+  },
+] as const;
+
+/** The consent screen, before any upload. Shown for every new case. */
+export const CONSENT_INTRO = "Before you upload:";
+export const CONSENT_POINTS = [
+  "Your files are private to your account. We use them only to build your timeline and run your practice hearing.",
+  "Files are stored with AWS in the United States.",
+  "Text that looks like an account or card number is hidden in what we save.",
+  "Everything is deleted after 30 days, or right away when you tap Delete my case.",
+  "The AI never gives legal advice and never predicts how your hearing will go.",
+] as const;
+export const CONSENT_CHECKBOX = "I understand";
+
+/** Shown before anyone uses the microphone. */
+export const VOICE_NOTICE =
+  "When your browser supports it, your speech is turned into text on your device. Otherwise your browser's speech service may process it. You can always type instead.";

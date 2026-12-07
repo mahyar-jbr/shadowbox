@@ -1,3 +1,4 @@
+// Tests for the API app: /health against a reachable, failing or missing backend, and unknown paths.
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 

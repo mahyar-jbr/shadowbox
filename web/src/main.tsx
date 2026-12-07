@@ -1,0 +1,50 @@
+import "@fontsource-variable/atkinson-hyperlegible-next";
+import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/speakers.css";
+import "./styles/layout.css";
+import "./styles/case.css";
+import "./styles/rehearsal.css";
+import "./styles/info.css";
+import "./styles/clarity.css";
+import "./styles/pack.css";
+
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router";
+import { configureApi } from "./api/client";
+import { App } from "./App";
+import { AuthProvider } from "./auth/AuthContext";
+import { createAuthClient, type AuthClient } from "./auth/authClient";
+
+async function start() {
+  const env = import.meta.env;
+  const useMock = env.VITE_MOCK_API === "1" || (env.DEV && !env.VITE_API_BASE_URL);
+  let auth: AuthClient = createAuthClient((env.VITE_AUTH_BASE_URL ?? "/api/auth").replace(/\/+$/, ""));
+
+  if (useMock) {
+    const { createMockFetch } = await import("./api/mock");
+    const mock = createMockFetch();
+    configureApi({ baseUrl: "/api", fetch: mock, upload: mock.upload });
+    // Dev only: lets us check what a photo looks like after the browser prepares it.
+    Object.assign(window, { __mockUploads: mock.uploads });
+    const { createMockAuth } = await import("./auth/mockAuth");
+    auth = createMockAuth();
+  } else if (env.VITE_API_BASE_URL) {
+    configureApi({ baseUrl: env.VITE_API_BASE_URL.replace(/\/+$/, "") });
+  } else {
+    console.error("VITE_API_BASE_URL isn't set, so the app can't reach the API.");
+  }
+
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <AuthProvider client={auth}>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </AuthProvider>
+    </StrictMode>,
+  );
+}
+
+void start();

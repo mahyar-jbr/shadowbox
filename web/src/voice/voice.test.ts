@@ -1,0 +1,87 @@
+import { FakeRecognition, fakeRecognitionCtor } from "./fakes";
+import { Listener, configureVoice, listenProblem, onDeviceStatus, pickVoices } from "./voice";
+
+const voice = (name: string, lang: string, localService = true) => ({ name, lang, localService }) as SpeechSynthesisVoice;
+
+let now = 0;
+beforeEach(() => {
+  FakeRecognition.reset();
+  now = 1000;
+  configureVoice({ Recognition: fakeRecognitionCtor, now: () => now });
+});
+
+describe("pickVoices", () => {
+  it("gives the two speakers different voices, preferring on-device Canadian English", () => {
+    const v = pickVoices([voice("Remote US", "en-US", false), voice("Thomas", "fr-FR"), voice("Clara", "en-CA"), voice("Sam", "en-US")]);
+    expect(v.adjudicator.voice?.name).toBe("Clara");
+    expect(v.other_side.voice?.name).toBe("Sam");
+  });
+
+  it("changes pitch and rate when there's only one voice", () => {
+    const v = pickVoices([voice("Only", "en-US")]);
+    expect(v.adjudicator.voice).toBe(v.other_side.voice);
+    expect(v.other_side.pitch).not.toBe(v.adjudicator.pitch);
+    expect(v.other_side.rate).not.toBe(v.adjudicator.rate);
+  });
+
+  it("still works with no English voice at all", () => {
+    expect(pickVoices([voice("Thomas", "fr-FR")]).adjudicator.voice).toBeNull();
+  });
+});
+
+describe("Listener", () => {
+  it("keeps every word across the browser's own restarts and times the open mic", async () => {
+    const heard: string[] = [];
+    const listener = new Listener({ onDevice: true, onText: (s, g) => heard.push(`${s}|${g}`), onProblem: () => {} });
+    listener.start();
+    const first = FakeRecognition.latest;
+    expect(first).toMatchObject({ lang: "en-CA", continuous: true, interimResults: true, processLocally: true });
+
+    first.hear("The heat stopped on November 3.", "I texted");
+    first.endByItself(); // Safari stops after about a minute
+    expect(FakeRecognition.instances).toHaveLength(2);
+    FakeRecognition.latest.hear("I texted the manager that day.");
+    expect(heard.at(-1)).toBe("The heat stopped on November 3. I texted the manager that day.|");
+
+    now += 42_000;
+    const result = await listener.stop();
+    expect(result).toEqual({ text: "The heat stopped on November 3. I texted the manager that day.", spokenMs: 42_000 });
+  });
+
+  it("leaves processLocally alone when the device can't do it", () => {
+    new Listener({ onDevice: false, onText: () => {}, onProblem: () => {} }).start();
+    expect(FakeRecognition.latest.processLocally).toBeUndefined();
+  });
+
+  it("reports a refused mic, and ignores silence", () => {
+    const problems: string[] = [];
+    const listener = new Listener({ onDevice: false, onText: () => {}, onProblem: (c) => problems.push(c) });
+    listener.start();
+    FakeRecognition.latest.fail("no-speech");
+    FakeRecognition.latest.fail("not-allowed");
+    expect(problems).toEqual(["not-allowed"]);
+  });
+});
+
+describe("listenProblem", () => {
+  it("explains each problem plainly and says when the mic is off for good", () => {
+    expect(listenProblem("not-allowed")).toEqual({
+      message: "Your browser didn't allow the microphone. You can type your answer instead.",
+      blocksMic: true,
+    });
+    expect(listenProblem("network")?.blocksMic).toBe(false);
+    expect(listenProblem("no-speech")).toBeNull();
+  });
+});
+
+describe("onDeviceStatus", () => {
+  it("asks the browser about the en-CA pack on the device", async () => {
+    FakeRecognition.availability = "available";
+    expect(await onDeviceStatus()).toBe("available");
+  });
+
+  it("says unsupported when the browser has no such check", async () => {
+    configureVoice({ Recognition: null });
+    expect(await onDeviceStatus()).toBe("unsupported");
+  });
+});

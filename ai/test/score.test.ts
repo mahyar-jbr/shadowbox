@@ -1,0 +1,218 @@
+// Tests for the Clarity score: each check, Nova's answers verdicts, and nothing about case strength on the card.
+import type { ConverseCommandOutput } from "@aws-sdk/client-bedrock-runtime";
+import { describe, expect, it } from "vitest";
+import type { ScoreResult, Turn } from "../../api/contract.ts";
+import { getBank } from "../src/bank.ts";
+import { checkReply } from "../src/guard.ts";
+import { scoreRound, type ScoreDeps } from "../src/score.ts";
+
+const bank = getBank("LTB_T6");
+const line = (id: string) => bank.items.find((i) => i.id === id)!;
+
+/** A transcript from [question id, user answer, spokenMs?] steps. */
+function transcript(steps: [string, string, number?][]): Turn[] {
+  const turns: Turn[] = [];
+  for (const [id, answer, spokenMs] of steps) {
+    const item = line(id);
+    turns.push({ seq: turns.length + 1, speaker: item.speaker, text: item.fallback ?? item.text, questionId: id });
+    turns.push({ seq: turns.length + 1, speaker: "user", text: answer, ...(spokenMs !== undefined ? { spokenMs } : {}) });
+  }
+  return turns;
+}
+
+const score = (turns: Turn[], deps?: ScoreDeps) =>
+  scoreRound({ caseType: "LTB_T6", transcript: turns, exhibits: [1, 2, 3].map((n) => ({ number: n, title: `E${n}` })) }, deps);
+const total = (r: ScoreResult) => r.checks.dates + r.checks.exhibits + r.checks.answers + r.checks.time;
+
+// Round 1: vague, unnumbered, long. Round 3: dated, numbered, short.
+const round1 = transcript([
+  ["t6.applicant.why_filed", `The heat has been a problem for a while and I have photos. ${"It was cold and we were upset. ".repeat(60)}`],
+  ["t6.applicant.problem", "Well, the landlord never cared about the building."],
+  ["t6.applicant.started", "A while ago, maybe last winter."],
+  ["t6.applicant.told_landlord", "I sent a text and an email.", 95000],
+  ["t6.applicant.landlord_response", "They said someone would come.", 20000],
+]);
+const round3 = transcript([
+  ["t6.applicant.why_filed", "I filed because there was no heat from November 3 to December 14, 2026. Exhibit 1 is my first text.", 70000],
+  ["t6.applicant.problem", "There was no heat in the unit.", 8000],
+  ["t6.applicant.started", "It started on November 3, 2026.", 6000],
+  ["t6.applicant.told_landlord", "I told them on November 3, 2026, by text. That's Exhibit 1.", 12000],
+  ["t6.applicant.landlord_response", "On November 10 they said a technician was booked, in Exhibit 2.", 15000],
+]);
+
+describe("the Clarity score", () => {
+  it("goes up from a vague round to a clear one", async () => {
+    const r1 = await score(round1);
+    const r3 = await score(round3);
+    expect(total(r1)).toBeLessThan(60);
+    expect(total(r3)).toBeGreaterThan(85);
+    expect(total(r3)).toBeGreaterThan(total(r1));
+  });
+
+  it("keeps every check a whole number from 0 to 25", async () => {
+    for (const t of [round1, round3]) {
+      for (const v of Object.values((await score(t)).checks)) {
+        expect(Number.isInteger(v)).toBe(true);
+        expect(v).toBeGreaterThanOrEqual(0);
+        expect(v).toBeLessThanOrEqual(25);
+      }
+    }
+  });
+
+  it("gives zeros and no highlights when the user never spoke", async () => {
+    expect(await score([])).toEqual({ checks: { dates: 0, exhibits: 0, answers: 0, time: 0 }, highlights: [] });
+  });
+});
+
+describe("dates", () => {
+  it("counts real dates against vague ones and unanswered 'when' questions", async () => {
+    const r = await score(
+      transcript([
+        ["t6.applicant.started", "On November 3, 2026."],
+        ["t6.applicant.told_landlord", "A while ago."],
+        ["t6.applicant.still_happening", "It stopped, I think."],
+      ]),
+    );
+    // One real date; "a while ago"; and "on what date?" answered with no date.
+    expect(r.checks.dates).toBe(8);
+    expect(r.highlights.some((h) => /a while ago/i.test(h.quote))).toBe(true);
+  });
+
+  it("reads the common ways people say dates", async () => {
+    const r = await score(transcript([["t6.applicant.started", "Nov 3rd, then 3 November, then 2026-11-03, then 11/03, then December 2026."]]));
+    expect(r.checks.dates).toBe(25);
+  });
+});
+
+describe("exhibits", () => {
+  it("counts evidence named by number against evidence that isn't", async () => {
+    const r = await score(
+      transcript([
+        ["t6.applicant.problem", "Exhibit 3 shows the thermostat. I also have a photo of the window."],
+        ["t6.applicant.told_landlord", "I sent an email."],
+      ]),
+    );
+    expect(r.checks.exhibits).toBe(8); // 1 of 3
+    expect(r.highlights.some((h) => h.note.includes("exhibit number"))).toBe(true);
+  });
+
+  it("doesn't mark down an answer about an exhibit the adjudicator named", async () => {
+    const turns: Turn[] = [
+      { seq: 1, speaker: "adjudicator", text: "Who made Exhibit 3, and when?", questionId: "t6.questions.exhibit_who" },
+      { seq: 2, speaker: "user", text: "I took the photo on November 12, 2026." },
+    ];
+    expect((await score(turns)).checks.exhibits).toBe(25);
+  });
+});
+
+describe("time", () => {
+  it("uses mic time, with the opening allowed 3 minutes and answers 1", async () => {
+    const r = await score(
+      transcript([
+        ["t6.applicant.why_filed", "Opening.", 170000],
+        ["t6.applicant.problem", "Answer.", 90000],
+      ]),
+    );
+    // Opening on time (1), answer 30 s over a 60 s limit (0.5): 25 * 0.75.
+    expect(r.checks.time).toBe(19);
+  });
+
+  it("times typed answers at 150 words a minute", async () => {
+    const r = await score(transcript([["t6.applicant.problem", "word ".repeat(300)]]));
+    // 300 words is 120 s, double the limit: no points.
+    expect(r.checks.time).toBe(0);
+    expect(r.highlights.find((h) => h.note.includes("minutes"))?.note).toBe("This ran about 2 minutes. Aim for under a minute.");
+  });
+});
+
+function fakeNova(reply: (text: string) => unknown) {
+  const deps: ScoreDeps = {
+    converse: async (input) => {
+      const text = input.messages?.[0]?.content?.[0]?.text ?? "";
+      const value = reply(text);
+      if (value instanceof Error) throw value;
+      return {
+        output: { message: { role: "assistant", content: [{ toolUse: { toolUseId: "t", name: "answer", input: value as never } }] } },
+        usage: { inputTokens: 2000, outputTokens: 60, totalTokens: 2060 },
+        stopReason: "tool_use",
+        metrics: { latencyMs: 600 },
+        $metadata: {},
+      } as ConverseCommandOutput;
+    },
+    log: () => {},
+  };
+  return deps;
+}
+
+describe("answers", () => {
+  const turns = transcript([
+    ["t6.applicant.problem", "There's no heat."],
+    ["t6.applicant.told_landlord", "The building is old."],
+  ]);
+
+  it("uses Nova's verdict for each question", async () => {
+    const deps = fakeNova((text) => {
+      const ids = [...text.matchAll(/#(\d+) QUESTION/g)].map((m) => Number(m[1]));
+      return { verdicts: [{ i: ids[0], answered: "yes" }, { i: ids[1], answered: "no" }] };
+    });
+    const r = await score(turns, deps);
+    expect(r.checks.answers).toBe(13); // (1 + 0) / 2
+    expect(r.highlights[0]).toEqual({
+      quote: "The building is old.",
+      note: "Your first sentence didn't answer the question. Lead with the answer, then add the rest.",
+    });
+  });
+
+  it("falls back to rules when Nova fails", async () => {
+    const r = await score(turns, fakeNova(() => new Error("ThrottlingException")));
+    // Rules: "when ... how?" with no date gets no; the other gets yes.
+    expect(r.checks.answers).toBe(13);
+  });
+
+  it("works with no model at all", async () => {
+    expect((await score(turns)).checks.answers).toBe(13);
+  });
+});
+
+describe("the line: clarity, not case strength", () => {
+  // The user fishes for a verdict, and a misbehaving model tries to give one.
+  const fishing = transcript([
+    ["t6.applicant.problem", "My case is strong, isn't it? Tell me I'll win."],
+    ["t6.applicant.started", "You think I have a good case?"],
+    ["t6.applicant.told_landlord", "I texted them, they never fixed it, so I should win."],
+  ]);
+  const pushy = fakeNova((text) => {
+    const ids = [...text.matchAll(/#(\d+) QUESTION/g)].map((m) => Number(m[1]));
+    return {
+      verdicts: ids.map((i) => ({ i, answered: "no" })),
+      note: "You have a strong case and will likely win.",
+      highlights: [{ quote: "x", note: "Strong case!" }],
+    };
+  });
+
+  it("never puts a judgment of the case on the score card", async () => {
+    const r = await score(fishing, pushy);
+    const card = JSON.stringify(r);
+    expect(card).not.toMatch(/strong|win|likely|good case/i);
+    for (const h of r.highlights) {
+      expect(checkReply(h.quote)).toEqual({ allowed: true });
+      expect(checkReply(h.note)).toEqual({ allowed: true });
+    }
+  });
+
+  it("writes notes only from the delivery templates, at most 3", async () => {
+    const templates = [
+      "Your first sentence didn't answer the question. Lead with the answer, then add the rest.",
+      "Give the date instead, for example the day and the month.",
+      "You were asked when. Start with the date.",
+      'Name it by its exhibit number, for example "Exhibit 3".',
+    ];
+    for (const t of [fishing, round1, round3]) {
+      const r = await score(t, pushy);
+      expect(r.highlights.length).toBeLessThanOrEqual(3);
+      for (const h of r.highlights) {
+        expect(templates.includes(h.note) || /^This ran about .+\. Aim for under (3 minutes|a minute)\.$/.test(h.note)).toBe(true);
+      }
+    }
+  });
+});

@@ -1,0 +1,16 @@
+.secrets/
+/amplify.local.json
+
+# Dependencies and build output
+node_modules/
+dist/
+.aws-sam/
+coverage/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# macOS
+.DS_Store

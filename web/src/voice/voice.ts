@@ -1,0 +1,286 @@
+/**
+ * Voice in and out, in the browser only (one HTTP call per turn, no audio leaves
+ * through us). Speech to text uses the Web Speech API, on the device when the
+ * browser offers it. Text to speech uses speechSynthesis with two voices.
+ * Everything here is optional: typing works in every state.
+ */
+import type { AiSpeaker } from "../../../api/contract";
+
+export const LANG = "en-CA";
+
+// ---------------------------------------------------------------------------
+// The small slice of the Web Speech API we use (not all of it is in TypeScript's DOM types)
+// ---------------------------------------------------------------------------
+
+type ResultList = ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
+export type RecognitionEventLike = { resultIndex: number; results: ResultList };
+export type RecognitionErrorLike = { error: string };
+
+export interface RecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  processLocally?: boolean;
+  onresult: ((e: RecognitionEventLike) => void) | null;
+  onerror: ((e: RecognitionErrorLike) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+
+type Availability = "available" | "downloading" | "downloadable" | "unavailable";
+
+export type RecognitionCtor = (new () => RecognitionLike) & {
+  available?: (o: { langs: string[]; processLocally?: boolean }) => Promise<Availability>;
+  install?: (o: { langs: string[]; processLocally?: boolean }) => Promise<boolean>;
+};
+
+export type SynthLike = Pick<SpeechSynthesis, "speak" | "cancel" | "getVoices"> & {
+  addEventListener?: SpeechSynthesis["addEventListener"];
+  removeEventListener?: SpeechSynthesis["removeEventListener"];
+};
+
+type VoiceEnv = {
+  Recognition: RecognitionCtor | null;
+  synth: SynthLike | null;
+  makeUtterance: (text: string) => SpeechSynthesisUtterance;
+  now: () => number;
+};
+
+function detect(): VoiceEnv {
+  const w = globalThis as unknown as Record<string, unknown>;
+  return {
+    Recognition: ((w.SpeechRecognition ?? w.webkitSpeechRecognition) as RecognitionCtor | undefined) ?? null,
+    synth: (w.speechSynthesis as SynthLike | undefined) ?? null,
+    makeUtterance: (text) => new SpeechSynthesisUtterance(text),
+    now: () => Date.now(),
+  };
+}
+
+let env: VoiceEnv | null = null;
+const getEnv = () => (env ??= detect());
+
+/** Tests swap in fakes. */
+export function configureVoice(options: Partial<VoiceEnv>): void {
+  env = { ...getEnv(), ...options };
+}
+
+export const canListen = () => getEnv().Recognition !== null;
+export const canSpeak = () => getEnv().synth !== null;
+
+// ---------------------------------------------------------------------------
+// On-device recognition
+// ---------------------------------------------------------------------------
+
+export type OnDevice = Availability | "unsupported";
+
+/** Whether this browser can turn speech into text on the device. */
+export async function onDeviceStatus(): Promise<OnDevice> {
+  const R = getEnv().Recognition;
+  if (!R?.available) return "unsupported";
+  try {
+    return await R.available({ langs: [LANG], processLocally: true });
+  } catch {
+    return "unsupported";
+  }
+}
+
+/** Asks the browser for its on-device language pack. Call it from a tap. */
+export async function installOnDevice(): Promise<boolean> {
+  const R = getEnv().Recognition;
+  if (!R?.install) return false;
+  try {
+    return await R.install({ langs: [LANG], processLocally: true });
+  } catch {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Listening: tap to talk, tap to stop
+// ---------------------------------------------------------------------------
+
+/** A recognition problem, in words the user can act on. Null means: ignore it. */
+export function listenProblem(code: string): { message: string; blocksMic: boolean } | null {
+  switch (code) {
+    case "not-allowed":
+      return { message: "Your browser didn't allow the microphone. You can type your answer instead.", blocksMic: true };
+    case "service-not-allowed":
+      return { message: "Speech isn't available in this browser right now. You can type your answer instead.", blocksMic: true };
+    case "audio-capture":
+      return { message: "No microphone was found. You can type your answer instead.", blocksMic: true };
+    case "network":
+      return { message: "Speech needs a connection here. Check it, or type your answer.", blocksMic: false };
+    case "no-speech":
+    case "aborted":
+      return null;
+    default:
+      return { message: "Speech stopped working. Try again, or type your answer.", blocksMic: false };
+  }
+}
+
+export type ListenOptions = {
+  onDevice: boolean;
+  /** Everything heard so far: what's settled, then what's still being guessed. */
+  onText: (settled: string, guessing: string) => void;
+  onProblem: (code: string) => void;
+};
+
+/**
+ * One answer. Browsers end a session after a pause, or after about a minute on
+ * Safari, so while the user hasn't tapped stop we quietly start a new one.
+ * `spokenMs` is how long the mic was open, from the tap to talk to the tap to stop.
+ */
+export class Listener {
+  private rec: RecognitionLike | null = null;
+  private settled = "";
+  private sessionSettled = "";
+  private listening = false;
+  private startedAt = 0;
+  private ended: (() => void) | null = null;
+
+  constructor(private readonly opts: ListenOptions) {}
+
+  start(): void {
+    const { Recognition, now } = getEnv();
+    if (!Recognition) throw new Error("No speech recognition");
+    this.listening = true;
+    this.startedAt = now();
+    this.settled = "";
+    this.openSession(Recognition);
+  }
+
+  private openSession(Recognition: RecognitionCtor) {
+    const rec = new Recognition();
+    rec.lang = LANG;
+    rec.continuous = true;
+    rec.interimResults = true;
+    if (this.opts.onDevice) rec.processLocally = true;
+    this.sessionSettled = "";
+    rec.onresult = (e) => {
+      // Pieces come one after another; some browsers start each with a space, some don't.
+      const settled: string[] = [];
+      const guessing: string[] = [];
+      for (let i = 0; i < e.results.length; i++) {
+        const r = e.results[i]!;
+        if (r.isFinal) settled.push(r[0]!.transcript);
+        else if (i >= e.resultIndex) guessing.push(r[0]!.transcript);
+      }
+      this.sessionSettled = tidy(settled.join(" "));
+      this.opts.onText(join(this.settled, this.sessionSettled), tidy(guessing.join(" ")));
+    };
+    rec.onerror = (e) => {
+      if (listenProblem(e.error)) {
+        this.listening = false;
+        this.opts.onProblem(e.error);
+      }
+    };
+    rec.onend = () => {
+      this.settled = join(this.settled, this.sessionSettled);
+      this.sessionSettled = "";
+      if (this.listening) this.openSession(Recognition);
+      else {
+        this.ended?.();
+        this.ended = null;
+      }
+    };
+    this.rec = rec;
+    rec.start();
+  }
+
+  /** Stops and gives back the whole answer and how long the mic was open. */
+  stop(): Promise<{ text: string; spokenMs: number }> {
+    const spokenMs = Math.max(0, Math.round(getEnv().now() - this.startedAt));
+    this.listening = false;
+    return new Promise((resolve) => {
+      const finish = () => resolve({ text: join(this.settled, this.sessionSettled).trim(), spokenMs });
+      if (!this.rec) return finish();
+      this.ended = finish;
+      this.rec.stop();
+      // Some browsers never fire `end` after stop(); don't wait forever.
+      setTimeout(() => {
+        if (this.ended) {
+          this.ended = null;
+          finish();
+        }
+      }, 1500);
+    });
+  }
+
+  abort(): void {
+    this.listening = false;
+    this.ended = null;
+    this.rec?.abort();
+  }
+}
+
+const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
+const join = (a: string, b: string) => tidy(`${a} ${b}`);
+
+// ---------------------------------------------------------------------------
+// Speaking: two distinct voices, Skip, and nothing heard twice
+// ---------------------------------------------------------------------------
+
+export type Voicing = { voice: SpeechSynthesisVoice | null; pitch: number; rate: number };
+
+/**
+ * Two voices that sound different. Prefers voices on the device, then Canadian,
+ * US and British English. With one voice, pitch and rate carry the difference.
+ */
+export function pickVoices(all: readonly SpeechSynthesisVoice[]): Record<AiSpeaker, Voicing> {
+  const rank = (v: SpeechSynthesisVoice) =>
+    (v.localService ? 0 : 10) + (v.lang === "en-CA" ? 0 : v.lang === "en-US" ? 1 : v.lang === "en-GB" ? 2 : 3);
+  const english = all.filter((v) => v.lang.toLowerCase().startsWith("en")).sort((a, b) => rank(a) - rank(b));
+  const first = english[0] ?? null;
+  const second = english.find((v) => v.name !== first?.name) ?? null;
+  return {
+    adjudicator: { voice: first, pitch: 0.95, rate: 1 },
+    other_side: second ? { voice: second, pitch: 1.05, rate: 1.03 } : { voice: first, pitch: 1.3, rate: 1.08 },
+  };
+}
+
+/** Voices load late in some browsers. */
+export function loadVoices(timeoutMs = 1000): Promise<SpeechSynthesisVoice[]> {
+  const synth = getEnv().synth;
+  if (!synth) return Promise.resolve([]);
+  const now = synth.getVoices();
+  if (now.length > 0 || !synth.addEventListener) return Promise.resolve(now);
+  return new Promise((resolve) => {
+    const done = () => {
+      synth.removeEventListener?.("voiceschanged", done);
+      resolve(synth.getVoices());
+    };
+    synth.addEventListener!("voiceschanged", done);
+    setTimeout(done, timeoutMs);
+  });
+}
+
+/** iOS only lets a page speak after a tap. Call this from the tap that starts the round. */
+export function unlockSpeech(): void {
+  const { synth, makeUtterance } = getEnv();
+  if (!synth) return;
+  const u = makeUtterance("");
+  u.volume = 0;
+  synth.speak(u);
+}
+
+/** Speaks one line. Resolves when it ends, is skipped, or fails. */
+export function speak(text: string, voicing: Voicing): Promise<void> {
+  const { synth, makeUtterance } = getEnv();
+  if (!synth) return Promise.resolve();
+  return new Promise((resolve) => {
+    const u = makeUtterance(text);
+    u.lang = voicing.voice?.lang ?? LANG;
+    if (voicing.voice) u.voice = voicing.voice;
+    u.pitch = voicing.pitch;
+    u.rate = voicing.rate;
+    u.onend = () => resolve();
+    u.onerror = () => resolve();
+    synth.speak(u);
+  });
+}
+
+export function stopSpeaking(): void {
+  getEnv().synth?.cancel();
+}
