@@ -104,7 +104,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ⬜ | SB-23 | Consent and new case screens | S | SB-27; SB-25 for a real case | Dec 13 | Exact consent copy and checkbox, asked for every new case; no path to upload without consent; type, hearing date and title create a case |
 | ⬜ | SB-24 | Evidence upload screen | M | SB-23 | Dec 13 | Photos converted and shrunk in the browser to JPEG (about 2,000 px, under 2 MB), which drops location data; the picker offers camera, library and files; JPEG, PNG, WebP and PDF only; at most 10 files, checked before any link is asked for; files read 2 at a time; stuck files get Try again; real uploads once SB-33 lands. Test: an iPhone photo arrives as JPEG under 2 MB with no GPS data |
 | ⬜ | SB-25 | Sign-in and My cases | S | SB-20, SB-32, SB-40 | Dec 13 | Email and password sign-in and sign-out; after sign-in, My cases lists your cases; signed-out users can still open the sample case |
-| ⬜ | SB-37 | Info pages | S | SB-20 | Dec 13 | How it works, Free legal help and Privacy pages; copy approved by Mahyar; every legal help link checked |
+| 👀 | SB-37 | Info pages | S | SB-20 | Dec 13 | How it works, Free legal help and Privacy pages; copy approved by Mahyar; every legal help link checked |
 | ✅ | SB-38 | Rehearsal extras | S | SB-22 | Dec 13 | Exhibit drawer; in typed mode, a word budget (about 150 words for an answer, 450 for the opening) instead of a clock; pause |
 | ⬜ | SB-39 | 🎯 Wire the front end to the real routes | S | SB-22, SB-29, SB-30, SB-31 | Dec 13 | The sample case runs a typed round on the preview with no stubs, from timeline to replies |
 

@@ -1,0 +1,82 @@
+/* Info pages and the footer menu. */
+
+.info h2 {
+  margin-top: var(--space-6);
+}
+
+.steps,
+.rules {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure);
+  margin: 0 0 var(--space-4);
+  padding-left: var(--space-5);
+}
+
+.info__source {
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.help-list {
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-list__item {
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+.help-list__name {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.help-list__by {
+  display: block;
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.help-list__what {
+  margin: var(--space-1) 0 0;
+}
+
+.keep-list {
+  margin: 0;
+}
+
+.keep-list__item {
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+.keep-list dt {
+  font-weight: var(--weight-bold);
+}
+
+.keep-list dd {
+  max-width: var(--measure);
+  margin: var(--space-1) 0 0;
+}
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-size: var(--text-base);
+}
