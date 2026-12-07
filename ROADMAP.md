@@ -183,7 +183,7 @@ We flag a slip the day it happens, with the cut that goes with it.
 ## How we stay on track
 
 - **One backlog.** [BACKLOG.md](BACKLOG.md) lists every ticket with an ID, one owner, a size, a clear "done when" and its state. Each lane works on one ticket at a time.
-- **Review before every merge.** Every change is a small pull request for one ticket that says how it was tested. It is reviewed against the three rules and the API contract, then squash-merged into `main`.
+- **Owners merge their own work.** Every change is a small pull request for one ticket that says how it was tested. Its owner runs the checks, checks it against the three rules and the API contract, squash-merges it into `main`, and starts the next ticket.
 - **Gate check-ins** on Dec 14, Dec 21 and Jan 10. If a gate is missed, we pick the cut on the same day.
 - **Living documents.** When a fact changes (a Gen 3 detail is confirmed, real numbers arrive, screenshots are ready), we update these files.
 
@@ -191,7 +191,7 @@ We flag a slip the day it happens, with the cut that goes with it.
 - Its "done when" is met and shown working (on the preview, or locally if it can't be deployed yet).
 - The pull request says how it was tested.
 - Anything touching prompts, scoring or copy still holds the three rules, and the guard test set passes.
-- It is reviewed, merged into `main`, and the backlog is updated.
+- It is merged into `main`, and its row in the backlog says ✅.
 
 ## After we submit
 
