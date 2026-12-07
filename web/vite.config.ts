@@ -1,3 +1,4 @@
+/** Vite and Vitest settings for the web app. */
 import basicSsl from "@vitejs/plugin-basic-ssl";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";

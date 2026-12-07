@@ -1,3 +1,4 @@
+/** The practice round: speaker cards, typing or voice, the guard's cards, and the score at the end. */
 import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { Link, useParams } from "react-router";
 import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, ScoreRes, Turn } from "../../../api/contract";

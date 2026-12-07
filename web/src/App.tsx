@@ -1,3 +1,4 @@
+/** The app's routes: which screen shows at which address, and which ones need sign-in. */
 import { Route, Routes } from "react-router";
 import { RequireAuth } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";

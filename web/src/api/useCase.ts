@@ -1,8 +1,9 @@
+/** A hook that loads one case and keeps it on screen while it reloads. */
 import { useCallback, useEffect, useState } from "react";
 import type { CaseRes } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "./client";
 
-export type CaseState =
+type CaseState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "ready"; data: CaseRes };

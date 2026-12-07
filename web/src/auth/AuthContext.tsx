@@ -1,3 +1,4 @@
+/** Sign-in state for the whole app, and RequireAuth for screens that need an account. */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { configureApi } from "../api/client";
@@ -13,6 +14,7 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+/** Holds who is signed in and hands the API client a fresh token for every call. */
 export function AuthProvider(props: { client: AuthClient; children: ReactNode }) {
   const { client } = props;
   const [user, setUser] = useState<User | null>(null);
@@ -56,6 +58,7 @@ export function AuthProvider(props: { client: AuthClient; children: ReactNode })
   return <AuthContext.Provider value={value}>{props.children}</AuthContext.Provider>;
 }
 
+/** The sign-in state and actions. Needs an AuthProvider above it. */
 export function useAuth(): AuthState {
   const auth = useContext(AuthContext);
   if (!auth) throw new Error("useAuth needs an AuthProvider");

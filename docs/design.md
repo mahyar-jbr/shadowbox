@@ -83,6 +83,5 @@ Motion only shows what changed after the user acts. With "reduce motion" turned 
 
 ## Not yet
 
-- Clarity score card visuals (Phase 2)
 - Icons
 - A dark theme

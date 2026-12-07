@@ -1,3 +1,4 @@
+/** Tests for the API client and for the mock's stub scripts. */
 import { ApiRequestError, MESSAGES, api, buildPath, clearGuest, configureApi, ensureGuest, loadGuest } from "./client";
 import { CRISIS_TEXT, REFERRAL_TEXT, createMockFetch } from "./mock";
 

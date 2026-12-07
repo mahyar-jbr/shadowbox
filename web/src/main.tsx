@@ -1,3 +1,4 @@
+/** Starts the app: loads the font and styles, picks the real API or the mock, and renders it. */
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "./styles/tokens.css";
 import "./styles/base.css";

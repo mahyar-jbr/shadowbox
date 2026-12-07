@@ -65,8 +65,7 @@ a:hover {
 }
 
 /* Timers, dates and exhibit numbers keep their width as they change */
-time,
-.numeric {
+time {
   font-variant-numeric: tabular-nums;
 }
 

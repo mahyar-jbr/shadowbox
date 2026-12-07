@@ -1,0 +1,82 @@
+# Shadowbox web app
+
+The screens of Shadowbox: a React, TypeScript and Vite single-page app, phone first. For what Shadowbox is, see the [main README](../README.md). For how the parts fit together, see [ARCHITECTURE.md](../ARCHITECTURE.md).
+
+## Run it
+
+Needs Node.js 22.12 or later.
+
+```bash
+cd web
+npm install
+npm run dev          # http://localhost:5173, with the built-in mock backend
+```
+
+With no API address set, `npm run dev` uses a mock backend that runs in the browser. It follows the same scripts as our route stubs, so every screen works without a server:
+
+| Type this in a practice round | And you get |
+|---|---|
+| "should I ..." or "will I win" | The free legal help card |
+| "test distress" | The crisis card, and the round pauses |
+| (your 2nd answer) | Two replies in a row: the other side, then the adjudicator |
+| (your 5th answer) | The end of the round and its Clarity score |
+| "test 429", "test error", "test offline" | A rate limit, a server error, a dropped connection |
+
+On the upload screen, a file name with "fail-read" fails its first read, and one with "fail-upload" fails to upload.
+
+**On a phone.** Phones only allow the microphone on secure pages, so `npm run dev:phone` serves the app over HTTPS on your local network. Open the `https://` address it prints on a phone on the same Wi-Fi, and accept the warning about the local certificate.
+
+## Settings
+
+Copy `.env.example` to `.env.local` to point the app at a real backend.
+
+| Setting | What it does |
+|---|---|
+| `VITE_API_BASE_URL` | The API's address, for example its Lambda Function URL. Empty in `npm run dev` means the mock |
+| `VITE_AUTH_BASE_URL` | Gen 3's Better Auth address for sign-in. Defaults to `/api/auth` |
+| `VITE_MOCK_API` | `1` uses the mock even when an API address is set |
+
+## Test, check and build
+
+```bash
+npm test             # unit and screen tests (Vitest), then the color contrast check
+npm run test:watch   # tests again on every save
+npm run typecheck    # TypeScript, strict
+npm run lint         # ESLint, including the React hooks rules
+npm run build        # production build in web/dist
+```
+
+CI runs lint, tests and the build on every pull request and every push to `main`.
+
+What the tests cover:
+- Every screen's behavior, against the mock: the timeline, a typed and a spoken round, the guard's referral and crisis cards, scoring, upload, sign-in and deletion.
+- **Accessibility:** `src/a11y.test.tsx` runs axe over every screen. `scripts/check-contrast.mjs` checks every color pair we use against WCAG 2.2 AA.
+- **Dates:** calendar days never shift with the device's time zone.
+
+## Where things are
+
+```
+src/
+  main.tsx       starts the app: font, styles, real API or mock
+  App.tsx        routes, and which screens need sign-in
+  copy.ts        wording that must stay word for word (footer, consent, crisis line, legal help links)
+  api/           typed client for api/contract.ts, the mock backend, and the case loader hook
+  auth/          sign-in through Better Auth, and its mock
+  components/    pieces used by more than one screen or too big for one: layout, timeline, Clarity card, survey, case data
+  screens/       one file per screen; info/ holds How it works, Free legal help and Privacy
+  lib/           plain helpers with no React: dates, hearing words, photo preparation
+  voice/         speech to text and text to speech in the browser, and fakes for tests
+  styles/        tokens.css (colors, type, spacing), then one file per area
+scripts/
+  check-contrast.mjs
+```
+
+Tests sit next to the code they test, as `*.test.ts(x)`. The design tokens and the reasons behind them are in [docs/design.md](../docs/design.md).
+
+## House rules
+
+- **The line holds in every screen.** Practice, never advice. Clarity, not case strength. Private by default. Wording that carries it lives in `copy.ts`, and changes need Mahyar's OK.
+- **Plain language,** about a grade 8 reading level. No em dashes.
+- **Use the tokens,** not raw colors or sizes. Add a pair to `check-contrast.mjs` for every new color combination.
+- **Every control can be used with a keyboard,** has a name, and shows the focus ring.
+- **Dates are calendar days.** Use `lib/dates.ts`, never `new Date("YYYY-MM-DD")`.

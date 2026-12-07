@@ -1,3 +1,4 @@
+/** Free legal help: where to get advice Shadowbox can't give, and the crisis line. */
 import { CRISIS_LINE, LEGAL_HELP } from "../../copy";
 
 export function FreeLegalHelp() {

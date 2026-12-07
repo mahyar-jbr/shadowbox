@@ -1,3 +1,4 @@
+/** The Your case data section: delete date, the one-time extension, and Delete my case. */
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { CaseRes } from "../../../api/contract";

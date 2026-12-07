@@ -1,3 +1,4 @@
+/** Words for the practice hearing: phase names, speaker names, answer labels and the typed word budget. */
 import type { CaseType, NextTurn, NextTurnInfo, Phase, Speaker } from "../../../api/contract";
 import { TYPED_WORDS_PER_MINUTE } from "../../../api/contract";
 
@@ -18,6 +19,7 @@ export function phaseLine(phase: Phase): string {
   return `Part ${index + 1} of ${PHASES.length}: ${label}`;
 }
 
+/** What each speaker is called on screen, for each kind of hearing. */
 export function speakerName(speaker: Speaker, caseType: CaseType = "LTB_T6"): string {
   if (speaker === "user") return "You";
   if (speaker === "adjudicator") return caseType === "SMALL_CLAIMS" ? "Deputy judge" : "Adjudicator";
@@ -31,6 +33,7 @@ export function answerLabel(turn: NextTurn, caseType: CaseType = "LTB_T6"): stri
   return turn === "opening" ? `Your opening, to the ${to}` : `Your answer to the ${to}`;
 }
 
+/** Words in a typed answer, for the word budget. */
 export function wordCount(text: string): number {
   const trimmed = text.trim();
   return trimmed ? trimmed.split(/\s+/).length : 0;

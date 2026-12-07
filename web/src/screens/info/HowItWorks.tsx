@@ -1,3 +1,4 @@
+/** How it works: the steps, the order of a hearing, and what Shadowbox will never do. */
 import { Link } from "react-router";
 import { PHASES } from "../../lib/hearing";
 

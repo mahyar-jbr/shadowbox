@@ -1,3 +1,4 @@
+/** My cases: the signed-in user's cases, and Start a new case. */
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import type { CaseListRes } from "../../../api/contract";

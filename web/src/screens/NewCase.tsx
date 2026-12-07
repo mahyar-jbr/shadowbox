@@ -1,3 +1,4 @@
+/** A new case: consent first, every time, then the case details. */
 import { useId, useRef, useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
 import type { CaseDetails } from "../../../api/contract";
