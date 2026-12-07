@@ -10,7 +10,7 @@ Everything we build holds to three rules: practice, never advice; clarity, not c
 
 | Date | What |
 |---|---|
-| Dec 7, 2026, 5:00 PM PST (8:00 PM Toronto) | Official launch; the Rules and terms post |
+| Dec 7, 2026, 12:00 AM PST (3:00 AM Toronto) | Official start of the hackathon. Our first commit landed after this |
 | **Dec 14** | Gate 1: a typed round works end to end on the live URL |
 | Dec 16 | Wave 1 testers start, once the full guard test set passes on production |
 | **Dec 21** | Gate 2: 10 or more practice rounds by real testers |
