@@ -81,7 +81,9 @@ The adjudicator's questions come from a fixed bank built on public LTB guides (T
 
 | Rehearsal | Clarity score | Hearing pack |
 |---|---|---|
-| *Coming Jan 10* | *Coming Jan 10* | *Coming Jan 10* |
+| <img src="docs/screenshots/rehearsal.png" width="240" alt="A practice round on a phone: the adjudicator asks a question, the tenant answers with a date and an exhibit number, the landlord's representative replies, and the answer box sits at the bottom with Tap to talk and Send."> | <img src="docs/screenshots/clarity.png" width="240" alt="A Clarity score of 71 out of 100, with the caption: How clearly you spoke, not how strong your case is. Below it, the four checks and two notes quoting the tenant's own answers."> | <img src="docs/screenshots/pack.png" width="240" alt="The hearing pack preview: the case title, hearing date, file details and a dated timeline with exhibit numbers."> |
+
+*From the fictional sample case, on the app's built-in mock backend. We retake them on the live app by Jan 10.*
 
 ## The line we hold
 

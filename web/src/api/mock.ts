@@ -86,7 +86,9 @@ type MockRound = {
 
 const MONTHS = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b\d{4}-\d{2}-\d{2}\b/i;
 const EXHIBIT = /\bexhibit\s+\d+\b/i;
-const EVIDENCE_WORDS = /\b(text|photo|picture|email|bill|notice|letter|exhibit|screenshot)\b/i;
+const EVIDENCE_WORDS = /\b(text|photo|photos|picture|email|bill|notice|letter|exhibit|screenshot)\b/i;
+/** Words that say something happened, so a missing date matters. An introduction isn't flagged. */
+const EVENT_WORDS = /\b(stopped|started|texted|emailed|called|told|came|fixed|broke|sent|visited|showed|happened|reported)\b/i;
 
 /** A one-page PDF that says it's a stand-in, so Download works with the mock. */
 const MOCK_PDF =
@@ -101,21 +103,32 @@ const MOCK_PDF =
 /** Mock scoring: simple delivery-only rules, never the merits. The real scorer lives in ai/. */
 export function mockScore(texts: string[], metricsId: string): ScoreRes {
   const share = (hits: number, of: number) => (of === 0 ? 25 : Math.round((25 * hits) / of));
-  const dated = texts.filter((t) => MONTHS.test(t)).length;
+  // Dates count over answers that mention something happening (an introduction isn't one).
+  const events = texts.filter((t) => EVENT_WORDS.test(t) || MONTHS.test(t));
+  const dated = events.filter((t) => MONTHS.test(t)).length;
   const evidence = texts.filter((t) => EVIDENCE_WORDS.test(t));
   const numbered = evidence.filter((t) => EXHIBIT.test(t)).length;
   const long = texts.filter((t) => t.trim().split(/\s+/).length > 150).length;
   const checks = {
-    dates: share(dated, texts.length),
+    dates: share(dated, events.length),
     exhibits: share(numbered, evidence.length),
     answers: texts.length ? 20 : 0,
     time: share(texts.length - long, texts.length),
   };
-  const highlights = [];
-  const undated = texts.find((t) => !MONTHS.test(t) && t.split(/\s+/).length > 3);
-  if (undated) highlights.push({ quote: undated.split(/\s+/).slice(0, 10).join(" "), note: "This answer didn't say when it happened." });
-  const unnumbered = evidence.find((t) => !EXHIBIT.test(t));
-  if (unnumbered) highlights.push({ quote: unnumbered.split(/\s+/).slice(0, 10).join(" "), note: "This mentions evidence without its exhibit number." });
+  const quote = (t: string) => {
+    const words = t.trim().split(/\s+/);
+    return words.length > 12 ? `${words.slice(0, 12).join(" ")}...` : t.trim();
+  };
+  // At most one note per answer, about delivery only.
+  const highlights: ScoreRes["highlights"] = [];
+  const used = new Set<string>();
+  const undated = events.find((t) => !MONTHS.test(t));
+  if (undated) {
+    highlights.push({ quote: quote(undated), note: "This answer didn't say when it happened." });
+    used.add(undated);
+  }
+  const unnumbered = evidence.find((t) => !EXHIBIT.test(t) && !used.has(t));
+  if (unnumbered) highlights.push({ quote: quote(unnumbered), note: "This mentions evidence without its exhibit number." });
   return {
     clarity: checks.dates + checks.exhibits + checks.answers + checks.time,
     checks,
