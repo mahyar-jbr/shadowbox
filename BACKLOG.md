@@ -2,7 +2,7 @@
 
 Every ticket for the current phase: who owns it, what it needs first, and where it stands. For phases and gates, see [ROADMAP.md](ROADMAP.md). For how the parts fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Next gate:** Dec 14, a typed round of the sample case works end to end on the live URL. **On track, with two risks:** the API on Lambda (SB-46, now unblocked) and the backend routes the gate round needs (SB-27 to SB-31).
+> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Next gate:** Dec 14, a typed round of the sample case works end to end on the live URL. **On track, with three risks:** the new account's Amplify limits (all zero until AWS approves the requests filed Dec 7), the API on Lambda (SB-46), and the backend routes the gate round needs (SB-27 to SB-31).
 
 **State:** ⬜ To do · 🔨 Doing · 👀 In review · ✅ Done · ⏳ Waiting · 🚫 Blocked
 **🎯 Gate 1 path:** do these first. Everything else can slip into next week without missing the gate.
