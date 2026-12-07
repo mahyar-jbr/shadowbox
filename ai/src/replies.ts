@@ -8,7 +8,8 @@
 import { z } from "zod";
 import type { AiModule, AiStep, CaseFacts, RoundState, Turn } from "../../api/contract.ts";
 import { getBank, poolOf, type Bank, type BankItem } from "./bank.ts";
-import { cannedReadEvidence, cannedScore } from "./canned.ts";
+import { cannedReadEvidence } from "./canned.ts";
+import { scoreRound } from "./score.ts";
 import { checkInput, checkReply } from "./guard.ts";
 import * as hearing from "./hearing.ts";
 import type { Logger } from "./log.ts";
@@ -199,6 +200,6 @@ export function createNovaAi(deps: NovaDeps): AiModule {
     openRound: async (facts, opts) => hearing.openRound(facts, opts),
     turn: (facts, round, userText) => turnWithNova(facts, round, userText, deps),
     readEvidence: cannedReadEvidence,
-    score: cannedScore,
+    score: (input) => scoreRound(input, deps),
   };
 }
