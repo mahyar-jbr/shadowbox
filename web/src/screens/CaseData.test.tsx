@@ -39,6 +39,11 @@ it("shows the delete date, and offers the one-time extension when the hearing is
   renderCase(await makeCase(hearing));
   await screen.findByRole("region", { name: "Your case data" });
   expect(section().textContent).toContain(`deleted on ${formatDay(dayFromNow(30))}`);
+  expect(
+    within(section()).getByText(
+      "If your hearing is later, you can choose to keep it until the day after your hearing (60 days at most).",
+    ),
+  ).toBeTruthy();
 
   await userEvent.click(within(section()).getByRole("button", { name: "Keep it until after my hearing" }));
   const until = formatDay(dayFromNow(46));

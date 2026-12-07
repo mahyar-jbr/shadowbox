@@ -49,6 +49,9 @@ it("shows the consent copy word for word", () => {
   expect(screen.getByText(CONSENT_INTRO)).toBeTruthy();
   const points = screen.getAllByRole("listitem").map((li) => li.textContent);
   expect(points).toEqual([...CONSENT_POINTS]);
+  expect(points).toContain(
+    "Everything is deleted after 30 days, or right away when you tap Delete my case. If your hearing is later, you can choose to keep it until the day after your hearing (60 days at most).",
+  );
   expect(screen.queryByLabelText("Short title")).toBeNull();
 });
 

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { CaseRes } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
+import { DELETE_EXTENSION } from "../copy";
 import { formatDay, todayInToronto } from "../lib/dates";
 
 const deleteDay = (iso: string) => formatDay(todayInToronto(new Date(iso)));
@@ -60,10 +61,7 @@ export function CaseData(props: { data: CaseRes; onChange: (update: Partial<Case
 
       {data.canExtendDelete && (
         <div className="case-data__extend">
-          <p>
-            Your hearing is after that date. You can choose, once, to keep your case until the day after your hearing,
-            60 days after you started it at most.
-          </p>
+          <p>{DELETE_EXTENSION}</p>
           <button className="button button--secondary" type="button" onClick={() => void extend()} disabled={busy !== null}>
             {busy === "extend" ? "Saving" : "Keep it until after my hearing"}
           </button>
