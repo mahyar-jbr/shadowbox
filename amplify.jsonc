@@ -1,0 +1,37 @@
+// Shadowbox on AWS Amplify Gen 3.
+// Gen 3 hosts the web app in web/ and runs the backend: Postgres, Better Auth
+// sign-in and the Data API. Our own API runs on AWS Lambda (see ARCHITECTURE.md).
+{
+  "name": "shadowbox",
+  // The web app lives in web/ and imports the API contract from api/, so the
+  // build runs from the repo root and publishes web/dist.
+  "deploy": {
+    "install": "npm ci --prefix web",
+    "build": "npm run build --prefix web",
+    "output_directory": "web/dist"
+  },
+  // A single-page app: deep links and refreshes serve index.html.
+  "spa_fallback": "/index.html",
+  "env": {
+    "production": {
+      // Production trusts only the addresses Amplify hosts for it.
+      "backend": {
+        "auth": {
+          "appName": "Shadowbox",
+          "emailAndPassword": { "enabled": true }
+        }
+      }
+    },
+    "preview": {}
+  },
+  "backend": {
+    "auth": {
+      "appName": "Shadowbox",
+      // Email verification stays off for the hackathon; password reset uses
+      // Gen 3's built-in email.
+      "emailAndPassword": { "enabled": true },
+      // The Vite dev server, started on its own in web/.
+      "trustedOrigins": ["http://localhost:5173"]
+    }
+  }
+}

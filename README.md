@@ -188,27 +188,33 @@ npm run build      # production build in web/dist
 
 To use a real API instead of the mock, copy `web/.env.example` to `web/.env.local` and set `VITE_API_BASE_URL`. The mock backend follows the same scripts as our route stubs.
 
-**The backend.** Full setup steps land with the API stack (week of Dec 7). We expect them to look like this (to verify):
+**The local backend** (Postgres, sign-in and the Data API, the same as Amplify Gen 3 runs them):
 
 ```bash
-# Needs: Node.js 22.12 or later, the AWS CLI (latest version 2), Docker or Finch
+# Needs: the AWS CLI (latest version 2, which includes aws amplifygen3), and Docker or Finch running.
+# No AWS account is needed to run it locally.
 cd shadowbox
-aws amplifygen3 local init --type fullstack   # local database and auth
-aws amplifygen3 local run                     # run the backend locally
+aws amplifygen3 local run
+# Prints the backend's address (http://localhost:3001) and its publishable key.
+# It ends with "no_frontend": that's expected, because the web app runs on its own (above).
 ```
+
+With Finch instead of Docker, run `AWS_AMPLIFY_CONTAINER_RUNTIME=finch aws amplifygen3 local run`. Schema changes are new files in `migrations/`; the rules are in [migrations/README.md](migrations/README.md). Our API (Hono on AWS Lambda) gets its own steps when its stack lands.
 
 ## Repo map
 
-Planned. We will match Gen 3's real folder layout once the app is scaffolded.
+Some folders are still planned; this list grows as each part lands.
 
 ```
-web/      React app: screens, voice loop, upload, consent, sample case files
-api/      backend routes and the API contract
-ai/       Nova prompts, question bank, guard and its tests
-db/       Postgres tables, masking, deletion
-sample/   hand-checked seed for the fictional sample case
-infra/    API stack (AWS SAM): API Lambda, S3 bucket, nightly check
-docs/     Agent Toolkit proof, screenshots
+amplify.jsonc  Amplify Gen 3 app: how the web app builds, deep links, sign-in settings
+migrations/    Postgres tables, grants and row-level security, as SQL files
+web/           React app: screens, voice loop, upload, consent, sample case files
+api/           backend routes and the API contract
+ai/            Nova prompts, question bank, guard and its tests
+db/            masking and deletion
+sample/        hand-checked seed for the fictional sample case
+infra/         API stack (AWS SAM): API Lambda, S3 bucket, nightly check
+docs/          Agent Toolkit proof, design notes, screenshots
 ```
 
 ## Free legal help
