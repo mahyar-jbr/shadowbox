@@ -164,7 +164,7 @@ These are the big deliverables. Day-to-day tickets are in [BACKLOG.md](BACKLOG.m
 | The guard lets advice through | Medium | High | Rules on both sides from the first build; the Nova check and the 58-prompt test set in CI before any tester; a new test for every failure; we ask every tester | Mahyar |
 | Mahyar carries front end, AI, hosting and every review | High | High | Code runs the hearing and a hand-checked seed shortens the gate path. If behind, cut in this order: two voices to one, the pack's preview to download only, round history to round 1 vs latest | Mahyar |
 | A judge meets a sleeping backend | High | Low | The landing page wakes it as it loads; the first reply may take a few seconds | Mahyar |
-| Costs spike | Low | Medium | Budget alerts at $25 and $50; limits per user, per guest and in total; token logs | Mahyar |
+| Costs spike | Low | Medium | Budget alerts at $25, $50 and $100, plus an anomaly alert; limits per user, per guest and in total; token logs | Mahyar |
 | The holiday slowdown | High | Medium | No gate during the holidays; Small Claims and polish are the parts we can cut | Both |
 | Voice support varies by browser | High | Low | Typed mode always works; captions on every line; test Chrome and Safari on phones | Mahyar |
 | Backend routes land late | Medium | Medium | Contract first; the front end builds against scripted stubs; wiring to the real routes on Dec 13, a day before the gate | Kasra |
