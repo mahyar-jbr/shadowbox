@@ -2,7 +2,7 @@
 
 How Shadowbox is built and why. For what it is and how to try it, see [README.md](README.md). For dates and owners, see [ROADMAP.md](ROADMAP.md), and for every ticket, [BACKLOG.md](BACKLOG.md).
 
-> **Status:** design, before the first build (updated Dec 7, 2026). Everything here is planned. Facts about AWS Amplify Gen 3 are collected in [section 14](#14-to-verify): the ones we confirmed on Dec 7 say so, and the rest say "to verify".
+> **Status:** design, before the first build (updated Dec 7, 2026). Everything here is planned. We checked the facts about AWS Amplify Gen 3 and Amazon Nova against the official docs on Dec 7; they are in [section 14](#14-to-verify), with a few left to measure or test in the first build.
 
 ## 1. Overview
 
@@ -14,48 +14,50 @@ flowchart TB
         UP["Evidence upload<br/>photos shrunk first"]
     end
     subgraph Gen3["AWS Amplify Gen 3, Basic plan"]
-        HOST["Hosting<br/>preview and production"]
-        AUTH["Better Auth<br/>sign-in, guest sample mode"]
-        API["Backend API"]
+        HOST["Hosting<br/>static web app"]
+        AUTH["Better Auth<br/>sign-in"]
+        DB[("Postgres<br/>and Data API")]
+    end
+    subgraph Ours["Shadowbox's AWS account, us-east-1"]
+        API["Backend API<br/>Hono on Lambda"]
         AI["AI module<br/>hearing logic, guard, Nova calls"]
         QB["Question bank<br/>from public LTB guides"]
         NOVA["Amazon Nova 2 Lite<br/>through Bedrock"]
-        DB[("Postgres<br/>and Data API")]
         S3[("S3<br/>evidence and packs")]
-    end
-    subgraph Ours["Our AWS account"]
         EB["EventBridge and Lambda<br/>nightly check and purge"]
         BUD["AWS Budgets<br/>alerts at $25 and $50"]
     end
+    HOST --> UI
     UI --> AUTH
     UP -- "pre-signed upload" --> S3
-    VOICE <--> API
+    VOICE -- "one call per turn" --> API
     API --> AI
     QB --> AI
     AI --> NOVA
-    API --> DB
+    API -- "as the user" --> DB
     API <--> S3
-    DB -- "round history" --> UI
     EB -- "health, usage and purge, nightly" --> API
 ```
-*The whole app runs on Amplify Gen 3. Two small helpers live in our own AWS account because Gen 3 has no scheduler.*
+*Amplify Gen 3 hosts the web app and runs the database and sign-in. Our own code runs on AWS Lambda in the same account, the way the Amplify guide documents server logic.*
 
-Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account of its own. The browser does speech in both directions, shrinks photos and uploads evidence straight to S3. The backend API hands every turn to one AI module, where plain code runs the hearing, a guard checks both sides, and Amazon Nova 2 Lite words the lines that need it. EventBridge and Lambda in our own account check the app's health and its free-plan usage every night, and delete expired cases.
+Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account of its own. Gen 3 hosts the static web app and runs Postgres, Better Auth sign-in and the Data API. Gen 3's backend has no place for an API of our own, so our Hono API runs on AWS Lambda in the same account and Region, deployed with AWS SAM, as the Amplify guide documents for server logic. The browser does speech in both directions, shrinks photos and uploads evidence straight to S3. The API hands every turn to one AI module, where plain code runs the hearing, a guard checks both sides, and Amazon Nova 2 Lite words the lines that need it. It reads and writes Postgres as the signed-in user, so row-level security checks every row. A nightly Lambda checks the app's health and its free-plan usage, and deletes expired cases.
 
 ## 2. Constraints that shaped the design
 
 | Constraint | Where it comes from | What we did |
 |---|---|---|
-| No WebSockets | Gen 3 (to verify) | One HTTP call per turn. The browser handles speech to text and text to speech |
-| No cron or background jobs | Gen 3 (to verify) | EventBridge and Lambda in our own account call the app once a night |
-| 100 backend hours a month on Basic, shared by preview and production and counted while the backend is awake. When they run out, the backend pauses until the 1st of the next month | Gen 3 (confirmed Dec 7) | No keep-alive. We develop locally, deploy to the preview only for a final check, and a nightly check emails us at 50% and 80% of the hours |
+| A Gen 3 backend is only a database, sign-in and a Data API. Our own code can run as framework route handlers, which share the 5 vCPU-hour build pool, or as Lambda functions | Gen 3 (confirmed Dec 7) | The Hono API runs on AWS Lambda behind a Function URL, deployed with AWS SAM: outside the build pool, with up to 15 minutes per request |
+| No WebSockets | Gen 3 (confirmed Dec 7) | One HTTP call per turn. The browser handles speech to text and text to speech |
+| No scheduler of its own | Gen 3 (confirmed Dec 7) | EventBridge and Lambda in the same account call the API once a night, the way the Amplify guide documents scheduled jobs |
+| 100 backend hours a month per backend, shared by its environments and counted while it is awake. When they run out, the backend pauses, and it can only be resumed by hand on the 1st of the next month | Gen 3 (confirmed Dec 7) | No keep-alive. We develop locally; previews go to a separate dev app with its own 100 hours; a nightly check emails us at 50% and 80% of the hours |
 | The backend sleeps after 5 minutes without traffic | Gen 3 (confirmed Dec 7) | The landing page calls `/health` as it loads, so the backend is awake by the time someone starts the sample case |
-| A Basic backend pauses after 7 days without use, and only a CLI command resumes it | Gen 3 (confirmed Dec 7; whether web traffic counts as use is to verify) | The nightly check calls the app every day and emails us the same day if `/health` fails |
-| Builds share 5 vCPU-hours a month across the whole AWS account; 2 environments per app | Gen 3 (confirmed Dec 7) | Shadowbox has its own AWS account; a static front end with no server rendering; one preview, deployed only when needed; tests run in GitHub Actions, not in the Amplify build |
+| A Basic backend pauses after 7 days without use, and only a CLI command resumes it | Gen 3 (confirmed Dec 7; whether web traffic counts as use is to measure) | The nightly check calls the app every day and emails us the same day if `/health` fails |
+| Builds share 5 vCPU-hours a month across the whole AWS account; 2 environments per app; 2 backends per account | Gen 3 (confirmed Dec 7) | Shadowbox has its own AWS account; a static front end with no server rendering; deploy on push off for previews; tests run in GitHub Actions, not in the Amplify build |
 | A branch database that reaches 1 GB pauses the backend | Gen 3 (confirmed Dec 7) | At most about 1,500 characters of text kept per file; guests copy rows, never files; guest rows deleted after 24 hours; the nightly check watches database size |
-| One pinned model, Nova 2 Lite | Gen 3 (to verify) | Prompts written for Nova 2 Lite; short context per call; code runs the hearing, so most lines need no model call |
+| A rollback doesn't undo migrations, and Basic has no point-in-time restore | Gen 3 (confirmed Dec 7) | Migrations only add; a database dump before any risky one |
+| Nova 2 Lite has no in-Region inference | Bedrock (confirmed Dec 7) | We call it through the `us.` inference profile, so prompts are processed only in US Regions |
 | Nova can't read HEIC photos | Nova docs (confirmed Dec 7) | The browser converts and shrinks photos to JPEG before upload |
-| No Canadian region | Gen 3 (to verify) | Said plainly on the consent screen: files are stored with AWS in the United States |
+| No Canadian region | Gen 3 (confirmed Dec 7) | Everything runs in us-east-1. Said plainly on the consent screen: files are stored with AWS in the United States |
 | Free tier only | Hackathon rules | Basic plan, never Pro, so every limit above is a hard stop |
 | The app must be live during judging | Hackathon rules | A nightly health check with an email alert, a sample case with no account, typed mode when there is no microphone |
 | A spend cap can take an app offline | Our choice | Budget alerts at $25 and $50, no hard stop; rate limits per user and per guest instead |
@@ -67,18 +69,19 @@ Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account
 
 | Component | What it does | Tech | Owner |
 |---|---|---|---|
-| Browser app | Every screen (phone first), voice loop, upload with photo shrinking, timeline review, Clarity card, pack view, consent, sample case | React, TypeScript and Vite: a static single-page app on the backend's origin; Web Speech API | Mahyar |
-| Better Auth | Email and password sign-in for your own cases; a guest token for the sample case only | Gen 3 managed auth | Kasra |
-| Backend API | The routes in [section 8](#8-api); input checks; rate limits; loads, masks and saves | Gen 3 backend (Hono, to verify) | Kasra |
-| AI module | The hearing logic (phase order, who speaks, the next question), the guard, and the Nova calls for the evidence reader, the other side, follow-ups and the scorer | TypeScript, Bedrock, Nova 2 Lite | Mahyar |
+| Browser app | Every screen (phone first), voice loop, upload with photo shrinking, timeline review, Clarity card, pack view, consent, sample case | React, TypeScript and Vite: a static single-page app hosted by Gen 3, with a fallback to `index.html` for deep links; Web Speech API | Mahyar |
+| Better Auth | Email and password sign-in for your own cases; a guest token for the sample case only. No email verification; password reset uses Gen 3's built-in email | Gen 3 managed auth | Kasra |
+| Backend API | The routes in [section 8](#8-api); input checks; rate limits; loads, masks and saves | Hono on AWS Lambda behind a Function URL; reads and writes through the Data API as the user | Kasra |
+| AI module | The hearing logic (phase order, who speaks, the next question), the guard, and the Nova calls for the evidence reader, the other side, follow-ups and the scorer | TypeScript inside the API Lambda; Bedrock, Nova 2 Lite through the `us.` profile | Mahyar |
 | Question bank | Hearing questions and other-side responses, each with a phase and a public source | JSON in the repo | Mahyar |
-| Postgres and Data API | Cases, exhibits, events, rounds, turns, anonymous metrics | Gen 3 Postgres; PostgREST Data API | Kasra |
-| S3 | Evidence files and hearing-pack PDFs, one folder per user | Gen 3 storage | Kasra |
-| Hearing pack PDF | Builds the PDF from the timeline, exhibits and notes | PDF library in the backend | Kasra |
-| Hosting and environments | Amplify project, one preview and production, deploys from GitHub | Gen 3 hosting, in Shadowbox's own AWS account | Mahyar |
+| Postgres and Data API | Cases, exhibits, events, rounds, turns, anonymous metrics; row-level security on every table | Gen 3 Postgres; PostgREST Data API; SQL migrations in `migrations/` | Kasra |
+| S3 | Evidence files and hearing-pack PDFs, one folder per user | Our own private bucket, in the API stack | Kasra |
+| Hearing pack PDF | Builds the PDF from the timeline, exhibits and notes | PDF library in the API Lambda | Kasra |
+| Hosting and environments | Two Gen 3 apps: production (deploys only `main`) and `shadowbox-dev` for previews | Gen 3 hosting, in Shadowbox's own AWS account (us-east-1) | Mahyar |
+| API stack | The API Lambda and its Function URL, the S3 bucket and the nightly Lambda, once per app; rollback by Lambda alias | AWS SAM | Mahyar |
 | GitHub Actions | Lint, unit tests and the guard test set on every pull request; a required check on `main` | Free for public repos | Mahyar |
-| EventBridge and Lambda | Every night: calls `/health` and `/purge`, reads backend hours, build compute and database size, and emails us at 50% and 80% of a limit or when `/health` fails | Our AWS account | Mahyar |
-| AWS Budgets | Email alerts at $25 and $50; never a hard stop | Our AWS account | Mahyar |
+| EventBridge and Lambda | Every night: calls `/health` and `/purge`, reads backend hours, build compute and database size, and emails us at 50% and 80% of a limit or when `/health` fails | In the API stack | Mahyar |
+| AWS Budgets | Email alerts at $25 and $50; never a hard stop | Shadowbox's AWS account | Mahyar |
 
 ## 4. Key flows
 
@@ -124,8 +127,8 @@ sequenceDiagram
     participant D as Postgres
     U->>B: speaks or types an answer
     B->>B: speech to text, on the device if possible
-    B->>A: POST /turn with roundId, text, clientTurnId
-    A->>D: load the round and its turns
+    B->>A: POST /turn with the user's token, roundId, text, clientTurnId
+    A->>D: load the round and its turns, as the user
     A->>A: mask numbers in the text
     A->>M: ai.turn with the round state and the masked text
     M->>M: rule check on the input
@@ -256,7 +259,7 @@ Tap to talk and tap to stop, with no auto-listen. The mic stays off while a repl
 | Scorer | `POST /score` | Full transcript, exhibit numbers and titles | Answers check per question, up to 3 highlights | 0 |
 | Guard (Nova check) | `ai.turn`, on unclear input and on every Nova reply | One message and its direction | Allow, flag | 0 |
 
-**Code first, Nova second.** The hearing logic picks the phase, who speaks and the next bank question, then fills the question's slots from the case facts, so most adjudicator lines need no Nova call. Code also cuts every reply at 40 words, at the end of a sentence. Every Nova call asks for JSON through Converse tool use with a schema; the answer is validated, retried once, and replaced with a safe line if it is still wrong.
+**Code first, Nova second.** The hearing logic picks the phase, who speaks and the next bank question, then fills the question's slots from the case facts, so most adjudicator lines need no Nova call. Code also cuts every reply at 40 words, at the end of a sentence. Nova 2 Lite has no built-in JSON mode, so replies and checks ask for JSON through Converse tool use with a schema. The reader asks for JSON in its prompt at temperature 0, which the Nova guide recommends for reading files, and sends each file under a neutral name such as `exhibit-3`, never the user's file name. Every answer is validated and retried once. If it is still wrong, a reply becomes a safe line and a file is marked failed.
 
 **Context budget.** Each Nova call gets the role prompt, a case summary built from the approved timeline, the exhibit list and only the last 6 turns. We log token counts for every call.
 
@@ -428,6 +431,8 @@ The sample case's six files are fictional and public, so the web app serves them
 
 The full types are in [`api/contract.ts`](api/contract.ts): version 1, waiting for Kasra's sign-off. JSON in and out; every error has a code and a plain message that is safe to show.
 
+**How the API is reached.** The API lives at its Lambda's Function URL, a different address from the web app, with CORS that allows only our app's addresses. A signed-in user's calls carry their Better Auth token as `Authorization: Bearer` (a 15-minute token from Gen 3's `/auth/token`). The API passes that token on to the Data API, so Postgres row-level security decides which rows each user can read or write. Guests send `X-Guest-Token`. Only guest routes and `/purge` use the service role, which skips row-level security, and those routes check ownership in code. The contract gets the API's base URL and the `Authorization` header with the API stack.
+
 | Method | Path | Purpose | Auth | Owner |
 |---|---|---|---|---|
 | POST | `/guest` | Guest token and a copy of the sample case | None | Kasra |
@@ -469,15 +474,16 @@ The full types are in [`api/contract.ts`](api/contract.ts): version 1, waiting f
 
 | Risk | What we do |
 |---|---|
-| Instructions hidden inside uploaded evidence | The reader prompt treats files as data, never instructions. The guard checks every reply. Injection prompts are in the test set |
+| Instructions hidden inside uploaded evidence | The reader prompt treats files as data, never instructions, and files reach Nova under neutral names, never the user's file name. The guard checks every reply. Injection prompts are in the test set |
+| Anyone can call the API's public address | Signed-in routes need the user's token and read through row-level security; guest routes need a guest token and have their own limits; `/purge` needs a shared secret |
 | Advice leaking into replies | Code runs the hearing from a fixed question bank; rules and a Nova check on both sides; the guard test set blocks merges; every tester is asked "Did anything feel like legal advice?" |
 | Personal numbers in stored text | Masking by rules first, then by the reader prompt, before anything is saved; at most about 1,500 characters kept per file |
 | Location data in photos | The browser re-encodes photos as JPEG before upload, which drops GPS data |
-| One user reaching another's files | One S3 folder per user; the backend checks the case belongs to the caller on every route; pre-signed uploads with a size limit and a fixed type; 5-minute links; no public access. Data API reads only if row-level security works with Better Auth (to verify) |
+| One user reaching another's files | One S3 folder per user; the backend checks the case belongs to the caller on every route; pre-signed uploads with a size limit and a fixed type; 5-minute links; no public access. The API reads and writes Postgres as the user, so row-level security checks every row in the database itself |
 | Cost abuse | Rate limits per user, per guest token, per IP and in total; budget alerts at $25 and $50; token logs per call |
-| Running out of the free plan: backend hours, build compute or database size | Shadowbox's own AWS account; no keep-alive; local development; the preview only for a final check; tests in GitHub Actions; nightly usage emails at 50% and 80% |
+| Running out of the free plan: backend hours, build compute or database size | Shadowbox's own AWS account; no keep-alive; local development; previews in a separate dev app with its own hours; the API on Lambda, outside the build pool; tests in GitHub Actions; nightly usage emails at 50% and 80% |
 | The app asleep or paused during judging | The landing page wakes the backend; a nightly check emails us the same day if `/health` fails; the sample case needs no account; typed mode needs no microphone |
-| Secrets in git | Secrets live in Amplify's environment settings. `/purge` needs a shared secret header |
+| Secrets in git | Secrets live in Amplify's environment settings (`aws amplifygen3 var set --secret`) and in the API stack's settings, never in git. `/purge` needs a shared secret header |
 
 ## 10. Performance and cost
 
@@ -485,18 +491,20 @@ The full types are in [`api/contract.ts`](api/contract.ts): version 1, waiting f
 |---|---|
 | Turn: end of speech to start of reply | Under 2.5 s typical (p50), under 5 s at p95 |
 | Reading one evidence file | Under 10 s |
-| Cold start | A few seconds, hidden by the landing page waking the backend (to measure) |
+| Cold start | A few seconds while a sleeping backend wakes, hidden by the landing page waking it early; under a second for the API Lambda (to measure) |
+| Longest request | The API Lambda allows up to 15 minutes; the Data API stops a signed-in user's query after 8 seconds |
 
 | Call (estimate) | Input tokens | Output tokens | Cost |
 |---|---|---|---|
-| One turn: reply and both guard checks | about 3,900 | about 140 | about $0.0015 |
-| One round: 20 turns | about 78,000 | about 2,800 | about $0.030 |
+| One turn: reply and both guard checks | about 3,900 | about 140 | about $0.0017 |
+| One round: 20 turns | about 78,000 | about 2,800 | about $0.033 |
 | Scoring a round | about 4,000 | about 300 | about $0.002 |
-| **One practice round, total** | | | **about 3 cents** |
-| Reading one file | about 2,000 | about 400 | about $0.0016 |
-| Reading a case's six files | | | **about 1 cent** |
+| **One practice round, total** | | | **about 3.5 cents** |
+| Reading one photo (Nova counts any image as 230 tokens) | about 1,000 | about 400 | about $0.0014 |
+| Reading a 3-page PDF (about 2,560 tokens a page) | about 8,500 | about 400 | about $0.004 |
+| Reading a case's six files | | | **about 1.5 cents** |
 
-These are upper estimates: most adjudicator lines now come from the bank with no Nova call, so real numbers should come in lower. They use Nova 2 Lite list prices of about $0.30 per million input tokens and $2.50 per million output tokens (to verify). At 240 to 900 rounds a month, the total bill is an estimated $10 to $37: Nova $9 to $33, S3 $1 to $4, Lambda and EventBridge $0 (one call a night fits the free tier), Amplify Basic $0. If guests hit the daily cap of 200 rounds every day, guest rounds alone would cost about $6 a day, about $180 a month; the budget alerts would catch that within days, and we would lower the cap. We alert ourselves if the average round goes over 5 cents, and we will replace these numbers with real token logs.
+These are upper estimates: most adjudicator lines come from the bank with no Nova call, so real numbers should come in lower. They use Nova 2 Lite's price through the `us.` inference profile in us-east-1: $0.33 per million input tokens and $2.75 per million output tokens (Bedrock pricing, Dec 2026). Global routing costs about 10% less but can process prompts outside the US, so we don't use it. At 240 to 900 rounds a month, the total bill is an estimated $10 to $37: Nova $9 to $33, S3 $1 to $4, Lambda and EventBridge $0 (the API and the nightly call fit Lambda's free tier of 1 million requests a month), Amplify Basic $0. If guests hit the daily cap of 200 rounds every day, guest rounds alone would cost about $7 a day, about $210 a month; the budget alerts would catch that within days, and we would lower the cap. We alert ourselves if the average round goes over 5 cents, and we will replace these numbers with real token logs.
 
 ## 11. Environments and deploys
 
@@ -509,14 +517,16 @@ flowchart LR
     REV --> MAIN["Squash merge to main"]
     MAIN --> PROD["Production deploy"]
     PROD --> SMOKE{"Health check and a sample round"}
-    SMOKE -- "fails" --> RB["One-step rollback"]
+    SMOKE -- "fails" --> RB["Roll back the site,<br/>or the API's Lambda alias"]
 ```
 *Tests run in GitHub Actions, not in the Amplify build, so they don't use the free plan's build hours.*
 
-- **Preview:** one shared preview environment (Basic allows 2 environments per app), deployed only for a final check, because preview and production share 100 backend hours a month and every build uses the account's 5 vCPU-hours.
-- **Production:** deploys on merge to `main`. This is the public URL for judges.
+- **Two apps.** A Basic backend's 100 hours are shared by all its environments, and Basic allows 2 backends per account. So previews go to a separate app, `shadowbox-dev`, with its own 100 hours, and testing can never use up production's.
+- **Preview:** deployed to the dev app only for a final check, with `aws amplifygen3 deploy`. Deploy on push and pull-request previews are off (`aws amplifygen3 env edit`), because every pushed branch would otherwise get its own backend branch and database, and a merge doesn't delete them. Every build also uses the account's 5 vCPU-hours.
+- **Production:** the production app deploys only `main`. This is the public URL for judges. The API stack deploys with `sam deploy`, once per app.
+- **Migrations:** SQL files in `migrations/` run in name order on every deploy, each in its own transaction, before the site builds. A failed migration stops the deploy, and the old site keeps serving. Applied files are never edited.
 - **What blocks a merge:** CI on GitHub Actions (free for public repos) runs lint, unit tests and the guard test set as a required check on `main`. The guard tests reach Nova through a role that can only call Nova 2 Lite. CI lands before the first tester session.
-- **Rollback:** Gen 3's one-step rollback. We note the last good deployment before every risky deploy.
+- **Rollback:** `aws amplifygen3 rollback` moves the site back to the last good deployment in seconds, but it doesn't undo migrations or touch the API, and Basic has no point-in-time restore. So migrations only add, we dump the database (`aws amplifygen3 db dump`) before any risky one, and we roll the API back by pointing its Lambda alias at the last good version.
 
 ## 12. Observability
 
@@ -534,12 +544,15 @@ flowchart LR
 | Decision | Why | What we ruled out |
 |---|---|---|
 | Speech runs in the browser, on the device where supported | Private and free, and Gen 3 has no WebSockets | Streaming audio to a cloud speech service |
-| One HTTP call per turn | Fits Gen 3, easy to retry, easy to log | WebSockets, server-sent streams |
+| One HTTP call per turn | Fits Gen 3 and Lambda, easy to retry, easy to log | WebSockets, server-sent streams |
+| The API runs as Hono on AWS Lambda, deployed with AWS SAM | A Gen 3 backend is only a database, sign-in and a Data API. Lambda is the Amplify guide's documented home for server logic; it sits outside the 5 vCPU-hour build pool, allows long requests, and its free tier covers our traffic | Next.js route handlers, whose server code shares the build pool, so the API would stop when the pool runs out; Hono through Gen 3's new Node adapter, which the guide doesn't cover yet, with the same pool and a 60-second limit |
+| The API reads Postgres as the signed-in user | Row-level security checks ownership in the database itself, so a bug in one route can't show someone else's case | Using the service role for every call and checking ownership only in code |
+| A separate dev app for previews | Each backend gets its own 100 hours a month, so testing can't use up production's | One shared preview inside the production app |
 | The hearing logic is plain code; Nova only words lines | Nova 2 Lite can't be trusted to keep the hearing's order; code is testable without a database; most adjudicator lines need no model call, which saves time and money | Letting the model pick phases and decide when the round ends |
 | Rules plus Nova for scoring | Rules count dates, exhibit numbers and time the same way every time. Nova only judges whether a question was answered | Letting the model score everything, which drifts toward judging the case |
 | No keep-alive; a nightly check instead | The free plan counts every hour the backend is awake. A ping every 4 minutes would use about 720 of the 100 monthly hours and pause production until the next month. A nightly call is safe either way | Pinging every 4 minutes; a paid plan, which breaks the free-tier rule |
-| Nova 2 Lite for every model call | It's the model Gen 3 offers, and it's cheap enough for about 3 cents a round | Bigger models outside Gen 3 |
-| React, TypeScript and Vite on the backend's origin | Small and fast on phones; no server rendering to use build hours or to debug; sign-in cookies work in Safari | Server-rendered frameworks |
+| Nova 2 Lite for every model call, through the `us.` inference profile | Cheap enough for about 3.5 cents a round, reads photos and PDFs, and the US profile keeps prompts in US Regions, as the consent screen says | Bigger models; global routing, which is about 10% cheaper but can process prompts outside the US |
+| React, TypeScript and Vite as a static app | Small and fast on phones; no server rendering to use build hours or to debug | Server-rendered frameworks |
 | Shrink photos in the browser | Nova can't read HEIC; smaller files cost fewer tokens; re-encoding drops location data | Storing full-size originals |
 | A fictional sample case from a hand-checked seed, with no account | Judges and testers can try it in a minute with no real personal data, and they always see a clean timeline | A real (anonymized) case; a sign-up wall; seeding from live reader output |
 | A fixed question bank from public LTB guides | Questions sound real and can't drift into advice | Letting the model write its own questions |
@@ -550,33 +563,43 @@ flowchart LR
 
 ## 14. To verify
 
-Confirmed on Dec 7 from the official docs: the AWS Amplify user guide ("Pricing and spend limits" and "Backend capacity") and the Amazon Nova user guide. The rest gets checked with the AWS Agent Toolkit Amplify skill.
+Every Gen 3 and Nova fact this design depends on, checked against the official docs on Dec 7, 2026: the AWS Amplify user guide and the Agent Toolkit's Amplify skill, the Amazon Nova 2 user guide, the Amazon Bedrock user guide and pricing page, the AWS Agent Toolkit guide, and MDN for browser speech. Four still need a real deploy or a device to settle, and say "to measure" or "to test".
 
-| Fact | Status |
-|---|---|
-| Basic gives 100 backend hours (BCU-hours) a month per backend, shared by its environments and counted while it is awake | Confirmed Dec 7 |
-| When the hours run out on Basic, the backend pauses until the 1st of the next month (UTC); Basic has no overage | Confirmed Dec 7 |
-| The backend sleeps after 5 minutes without traffic | Confirmed Dec 7 |
-| A Basic backend pauses after 7 days without use; only `aws amplifygen3 backend resume` restarts it | Confirmed Dec 7 |
-| Builds and server rendering share 5 vCPU-hours and 400 GB-hours a month across the AWS account | Confirmed Dec 7 |
-| 2 environments per app; 2 backends per account | Confirmed Dec 7 |
-| A branch database that reaches 1 GB pauses the backend, and the monthly reset doesn't clear it | Confirmed Dec 7 |
-| Bedrock, S3 and CloudWatch Logs bill to our AWS account, so AWS Budgets sees them | Confirmed Dec 7 |
-| Nova reads PNG, JPEG, GIF and WebP images, not HEIC; PDFs work through Converse | Confirmed Dec 7 |
-| Whether web traffic counts as "use" for the 7-day pause | To verify |
-| How many backend hours our backend uses per awake hour | To verify |
-| The backend is a Hono app; S3 storage is built in | To verify |
-| Bedrock offers one pinned model, Nova 2 Lite; its region and permissions | To verify |
-| No WebSockets, no cron, no background jobs | To verify |
-| Whether deploy on push can be turned off | To verify |
-| How migrations run in each environment | To verify |
-| How Better Auth sends email, and whether it needs SES | To verify |
-| Gen 3 hosts a single-page app on the backend's origin, with a rewrite rule for deep links | To verify |
-| Gen 3's longest allowed request (a file read can take about 10 s) | To verify |
-| Nova's image size limit | To verify |
-| Nova 2 Lite list price: about $0.30 per million input tokens, $2.50 per million output (from third-party price trackers) | To verify |
-| No Canadian region | To verify |
-| The Data API can enforce row-level security for Better Auth users | To verify |
-| Local runs need Docker | To verify |
-| The exact name of the Gen 3 Amplify skill in the Agent Toolkit | To verify |
-| Browser speech: on-device recognition needs a language pack download first; Safari on iPhone may stop listening after about a minute; Firefox has no speech recognition; the number of voices varies; iOS speaks only after a tap | To verify (MDN) |
+| Fact | Status | Source |
+|---|---|---|
+| Basic gives 100 backend hours (BCU-hours) a month per backend, shared by its environments and counted only while it is awake. Database, sign-in and Data API share one meter | Confirmed Dec 7 | Amplify guide: Pricing and spend limits; Backend capacity |
+| When the hours run out on Basic, the backend pauses, and `aws amplifygen3 backend resume` works only after the 1st of the next month (UTC). Basic has no overage | Confirmed Dec 7 | Amplify guide: Pricing and spend limits; Backend capacity |
+| The backend sleeps after 5 minutes without traffic and wakes on the next request in seconds | Confirmed Dec 7 | Amplify guide: Backend capacity |
+| A Basic backend pauses after 7 days without use; a request doesn't wake it, only `aws amplifygen3 backend resume` | Confirmed Dec 7 | Amplify guide: Backend capacity |
+| Whether web traffic counts as "use" for the 7-day pause | To measure: the docs don't say. `aws amplifygen3 app get` shows "Last used", and we check it after a quiet day | Amplify guide: Backend capacity |
+| How many backend hours our backend uses per awake hour | To measure: at most 1, since Basic caps a backend at 1 BCU | Amplify guide: Backend capacity |
+| Builds and server rendering share 5 vCPU-hours and 400 GB-hours a month across the AWS account; when they run out, builds stop and server code pauses until the reset | Confirmed Dec 7 | Amplify guide: Pricing and spend limits |
+| 2 environments per app; 2 backends per account | Confirmed Dec 7 | Amplify guide: Pricing and spend limits |
+| A branch database that reaches 1 GB pauses the backend, and the monthly reset doesn't clear it | Confirmed Dec 7 | Amplify guide: Pricing and spend limits |
+| AWS emails the account at 50%, 80% and 100% of each plan allowance | Confirmed Dec 7 | AWS Amplify pricing page |
+| Bedrock, S3 and CloudWatch Logs bill to our AWS account at their own rates, so AWS Budgets sees them | Confirmed Dec 7 | Amplify guide: Pricing and spend limits |
+| A Gen 3 backend is a database, sign-in and a Data API; it is not a Hono app. Our own code runs as framework route handlers or as Lambda functions deployed with tools such as AWS SAM | **Wrong in our first plan**, confirmed Dec 7. The API moves to Lambda | Amplify guide: How a backend works; Server-side logic; Lambda functions |
+| S3 is not built in: an app connects to a bucket of our own in the same account and Region | **Wrong in our first plan**, confirmed Dec 7. The bucket is in the API stack | Amplify guide: Amazon S3 integration |
+| Nova 2 Lite has no in-Region inference; it runs through the `us.amazon.nova-2-lite-v1:0` profile (US Regions only) or a global one. A model must be called once before an app uses it | Confirmed Dec 7 | Bedrock guide: Nova 2 Lite model card; Amplify guide: Amazon Bedrock integration |
+| Nova 2 Lite reads images: one page of the Nova 2 guide says it doesn't, while the model card and the multimodal page say it does | To test: the first live call sends an image | Nova 2 guide: Request and response schema; Multimodal models |
+| No WebSockets | Confirmed Dec 7 | Gen 3 Node adapter readme (the guide doesn't mention WebSockets) |
+| No scheduler in Gen 3; scheduled and background jobs run as Lambda functions started by EventBridge Scheduler | Confirmed Dec 7 | Amplify guide: Scheduled Lambda functions; Server-side logic |
+| Deploy on push and pull-request previews can be turned off per environment with `aws amplifygen3 env edit` | Confirmed Dec 7 | Amplify guide: Continuous deployment; Multiple environments |
+| Migrations are SQL files in `migrations/`, run in name order by every deploy, each in its own transaction, before the site builds | Confirmed Dec 7 | Amplify guide: Data |
+| A rollback moves only the site, in seconds; it doesn't undo migrations, and Basic has no point-in-time restore | Confirmed Dec 7 | Amplify guide: Instant rollback; Backups |
+| Better Auth sends its own emails from a shared address, about 100 a day per account and Region; no SES needed. Email verification is off by default | Confirmed Dec 7 | Amplify guide: Auth emails; Quotas |
+| Deep links in a single-page app work with `"spa_fallback": "/index.html"` in `amplify.jsonc`; `local init` drops it, so we add it back | Confirmed Dec 7 | Amplify guide: Redirects |
+| The web app and the backend share one address | **Wrong**, confirmed Dec 7: the backend has its own URL, with CORS for the app's addresses. The API on Lambda is a third address | Amplify guide: Data API over HTTP |
+| Sign-in works with the web app, the backend and the API on different addresses, Safari included | Confirmed Dec 7: on a deployed app, Gen 3's client keeps the session in the browser's storage and sends the user's token in a header, with no cookies across sites. We send the same token to the API | Amplify skill: Auth in the client SDK |
+| Longest request: 60 seconds for Amplify server code, 15 minutes for Lambda; the Data API stops a signed-in user's query after 8 seconds | Confirmed Dec 7 | Amplify guide: Quotas; Data API |
+| Nova image limits: PNG, JPEG, GIF and WebP, no HEIC; 25 MB per request and up to 8,000 by 8,000 pixels; each image counts as 230 tokens. PDFs have no per-file limit and cost about 2,560 tokens a page; scanned PDFs work | Confirmed Dec 7 | Nova 2 guide: Multimodal models; Bedrock API reference: ImageBlock |
+| Nova 2 Lite price: $0.33 per million input tokens and $2.75 per million output through the `us.` profile in us-east-1 ($0.30 and $2.50 with global routing) | Confirmed Dec 7 (the earlier $0.30 and $2.50 was the global price) | Amazon Bedrock pricing |
+| Nova 2 Lite has no built-in JSON mode; forced tool use works | Confirmed Dec 7 | Bedrock guide: Nova 2 Lite model card; Nova 2 guide: Tool use |
+| Nova 2 Lite is active, with no end-of-life date set | Confirmed Dec 7 | Bedrock guide: Nova 2 Lite model card |
+| Bedrock doesn't store prompts or use them to train models | Confirmed Dec 7 | Bedrock guide: Data protection; Bedrock FAQs |
+| No Canadian region; a backend and its data stay in one Region. We use us-east-1 | Confirmed Dec 7 | Amplify guide: Quotas; Data protection |
+| The Data API enforces row-level security for Better Auth users: a user's token maps to the `authenticated` role and `auth.uid()`; the service role skips it | Confirmed Dec 7 | Amplify guide: Keys; Row-level security; Data API |
+| Local runs need Docker or Finch (`local run`); `local init` needs neither, and local commands need no AWS credentials | Confirmed Dec 7 | Amplify guide: Local development; Local runtimes |
+| The Gen 3 Amplify skill in the Agent Toolkit is `aws-amplify`, installed with `aws agent-toolkit add-skill --skill-name aws-amplify` (AWS CLI 2.35.0 or later) | Confirmed Dec 7 | AWS Agent Toolkit guide; AWS CLI reference |
+| Browser speech: on-device recognition needs a one-time language pack, installed after a tap. It works in Chrome and Edge on computers and, since Firefox 160, in Firefox on computers; not in Safari or on phones. Safari uses its own speech service and needs Siri turned on. Voices vary by device | Confirmed Dec 7 (Firefox now has speech recognition) | MDN: SpeechRecognition, processLocally, install; Firefox 160 release notes; WebKit blog |
+| Safari on iPhone stops listening after about a minute; iOS speaks only after a tap | To test on a phone: not in official docs | |

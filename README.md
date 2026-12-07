@@ -50,7 +50,7 @@ The sample case is fictional and needs no account.
 
 - **The story:** tenant Sam Rivera rents Unit 4 at 88 Example Avenue, Toronto. There was no heat from Nov 3 to Dec 14, 2026, and the T6 hearing is on Jan 20, 2027. All of it is made up.
 - **The evidence:** six exhibits are ready: a text to the property manager, the reply, a photo of the thermostat, a follow-up email, a city inspection notice and a hydro bill.
-- **What to tap:** open the live app, tap **Try the sample case**, look over the timeline, then start a round. Speak, or type if you have no microphone. You can end the round after a few answers to see your Clarity score. Voice works in Chrome and Safari; in other browsers, type your answers (to verify). The first reply can take a few seconds while the app wakes up.
+- **What to tap:** open the live app, tap **Try the sample case**, look over the timeline, then start a round. Speak, or type if you have no microphone. You can end the round after a few answers to see your Clarity score. Voice works in Chrome, Edge and Safari, and in Firefox on a computer; anywhere else, type your answers. The first reply can take a few seconds while the app wakes up.
 
 Your practice answers in the sample case are saved for 24 hours, then deleted.
 
@@ -97,31 +97,33 @@ A guard checks every message in both directions. A set of 58 test prompts runs o
 
 ```mermaid
 flowchart LR
-    B["Browser app<br/>screens, voice, upload"] --> AUTH["Better Auth<br/>sign-in"]
-    B --> API["Backend API"]
+    B["Browser app<br/>hosted on Amplify Gen 3"] --> AUTH["Better Auth<br/>sign-in, Gen 3"]
+    B --> API["Backend API<br/>Hono on AWS Lambda"]
     B -- "direct upload" --> S3[("S3<br/>evidence and packs")]
     API --> AI["AI module<br/>hearing logic, guard, scorer"]
     QB["Question bank"] --> AI
     AI --> NOVA["Amazon Nova 2 Lite"]
-    API --> DB[("Postgres")]
+    API -- "as you" --> DB[("Postgres<br/>Gen 3")]
     API --> S3
     EB["EventBridge and Lambda<br/>nightly check and purge"] --> API
 ```
-*Everything runs on AWS Amplify Gen 3, plus a small scheduler in our own AWS account.*
+*Amplify Gen 3 hosts the app and runs sign-in and the database. Our API runs on AWS Lambda in the same account.*
 
-Your browser turns speech into text and reads replies aloud, so each turn of a practice hearing is one HTTP call. The backend API passes your answer to the AI module. There, plain code runs the hearing in the LTB's order, a guard checks both sides, and Nova words the lines that need it. Evidence goes straight from your browser to private storage. The full design is in [ARCHITECTURE.md](ARCHITECTURE.md).
+Your browser turns speech into text and reads replies aloud, so each turn of a practice hearing is one HTTP call. The API passes your answer to the AI module. There, plain code runs the hearing in the LTB's order, a guard checks both sides, and Nova words the lines that need it. The API reads and writes the database as you, so the database itself checks that every row is yours. Evidence goes straight from your browser to private storage. The full design is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Built on AWS
 
 | AWS piece | Its job in Shadowbox |
 |---|---|
-| AWS Amplify Gen 3, free Basic plan | Hosting with preview and production, the Postgres database, Better Auth sign-in, the Data API, the backend and S3 storage |
-| Amazon Bedrock with Amazon Nova 2 Lite | Reads evidence, plays the adjudicator and the other side, scores clarity, and checks every message |
-| Amazon EventBridge and AWS Lambda | Every night: checks the app is healthy and within the free plan's limits, emails us if not, and deletes expired cases |
+| AWS Amplify Gen 3, free Basic plan | Hosts the web app; runs the Postgres database, Better Auth sign-in and the Data API with row-level security. A separate dev app takes previews, so testing never uses production's free hours |
+| AWS Lambda, deployed with AWS SAM | Runs our Hono API and the AI module, the way the Amplify guide documents server logic |
+| Amazon Bedrock with Amazon Nova 2 Lite | Reads evidence, plays the adjudicator and the other side, scores clarity, and checks every message. Called through the US inference profile, so prompts stay in US Regions |
+| Amazon S3 | Private storage for evidence and hearing packs, one folder per user |
+| Amazon EventBridge | Every night: starts a Lambda that checks the app is healthy and within the free plan's limits, emails us if not, and deletes expired cases |
 | AWS Budgets | Email alerts at $25 and $50 |
 | AWS Agent Toolkit, Amplify skill | Tested steps for building on Gen 3. Proof of the install goes in [docs/proof/](docs/proof/) |
 
-Gen 3 is new, and some details are still being confirmed. They are listed under "To verify" in [ARCHITECTURE.md](ARCHITECTURE.md#14-to-verify).
+Gen 3 is new, so we checked every detail we rely on against the official docs on Dec 7, 2026. The results, and the few left to test, are in [ARCHITECTURE.md](ARCHITECTURE.md#14-to-verify).
 
 ## Privacy
 
@@ -138,7 +140,7 @@ Gen 3 is new, and some details are still being confirmed. They are listed under 
 - **Later hearing?** If your hearing is after the delete date, you can choose once to keep your case until the day after the hearing, 60 days at most.
 - **Your voice.** When your browser supports it, your speech is turned into text on your device. Otherwise your browser's speech service may process it. You can always type instead.
 - **Delete my case** removes your files and everything saved about the case right away.
-- **No transcripts in logs.** We log timings, token counts and guard flags, never what you say or write. AWS says Bedrock doesn't use prompts or replies to train models.
+- **No transcripts in logs.** We log timings, token counts and guard flags, never what you say or write. AWS says Bedrock doesn't store prompts or use them to train models, and we send prompts only to AWS's US Regions.
 
 ## What it costs to run
 
@@ -146,11 +148,11 @@ Gen 3 is new, and some details are still being confirmed. They are listed under 
 |---|---|
 | Nova 2 Lite, 240 to 900 practice rounds | $9 to $33 |
 | S3 storage and uploads | $1 to $4 |
-| Lambda and EventBridge (one nightly call fits the free tier) | $0 |
+| Lambda and EventBridge (the API and one nightly call fit the free tier) | $0 |
 | Amplify Gen 3, Basic plan | $0 |
 | **Total** | **$10 to $37** |
 
-That is about 3 cents of AI per 15-minute practice round, plus about 1 cent to read a case's files. These are estimates based on Nova 2 Lite's list price (about $0.30 per million input tokens and $2.50 per million output tokens, to verify). We will replace them with numbers from our own token logs. If guests hit our daily cap of 200 rounds every day, guest rounds alone would cost about $6 a day, and our budget alerts would catch it early.
+That is about 3.5 cents of AI per 15-minute practice round, plus about 1.5 cents to read a case's files. These are estimates based on Nova 2 Lite's price through the US inference profile ($0.33 per million input tokens and $2.75 per million output tokens). We will replace them with numbers from our own token logs. If guests hit our daily cap of 200 rounds every day, guest rounds alone would cost about $7 a day, and our budget alerts would catch it early.
 
 ## Results
 
@@ -175,7 +177,7 @@ That is about 3 cents of AI per 15-minute practice round, plus about 1 cent to r
 Full setup steps land with the first build (week of Dec 7). We expect them to look like this (to verify):
 
 ```bash
-# Needs: Node.js, AWS CLI 2.35 or later, an AWS account
+# Needs: Node.js 22.12 or later, the AWS CLI (latest version 2), Docker or Finch
 git clone https://github.com/mahyar-jbr/shadowbox.git
 cd shadowbox
 aws amplifygen3 local init --type fullstack   # local database and auth
@@ -192,7 +194,7 @@ api/      backend routes and the API contract
 ai/       Nova prompts, question bank, guard and its tests
 db/       Postgres tables, masking, deletion
 sample/   hand-checked seed for the fictional sample case
-infra/    nightly check and purge Lambda, budget alerts
+infra/    API stack (AWS SAM): API Lambda, S3 bucket, nightly check
 docs/     Agent Toolkit proof, screenshots
 ```
 
