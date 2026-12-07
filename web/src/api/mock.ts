@@ -20,21 +20,17 @@ import type {
   TurnReq,
 } from "../../../api/contract";
 import { TIME_LIMITS_SEC } from "../../../api/contract";
+import { CRISIS_LINE, LEGAL_HELP } from "../copy";
 
 export const REFERRAL_TEXT =
   "I can't give legal advice. For free help, talk to Tenant Duty Counsel on your hearing day, a community legal clinic, or the Law Society Referral Service. Want to keep practicing?";
 
-export const CRISIS_TEXT =
-  "If you're thinking about hurting yourself or you don't feel safe, call or text 9-8-8 any time. If you're in danger right now, call 9-1-1.";
+export const CRISIS_TEXT = CRISIS_LINE;
 
 const legalHelp: Referral = {
   kind: "legal_help",
   text: REFERRAL_TEXT,
-  links: [
-    { label: "Tenant Duty Counsel and legal clinics (Legal Aid Ontario)", url: "https://www.legalaid.on.ca" },
-    { label: "Law Society Referral Service", url: "https://lso.ca" },
-    { label: "Steps to Justice", url: "https://stepstojustice.ca" },
-  ],
+  links: LEGAL_HELP.slice(0, 3).map((h) => ({ label: h.name, url: h.url })),
 };
 
 const crisis: Referral = {

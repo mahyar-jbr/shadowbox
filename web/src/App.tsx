@@ -4,6 +4,9 @@ import { CaseScreen } from "./screens/CaseScreen";
 import { Landing } from "./screens/Landing";
 import { NotFound } from "./screens/NotFound";
 import { Rehearsal } from "./screens/Rehearsal";
+import { FreeLegalHelp } from "./screens/info/FreeLegalHelp";
+import { HowItWorks } from "./screens/info/HowItWorks";
+import { Privacy } from "./screens/info/Privacy";
 
 export function App() {
   return (
@@ -12,6 +15,9 @@ export function App() {
         <Route index element={<Landing />} />
         <Route path="cases/:id" element={<CaseScreen />} />
         <Route path="cases/:id/rehearse" element={<Rehearsal />} />
+        <Route path="how-it-works" element={<HowItWorks />} />
+        <Route path="free-legal-help" element={<FreeLegalHelp />} />
+        <Route path="privacy" element={<Privacy />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
