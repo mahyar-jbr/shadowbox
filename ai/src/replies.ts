@@ -9,13 +9,19 @@ import { z } from "zod";
 import type { AiModule, AiStep, CaseFacts, GuardFlag, RoundState, Turn } from "../../api/contract.ts";
 import { getBank, poolOf, type Bank, type BankItem } from "./bank.ts";
 import { cannedReadEvidence } from "./canned.ts";
+import { readEvidence } from "./reader.ts";
 import { scoreRound } from "./score.ts";
 import { checkInput, checkReply, isUnclear } from "./guard.ts";
 import * as hearing from "./hearing.ts";
 import type { Logger } from "./log.ts";
 import { callNovaJson, type ConverseFn } from "./nova.ts";
 
-export type NovaDeps = { converse: ConverseFn; log?: Logger };
+export type NovaDeps = {
+  converse: ConverseFn;
+  log?: Logger;
+  /** Reads an uploaded file's bytes from S3. Without it, the reader stays canned. */
+  getFile?: (s3Key: string) => Promise<Uint8Array>;
+};
 
 export const MAX_REPLY_WORDS = 40;
 const RECENT_TURNS = 6;
@@ -274,7 +280,10 @@ export function createNovaAi(deps: NovaDeps): AiModule {
   return {
     openRound: async (facts, opts) => hearing.openRound(facts, opts),
     turn: (facts, round, userText) => turnWithNova(facts, round, userText, deps),
-    readEvidence: cannedReadEvidence,
+    readEvidence: (input) => {
+      const getFile = deps.getFile;
+      return getFile ? readEvidence(input, { converse: deps.converse, getFile, log: deps.log }) : cannedReadEvidence(input);
+    },
     score: (input) => scoreRound(input, deps),
   };
 }
