@@ -164,7 +164,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-61 | Approve the hearing-day checklist for the pack | S | none | Dec 17 | Mahyar approves neutral, sourced wording that gives no advice, before SB-57 builds the pack |
+| ✅ | SB-61 | Approve the hearing-day checklist for the pack | S | none | Dec 17 | Mahyar approves neutral, sourced wording that gives no advice, before SB-57 builds the pack |
 
 ### ☁️ Mahyar · Hosting
 
