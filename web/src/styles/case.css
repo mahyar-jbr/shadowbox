@@ -266,3 +266,94 @@ fieldset.field {
 .case-form__details[open] > .field__hint {
   margin-bottom: var(--space-3);
 }
+
+/* Evidence upload */
+
+.evidence__notes {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-4);
+  padding-left: var(--space-5);
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.dropzone {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-5) var(--space-4);
+  border: 2px dashed var(--color-line-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.dropzone--over {
+  border-color: var(--color-action);
+  background: var(--color-action-tint);
+}
+
+.dropzone__hint,
+.dropzone__room {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+/* Phones can't drop files, so the hint only shows where a mouse can */
+@media (hover: none) {
+  .dropzone__hint {
+    display: none;
+  }
+}
+
+.upload-list {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.upload-list__item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-thin) solid var(--color-line);
+}
+
+.upload-list__name {
+  overflow-wrap: anywhere;
+  font-weight: var(--weight-medium);
+}
+
+.upload-list__status {
+  grid-column: 1;
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.upload-list__item--done .upload-list__status {
+  color: var(--color-ink);
+}
+
+.upload-list__item--failed .upload-list__status {
+  color: var(--color-error);
+}
+
+.upload-list__item .link-button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.upload-list__bar {
+  grid-column: 1;
+  width: 100%;
+  height: 8px;
+  accent-color: var(--color-action);
+}
+
+.evidence__stuck h2 {
+  font-size: var(--text-lg);
+}

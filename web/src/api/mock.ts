@@ -12,6 +12,9 @@ import type {
   CaseRes,
   CaseSummary,
   CreateCaseReq,
+  ReadRes,
+  UploadUrlReq,
+  UploadUrlRes,
   Exhibit,
   GuestRes,
   HealthRes,
@@ -22,7 +25,8 @@ import type {
   TimelineReq,
   TurnReq,
 } from "../../../api/contract";
-import { TIME_LIMITS_SEC } from "../../../api/contract";
+import { LIMITS, TIME_LIMITS_SEC, UPLOAD_TYPES } from "../../../api/contract";
+import type { UploadFn } from "./client";
 import { CRISIS_LINE, LEGAL_HELP } from "../copy";
 
 export const REFERRAL_TEXT =
@@ -69,11 +73,61 @@ type MockRound = { userTurns: number; seq: number; done: boolean; byClientTurnId
 
 export type MockOptions = { delayMs?: number };
 
+/** What the mock storage received, for tests and for checking photos in a browser. */
+export type MockUpload = { exhibitId: string; fileName: string; fields: Record<string, string>; blob: Blob };
+
 export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
   let timeline: TimelineEvent[] = seedEvents.map((e, i) => ({ ...e, id: `ev-${i + 1}` }));
   let nextId = timeline.length + 1;
   const rounds = new Map<string, MockRound>();
   const ownCases = new Map<string, CaseRes>();
+  const uploads: MockUpload[] = [];
+  const readAttempts = new Map<string, number>();
+
+  const findExhibit = (exhibitId: string) => {
+    for (const c of ownCases.values()) {
+      const exhibit = c.exhibits.find((x) => x.id === exhibitId);
+      if (exhibit) return { c, exhibit };
+    }
+    return null;
+  };
+
+  function uploadUrl(req: UploadUrlReq): Response {
+    if (req.caseId === SAMPLE_ID) return fail(403, "forbidden", "The sample case already has its evidence.");
+    const c = ownCases.get(req.caseId);
+    if (!c) return fail(404, "not_found", "We couldn't find that case.");
+    if (!(UPLOAD_TYPES as readonly string[]).includes(req.contentType)) return fail(400, "invalid_input", "Shadowbox takes photos, screenshots and PDFs.");
+    if (req.sizeBytes > LIMITS.maxFileBytes) return fail(413, "too_large", "This file is over 10 MB.");
+    if (c.exhibits.length >= LIMITS.filesPerCase) return fail(400, "invalid_input", "This case already has 10 files.");
+    const number = Math.max(0, ...c.exhibits.map((x) => x.number)) + 1;
+    const exhibitId = crypto.randomUUID();
+    c.exhibits.push({ id: exhibitId, number, title: "Untitled", status: "uploaded" });
+    const res: UploadUrlRes = {
+      exhibitId,
+      exhibitNumber: number,
+      upload: { url: `/mock-storage/${exhibitId}`, fields: { key: `cases/user/${c.id}/exhibits/${exhibitId}`, "Content-Type": req.contentType } },
+      expiresAt: new Date(Date.now() + LIMITS.linkSeconds * 1000).toISOString(),
+    };
+    return json(200, res);
+  }
+
+  function readEvidence(exhibitId: string): Response {
+    const found = findExhibit(exhibitId);
+    if (!found) return fail(404, "not_found", "We couldn't find that file.");
+    const stored = uploads.find((u) => u.exhibitId === exhibitId);
+    if (!stored) return fail(400, "invalid_input", "That file didn't finish uploading. Add it again.");
+    const attempts = (readAttempts.get(exhibitId) ?? 0) + 1;
+    readAttempts.set(exhibitId, attempts);
+    if (stored.fileName.includes("fail-read") && attempts === 1) {
+      found.exhibit.status = "failed";
+      return fail(500, "server_error", "We couldn't read this file. Try again.");
+    }
+    const words = stored.fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || "File";
+    found.exhibit.title = words.charAt(0).toUpperCase() + words.slice(1);
+    found.exhibit.status = "read";
+    const res: ReadRes = { exhibit: { ...found.exhibit }, summary: "A file you added.", events: [] };
+    return json(200, res);
+  }
 
   function createCase(req: CreateCaseReq): Response {
     if (req.consent !== true) return fail(400, "invalid_input", "Please confirm you understand how we handle your files.");
@@ -189,7 +243,16 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
     return json(200, res);
   }
 
-  return async function mockFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const upload: UploadFn = async (target, blob, fileName, onProgress) => {
+    if (fileName.includes("fail-upload")) throw new TypeError("Failed to fetch");
+    const exhibitId = target.url.split("/").pop() ?? "";
+    onProgress(0.5);
+    await new Promise((resolve) => setTimeout(resolve, delayMs / 2));
+    onProgress(1);
+    uploads.push({ exhibitId, fileName, fields: target.fields, blob });
+  };
+
+  const mockFetch = async function mockFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, "http://mock.local");
     const path = url.pathname.replace(/^\/api/, "");
     const method = (init.method ?? "GET").toUpperCase();
@@ -227,7 +290,11 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
       return json(200, { timeline });
     }
     if (route === "POST /rounds") return startRound(body as StartRoundReq);
+    if (route === "POST /evidence/upload-url") return uploadUrl(body as UploadUrlReq);
+    const read = /^POST \/evidence\/([\w-]+)\/read$/.exec(route);
+    if (read?.[1]) return readEvidence(read[1]);
     if (route === "POST /turn") return takeTurn(body as TurnReq);
     return fail(404, "not_found", `The mock has no route for ${route}.`);
   };
+  return Object.assign(mockFetch, { upload, uploads });
 }
