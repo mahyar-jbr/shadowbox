@@ -3,6 +3,7 @@ import type { RecognitionCtor, RecognitionLike, SynthLike } from "./voice";
 
 type Result = ArrayLike<{ transcript: string }> & { isFinal: boolean };
 
+/** A stand-in for SpeechRecognition that tests drive by hand. */
 export class FakeRecognition implements RecognitionLike {
   static instances: FakeRecognition[] = [];
   static availability: "available" | "downloadable" | "downloading" | "unavailable" = "downloadable";
@@ -65,7 +66,7 @@ export class FakeRecognition implements RecognitionLike {
   }
 }
 
-export type FakeUtterance = {
+type FakeUtterance = {
   text: string;
   voice: SpeechSynthesisVoice | null;
   pitch: number;

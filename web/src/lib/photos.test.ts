@@ -1,3 +1,4 @@
+/** Tests for photo preparation: size, quality steps, PDFs and refusals. */
 import { FileProblem, MAX_PHOTO_BYTES, fitWithin, jpegName, prepareFile, type PhotoTools } from "./photos";
 
 /** A fake encoder: bigger pictures and higher quality make bigger files. */

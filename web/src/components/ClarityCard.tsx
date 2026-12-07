@@ -1,3 +1,4 @@
+/** The Clarity score card. It shows delivery only, never case strength. */
 import type { ClarityChecks, ScoreRes } from "../../../api/contract";
 
 const CHECKS: { key: keyof ClarityChecks; name: string; what: string }[] = [

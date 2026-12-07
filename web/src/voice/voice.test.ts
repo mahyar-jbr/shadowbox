@@ -1,3 +1,4 @@
+/** Tests for the voice module, with fake speech engines. */
 import { FakeRecognition, fakeRecognitionCtor } from "./fakes";
 import { Listener, configureVoice, listenProblem, onDeviceStatus, pickVoices } from "./voice";
 

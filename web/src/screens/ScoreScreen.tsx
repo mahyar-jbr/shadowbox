@@ -1,3 +1,4 @@
+/** A past round's Clarity score, reopened from the case page. */
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { ScoreRes } from "../../../api/contract";

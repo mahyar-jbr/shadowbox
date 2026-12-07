@@ -1,3 +1,4 @@
+/** The frame around every screen: skip link, header, the screen, and the footer. */
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthContext";
 import { FOOTER_NOTE } from "../copy";

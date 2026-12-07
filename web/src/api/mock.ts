@@ -138,10 +138,10 @@ export function mockScore(texts: string[], metricsId: string): ScoreRes {
   };
 }
 
-export type MockOptions = { delayMs?: number };
+type MockOptions = { delayMs?: number };
 
 /** What the mock storage received, for tests and for checking photos in a browser. */
-export type MockUpload = { exhibitId: string; fileName: string; fields: Record<string, string>; blob: Blob };
+type MockUpload = { exhibitId: string; fileName: string; fields: Record<string, string>; blob: Blob };
 
 export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
   let timeline: TimelineEvent[] = seedEvents.map((e, i) => ({ ...e, id: `ev-${i + 1}` }));

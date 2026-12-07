@@ -1,3 +1,4 @@
+/** Sign in, or create an account, with email and password. */
 import { useId, useState, type SubmitEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { AuthError, MIN_PASSWORD } from "../auth/authClient";

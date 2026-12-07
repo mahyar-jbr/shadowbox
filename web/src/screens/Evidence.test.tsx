@@ -1,3 +1,4 @@
+/** Tests for evidence upload: limits, two at a time, and retries. */
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -10,11 +11,10 @@ vi.mock("../lib/photos", async (importOriginal) => {
   const original = await importOriginal<typeof import("../lib/photos")>();
   return {
     ...original,
-    prepareFile: async (file: File) => ({
-      blob: file,
-      name: original.isPdf(file) ? file.name : original.jpegName(file.name),
-      type: original.isPdf(file) ? "application/pdf" : "image/jpeg",
-    }),
+    prepareFile: async (file: File) => {
+      const pdf = file.type === "application/pdf";
+      return { blob: file, name: pdf ? file.name : original.jpegName(file.name), type: pdf ? "application/pdf" : "image/jpeg" };
+    },
   };
 });
 

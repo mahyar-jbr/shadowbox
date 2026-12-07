@@ -1,4 +1,5 @@
-import { useId, useRef, useState, type SubmitEvent } from "react";
+/** The case timeline: events by date, Looks right, and edit, add and delete. */
+import { useEffect, useId, useRef, useState, type SubmitEvent } from "react";
 import type { Exhibit, TimelineEvent } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { byDay, formatDay, isDay } from "../lib/dates";
@@ -32,6 +33,12 @@ export function Timeline(props: {
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const [saves, setSaves] = useState(0);
+
+  // After each save, move focus to the message so screen readers hear what happened.
+  useEffect(() => {
+    if (saves > 0) statusRef.current?.focus();
+  }, [saves]);
 
   const toCheck = events.filter((e) => !e.approved).length;
   const allChecked = events.length > 0 && toCheck === 0;
@@ -45,7 +52,7 @@ export function Timeline(props: {
       setEditing(null);
       setConfirmDelete(null);
       setStatus(message);
-      requestAnimationFrame(() => statusRef.current?.focus());
+      setSaves((n) => n + 1);
       return true;
     } catch (e) {
       setError(e instanceof ApiRequestError ? e.message : MESSAGES.server);

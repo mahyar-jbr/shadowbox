@@ -1,3 +1,4 @@
+/** Adding evidence: picks files, shrinks photos, uploads, and reads each one. */
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { Link, useParams } from "react-router";
 import type { Exhibit } from "../../../api/contract";

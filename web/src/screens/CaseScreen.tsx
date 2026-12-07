@@ -1,3 +1,4 @@
+/** A case: its timeline, evidence, practice rounds, hearing pack and data. */
 import { Link, useParams } from "react-router";
 import { loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";

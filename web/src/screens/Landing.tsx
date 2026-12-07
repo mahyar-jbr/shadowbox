@@ -1,3 +1,4 @@
+/** The landing page: what Shadowbox is, the sample case, and Start my own. */
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiRequestError, MESSAGES, api, ensureGuest } from "../api/client";

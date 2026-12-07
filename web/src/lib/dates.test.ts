@@ -1,3 +1,4 @@
+/** Tests that calendar days never shift with the device's time zone. */
 import { byDay, formatDay, isDay, todayInToronto } from "./dates";
 
 const originalTz = process.env.TZ;

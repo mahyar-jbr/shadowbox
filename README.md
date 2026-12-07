@@ -188,7 +188,7 @@ npm test           # unit tests and the color contrast check
 npm run build      # production build in web/dist
 ```
 
-To use a real API instead of the mock, copy `web/.env.example` to `web/.env.local` and set `VITE_API_BASE_URL`. The mock backend follows the same scripts as our route stubs.
+To use a real API instead of the mock, copy `web/.env.example` to `web/.env.local` and set `VITE_API_BASE_URL`. The mock backend follows the same scripts as our route stubs. More in [web/README.md](web/README.md).
 
 **The local backend** (Postgres, sign-in and the Data API, the same as Amplify Gen 3 runs them):
 

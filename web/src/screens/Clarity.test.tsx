@@ -1,3 +1,4 @@
+/** Tests for scoring a round, the Clarity card and the tester survey. */
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";

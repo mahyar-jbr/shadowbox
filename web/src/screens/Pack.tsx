@@ -1,3 +1,4 @@
+/** The hearing pack: a printable preview, the PDF, and the user's notes. */
 import { useId, useState, type SubmitEvent } from "react";
 import { Link, useParams } from "react-router";
 import type { PackRes } from "../../../api/contract";
