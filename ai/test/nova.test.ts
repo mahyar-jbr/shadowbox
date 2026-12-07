@@ -1,0 +1,145 @@
+import type { ConverseCommandInput, ConverseCommandOutput } from "@aws-sdk/client-bedrock-runtime";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { NOVA_MODEL_ID } from "../src/config.ts";
+import type { AiCallLog } from "../src/log.ts";
+import { buildConverseInput, callNovaJson, extractJson, type JsonCallOptions } from "../src/nova.ts";
+
+const Reply = z.object({ text: z.string().min(1), responseId: z.string() });
+type Reply = z.infer<typeof Reply>;
+
+const SECRET_PROMPT = "PRIVATE-SYSTEM-PROMPT-TEXT";
+const SECRET_USER = "PRIVATE-USER-WORDS";
+
+function toolReply(input: unknown, tokens = { inputTokens: 100, outputTokens: 20 }): ConverseCommandOutput {
+  return {
+    output: { message: { role: "assistant", content: [{ toolUse: { toolUseId: "t1", name: "answer", input: input as never } }] } },
+    usage: { ...tokens, totalTokens: tokens.inputTokens + tokens.outputTokens },
+    stopReason: "tool_use",
+    metrics: { latencyMs: 1 },
+    $metadata: {},
+  } as ConverseCommandOutput;
+}
+
+function textReply(text: string): ConverseCommandOutput {
+  return {
+    output: { message: { role: "assistant", content: [{ text }] } },
+    usage: { inputTokens: 50, outputTokens: 10, totalTokens: 60 },
+    stopReason: "end_turn",
+    metrics: { latencyMs: 1 },
+    $metadata: {},
+  } as ConverseCommandOutput;
+}
+
+function setup(replies: (ConverseCommandOutput | Error)[], overrides: Partial<JsonCallOptions<Reply>> = {}) {
+  const calls: ConverseCommandInput[] = [];
+  const logs: AiCallLog[] = [];
+  const queue = [...replies];
+  const options: JsonCallOptions<Reply> = {
+    job: "other_side",
+    system: SECRET_PROMPT,
+    messages: [{ role: "user", content: [{ text: SECRET_USER }] }],
+    schema: Reply,
+    mode: "tool",
+    temperature: 0.5,
+    maxTokens: 200,
+    fallback: { text: "Let's continue.", responseId: "fallback" },
+    converse: async (input) => {
+      calls.push(input);
+      const next = queue.shift();
+      if (next instanceof Error) throw next;
+      if (!next) throw new Error("no reply queued");
+      return next;
+    },
+    log: (entry) => logs.push(entry),
+    now: (() => {
+      let t = 1000;
+      return () => (t += 250);
+    })(),
+    ...overrides,
+  };
+  return { options, calls, logs };
+}
+
+describe("callNovaJson", () => {
+  it("returns a valid answer on the first try and logs tokens and latency", async () => {
+    const { options, calls, logs } = setup([toolReply({ text: "We sent someone.", responseId: "t6.other.booked_quickly" })]);
+    const res = await callNovaJson(options);
+    expect(res).toEqual({ value: { text: "We sent someone.", responseId: "t6.other.booked_quickly" }, ok: true, attempts: 1 });
+    expect(calls).toHaveLength(1);
+    expect(logs).toEqual([
+      { job: "other_side", model: NOVA_MODEL_ID, inputTokens: 100, outputTokens: 20, latencyMs: 250, attempts: 1, outcome: "ok" },
+    ]);
+  });
+
+  it("retries once with a note when the first answer doesn't match the schema", async () => {
+    const { options, calls, logs } = setup([toolReply({ text: "" }), toolReply({ text: "Fixed on Dec 14.", responseId: "x" })]);
+    const res = await callNovaJson(options);
+    expect(res.ok).toBe(true);
+    expect(res.attempts).toBe(2);
+    const lastUser = calls[1].messages!.at(-1)!;
+    expect(lastUser.role).toBe("user");
+    expect(lastUser.content!.at(-1)!.text).toMatch(/required format/);
+    expect(calls[0].messages!.at(-1)!.content).toHaveLength(1); // the first call wasn't changed
+    expect(logs[0]).toMatchObject({ attempts: 2, outcome: "ok", inputTokens: 200, outputTokens: 40 });
+  });
+
+  it("returns the fallback after two bad answers", async () => {
+    const { options, logs } = setup([toolReply({ nope: 1 }), toolReply("not an object")]);
+    const res = await callNovaJson(options);
+    expect(res).toEqual({ value: options.fallback, ok: false, attempts: 2 });
+    expect(logs[0]).toMatchObject({ outcome: "fallback", attempts: 2 });
+  });
+
+  it("returns the fallback when Bedrock throws, and logs only the error's name", async () => {
+    const err = Object.assign(new Error(`throttled while reading ${SECRET_USER}`), { name: "ThrottlingException" });
+    const { options, logs } = setup([err, err]);
+    const res = await callNovaJson(options);
+    expect(res.ok).toBe(false);
+    expect(logs[0]).toMatchObject({ outcome: "fallback", errorName: "ThrottlingException" });
+  });
+
+  it("never logs the prompt, the user's words or the reply", async () => {
+    const { options, logs } = setup([toolReply({ text: "SECRET-REPLY", responseId: "x" })]);
+    await callNovaJson(options);
+    const err = Object.assign(new Error(SECRET_USER), { name: "ValidationException" });
+    const second = setup([err, err]);
+    await callNovaJson(second.options);
+    const logged = JSON.stringify([...logs, ...second.logs]);
+    for (const secret of [SECRET_PROMPT, SECRET_USER, "SECRET-REPLY"]) expect(logged).not.toContain(secret);
+  });
+
+  it("reads JSON from the reply text in text mode, fences and all", async () => {
+    const { options } = setup([textReply('Here it is:\n```json\n{"text": "A text message.", "responseId": "r"}\n```')], {
+      mode: "text",
+    });
+    const res = await callNovaJson(options);
+    expect(res).toMatchObject({ ok: true, value: { text: "A text message.", responseId: "r" } });
+  });
+});
+
+describe("buildConverseInput", () => {
+  it("uses the US profile, the temperature and a forced tool whose schema Bedrock accepts", () => {
+    const { options } = setup([]);
+    const input = buildConverseInput(options, false);
+    expect(input.modelId).toBe("us.amazon.nova-2-lite-v1:0");
+    expect(input.inferenceConfig).toEqual({ temperature: 0.5, maxTokens: 200 });
+    expect(input.toolConfig?.toolChoice).toEqual({ tool: { name: "answer" } });
+    const json = input.toolConfig?.tools?.[0].toolSpec?.inputSchema?.json as Record<string, unknown>;
+    expect(json).not.toHaveProperty("$schema");
+    expect(json).toMatchObject({ type: "object", required: ["text", "responseId"] });
+  });
+
+  it("sends no tool config in text mode", () => {
+    const { options } = setup([], { mode: "text" });
+    expect(buildConverseInput(options, false).toolConfig).toBeUndefined();
+  });
+});
+
+describe("extractJson", () => {
+  it("returns undefined when there is nothing to read", () => {
+    expect(extractJson(textReply("no json here"), "text")).toBeUndefined();
+    expect(extractJson(textReply("{broken"), "text")).toBeUndefined();
+    expect(extractJson(textReply("plain"), "tool")).toBeUndefined();
+  });
+});
