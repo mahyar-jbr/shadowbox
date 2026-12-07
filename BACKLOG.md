@@ -2,7 +2,7 @@
 
 Every ticket for the current phase: who owns it, what it needs first, and where it stands. For phases and gates, see [ROADMAP.md](ROADMAP.md). For how the parts fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Next gate:** Dec 14, a typed round of the sample case works end to end on the live URL. **On track, with three risks:** our new AWS account (SB-45), the API on Lambda (SB-46), and the backend routes the gate round needs (SB-27 to SB-31).
+> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Next gate:** Dec 14, a typed round of the sample case works end to end on the live URL. **On track, with two risks:** the API on Lambda (SB-46, now unblocked) and the backend routes the gate round needs (SB-27 to SB-31).
 
 **State:** ⬜ To do · 🔨 Doing · 👀 In review · ✅ Done · ⏳ Waiting · 🚫 Blocked
 **🎯 Gate 1 path:** do these first. Everything else can slip into next week without missing the gate.
@@ -20,13 +20,13 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 | Lane | Owner | Tickets | 🎯 | Done |
 |---|---|---|---|---|
 | 🧭 Setup and coordination | Mahyar | 8 | 6 | 6 of 8 |
-| 📋 Accounts and admin | Mahyar | 3 | 1 | 0 of 3 |
+| 📋 Accounts and admin | Mahyar | 3 | 1 | 1 of 3 |
 | ☁️ Hosting | Mahyar | 7 | 6 | 1 of 7 |
 | 🤖 AI | Mahyar | 7 | 6 | 4 of 7 |
 | 🎨 Front end | Mahyar | 10 | 5 | 8 of 10 |
 | 🗄️ Backend and data | Kasra | 9 | 6 | 0 of 9 |
 | 📣 Sample files and testers | Kasra | 2 | 0 | 0 of 2 |
-| **Total** | | **46** | **30** | **19 of 46** |
+| **Total** | | **46** | **30** | **20 of 46** |
 
 ## Who waits on whom
 
@@ -67,7 +67,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 |---|---|---|---|---|---|---|
 | ⬜ | SB-8 | Read the hackathon Rules page | S | none | Dec 7 | We know Canada can enter and how teams work; noted in ROADMAP |
 | ⏳ | SB-9 | Add Kasra to the Builder Center team | S | Kasra shows in team search | Dec 10 | Kasra is listed on our team |
-| ⬜ | SB-45 | 🎯 Create a separate AWS account for Shadowbox | S | none | Dec 7 | The account exists, with MFA on the root user and a CLI login for daily work |
+| ✅ | SB-45 | 🎯 Create a separate AWS account for Shadowbox | S | none | Dec 7 | The account exists, with MFA on the root user and a CLI login for daily work |
 
 ## ☁️ Mahyar · Hosting
 
