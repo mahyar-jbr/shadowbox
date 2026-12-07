@@ -1,0 +1,213 @@
+# Shadowbox
+
+**Rehearse your LTB or Small Claims hearing out loud, built from your own evidence, before the day it counts.**
+
+*Boxers shadowbox before a fight. People going to a hearing alone deserve the same.*
+
+**Live app:** coming soon · **Demo video:** coming Jan 14 · **Article:** coming Jan 14
+
+> **Build status:** we start building on Dec 7, 2026, for AWS Amplify Your Ideas. Nothing is live yet. This page describes what we are building, and we update it as each part ships. Plans are in [ROADMAP.md](ROADMAP.md), and every ticket is in [BACKLOG.md](BACKLOG.md).
+
+## Disclaimer
+
+> Shadowbox is a practice tool. It is not legal advice and not a lawyer.
+
+## The problem
+
+| Fact | Source |
+|---|---|
+| More than 60% of tenants at Ontario's Landlord and Tenant Board (LTB) had no representative. 65% of them faced a landlord who did | Canadian Forum on Civil Justice, study of LTB cases from 2009 to 2014 |
+| Tenant cases took more than 14 months to resolve in 2025-26. Landlords' rent cases took 3.6 months | Auditor General of Ontario |
+| Since Oct 1, 2025, claims up to $50,000 can go to Small Claims Court and the LTB | CLEO; O. Reg. 42/25 |
+| LTB hearings run on Zoom. Tenant Duty Counsel gives free legal help on the hearing day | Tribunals Ontario |
+
+Picture a tenant whose repairs hearing is next week, on Zoom, and whose landlord is bringing a paralegal. She has 40 photos and a long text thread, and she has never seen a hearing.
+
+## What it does
+
+```mermaid
+flowchart LR
+    A["1. Pick a hearing"] --> B["2. Add evidence"]
+    B --> C["Check the timeline"]
+    C --> D["3. Rehearse out loud"]
+    D --> E["4. Clarity score"]
+    E --> F["5. Take the hearing pack"]
+    E -- "practice again" --> D
+```
+*From your own files to a practice hearing, a score and a pack for the day.*
+
+1. **Pick** a hearing: LTB Form T6 (a tenant's application about repairs), Small Claims (later), or the sample case.
+2. **Add evidence:** photos, screenshots of texts, emails and PDFs. Amazon Nova reads each file into dated events and a numbered exhibit. You check and fix the timeline.
+3. **Rehearse** out loud, or by typing, with an AI adjudicator and an AI "other side", in the same order a real LTB hearing runs.
+4. **Get a Clarity score:** four checks on how you spoke, never on the merits of your case.
+5. **Take the hearing pack:** a PDF with your timeline, your exhibit list, your own notes, a hearing-day checklist and links to free legal help.
+
+We build LTB T6 end to end first. Small Claims comes after that works.
+
+## Try it in a minute
+
+The sample case is fictional and needs no account.
+
+- **The story:** tenant Sam Rivera rents Unit 4 at 88 Example Avenue, Toronto. There was no heat from Nov 3 to Dec 14, 2026, and the T6 hearing is on Jan 20, 2027. All of it is made up.
+- **The evidence:** six exhibits are ready: a text to the property manager, the reply, a photo of the thermostat, a follow-up email, a city inspection notice and a hydro bill.
+- **What to tap:** open the live app, tap **Try the sample case**, look over the timeline, then start a round. Speak, or type if you have no microphone. You can end the round after a few answers to see your Clarity score.
+
+Sample case data is deleted after 24 hours.
+
+## What a practice hearing sounds like
+
+```mermaid
+flowchart LR
+    R["Roll call"] --> P["How the hearing will run"]
+    P --> T["Tenant's side"]
+    T --> L["Landlord's side"]
+    L --> Q["Questions"]
+    Q --> C["Closing"]
+```
+*The same order as the LTB's public guide to a video hearing.*
+
+| Part | Who speaks |
+|---|---|
+| Roll call | The adjudicator confirms the file, the address and who is there |
+| How the hearing will run | The adjudicator explains the order and asks if you have questions |
+| Tenant's side | You explain the problem. The adjudicator asks one question at a time |
+| Landlord's side | The AI landlord's representative gives their side. You can ask them questions |
+| Questions | The adjudicator can ask either side about dates and exhibits |
+| Closing | Each side gives a short summary |
+
+The adjudicator's questions come from a fixed bank built on public LTB guides (Tribunals Ontario, *Your Hearing Day: Part 2*). It never says who is right.
+
+## Screenshots
+
+| Rehearsal | Clarity score | Hearing pack |
+|---|---|---|
+| *Coming Jan 10* | *Coming Jan 10* | *Coming Jan 10* |
+
+## The line we hold
+
+| Rule | How the app keeps it |
+|---|---|
+| **Practice, never advice** | The AI plays the hearing from a fixed bank of questions and never recommends evidence, suggests arguments or predicts outcomes, so "Will I win?" gets free legal help contacts instead of an answer. |
+| **Clarity, not case strength** | The score checks only dates, exhibit numbers, answers and time, and every score card says *How clearly you spoke, not how strong your case is.* |
+| **Private by default** | You agree to how we handle your files before any upload, your files are private to you, account and card numbers are hidden, and everything is deleted after 30 days or as soon as you tap **Delete my case**. |
+
+A guard checks every message in both directions. It runs against a set of 50 test prompts before every deploy, and a single failure blocks the deploy.
+
+## How it's built
+
+```mermaid
+flowchart LR
+    B["Browser app<br/>screens, voice, upload"] --> AUTH["Better Auth<br/>sign-in"]
+    B --> API["Backend API"]
+    B -- "direct upload" --> S3[("S3<br/>evidence and packs")]
+    API --> AI["AI module<br/>roles, scorer, guard"]
+    QB["Question bank"] --> AI
+    AI --> NOVA["Amazon Nova 2 Lite"]
+    API --> DB[("Postgres")]
+    API --> S3
+    EB["EventBridge and Lambda<br/>keep-alive, nightly purge"] --> API
+```
+*Everything runs on AWS Amplify Gen 3, plus a small scheduler in our own AWS account.*
+
+Your browser turns speech into text and reads replies aloud, so each turn of a practice hearing is one HTTP call. The backend API checks your message, asks Nova to reply in role, checks the reply, and saves both. Evidence goes straight from your browser to private storage. The full design is in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Built on AWS
+
+| AWS piece | Its job in Shadowbox |
+|---|---|
+| AWS Amplify Gen 3, free Basic plan | Hosting with preview and production, the Postgres database, Better Auth sign-in, the Data API, the backend and S3 storage |
+| Amazon Bedrock with Amazon Nova 2 Lite | Reads evidence, plays the adjudicator and the other side, scores clarity, and checks every message |
+| Amazon EventBridge and AWS Lambda | Pings the app every 4 minutes so it never sleeps during judging, and runs the nightly purge |
+| AWS Budgets | Email alerts at $25 and $50 |
+| AWS Agent Toolkit, Amplify skill | Tested steps for building on Gen 3. Proof of the install goes in [docs/proof/](docs/proof/) |
+
+Gen 3 is new, and some details are still being confirmed. They are listed under "To verify" in [ARCHITECTURE.md](ARCHITECTURE.md#14-to-verify).
+
+## Privacy
+
+| What we store | Where | How long |
+|---|---|---|
+| Your files (photos, screenshots, PDFs) | Private S3 storage, AWS in the United States | 30 days, or until you delete the case |
+| Text read from your files, your timeline and your practice transcripts | Postgres, AWS in the United States | 30 days, or until you delete the case |
+| Sample case data | Same | 24 hours |
+| Anonymous numbers: round number, Clarity score, survey answers. No user or case ID | Postgres | Kept, so we can report results |
+
+- **Consent first.** The app explains all of this, and you tick "I understand", before any upload.
+- **Hidden numbers.** Text that looks like a SIN, a card number or a bank account number is replaced with `[hidden]` before we save it.
+- **Your voice.** When your browser supports it, your speech is turned into text on your device. Otherwise your browser's speech service may process it. You can always type instead.
+- **Delete my case** removes your files and everything saved about the case right away.
+- **No transcripts in logs.** We log timings, token counts and guard flags, never what you say or write. AWS says Bedrock doesn't use prompts or replies to train models.
+
+## What it costs to run
+
+| Item | Monthly (estimate) |
+|---|---|
+| Nova 2 Lite, 240 to 900 practice rounds | $9 to $33 |
+| S3 storage and uploads | $1 to $4 |
+| Lambda and EventBridge (keep-alive pings fit the free tier) | $0 to $3 |
+| Amplify Gen 3, Basic plan | $0 |
+| **Total** | **$10 to $40** |
+
+That is about 3 cents of AI per 15-minute practice round, plus about 1 cent to read a case's files. These are estimates based on Nova 2 Lite's list price (about $0.30 per million input tokens and $2.50 per million output tokens, to verify). We will replace them with numbers from our own token logs.
+
+## Results
+
+| Measure | Target | Result |
+|---|---|---|
+| Practice rounds by real testers | 30 by Jan 10 | *Coming Jan 10* |
+| Average Clarity, round 1 vs round 3 | Goes up | *Coming Jan 10* |
+| "Did anything feel like legal advice?" | Nobody says yes | *Coming Jan 10* |
+| "Do you feel more prepared?" (1 to 5) | 4 or higher on average | *Coming Jan 10* |
+
+## For judges
+
+| Criterion | Where to see it |
+|---|---|
+| Impact | [The problem](#the-problem), [Results](#results) from real testers, [Free legal help](#free-legal-help) |
+| Technical execution | [How it's built](#how-its-built), [Built on AWS](#built-on-aws), [ARCHITECTURE.md](ARCHITECTURE.md): the guard and its tests, privacy, keep-alive |
+| Communication quality | The demo video, the article and this page |
+| Originality | [Try it in a minute](#try-it-in-a-minute): a real tribunal's hearing, rehearsed out loud from your own files, scored on clarity instead of case strength |
+
+## Run it yourself
+
+Full setup steps land with the first build (week of Dec 7). We expect them to look like this (to verify):
+
+```bash
+# Needs: Node.js, AWS CLI 2.35 or later, an AWS account
+git clone https://github.com/mahyar-jbr/shadowbox.git
+cd shadowbox
+aws amplifygen3 local init --type fullstack   # local database and auth
+aws amplifygen3 local run                     # run the backend locally
+```
+
+## Repo map
+
+Planned. We will match Gen 3's real folder layout once the app is scaffolded.
+
+```
+web/      screens, voice loop, upload, consent, sample case
+api/      backend routes and the API contract
+ai/       Nova prompts, question bank, guard and its tests
+db/       Postgres tables, masking, deletion
+infra/    keep-alive and purge Lambda, budget alerts
+docs/     Agent Toolkit proof, screenshots
+```
+
+## Free legal help
+
+- Tenant Duty Counsel at LTB hearings (Legal Aid Ontario): [legalaid.on.ca](https://www.legalaid.on.ca)
+- Community legal clinics (Legal Aid Ontario directory): [legalaid.on.ca](https://www.legalaid.on.ca)
+- Law Society Referral Service: [lso.ca](https://lso.ca)
+- Steps to Justice (CLEO): [stepstojustice.ca](https://stepstojustice.ca)
+- Landlord and Tenant Board: [tribunalsontario.ca/ltb](https://tribunalsontario.ca/ltb)
+
+## Team and hackathon
+
+- **Mahyar Jaberi:** front end, design, AI and hosting
+- **Kasra Bashizadeh:** backend and data
+
+Built for **AWS Amplify Your Ideas** (Dec 2026 to Jan 2027), category `#daily-life-enhancement`. Proof that we installed the Amplify skill in the AWS Agent Toolkit: [docs/proof/](docs/proof/) (lands with setup).
+
+## License
+
+[MIT](LICENSE)
