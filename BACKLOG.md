@@ -218,6 +218,17 @@ The front end finished Phases 1 and 2 early, so these move up from Phase 3 (Dec 
 
 ---
 
+## Quality pass before pausing
+
+When a lane has finished its phase and is ahead of plan, it may pause, but only after this pass over its own code.
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| ⬜ | SB-64 | 🎨 Front-end code review and cleanup | M | SB-62, SB-63 | Dec 12 | Every file in `web/` read through: no dead code (unused files, exports, styles, tests or packages, no commented-out code); a consistent folder layout; a short header comment on each module and doc comments on shared functions; `web/README.md` explains how to run, test and build; tests, typecheck, lint and build pass |
+| ⬜ | SB-65 | 🤖 AI and hosting code review and cleanup | M | none | Dec 8 | Every file the AI and hosting lanes own (`ai/`, `infra/`, `sample/`, the API stack in `api/`, CI and root config) read through: no dead code; a layout that matches the README's repo map, updated where it has changed; a header comment on each module and doc comments on exported functions; a README in each package; tests, typecheck and the guard set pass |
+
+---
+
 ## ✅ Done
 
 | State | Item | Closed |
