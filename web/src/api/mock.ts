@@ -8,7 +8,10 @@
 import type {
   ApiError,
   ApiErrorCode,
+  CaseListRes,
   CaseRes,
+  CaseSummary,
+  CreateCaseReq,
   Exhibit,
   GuestRes,
   HealthRes,
@@ -70,6 +73,29 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
   let timeline: TimelineEvent[] = seedEvents.map((e, i) => ({ ...e, id: `ev-${i + 1}` }));
   let nextId = timeline.length + 1;
   const rounds = new Map<string, MockRound>();
+  const ownCases = new Map<string, CaseRes>();
+
+  function createCase(req: CreateCaseReq): Response {
+    if (req.consent !== true) return fail(400, "invalid_input", "Please confirm you understand how we handle your files.");
+    if (!req.title?.trim()) return fail(400, "invalid_input", "Give your case a short title.");
+    const created = Date.now();
+    const deleteAfter = new Date(created + 30 * 24 * 3600 * 1000).toISOString();
+    const c: CaseRes = {
+      id: crypto.randomUUID(),
+      type: req.type,
+      title: req.title.trim(),
+      ...(req.hearingDate ? { hearingDate: req.hearingDate } : {}),
+      details: req.details ?? {},
+      deleteAfter,
+      canExtendDelete: !!req.hearingDate && req.hearingDate > deleteAfter.slice(0, 10),
+      exhibits: [],
+      timeline: [],
+      rounds: [],
+    };
+    ownCases.set(c.id, c);
+    const { exhibits: _e, timeline: _t, rounds: _r, ...summary } = c;
+    return json(200, summary satisfies CaseSummary);
+  }
 
   const sampleCase = (): CaseRes => ({
     id: SAMPLE_ID,
@@ -189,6 +215,13 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
         expiresAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
       } satisfies GuestRes);
     if (route === `GET /cases/${SAMPLE_ID}`) return json(200, sampleCase());
+    if (route === "POST /cases") return createCase(body as CreateCaseReq);
+    if (route === "GET /cases")
+      return json(200, {
+        cases: [...ownCases.values()].map(({ exhibits: _e, timeline: _t, rounds, ...summary }) => ({ ...summary, roundCount: rounds.length })),
+      } satisfies CaseListRes);
+    const own = /^GET \/cases\/([\w-]+)$/.exec(route);
+    if (own?.[1] && ownCases.has(own[1])) return json(200, ownCases.get(own[1]));
     if (route === `PUT /cases/${SAMPLE_ID}/timeline`) {
       timeline = (body as TimelineReq).events.map((e) => ({ ...e, id: `ev-${nextId++}` }));
       return json(200, { timeline });
