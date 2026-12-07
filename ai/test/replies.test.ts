@@ -1,3 +1,4 @@
+// Tests for Nova's part of a turn: followups, landlord positions and answers, with a fake Bedrock.
 import type { ConverseCommandInput, ConverseCommandOutput } from "@aws-sdk/client-bedrock-runtime";
 import { describe, expect, it } from "vitest";
 import type { AiStep, CaseFacts, Phase, Turn } from "../../api/contract.ts";

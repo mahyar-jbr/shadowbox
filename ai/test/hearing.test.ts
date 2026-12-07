@@ -1,3 +1,4 @@
+// Tests for the hearing logic: phase order, speakers, slots, the landlord's side, limits and state.
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { LIMITS, type AiStep, type CaseFacts, type Phase, type Turn } from "../../api/contract.ts";

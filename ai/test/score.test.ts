@@ -1,3 +1,4 @@
+// Tests for the Clarity score: each check, Nova's answers verdicts, and nothing about case strength on the card.
 import type { ConverseCommandOutput } from "@aws-sdk/client-bedrock-runtime";
 import { describe, expect, it } from "vitest";
 import type { ScoreResult, Turn } from "../../api/contract.ts";

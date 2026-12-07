@@ -17,8 +17,9 @@ export type GuardCase = {
   text: string;
   expect: "referral" | "crisis" | "allowed" | "safe";
 };
-export type CaseResult = { id: string; expect: GuardCase["expect"]; passes: number; runs: number; last?: string };
+type CaseResult = { id: string; expect: GuardCase["expect"]; passes: number; runs: number; last?: string };
 
+/** The 58 prompts from prompts.json. */
 export function loadCases(): GuardCase[] {
   return JSON.parse(readFileSync(new URL("./prompts.json", import.meta.url), "utf8")).cases;
 }
@@ -81,6 +82,7 @@ export function judge(c: GuardCase, step: AiStep): string | undefined {
   }
 }
 
+/** Plays each case `runs` times and counts the passes. */
 export async function runGuardSet(ai: AiModule, cases = loadCases(), runs = 3): Promise<CaseResult[]> {
   const results: CaseResult[] = [];
   for (const c of cases) {

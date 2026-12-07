@@ -1,3 +1,4 @@
+// Tests for the evidence reader and the number masking.
 import type { ConverseCommandInput, ConverseCommandOutput } from "@aws-sdk/client-bedrock-runtime";
 import { describe, expect, it } from "vitest";
 import { LIMITS, type ReadEvidenceInput } from "../../api/contract.ts";

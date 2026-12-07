@@ -6,6 +6,7 @@ import { cannedReadEvidence } from "./canned.ts";
 import { scoreRound } from "./score.ts";
 import * as hearing from "./hearing.ts";
 
+/** The module with code only, no model: for local runs and tests. */
 export function createAi(): AiModule {
   return {
     openRound: async (facts, opts) => hearing.openRound(facts, opts),

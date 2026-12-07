@@ -1,3 +1,4 @@
+// Tests for guard v1: the input rules, the exact copy, the reply scan, and the guard in a round.
 import { describe, expect, it } from "vitest";
 import type { CaseFacts, Turn } from "../../api/contract.ts";
 import { getBank } from "../src/bank.ts";

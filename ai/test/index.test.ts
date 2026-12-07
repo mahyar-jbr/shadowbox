@@ -1,3 +1,4 @@
+// Tests for createAi(), the code-only module: contract shapes from each function.
 import { describe, expect, it } from "vitest";
 import { LIMITS, type CaseFacts, type RoundState, type Turn } from "../../api/contract.ts";
 import { createAi } from "../src/index.ts";
@@ -10,7 +11,7 @@ const facts: CaseFacts = {
   exhibits: [{ number: 1, title: "Text to the property manager", date: "2026-11-03" }],
 };
 
-describe("the canned AI module", () => {
+describe("createAi, code only", () => {
   const ai = createAi();
 
   it("opens a round at roll call, expecting an answer", async () => {

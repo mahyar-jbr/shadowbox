@@ -16,6 +16,7 @@ function luhn(digits: string): boolean {
   return sum % 10 === 0;
 }
 
+/** The text with every SIN-, card- or account-like number replaced by `[hidden]`. */
 export function maskNumbers(text: string): string {
   return (
     text

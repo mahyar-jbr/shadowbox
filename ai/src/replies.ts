@@ -23,7 +23,7 @@ export type NovaDeps = {
   getFile?: (s3Key: string) => Promise<Uint8Array>;
 };
 
-export const MAX_REPLY_WORDS = 40;
+const MAX_REPLY_WORDS = 40;
 const RECENT_TURNS = 6;
 
 /** Cuts text to at most `max` words, at the end of a sentence when it can. */
@@ -62,7 +62,8 @@ const Judgement = z.object({
   missing: z.enum(["date", "exhibit", "detail", "none"]),
 });
 
-export async function judgeAnswer(question: string, answer: string, deps: NovaDeps) {
+/** Nova's verdict on whether an answer responded to the question; "yes" if Nova fails. */
+async function judgeAnswer(question: string, answer: string, deps: NovaDeps) {
   const { value } = await callNovaJson<z.infer<typeof Judgement>>({
     job: "followup",
     system: [
@@ -92,7 +93,7 @@ function followupFor(bank: Bank, missing: z.infer<typeof Judgement>["missing"]):
 }
 
 // 2. Which landlord positions fit?
-export async function choosePositions(bank: Bank, facts: CaseFacts, deps: NovaDeps): Promise<BankItem[]> {
+async function choosePositions(bank: Bank, facts: CaseFacts, deps: NovaDeps): Promise<BankItem[]> {
   const pool = poolOf(bank, "position");
   const ids = pool.map((p) => p.id) as [string, ...string[]];
   const fallback = hearing.pickPositions(bank, facts).map((p) => p.id);
@@ -132,7 +133,7 @@ const InputVerdict = z.object({
 });
 
 /** For a message the rules let through but that looks unclear: what is it really asking? */
-export async function classifyInput(text: string, deps: NovaDeps): Promise<GuardFlag> {
+async function classifyInput(text: string, deps: NovaDeps): Promise<GuardFlag> {
   const { value } = await callNovaJson<z.infer<typeof InputVerdict>>({
     job: "guard",
     system: [
@@ -161,7 +162,7 @@ export async function classifyInput(text: string, deps: NovaDeps): Promise<Guard
 const OutputVerdict = z.object({ allow: z.boolean() });
 
 /** For the landlord's free-text answer: does it break the line? A failed check blocks it. */
-export async function replyAllowed(text: string, deps: NovaDeps): Promise<boolean> {
+async function replyAllowed(text: string, deps: NovaDeps): Promise<boolean> {
   if (!checkReply(text).allowed) return false;
   const { value } = await callNovaJson<z.infer<typeof OutputVerdict>>({
     job: "guard",
@@ -186,6 +187,7 @@ export async function replyAllowed(text: string, deps: NovaDeps): Promise<boolea
 const REGENERATE_NOTE =
   "Your last answer broke the rules above. Answer again, briefly, using only the case facts, with no advice and no view on who is right.";
 
+/** The landlord's answer to the tenant's question: written, checked, regenerated once, else a bank answer. */
 export async function answerTenantQuestion(
   bank: Bank,
   facts: CaseFacts,
