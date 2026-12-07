@@ -195,7 +195,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ⬜ | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practiced a lot today. Come back tomorrow." |
 | ⬜ | SB-55 | 🎯 Score and feedback routes | M | SB-31, SB-51 | Dec 15 | `POST /score` ends an open round, calls `ai.score`, saves Clarity on the round and an anonymous metrics row, and returns `metricsId`; a repeat call returns the saved score; `POST /feedback` saves the survey answers and a masked comment on that row |
 | ⬜ | SB-56 | Delete, extend and purge | M | SB-40, SB-46 | Dec 18 | `DELETE /cases/:id` removes the S3 folder, then the rows, at once; `PATCH /cases/:id` handles the one-time extension; `POST /purge` (shared secret) deletes cases past their date and guest rows over 24 hours, and the nightly Lambda calls it; `POST /guest` also deletes up to 20 expired cases |
-| ⬜ | SB-57 | Hearing pack PDF | M | SB-61 | Dec 20 | `GET /pack/:caseId` builds the PDF (timeline, exhibit list, notes, the approved checklist, free legal help links) into S3 and returns a 5-minute link |
+| ⬜ | SB-57 | Hearing pack PDF | M | SB-61 | Dec 20 | `GET /pack/:caseId` builds the PDF (timeline, exhibit list, notes, the approved checklist from `api/checklist.ts` for LTB T6 cases, free legal help links) into S3 and returns a 5-minute link |
 
 ### 📣 Kasra · Sample files and testers
 
