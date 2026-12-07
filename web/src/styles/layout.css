@@ -1,0 +1,112 @@
+/* The app shell and the landing page. Needs tokens.css, base.css and speakers.css first. */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-3);
+  top: -100px;
+  z-index: 10;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  font-weight: var(--weight-bold);
+}
+
+.skip-link:focus {
+  top: var(--space-3);
+}
+
+.shell__header,
+.shell__main,
+.shell__footer {
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding-inline: var(--page-gutter);
+}
+
+.shell__header {
+  padding-block: var(--space-4) var(--space-2);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.wordmark:hover {
+  color: var(--color-ink);
+}
+
+.shell__main {
+  flex: 1;
+  padding-block: var(--space-4) var(--space-7);
+}
+
+.shell__main:focus {
+  outline: none;
+}
+
+.shell__footer {
+  padding-block: var(--space-5) var(--space-6);
+  border-top: var(--border-thin) solid var(--color-line);
+}
+
+.shell__footer .footer-note {
+  margin: 0;
+}
+
+/* Landing */
+
+.landing__title {
+  font-size: var(--text-3xl);
+  letter-spacing: -0.015em;
+}
+
+.landing__lead {
+  font-size: var(--text-lg);
+  line-height: var(--leading-snug);
+}
+
+.landing__line {
+  font-weight: var(--weight-bold);
+}
+
+.landing__example {
+  margin: var(--space-7) 0 0;
+}
+
+.landing__caption {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.landing__actions {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.landing__hint {
+  margin: calc(var(--space-2) * -1) 0 var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+@media (min-width: 36rem) {
+  .landing__actions {
+    grid-template-columns: max-content;
+  }
+}

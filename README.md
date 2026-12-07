@@ -174,11 +174,24 @@ That is about 3.5 cents of AI per 15-minute practice round, plus about 1.5 cents
 
 ## Run it yourself
 
-Full setup steps land with the first build (week of Dec 7). We expect them to look like this (to verify):
+**The web app** (works today, with a built-in mock backend):
+
+```bash
+# Needs: Node.js 22.12 or later
+git clone https://github.com/mahyar-jbr/shadowbox.git
+cd shadowbox/web
+npm install
+npm run dev        # opens the app with the mock backend
+npm test           # unit tests and the color contrast check
+npm run build      # production build in web/dist
+```
+
+To use a real API instead of the mock, copy `web/.env.example` to `web/.env.local` and set `VITE_API_BASE_URL`. The mock backend follows the same scripts as our route stubs.
+
+**The backend.** Full setup steps land with the API stack (week of Dec 7). We expect them to look like this (to verify):
 
 ```bash
 # Needs: Node.js 22.12 or later, the AWS CLI (latest version 2), Docker or Finch
-git clone https://github.com/mahyar-jbr/shadowbox.git
 cd shadowbox
 aws amplifygen3 local init --type fullstack   # local database and auth
 aws amplifygen3 local run                     # run the backend locally

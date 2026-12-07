@@ -1,0 +1,191 @@
+/**
+ * Typed client for every route in api/contract.ts.
+ *
+ *   const res = await api("POST /turn", { body: { roundId, clientTurnId, text } });
+ *   const res = await api("GET /cases/:id", { params: { id } });
+ *
+ * Every failure becomes an ApiRequestError whose message is safe to show.
+ * Signed-in calls send `Authorization: Bearer <token>`; guests send `X-Guest-Token`.
+ */
+import type { ApiError, ApiErrorCode, GuestRes, Routes } from "../../../api/contract";
+
+export type RouteKey = keyof Routes;
+type ReqOf<K extends RouteKey> = Routes[K]["req"];
+type ResOf<K extends RouteKey> = Routes[K]["res"];
+
+/** "/cases/:id" needs { id }; "/cases" needs nothing. */
+type ParamNames<P extends string> = P extends `${string}:${infer Name}/${infer Rest}`
+  ? Name | ParamNames<`/${Rest}`>
+  : P extends `${string}:${infer Name}`
+    ? Name
+    : never;
+type PathOf<K extends RouteKey> = K extends `${string} ${infer P}` ? P : never;
+type Params<K extends RouteKey> = [ParamNames<PathOf<K>>] extends [never]
+  ? { params?: undefined }
+  : { params: Record<ParamNames<PathOf<K>>, string> };
+type Body<K extends RouteKey> = [ReqOf<K>] extends [void] ? { body?: undefined } : { body: ReqOf<K> };
+
+export type CallOptions<K extends RouteKey> = Params<K> & Body<K> & { signal?: AbortSignal };
+
+/** Codes from the contract, plus two the browser adds. */
+export type ClientErrorCode = ApiErrorCode | "network" | "timeout";
+
+export class ApiRequestError extends Error {
+  constructor(
+    readonly code: ClientErrorCode,
+    message: string,
+    readonly status: number | null,
+  ) {
+    super(message);
+    this.name = "ApiRequestError";
+  }
+}
+
+export const MESSAGES = {
+  network: "Can't reach Shadowbox. Check your connection, then try again.",
+  timeout: "Shadowbox is taking too long to answer. Try again.",
+  server: "Something went wrong on our side. Try again in a minute.",
+} as const;
+
+type ApiConfig = {
+  /** The API's address (its own origin, a Lambda Function URL), or "/api" for the mock. */
+  baseUrl: string;
+  timeoutMs: number;
+  fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+  /** The signed-in user's short-lived token, or null when signed out. Set by sign-in. */
+  getAuthToken: () => Promise<string | null>;
+};
+
+const config: ApiConfig = {
+  baseUrl: "",
+  timeoutMs: 20_000,
+  fetch: (input, init) => globalThis.fetch(input, init),
+  getAuthToken: async () => null,
+};
+
+/** Set at startup (address, mock) and at sign-in (token). */
+export function configureApi(options: Partial<ApiConfig>): void {
+  Object.assign(config, options);
+}
+
+// ---------------------------------------------------------------------------
+// Guest token: kept on this device only, sent as X-Guest-Token
+// ---------------------------------------------------------------------------
+
+const GUEST_KEY = "shadowbox.guest";
+
+type StoredGuest = Pick<GuestRes, "guestToken" | "sampleCaseId" | "expiresAt">;
+
+function storage(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null; // private browsing or storage turned off
+  }
+}
+
+export function saveGuest(guest: GuestRes): void {
+  const value: StoredGuest = {
+    guestToken: guest.guestToken,
+    sampleCaseId: guest.sampleCaseId,
+    expiresAt: guest.expiresAt,
+  };
+  storage()?.setItem(GUEST_KEY, JSON.stringify(value));
+}
+
+/** The saved guest, or null if there is none or it has expired. */
+export function loadGuest(now: Date = new Date()): StoredGuest | null {
+  const raw = storage()?.getItem(GUEST_KEY);
+  if (!raw) return null;
+  try {
+    const guest = JSON.parse(raw) as StoredGuest;
+    if (!guest.guestToken || new Date(guest.expiresAt) <= now) {
+      clearGuest();
+      return null;
+    }
+    return guest;
+  } catch {
+    clearGuest();
+    return null;
+  }
+}
+
+export function clearGuest(): void {
+  storage()?.removeItem(GUEST_KEY);
+}
+
+/** Reuses a saved guest, or asks for a new one. */
+export async function ensureGuest(): Promise<StoredGuest> {
+  const saved = loadGuest();
+  if (saved) return saved;
+  const guest = await api("POST /guest", {});
+  saveGuest(guest);
+  return guest;
+}
+
+// ---------------------------------------------------------------------------
+// The call
+// ---------------------------------------------------------------------------
+
+export function buildPath(path: string, params: Record<string, string> = {}): string {
+  return path.replace(/:(\w+)/g, (_, name: string) => {
+    const value = params[name];
+    if (value === undefined) throw new Error(`Missing path parameter "${name}" for ${path}`);
+    return encodeURIComponent(value);
+  });
+}
+
+function isApiError(value: unknown): value is ApiError {
+  const error = (value as ApiError | null)?.error;
+  return typeof error?.code === "string" && typeof error?.message === "string";
+}
+
+export async function api<K extends RouteKey>(route: K, options: CallOptions<K>): Promise<ResOf<K>> {
+  const space = route.indexOf(" ");
+  const method = route.slice(0, space);
+  const url = config.baseUrl + buildPath(route.slice(space + 1), options.params as Record<string, string> | undefined);
+
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const token = await config.getAuthToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const guest = loadGuest();
+  if (guest) headers["X-Guest-Token"] = guest.guestToken;
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, config.timeoutMs);
+  const onCallerAbort = () => controller.abort();
+  options.signal?.addEventListener("abort", onCallerAbort, { once: true });
+
+  let response: Response;
+  try {
+    response = await config.fetch(url, {
+      method,
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      // The API is on another origin and uses tokens, never cookies.
+      credentials: "omit",
+      signal: controller.signal,
+    });
+  } catch (cause) {
+    if (options.signal?.aborted) throw cause; // the screen cancelled it; nothing to show
+    throw timedOut
+      ? new ApiRequestError("timeout", MESSAGES.timeout, null)
+      : new ApiRequestError("network", MESSAGES.network, null);
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener("abort", onCallerAbort);
+  }
+
+  // The server deletes guest data after 24 hours; forget a token it no longer knows.
+  if (response.status === 401 && guest) clearGuest();
+
+  const data: unknown = await response.json().catch(() => null);
+  if (response.ok && data !== null) return data as ResOf<K>;
+  if (isApiError(data)) throw new ApiRequestError(data.error.code, data.error.message, response.status);
+  throw new ApiRequestError("server_error", MESSAGES.server, response.status);
+}
