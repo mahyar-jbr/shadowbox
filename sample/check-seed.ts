@@ -53,7 +53,7 @@ seed.events.forEach((ev, i) => {
 
 // House style
 const text = JSON.stringify(seed);
-if (text.includes("—")) fail("no em dashes");
+if (text.includes("\u2014")) fail("no em dashes");
 
 if (problems.length) {
   console.error(`sample/seed.json: ${problems.length} problem(s)\n- ${problems.join("\n- ")}`);
