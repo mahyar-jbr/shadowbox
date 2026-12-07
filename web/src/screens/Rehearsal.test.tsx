@@ -176,7 +176,9 @@ it("works with the keyboard alone", async () => {
   await approveTimeline();
   renderRehearsal();
   const user = userEvent.setup();
+  await screen.findByRole("button", { name: "Exhibits (6)" });
   await user.tab(); // Back to your case
+  await user.tab(); // Exhibits
   await user.tab(); // Start the round
   expect(document.activeElement?.textContent).toBe("Start the round");
   await user.keyboard("{Enter}");
@@ -191,4 +193,58 @@ it("works with the keyboard alone", async () => {
   expect(document.activeElement?.textContent).toBe("Send");
   await user.keyboard("{Enter}");
   await screen.findByText("We sent someone as soon as we heard.");
+});
+
+describe("extras", () => {
+  it("shows a word budget instead of a clock", async () => {
+    await approveTimeline();
+    await startRound();
+    expect(screen.getByText("0 of about 150 words")).toBeTruthy();
+    await userEvent.type(screen.getByRole("textbox"), "I'm the tenant here.");
+    expect(screen.getByText("4 of about 150 words")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByText("0 of about 450 words")).toBeTruthy(); // the opening gets three minutes
+    expect(screen.getByRole("textbox").getAttribute("aria-describedby")).toBe("answer-budget");
+  });
+
+  it("says plainly when an answer runs long", async () => {
+    await approveTimeline();
+    await startRound();
+    const box = screen.getByRole("textbox");
+    await userEvent.click(box);
+    await userEvent.paste(Array.from({ length: 151 }, () => "word").join(" "));
+    const line = screen.getByText("151 words. About 150 fit in one minute.");
+    expect(line.className).toContain("rehearsal__budget--over");
+  });
+
+  it("opens the exhibit drawer and closes it with Escape", async () => {
+    await approveTimeline();
+    await startRound();
+    const toggle = await screen.findByRole("button", { name: "Exhibits (6)" });
+    await userEvent.click(toggle);
+    const drawer = screen.getByRole("region", { name: "Your exhibits" });
+    expect(document.activeElement).toBe(within(drawer).getByRole("heading", { name: "Your exhibits" }));
+    expect(within(drawer).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(drawer).getByRole("link", { name: "View exhibit 3 (opens in a new tab)" })).toBeTruthy();
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    await userEvent.click(within(drawer).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region", { name: "Your exhibits" })).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+
+    await userEvent.click(toggle);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: "Your exhibits" })).toBeNull();
+  });
+
+  it("pauses and resumes without losing the answer", async () => {
+    await approveTimeline();
+    await startRound();
+    await userEvent.type(screen.getByRole("textbox"), "Half an answer");
+    await userEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(screen.getByText("The round is paused. Take the time you need.")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Half an answer");
+    expect(turnCalls).toBe(0);
+  });
 });
