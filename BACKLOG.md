@@ -21,12 +21,12 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 |---|---|---|---|---|
 | 🧭 Setup and coordination | Mahyar | 8 | 6 | 6 of 8 |
 | 📋 Accounts and admin | Mahyar | 3 | 1 | 1 of 3 |
-| ☁️ Hosting | Mahyar | 7 | 6 | 1 of 7 |
+| ☁️ Hosting | Mahyar | 7 | 6 | 3 of 7 |
 | 🤖 AI | Mahyar | 7 | 6 | 4 of 7 |
-| 🎨 Front end | Mahyar | 10 | 5 | 8 of 10 |
+| 🎨 Front end | Mahyar | 10 | 5 | 9 of 10 |
 | 🗄️ Backend and data | Kasra | 9 | 6 | 0 of 9 |
 | 📣 Sample files and testers | Kasra | 2 | 0 | 0 of 2 |
-| **Total** | | **46** | **30** | **20 of 46** |
+| **Total** | | **46** | **30** | **23 of 46** |
 
 ## Who waits on whom
 
@@ -138,13 +138,13 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | Lane | Owner | Tickets | 🎯 | Done |
 |---|---|---|---|---|
 | 🧭 Setup and coordination | Mahyar | 2 | 2 | 0 of 2 |
-| 📋 Accounts and admin | Mahyar | 1 | 0 | 0 of 1 |
+| 📋 Accounts and admin | Mahyar | 1 | 0 | 1 of 1 |
 | ☁️ Hosting | Mahyar | 1 | 1 | 0 of 1 |
 | 🤖 AI | Mahyar | 2 | 2 | 1 of 2 |
-| 🎨 Front end | Mahyar | 4 | 1 | 2 of 4 |
+| 🎨 Front end | Mahyar | 4 | 1 | 4 of 4 |
 | 🗄️ Backend and data | Kasra | 4 | 2 | 0 of 4 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **15** | **9** | **3 of 15** |
+| **Total** | | **15** | **9** | **6 of 15** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
