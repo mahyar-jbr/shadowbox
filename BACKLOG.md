@@ -2,7 +2,7 @@
 
 Every ticket for the current phase: who owns it, what it needs first, and where it stands. For phases and gates, see [ROADMAP.md](ROADMAP.md). For how the parts fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Next gate:** Dec 14, a typed round of the sample case works end to end on the live URL. **On track, with two risks:** our new AWS account (SB-45) and moving the API onto Lambda (SB-46).
+> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Next gate:** Dec 14, a typed round of the sample case works end to end on the live URL. **On track, with three risks:** our new AWS account (SB-45), the API on Lambda (SB-46), and the backend routes the gate round needs (SB-27 to SB-31).
 
 **State:** ⬜ To do · 🔨 Doing · 👀 In review · ✅ Done · ⏳ Waiting · 🚫 Blocked
 **🎯 Gate 1 path:** do these first. Everything else can slip into next week without missing the gate.
@@ -21,12 +21,12 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 |---|---|---|---|---|
 | 🧭 Setup and coordination | Mahyar | 8 | 6 | 6 of 8 |
 | 📋 Accounts and admin | Mahyar | 3 | 1 | 0 of 3 |
-| ☁️ Hosting | Mahyar | 7 | 6 | 0 of 7 |
-| 🤖 AI | Mahyar | 7 | 6 | 0 of 7 |
-| 🎨 Front end | Mahyar | 10 | 5 | 1 of 10 |
+| ☁️ Hosting | Mahyar | 7 | 6 | 1 of 7 |
+| 🤖 AI | Mahyar | 7 | 6 | 4 of 7 |
+| 🎨 Front end | Mahyar | 10 | 5 | 8 of 10 |
 | 🗄️ Backend and data | Kasra | 9 | 6 | 0 of 9 |
 | 📣 Sample files and testers | Kasra | 2 | 0 | 0 of 2 |
-| **Total** | | **46** | **30** | **7 of 46** |
+| **Total** | | **46** | **30** | **19 of 46** |
 
 ## Who waits on whom
 
@@ -140,11 +140,11 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | 🧭 Setup and coordination | Mahyar | 2 | 2 | 0 of 2 |
 | 📋 Accounts and admin | Mahyar | 1 | 0 | 0 of 1 |
 | ☁️ Hosting | Mahyar | 1 | 1 | 0 of 1 |
-| 🤖 AI | Mahyar | 2 | 2 | 0 of 2 |
-| 🎨 Front end | Mahyar | 4 | 1 | 0 of 4 |
+| 🤖 AI | Mahyar | 2 | 2 | 1 of 2 |
+| 🎨 Front end | Mahyar | 4 | 1 | 1 of 4 |
 | 🗄️ Backend and data | Kasra | 4 | 2 | 0 of 4 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **15** | **9** | **0 of 15** |
+| **Total** | | **15** | **9** | **2 of 15** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
