@@ -5,6 +5,7 @@
  *   const res = await api("GET /cases/:id", { params: { id } });
  *
  * Every failure becomes an ApiRequestError whose message is safe to show.
+ * Signed-in calls send `Authorization: Bearer <token>`; guests send `X-Guest-Token`.
  */
 import type { ApiError, ApiErrorCode, GuestRes, Routes } from "../../../api/contract";
 
@@ -46,14 +47,24 @@ export const MESSAGES = {
   server: "Something went wrong on our side. Try again in a minute.",
 } as const;
 
-const config = {
-  baseUrl: "/api",
-  timeoutMs: 20_000,
-  fetch: (input: RequestInfo | URL, init?: RequestInit) => globalThis.fetch(input, init),
+type ApiConfig = {
+  /** The API's address (its own origin, a Lambda Function URL), or "/api" for the mock. */
+  baseUrl: string;
+  timeoutMs: number;
+  fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+  /** The signed-in user's short-lived token, or null when signed out. Set by sign-in. */
+  getAuthToken: () => Promise<string | null>;
 };
 
-/** Set once at startup: the API prefix, and a mock fetch for local work before the stubs exist. */
-export function configureApi(options: Partial<typeof config>): void {
+const config: ApiConfig = {
+  baseUrl: "",
+  timeoutMs: 20_000,
+  fetch: (input, init) => globalThis.fetch(input, init),
+  getAuthToken: async () => null,
+};
+
+/** Set at startup (address, mock) and at sign-in (token). */
+export function configureApi(options: Partial<ApiConfig>): void {
   Object.assign(config, options);
 }
 
@@ -135,6 +146,8 @@ export async function api<K extends RouteKey>(route: K, options: CallOptions<K>)
   const url = config.baseUrl + buildPath(route.slice(space + 1), options.params as Record<string, string> | undefined);
 
   const headers: Record<string, string> = { Accept: "application/json" };
+  const token = await config.getAuthToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
   const guest = loadGuest();
   if (guest) headers["X-Guest-Token"] = guest.guestToken;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
@@ -154,7 +167,8 @@ export async function api<K extends RouteKey>(route: K, options: CallOptions<K>)
       method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      credentials: "same-origin",
+      // The API is on another origin and uses tokens, never cookies.
+      credentials: "omit",
       signal: controller.signal,
     });
   } catch (cause) {

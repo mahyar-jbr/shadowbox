@@ -20,7 +20,7 @@ const jsonResponse = (status: number, body: unknown) =>
 
 beforeEach(() => {
   vi.stubGlobal("localStorage", memoryStorage());
-  configureApi({ baseUrl: "/api", timeoutMs: 20_000, fetch: createMockFetch({ delayMs: 0 }) });
+  configureApi({ baseUrl: "/api", timeoutMs: 20_000, fetch: createMockFetch({ delayMs: 0 }), getAuthToken: async () => null });
 });
 
 afterEach(() => {
@@ -71,6 +71,36 @@ describe("errors", () => {
     controller.abort();
     const error = await call.catch((e: unknown) => e);
     expect(error).not.toBeInstanceOf(ApiRequestError);
+  });
+});
+
+describe("requests", () => {
+  it("go to the API's own address with the signed-in token and no cookies", async () => {
+    let seen: { url: string; init?: RequestInit } | undefined;
+    configureApi({
+      baseUrl: "https://api.example.test",
+      getAuthToken: async () => "user-token",
+      fetch: async (input, init) => {
+        seen = { url: String(input), init };
+        return jsonResponse(200, { ok: true, version: "t", db: "ok" });
+      },
+    });
+    await api("GET /health", {});
+    expect(seen?.url).toBe("https://api.example.test/health");
+    expect(new Headers(seen?.init?.headers).get("Authorization")).toBe("Bearer user-token");
+    expect(seen?.init?.credentials).toBe("omit");
+  });
+
+  it("send no Authorization header when signed out", async () => {
+    let auth: string | null = "unset";
+    configureApi({
+      fetch: async (_input, init) => {
+        auth = new Headers(init?.headers).get("Authorization");
+        return jsonResponse(200, { ok: true, version: "t", db: "ok" });
+      },
+    });
+    await api("GET /health", {});
+    expect(auth).toBeNull();
   });
 });
 

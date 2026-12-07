@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useParams } from "react-router";
 import { MESSAGES, configureApi } from "../api/client";
@@ -33,6 +33,8 @@ beforeEach(() => {
   calls = [];
   const mock = createMockFetch({ delayMs: 0 });
   configureApi({
+    baseUrl: "/api",
+    getAuthToken: async () => null,
     fetch: (input, init) => {
       calls.push(`${init?.method ?? "GET"} ${String(input)}`);
       return mock(input, init);
@@ -47,9 +49,9 @@ it("shows the line and the footer note", () => {
   expect(screen.getByText(FOOTER_NOTE)).toBeTruthy();
 });
 
-it("wakes the backend as it loads", () => {
+it("wakes the backend as it loads", async () => {
   renderLanding();
-  expect(calls).toContain("GET /api/health");
+  await waitFor(() => expect(calls).toContain("GET /api/health"));
 });
 
 it("opens the sample case with no account", async () => {
