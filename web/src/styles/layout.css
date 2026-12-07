@@ -28,7 +28,8 @@
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding-inline: var(--page-gutter);
+  /* Keeps text clear of the notch when a phone is turned sideways */
+  padding-inline: max(var(--page-gutter), env(safe-area-inset-left)) max(var(--page-gutter), env(safe-area-inset-right));
 }
 
 .shell__header {
@@ -77,7 +78,7 @@
 }
 
 .shell__footer {
-  padding-block: var(--space-5) var(--space-6);
+  padding-block: var(--space-5) max(var(--space-6), env(safe-area-inset-bottom));
   border-top: var(--border-thin) solid var(--color-line);
 }
 

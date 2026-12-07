@@ -75,7 +75,8 @@
   display: grid;
   gap: var(--space-2);
   margin: 0 calc(var(--page-gutter) * -1);
-  padding: var(--space-3) var(--page-gutter) var(--space-4);
+  /* Clear of the iPhone home bar */
+  padding: var(--space-3) var(--page-gutter) max(var(--space-4), env(safe-area-inset-bottom));
   background: var(--color-paper);
   box-shadow: var(--shadow-dock);
 }
@@ -214,4 +215,19 @@
   height: 20px;
   margin: 0;
   accent-color: var(--color-action);
+}
+
+/* Short screens (a phone turned sideways): a docked answer box would cover most of the
+   conversation, so it sits after the transcript and scrolls with the page instead. */
+@media (max-height: 500px) {
+  .rehearsal__dock {
+    position: static;
+    margin-top: var(--space-4);
+    box-shadow: none;
+    border-top: var(--border-thin) solid var(--color-line);
+  }
+
+  .rehearsal__log > * {
+    scroll-margin-bottom: var(--space-4);
+  }
 }
