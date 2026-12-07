@@ -1,0 +1,89 @@
+/* The rehearsal screen. The answer box stays docked at the bottom on phones. */
+
+.rehearsal__back {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-base);
+}
+
+.rehearsal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.rehearsal__title {
+  margin-bottom: var(--space-1);
+}
+
+.rehearsal__phase {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+}
+
+.rehearsal__note {
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.rehearsal__log {
+  margin-bottom: var(--space-4);
+}
+
+/* Room for the docked answer box when a new message scrolls into view */
+.rehearsal__log > * {
+  scroll-margin-bottom: 16rem;
+}
+
+.rehearsal__waiting {
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.notice__links {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.notice__links li {
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+}
+
+.rehearsal__paused,
+.rehearsal__end {
+  margin-top: var(--space-4);
+}
+
+.rehearsal__end:focus {
+  outline: none;
+}
+
+.rehearsal__end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.rehearsal__dock {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 calc(var(--page-gutter) * -1);
+  padding: var(--space-3) var(--page-gutter) var(--space-4);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-dock);
+}
+
+.rehearsal__answer {
+  resize: vertical;
+}
+
+.rehearsal__retry-hint {
+  margin: 0;
+}
