@@ -124,6 +124,9 @@ time,
 }
 
 .field__input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: var(--tap-min);
   padding: var(--space-3);
   border: var(--border-thin) solid var(--color-line-strong);
