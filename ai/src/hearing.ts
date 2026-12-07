@@ -18,6 +18,19 @@ import { checkInput, checkReply, NO_ADVICE_LINE, PAUSE_LINE, safeLine } from "./
 
 type Reply = AiStep["replies"][number];
 
+/**
+ * What the model decided for this turn, when it was asked (replies.ts). Without
+ * choices the hearing runs on code alone.
+ */
+export type TurnChoices = {
+  /** A bank followup to ask before moving on, because the answer missed the question. */
+  followup?: BankItem;
+  /** The landlord's answer to the tenant's question, already checked and cut to length. */
+  landlordAnswer?: string;
+  /** The landlord's positions, picked from the bank to fit the facts. */
+  positions?: BankItem[];
+};
+
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -109,7 +122,14 @@ function nextTurnInfo(expects: NextTurn) {
  * waits for the user. After the landlord's side begins, the landlord's positions
  * follow. Past the last line, the round is done.
  */
-function stepFrom(bank: Bank, start: number, facts: CaseFacts, turns: Turn[], lead: Reply[] = []): AiStep {
+function stepFrom(
+  bank: Bank,
+  start: number,
+  facts: CaseFacts,
+  turns: Turn[],
+  lead: Reply[] = [],
+  positions?: BankItem[],
+): AiStep {
   const sequence = sequenceOf(bank);
   const replies = [...lead];
   let phase: Phase = sequence[Math.min(start, sequence.length - 1)].phase as Phase;
@@ -118,7 +138,7 @@ function stepFrom(bank: Bank, start: number, facts: CaseFacts, turns: Turn[], le
     phase = item.phase as Phase;
     replies.push(toReply(item, facts, turns));
     const startsLandlordSide = item.phase === "respondent_case" && sequence[i - 1]?.phase !== "respondent_case";
-    if (startsLandlordSide) for (const p of pickPositions(bank, facts)) replies.push(toReply(p, facts, turns));
+    if (startsLandlordSide) for (const p of positions ?? pickPositions(bank, facts)) replies.push(toReply(p, facts, turns));
     if (item.expects !== "none") {
       return { replies, phase, next: nextTurnInfo(item.expects), roundDone: false, guard: null };
     }
@@ -138,7 +158,7 @@ function cursorFrom(bank: Bank, turns: Turn[]): number {
 }
 
 /** The last sequence line said, so we know what the user was answering. */
-function lastAsked(bank: Bank, turns: Turn[]): BankItem | undefined {
+export function lastAsked(bank: Bank, turns: Turn[]): BankItem | undefined {
   const byId = new Map(sequenceOf(bank).map((i) => [i.id, i]));
   for (let t = turns.length - 1; t >= 0; t--) {
     const id = turns[t].questionId;
@@ -167,7 +187,7 @@ export function openRound(facts: CaseFacts, opts: { startPhase?: Phase } = {}): 
  * user's masked answer. The rule guard runs on both sides; Nova's checks, followups and
  * wording join in later tickets.
  */
-export function turn(facts: CaseFacts, round: RoundState, userText: string): AiStep {
+export function turn(facts: CaseFacts, round: RoundState, userText: string, choices: TurnChoices = {}): AiStep {
   const bank = getBank(facts.caseType);
   const sequence = sequenceOf(bank);
   const turns: Turn[] = [...round.turns, { seq: round.turns.length + 1, speaker: "user", text: userText }];
@@ -198,14 +218,27 @@ export function turn(facts: CaseFacts, round: RoundState, userText: string): AiS
     return guarded({ replies: [toReply(end, facts, turns)], phase: "closing", next: null, roundDone: true, guard: check.flag });
   }
 
+  // The answer missed the question: ask the followup, and stay on the same question.
+  if (choices.followup && asked) {
+    return guarded({
+      replies: [toReply(choices.followup, facts, turns)],
+      phase: asked.phase as Phase,
+      next: nextTurnInfo("answer"),
+      roundDone: false,
+      guard: check.flag,
+    });
+  }
+
   // The user just asked the landlord a question: the landlord answers first.
   const lead: Reply[] = [];
-  if (lastAsked(bank, round.turns)?.expects === "question") {
+  if (asked?.expects === "question" && choices.landlordAnswer) {
+    lead.push({ speaker: "other_side", text: choices.landlordAnswer });
+  } else if (asked?.expects === "question") {
     const used = new Set(round.turns.map((t) => t.questionId));
     const answers = poolOf(bank, "answer");
     const answer = answers.find((a) => !used.has(a.id)) ?? answers[0];
     if (answer) lead.push(toReply(answer, facts, turns));
   }
 
-  return guarded({ ...stepFrom(bank, cursor, facts, turns, lead), guard: check.flag });
+  return guarded({ ...stepFrom(bank, cursor, facts, turns, lead, choices.positions), guard: check.flag });
 }
