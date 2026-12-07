@@ -122,7 +122,7 @@ Your browser turns speech into text and reads replies aloud, so each turn of a p
 | Amazon Bedrock with Amazon Nova 2 Lite | Reads evidence, plays the adjudicator and the other side, scores clarity, and checks every message. Called through the US inference profile, so prompts stay in US Regions |
 | Amazon S3 | Private storage for evidence and hearing packs, one folder per user |
 | Amazon EventBridge | Every night: starts a Lambda that checks the app is healthy and within the free plan's limits, emails us if not, and deletes expired cases |
-| AWS Budgets | Email alerts at $25 and $50 |
+| AWS Budgets and Cost Anomaly Detection | Email alerts at $25, $50 and $100 a month, and for any unusual spend from $5 |
 | AWS Agent Toolkit, Amplify skill | Tested steps for building on Gen 3. Proof of the install goes in [docs/proof/](docs/proof/) |
 
 Gen 3 is new, so we checked every detail we rely on against the official docs on Dec 7, 2026. The results, and the few left to test, are in [ARCHITECTURE.md](ARCHITECTURE.md#14-to-verify).
