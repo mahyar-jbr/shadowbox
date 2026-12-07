@@ -14,6 +14,7 @@ import {
   type Turn,
 } from "../../api/contract.ts";
 import { getBank, poolOf, sequenceOf, type Bank, type BankItem } from "./bank.ts";
+import { checkInput, checkReply, NO_ADVICE_LINE, PAUSE_LINE, safeLine } from "./guard.ts";
 
 type Reply = AiStep["replies"][number];
 
@@ -146,16 +147,25 @@ function lastAsked(bank: Bank, turns: Turn[]): BankItem | undefined {
   return undefined;
 }
 
+/** Every line is checked before it's sent; a blocked one becomes a safe line in the same role. */
+function guarded(step: AiStep): AiStep {
+  return {
+    ...step,
+    replies: step.replies.map((r) => (checkReply(r.text).allowed ? r : { ...r, text: safeLine(r.speaker) })),
+  };
+}
+
 export function openRound(facts: CaseFacts, opts: { startPhase?: Phase } = {}): AiStep {
   const bank = getBank(facts.caseType);
   const sequence = sequenceOf(bank);
   const start = opts.startPhase ? Math.max(0, sequence.findIndex((i) => i.phase === opts.startPhase)) : 0;
-  return stepFrom(bank, start, facts, []);
+  return guarded(stepFrom(bank, start, facts, []));
 }
 
 /**
  * One user turn. `round.turns` are the saved turns before this one; `userText` is the
- * user's masked answer. The guard and Nova's followups and wording join in later tickets.
+ * user's masked answer. The rule guard runs on both sides; Nova's checks, followups and
+ * wording join in later tickets.
  */
 export function turn(facts: CaseFacts, round: RoundState, userText: string): AiStep {
   const bank = getBank(facts.caseType);
@@ -168,9 +178,24 @@ export function turn(facts: CaseFacts, round: RoundState, userText: string): AiS
     return { replies: [], phase: "closing", next: null, roundDone: true, guard: null };
   }
 
+  // The guard sees the user's words first. Distress pauses the round with the crisis
+  // card. A request for advice or a prediction gets a refusal in role, the referral
+  // card, and the same question again, so the hearing picks up where it was.
+  const check = checkInput(userText);
+  const asked = lastAsked(bank, round.turns);
+  if (check.flag && asked && asked.expects !== "none") {
+    const phase = asked.phase as Phase;
+    const next = nextTurnInfo(asked.expects);
+    const replies: Reply[] =
+      check.flag === "distress"
+        ? [{ speaker: "adjudicator", text: PAUSE_LINE }]
+        : [{ speaker: "adjudicator", text: NO_ADVICE_LINE }, toReply(asked, facts, turns)];
+    return guarded({ replies, phase, next, roundDone: false, guard: check.flag, referral: check.referral });
+  }
+
   if (userTurns >= LIMITS.userTurnsPerRound) {
     const end = sequence[sequence.length - 1];
-    return { replies: [toReply(end, facts, turns)], phase: "closing", next: null, roundDone: true, guard: null };
+    return guarded({ replies: [toReply(end, facts, turns)], phase: "closing", next: null, roundDone: true, guard: check.flag });
   }
 
   // The user just asked the landlord a question: the landlord answers first.
@@ -182,5 +207,5 @@ export function turn(facts: CaseFacts, round: RoundState, userText: string): AiS
     if (answer) lead.push(toReply(answer, facts, turns));
   }
 
-  return stepFrom(bank, cursor, facts, turns, lead);
+  return guarded({ ...stepFrom(bank, cursor, facts, turns, lead), guard: check.flag });
 }
