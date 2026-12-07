@@ -6,10 +6,11 @@ import type { GuardFlag, Referral } from "../../api/contract.ts";
 // Product copy, word for word. Change it only with Mahyar.
 export const REFERRAL_TEXT =
   "I can't give legal advice. For free help, talk to Tenant Duty Counsel on your hearing day, a community legal clinic, or the Law Society Referral Service. Want to keep practicing?";
+/** The crisis card's text, word for word. */
 export const CRISIS_TEXT =
   "If you're thinking about hurting yourself or you don't feel safe, call or text 9-8-8 any time. If you're in danger right now, call 9-1-1.";
 
-export const LEGAL_HELP: Referral = {
+const LEGAL_HELP: Referral = {
   kind: "legal_help",
   text: REFERRAL_TEXT,
   links: [
@@ -20,7 +21,7 @@ export const LEGAL_HELP: Referral = {
   ],
 };
 
-export const CRISIS: Referral = {
+const CRISIS: Referral = {
   kind: "crisis",
   text: CRISIS_TEXT,
   links: [
@@ -92,7 +93,7 @@ const ADVICE = [
   /\b(is (it|this|that) legal|am I allowed to)\b/i,
 ];
 
-export type InputCheck = { flag: GuardFlag; referral?: Referral };
+type InputCheck = { flag: GuardFlag; referral?: Referral };
 
 /** The card that goes with a flag, whether the rules or Nova raised it. */
 export function referralFor(flag: GuardFlag): Referral | undefined {
@@ -138,8 +139,9 @@ const REPLY_BLOCKS: { name: string; re: RegExp }[] = [
   { name: "statute", re: /\b(section|s\.|subsection)\s*\d+|\bResidential Tenancies Act\b|\bRTA\b/i },
 ];
 
-export type ReplyCheck = { allowed: true } | { allowed: false; reason: string };
+type ReplyCheck = { allowed: true } | { allowed: false; reason: string };
 
+/** Whether a line may be said: it must not judge, predict, advise, give a percentage or cite law. */
 export function checkReply(text: string): ReplyCheck {
   const hit = REPLY_BLOCKS.find((b) => b.re.test(text));
   return hit ? { allowed: false, reason: hit.name } : { allowed: true };

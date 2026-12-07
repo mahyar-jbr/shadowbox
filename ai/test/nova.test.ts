@@ -1,3 +1,4 @@
+// Tests for callNovaJson: success, retry, fallback, logging without text, and the request it builds.
 import type { ConverseCommandInput, ConverseCommandOutput } from "@aws-sdk/client-bedrock-runtime";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";

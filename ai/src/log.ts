@@ -1,3 +1,4 @@
+// The one log line per model call: counts and timings, never text.
 /** Which AI job made a call. */
 export type AiJob = "reader" | "other_side" | "followup" | "scorer" | "guard" | "live_check";
 
@@ -19,6 +20,7 @@ export type AiCallLog = {
 
 export type Logger = (entry: AiCallLog) => void;
 
+/** Writes each call's log line as JSON to the console (CloudWatch, in Lambda). */
 export const consoleLogger: Logger = (entry) => {
   console.log(JSON.stringify({ type: "ai_call", ...entry }));
 };

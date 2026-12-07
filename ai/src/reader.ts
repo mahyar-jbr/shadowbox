@@ -67,6 +67,7 @@ const SYSTEM = [
   "Never judge relevance, strength, credibility or who is right. Don't guess a year a date doesn't show; use the document's own year if it has one.",
 ].join(" ");
 
+/** Reads one uploaded file. Throws a ReaderError, with a message to show, when it can't. */
 export async function readEvidence(input: ReadEvidenceInput, deps: ReaderDeps): Promise<ReadEvidenceResult> {
   const bytes = await deps.getFile(input.file.s3Key);
   if (bytes.byteLength > LIMITS.maxFileBytes) throw new ReaderError("too_large", MESSAGES.size);

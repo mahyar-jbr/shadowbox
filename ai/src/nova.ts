@@ -1,3 +1,5 @@
+// The one way the AI module asks Nova 2 Lite for JSON: build the Converse request,
+// validate the answer, retry once, fall back safely, and log counts only.
 import {
   BedrockRuntimeClient,
   ConverseCommand,
@@ -13,6 +15,7 @@ import { consoleLogger, type AiJob, type Logger } from "./log.ts";
 /** One Converse call. Tests pass a fake; the API passes `bedrockConverse()`. */
 export type ConverseFn = (input: ConverseCommandInput) => Promise<ConverseCommandOutput>;
 
+/** The real Converse call, through the Bedrock client in the US profile's Region. */
 export function bedrockConverse(client = new BedrockRuntimeClient({ region: NOVA_REGION })): ConverseFn {
   return (input) => client.send(new ConverseCommand(input));
 }
@@ -43,11 +46,12 @@ export type JsonCallResult<T> = { value: T; ok: boolean; attempts: number };
 const RETRY_NOTE = "Your last reply did not match the required format. Reply again, using only the required format.";
 
 /** A JSON schema Bedrock accepts: the zod schema without its "$schema" key. */
-export function toToolSchema(schema: z.ZodType): Record<string, unknown> {
+function toToolSchema(schema: z.ZodType): Record<string, unknown> {
   const { $schema: _ignored, ...rest } = z.toJSONSchema(schema) as Record<string, unknown>;
   return rest;
 }
 
+/** The Converse request for one attempt: the model, the prompt, and a forced tool in tool mode. */
 export function buildConverseInput<T>(o: JsonCallOptions<T>, retry: boolean): ConverseCommandInput {
   const toolName = o.toolName ?? "answer";
   const messages = retry ? withRetryNote(o.messages) : o.messages;
