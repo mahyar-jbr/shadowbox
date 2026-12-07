@@ -2,7 +2,7 @@
 
 Every ticket for the current phase: who owns it, what it needs first, and where it stands. For phases and gates, see [ROADMAP.md](ROADMAP.md). For how the parts fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Next gate:** Dec 14, a typed round of the sample case works end to end on the live URL. **On track.**
+> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Next gate:** Dec 14, a typed round of the sample case works end to end on the live URL. **On track, with two risks:** our new AWS account (SB-45) and moving the API onto Lambda (SB-46).
 
 **State:** ⬜ To do · 🔨 Doing · 👀 In review · ✅ Done · ⏳ Waiting · 🚫 Blocked
 **🎯 Gate 1 path:** do these first. Everything else can slip into next week without missing the gate.
@@ -21,12 +21,12 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 |---|---|---|---|---|
 | 🧭 Setup and coordination | Mahyar | 8 | 6 | 4 of 8 |
 | 📋 Accounts and admin | Mahyar | 3 | 1 | 0 of 3 |
-| ☁️ Hosting | Mahyar | 6 | 5 | 0 of 6 |
+| ☁️ Hosting | Mahyar | 7 | 6 | 0 of 7 |
 | 🤖 AI | Mahyar | 7 | 6 | 0 of 7 |
 | 🎨 Front end | Mahyar | 10 | 5 | 1 of 10 |
 | 🗄️ Backend and data | Kasra | 9 | 6 | 0 of 9 |
 | 📣 Sample files and testers | Kasra | 2 | 0 | 0 of 2 |
-| **Total** | | **45** | **29** | **5 of 45** |
+| **Total** | | **46** | **30** | **5 of 46** |
 
 ## Who waits on whom
 
@@ -36,7 +36,8 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 | Kasra, to push code | Accepting the repo invite | SB-4 | Kasra | Dec 7 |
 | Kasra, for stubs and routes | Signed API contract | SB-5 | Mahyar and Kasra | Dec 8 |
 | Kasra, for stubs, tables and sign-in | Scaffolded app | SB-11 | Mahyar | Dec 8 |
-| Kasra, for rounds and turns | AI module with canned replies | SB-14 | Mahyar | Dec 9 |
+| Kasra, for rounds and turns | AI module with canned replies | SB-14 | Mahyar | Dec 10 |
+| Everyone, for routes on the live URL | The API stack on Lambda | SB-46 | Mahyar | Dec 10 |
 | Kasra, for guest mode | Hand-checked sample seed | SB-42 | Mahyar | Dec 9 |
 | Mahyar, for every screen with data | Scripted route stubs | SB-27 | Kasra | Dec 9 |
 | Mahyar, for testing the evidence reader | Six sample files | SB-34 | Kasra | Dec 9 |
@@ -72,18 +73,19 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-10 | 🎯 Install the Amplify skill in the AWS Agent Toolkit | S | SB-45 | Dec 7 | AWS CLI 2.35 or later; command output and a screenshot in `docs/proof/`, with no account IDs or keys visible; the exact skill name noted |
-| ⬜ | SB-11 | 🎯 Scaffold the Gen 3 app | M | SB-10 | Dec 8 | The Gen 3 app hosts the React + Vite app in `web/` (no server-side rendering) on the same origin as the backend; a deep link survives a refresh; lint and Vitest run; Nova 2 Lite callable from the backend on preview; secrets set per environment; migration command and folder layout written down; the front end runs without Docker on the MacBook Air; README "Run it yourself" updated |
-| ⬜ | SB-12 | 🎯 Check every "to verify" Gen 3 fact | M | none; skill rows need SB-10 | Dec 8 | Each "to verify" row in ARCHITECTURE section 14 marked confirmed or wrong, with a source; anything wrong flagged the same day |
-| ⬜ | SB-13 | 🎯 Deploy preview and production | M | SB-11 | Dec 9 | Production deploys on merge to `main`; one preview environment, deployed only when needed; both serve the web app and a deep-link refresh works; `/health` answers 200 on the live URL; rollback steps in ARCHITECTURE section 11 |
+| ⬜ | SB-10 | 🎯 Install the Amplify skill in the AWS Agent Toolkit | S | none; SB-45 if the toolkit needs the account | Dec 8 | AWS CLI 2.35 or later; a screenshot of the install command and its success message in `docs/proof/`, showing no account IDs, keys or agent names; the exact skill name noted |
+| ⬜ | SB-11 | 🎯 Scaffold the Gen 3 app | M | SB-10 | Dec 8 | The Gen 3 app (database, sign-in, Data API) hosts the React + Vite app in `web/` with no server-side rendering; deep links work through the SPA fallback; lint and Vitest run; the `migrations/` folder and its command written down; local runs with Finch on the Mac mini, and the front end runs on the MacBook Air without it; README "Run it yourself" updated |
+| 🔨 | SB-12 | 🎯 Check every "to verify" Gen 3 fact | M | none; skill rows need SB-10 | Dec 8 | Each "to verify" row in ARCHITECTURE section 14 marked confirmed or wrong, with a source; the plan changes written into ARCHITECTURE and the README cost section by the owner; the two rows that need a deploy (the 7-day pause, hours per awake hour) measured after SB-13 |
+| ⬜ | SB-13 | 🎯 Deploy the dev and production apps | M | SB-11, SB-45 | Dec 9 | A `shadowbox-dev` app for previews, with its own 100 backend hours; the production app deploys only `main`, with deploy-on-push and pull-request previews off; both serve the web app and deep links work; rollback steps in ARCHITECTURE section 11 |
 | ⬜ | SB-41 | 🎯 AWS Budgets alerts at $25 and $50 | S | SB-45 | Dec 9 | Both alerts email us, and they are set before the first Nova call on preview |
-| ⬜ | SB-44 | Nightly check and usage watch | S | SB-13 | Dec 12 | A nightly Lambda calls `/health` and reads backend hours, build compute and database size; it emails us when `/health` fails or a limit passes 50% or 80% (`/purge` joins it in Phase 2) |
+| ⬜ | SB-44 | Nightly check and usage watch | S | SB-46 | Dec 12 | A nightly Lambda in the API stack calls `/health` and reads backend hours, build compute and database size; it emails us when `/health` fails or a limit passes 50% or 80% (`/purge` joins it in Phase 2) |
+| ⬜ | SB-46 | 🎯 API stack on Lambda | M | SB-11, SB-45 | Dec 10 | One SAM template per app deploys the Hono API on a Lambda behind a Function URL (CORS for the app's addresses), the private S3 evidence bucket and the nightly Lambda; `/health` answers through it; rollback by Lambda alias; `api/contract.ts` updated for the API base URL and `Authorization: Bearer` with the user's token, signed off by Kasra; ARCHITECTURE sections 1, 3, 4, 8, 11 and 13 and the README build sections updated |
 
 ## 🤖 Mahyar · AI
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-14 | 🎯 AI module skeleton | S | SB-5, SB-11 | Dec 9 | `ai/` exports `openRound`, `turn`, `readEvidence` and `score` with the contract's types, returning canned data; one shared helper gets JSON from Nova (schema, one retry, safe fallback); a real Nova 2 Lite call works on preview; every call logs tokens and latency, never text |
+| ⬜ | SB-14 | 🎯 AI module skeleton | S | SB-5; the live call needs SB-46 | Dec 10 | `ai/` exports `openRound`, `turn`, `readEvidence` and `score` with the contract's types, returning canned data; one shared helper gets JSON from Nova (schema, one retry, safe fallback); one real Nova 2 Lite call with an image works from the API Lambda through the `us.` profile; every call logs tokens and latency, never text |
 | ⬜ | SB-15 | Evidence reader | M | SB-14, SB-34 | Dec 13 | The six sample files are read into title, date, summary, events and at most about 1,500 characters of masked text, each in under 10 s on preview; the hydro bill's account number comes out as `[hidden]`; a HEIC or oversized file gets a plain message, not a crash; checked against the seed, never used as it |
 | ⬜ | SB-16 | 🎯 T6 question bank v1 | M | SB-3 | Dec 10 | JSON for all six phases plus the other side's responses; stable question IDs; every slot names the case or timeline field that fills it; every item has a phase and a public source; a test checks the format |
 | ⬜ | SB-17 | 🎯 Adjudicator and other-side replies | M | SB-43 | Dec 12 | Code fills bank questions from case facts, so most adjudicator lines need no Nova call; Nova plays the other side and asks one short follow-up when an answer misses the question; code cuts replies at 40 words, at a sentence end; schema-valid on 50 test turns after one retry; median turn under 2.5 s on preview, over 20 turns |
@@ -96,7 +98,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | ✅ | SB-19 | 🎯 Design basics | S | none | Dec 8 | Colors, type and spacing picked and passing WCAG AA contrast; styles for the two AI speakers; a tokens file (CSS variables) and a short note in `docs/` |
-| ⬜ | SB-20 | 🎯 App shell and landing | M | SB-5, SB-19 | Dec 9 | The React + Vite app in `web/`, on local mocks typed from the contract until the routes land; phone-first layout; footer copy on every screen; landing with **Try the sample case** and **Start my own** that calls `/health` as it loads, to wake the backend; a typed API client from the contract that shows `ApiError.message`; the guest token kept and sent as `X-Guest-Token` |
+| 🔨 | SB-20 | 🎯 App shell and landing | M | SB-5, SB-19 | Dec 9 | The React + Vite app in `web/`, on local mocks typed from the contract until the routes land; phone-first layout; footer copy on every screen; landing with **Try the sample case** and **Start my own** that calls `/health` as it loads, to wake the backend; a typed API client from the contract, with the API's base URL set per environment, that shows `ApiError.message`; signed-in calls send the user's token as `Authorization: Bearer`; the guest token kept and sent as `X-Guest-Token` |
 | ⬜ | SB-21 | 🎯 Case page and timeline | M | SB-20 | Dec 10 | A case page with Evidence, Timeline and Rehearse; events by date with exhibit numbers; **Looks right** saves; dates show correctly in Toronto time (unit test). Edit, add and delete may slip past the gate |
 | ⬜ | SB-22 | 🎯 Typed rehearsal screen | M | SB-20 | Dec 11 | Speaker cards, typed box, captions, current phase, who you're answering; several replies per turn; referral and crisis cards; Try again on a network error; the guest note at the start; End round stops on screen only. Against the scripted stubs (or the same scripts in local mocks), every case shows (two replies, referral, crisis with pause, `roundDone`, a 429 message, a network error), and a keyboard-only run passes |
 | ⬜ | SB-23 | Consent and new case screens | S | SB-27; SB-25 for a real case | Dec 13 | Exact consent copy and checkbox, asked for every new case; no path to upload without consent; type, hearing date and title create a case |
@@ -111,13 +113,13 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | ⬜ | SB-26 | 🎯 Masking module | S | SB-4 | Dec 9 | SIN-like, card-like (Luhn) and bank-account-like numbers become `[hidden]`; unit tests for each, and for phone numbers and dates that must stay |
-| ⬜ | SB-27 | 🎯 Scripted route stubs | M | SB-5, SB-11 | Dec 9 | Every contract route returns contract-shaped data from the same origin as the web app; scripted turns: "should I" gives the referral, "test distress" the crisis card, turn 2 two replies, turn 5 `roundDone`; `X-Guest-Token` works |
-| ⬜ | SB-28 | 🎯 Postgres tables and real `/health` | S | SB-5, SB-11 | Dec 10 | Migrations create cases, exhibits, events, rounds, turns (with `question_id`) and metrics as signed off in SB-5, on preview and production, with the command from SB-11; `/health` returns the version and a real database check |
-| ⬜ | SB-29 | 🎯 Guest mode and the sample case | M | SB-28, SB-42 | Dec 11 | `POST /guest` returns a token and the guest's own copy of the sample case's rows from `sample/seed.json`, never copies of files; events start unapproved; guest rows are set to delete after 24 hours |
-| ⬜ | SB-30 | 🎯 Read a case and save its timeline | S | SB-28 | Dec 11 | `GET /cases/:id` and `PUT /cases/:id/timeline`, each checking that the case belongs to the caller, guest or user |
+| ⬜ | SB-27 | 🎯 Scripted route stubs | M | SB-5 | Dec 9 | The Hono app returns contract-shaped data for every route, run with plain Node locally, then on the API Lambda once SB-46 lands; scripted turns: "should I" gives the referral, "test distress" the crisis card, turn 2 two replies, turn 5 `roundDone`; `X-Guest-Token` works |
+| ⬜ | SB-28 | 🎯 Postgres tables and real `/health` | S | SB-5, SB-11 | Dec 10 | Migrations in `migrations/` create cases, exhibits, events, rounds, turns (with `question_id`) and metrics as signed off in SB-5, each with its own grants and row-level security policies, and run on deploy in the dev and production apps; a database dump before any destructive one; `/health` returns the version and a real database check |
+| ⬜ | SB-29 | 🎯 Guest mode and the sample case | M | SB-28, SB-42 | Dec 11 | `POST /guest` returns a token and the guest's own copy of the sample case's rows from `sample/seed.json`, never copies of files; events start unapproved; guest rows are written with the Data API's service role and an explicit guest check, and set to delete after 24 hours |
+| ⬜ | SB-30 | 🎯 Read a case and save its timeline | S | SB-28 | Dec 11 | `GET /cases/:id` and `PUT /cases/:id/timeline`, through the Data API as the signed-in user, so row-level security checks ownership (guests: service role plus an explicit guest check) |
 | ⬜ | SB-31 | 🎯 Rounds and turns | M | SB-14, SB-26, SB-28 | Dec 11 | `POST /rounds` and `POST /turn` call `ai.openRound` and `ai.turn` (canned until SB-43 and SB-17 land), mask and save turns with their question IDs, and return `replies`; `clientTurnId` makes a retry safe; no approved events gives `invalid_input`; 5 rounds per guest token |
-| ⬜ | SB-32 | Better Auth sign-in | M | SB-11 | Dec 12 | Email and password sign-up, sign-in and sign-out, with no email verification unless SB-12 finds Gen 3 can send email; the session is checked on every signed-in route |
-| ⬜ | SB-33 | Evidence upload and read routes | M | SB-14, SB-26, SB-32 | Dec 13 | `POST /evidence/upload-url` returns a pre-signed POST in the user's own folder, with a 10 MB limit and a fixed content type; bucket CORS allows only our app's addresses; `POST /evidence/:exhibitId/read` saves masked text and events |
+| ⬜ | SB-32 | Better Auth sign-in | M | SB-11 | Dec 12 | Email and password sign-up, sign-in and sign-out with Gen 3's Better Auth; email verification off for the hackathon, password reset through the built-in email; the API checks the user's token on every signed-in route |
+| ⬜ | SB-33 | Evidence upload and read routes | M | SB-14, SB-26, SB-32, SB-46 | Dec 13 | `POST /evidence/upload-url` returns a pre-signed POST in the user's own folder, with a 10 MB limit and a fixed content type; bucket CORS allows only our app's addresses; `POST /evidence/:exhibitId/read` saves masked text and events |
 | ⬜ | SB-40 | Create, list and edit cases | S | SB-28 | Dec 13 | `POST /cases` (consent required), `GET /cases` and `PATCH /cases/:id`, each checking the caller |
 
 ## 📣 Kasra · Sample files and testers

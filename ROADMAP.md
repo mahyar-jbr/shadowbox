@@ -2,7 +2,7 @@
 
 What happens when, who owns it, and whether we're on track. For what Shadowbox is, see [README.md](README.md). For how it's built, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Status (Dec 7, 2026):** Phase 1, setup and skeleton. Next gate: Dec 14, a typed practice round works end to end on the live URL. **On track.**
+> **Status (Dec 7, 2026):** Phase 1, setup and skeleton. Next gate: Dec 14, a typed practice round works end to end on the live URL. **On track, with two risks:** our new AWS account and moving the API onto Lambda.
 
 Everything we build holds to three rules: practice, never advice; clarity, not case strength; private by default. A milestone that breaks one of them isn't done.
 
@@ -47,7 +47,7 @@ gantt
     Pack view, My case, delete     :fe5, 2026-12-17, 2026-12-22
     Accessibility check and polish :fe6, 2026-12-22, 2027-01-04
     section AI and hosting
-    Account, app live, budgets     :ai1, 2026-12-07, 2026-12-10
+    Account, app, API, budgets     :ai1, 2026-12-07, 2026-12-11
     Seed, hearing logic, replies   :ai2, 2026-12-09, 2026-12-13
     Reader, nightly usage check    :ai3, 2026-12-12, 2026-12-14
     Scorer, Nova guard, CI         :ai4, 2026-12-13, 2026-12-16
@@ -155,7 +155,7 @@ These are the big deliverables. Day-to-day tickets are in [BACKLOG.md](BACKLOG.m
 
 | Risk | Likely | Impact | What we do | Owner |
 |---|---|---|---|---|
-| Gen 3 works differently from our research | Medium | High | Check every "to verify" fact with the Amplify skill and docs; update ARCHITECTURE the same day | Mahyar |
+| Gen 3 works differently from our research | Happened | High | Gen 3 has no place for our own server code, so the API runs on Lambda (SB-46). Every other fact is checked with the Amplify skill and docs, and ARCHITECTURE is updated the same day | Mahyar |
 | Production uses up the free plan's 100 backend hours and pauses until the 1st | Medium | High | No keep-alive; develop locally; the preview only for a final check; nightly usage emails at 50% and 80% | Mahyar |
 | The backend pauses after 7 days without use during judging | Medium | High | A call every night; check whether web traffic counts as use; the nightly email flags a pause the same day, and we resume it at once | Mahyar |
 | Build hours (5 a month, shared across the account) run out and deploys stop | Medium | High | Shadowbox's own AWS account; a static front end; tests in GitHub Actions; preview deploys only when needed | Mahyar |
