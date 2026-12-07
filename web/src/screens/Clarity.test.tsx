@@ -1,0 +1,152 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { SCORE_CAPTION } from "../../../api/contract";
+import { api, configureApi, ensureGuest } from "../api/client";
+import { createMockFetch, mockScore } from "../api/mock";
+import { ClarityCard } from "../components/ClarityCard";
+import { Rehearsal } from "./Rehearsal";
+import { ScoreScreen } from "./ScoreScreen";
+
+let mock: ReturnType<typeof createMockFetch>;
+let caseId: string;
+let failScore: boolean;
+
+beforeEach(async () => {
+  localStorage.clear();
+  failScore = false;
+  mock = createMockFetch({ delayMs: 0 });
+  configureApi({
+    baseUrl: "/api",
+    getAuthToken: async () => null,
+    fetch: async (input, init) => {
+      if (failScore && String(input).endsWith("/score")) throw new TypeError("Failed to fetch");
+      return mock(input, init);
+    },
+  });
+  caseId = (await ensureGuest()).sampleCaseId;
+  const c = await api("GET /cases/:id", { params: { id: caseId } });
+  await api("PUT /cases/:id/timeline", {
+    params: { id: caseId },
+    body: { events: c.timeline.map(({ id: _id, ...e }) => ({ ...e, approved: true })) },
+  });
+});
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="cases/:id/rehearse" element={<Rehearsal />} />
+        <Route path="cases/:id/rounds/:roundId" element={<ScoreScreen />} />
+        <Route path="cases/:id" element={<p>Case page</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+async function say(text: string) {
+  const box = screen.getByLabelText(/^Your (answer|opening|question)/);
+  await userEvent.clear(box);
+  await userEvent.type(box, text);
+  await userEvent.click(screen.getByRole("button", { name: "Send" }));
+}
+
+async function playRound(answers: string[]) {
+  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
+  await screen.findByRole("log");
+  for (const answer of answers) await say(answer);
+}
+
+const FIVE = [
+  "I'm Sam Rivera, the tenant.",
+  "The heat stopped on November 3. I texted the manager that day, Exhibit 1.",
+  "When did you send the technician?",
+  "I have a photo of the thermostat.",
+  "That's all.",
+];
+
+it("scores the round when it ends, with the caption word for word", async () => {
+  renderAt(`/cases/${caseId}/rehearse`);
+  await playRound(FIVE);
+  const card = await screen.findByRole("region", { name: "Clarity" });
+  const expected = mockScore(FIVE, "x");
+  expect(within(card).getByText(String(expected.clarity))).toBeTruthy();
+  expect(within(card).getByText(SCORE_CAPTION)).toBeTruthy();
+  for (const name of ["Dates", "Exhibits", "Answers", "Time"]) expect(within(card).getByText(name)).toBeTruthy();
+  expect(within(card).getByText(`${expected.checks.exhibits} of 25`)).toBeTruthy();
+  expect(within(card).getByText("This mentions evidence without its exhibit number.")).toBeTruthy();
+});
+
+it("never says anything about winning, odds or being ready", async () => {
+  const score = mockScore(FIVE, "x");
+  const { container } = render(<ClarityCard score={score} firstRound={40} />);
+  const text = (container.textContent ?? "").replace(SCORE_CAPTION, "");
+  expect(text).not.toMatch(/\b(win|won|lose|chance|odds|likely|ready|strong|weak|verdict|outcome)\b/i);
+});
+
+it("scores a round the user ends early, and says when there's nothing to score", async () => {
+  renderAt(`/cases/${caseId}/rehearse`);
+  await playRound(["I'm the tenant. The heat stopped on November 3."]);
+  await userEvent.click(screen.getByRole("button", { name: "End round" }));
+  expect(await screen.findByRole("region", { name: "Clarity" })).toBeTruthy();
+
+  await userEvent.click(screen.getByRole("button", { name: "Start a new round" }));
+  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
+  await screen.findByRole("log");
+  await userEvent.click(screen.getByRole("button", { name: "End round" }));
+  expect(screen.getByText("You ended the round before answering, so there's nothing to score yet.")).toBeTruthy();
+});
+
+it("compares round 1 with the latest round", async () => {
+  renderAt(`/cases/${caseId}/rehearse`);
+  await playRound(["I'm the tenant."]);
+  await userEvent.click(screen.getByRole("button", { name: "End round" }));
+  const first = Number(within(await screen.findByRole("region", { name: "Clarity" })).getByText(/^\d+$/).textContent);
+
+  await userEvent.click(screen.getByRole("button", { name: "Start a new round" }));
+  await playRound(["The heat stopped on November 3, Exhibit 1."]);
+  await userEvent.click(screen.getByRole("button", { name: "End round" }));
+  const card = await screen.findByRole("region", { name: "Clarity" });
+  const latest = within(card).getByText(/^\d+$/).textContent;
+  expect(await within(card).findByText(`Round 1: ${first}. This round: ${latest}.`)).toBeTruthy();
+});
+
+it("sends the two survey answers with the round's metrics id, or skips", async () => {
+  renderAt(`/cases/${caseId}/rehearse`);
+  await playRound(["I'm the tenant."]);
+  await userEvent.click(screen.getByRole("button", { name: "End round" }));
+  await screen.findByRole("region", { name: "Clarity" });
+
+  await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
+  expect(screen.getByRole("alert").textContent).toBe("Pick an answer for both questions, or tap Skip.");
+  await userEvent.click(screen.getByRole("radio", { name: "4" }));
+  await userEvent.click(screen.getByRole("radio", { name: "No" }));
+  await userEvent.type(screen.getByLabelText("Anything else? (optional)"), "Helpful");
+  await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
+  expect(await screen.findByText("Thanks. Your answers are saved with no name or case attached.")).toBeTruthy();
+  expect(mock.feedback).toHaveLength(1);
+  expect(mock.feedback[0]).toMatchObject({ morePrepared: 4, feltLikeAdvice: false, comment: "Helpful" });
+  expect(mock.feedback[0]!.metricsId).toMatch(/^[0-9a-f-]{36}$/);
+});
+
+it("offers Try again when the score doesn't load", async () => {
+  renderAt(`/cases/${caseId}/rehearse`);
+  await playRound(["I'm the tenant."]);
+  failScore = true;
+  await userEvent.click(screen.getByRole("button", { name: "End round" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("Check your connection");
+  failScore = false;
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByRole("region", { name: "Clarity" })).toBeTruthy();
+});
+
+it("reopens a past round's score without scoring it again", async () => {
+  const round = await api("POST /rounds", { body: { caseId, mode: "typed" } });
+  await api("POST /turn", { body: { roundId: round.roundId, clientTurnId: crypto.randomUUID(), text: "On November 3, Exhibit 1." } });
+  const first = await api("POST /score", { body: { roundId: round.roundId } });
+  renderAt(`/cases/${caseId}/rounds/${round.roundId}`);
+  const card = await screen.findByRole("region", { name: "Clarity" });
+  expect(within(card).getByText(String(first.clarity))).toBeTruthy();
+  const again = await api("POST /score", { body: { roundId: round.roundId } });
+  expect(again.metricsId).toBe(first.metricsId);
+});

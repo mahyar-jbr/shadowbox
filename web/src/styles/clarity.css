@@ -1,0 +1,198 @@
+/* The Clarity card and the tester survey. One neutral hue: nothing here reads as pass or fail. */
+
+.clarity {
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.clarity__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.clarity__score {
+  margin: var(--space-1) 0 0;
+  line-height: 1;
+}
+
+.clarity__number {
+  font-size: 3.5rem;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.clarity__out {
+  color: var(--color-ink-muted);
+  font-size: var(--text-md);
+}
+
+/* The caption sits right under the number, so nobody reads the score without it */
+.clarity__caption {
+  margin: var(--space-2) 0 var(--space-3);
+  font-weight: var(--weight-bold);
+}
+
+.clarity__history {
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+}
+
+.clarity__checks {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.clarity__check {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+}
+
+.clarity__check dt {
+  display: grid;
+}
+
+.clarity__check-name {
+  font-weight: var(--weight-bold);
+}
+
+.clarity__check-what {
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.clarity__check dd {
+  display: contents;
+  margin: 0;
+}
+
+.clarity__check-value {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.clarity__bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-adjudicator-tint);
+  overflow: hidden;
+}
+
+.clarity__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--color-adjudicator);
+}
+
+.clarity__subtitle {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.clarity__highlights {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clarity__quote {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: var(--border-bar) solid var(--color-user);
+}
+
+.clarity__note {
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}
+
+.survey {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0;
+}
+
+.survey h3 {
+  margin: 0;
+}
+
+.survey__question {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.survey__question legend {
+  margin-bottom: var(--space-2);
+  font-weight: var(--weight-bold);
+}
+
+.survey__scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.survey__choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: var(--border-thin) solid var(--color-line-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.survey__choice input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-action);
+}
+
+.survey__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.survey__done {
+  font-weight: var(--weight-medium);
+}
+
+.round-list {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.round-list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap-min);
+  border-bottom: var(--border-thin) solid var(--color-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.round-list__none {
+  color: var(--color-ink-muted);
+  font-size: var(--text-base);
+}

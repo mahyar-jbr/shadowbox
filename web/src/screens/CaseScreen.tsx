@@ -32,6 +32,7 @@ export function CaseScreen() {
   const isSample = loadGuest()?.sampleCaseId === c.id;
   const exhibits = [...c.exhibits].sort((a, b) => a.number - b.number);
   const canPractice = c.timeline.some((e) => e.approved);
+  const rounds = [...c.rounds].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
 
   return (
     <div className="case">
@@ -100,6 +101,22 @@ export function CaseScreen() {
           </Link>
         ) : (
           <p>Check your timeline first, then you can practice.</p>
+        )}
+        {rounds.length > 0 && (
+          <ol className="round-list" aria-label="Your practice rounds">
+            {rounds.map((r, i) => (
+              <li key={r.id} className="round-list__item">
+                <span>Round {i + 1}</span>
+                {r.clarity != null ? (
+                  <Link to={`/cases/${c.id}/rounds/${r.id}`} aria-label={`Round ${i + 1}: Clarity ${r.clarity}. See the score`}>
+                    Clarity {r.clarity}
+                  </Link>
+                ) : (
+                  <span className="round-list__none">Not scored</span>
+                )}
+              </li>
+            ))}
+          </ol>
         )}
       </section>
     </div>

@@ -13,6 +13,9 @@ import type {
   CaseSummary,
   CreateCaseReq,
   ReadRes,
+  FeedbackReq,
+  ScoreReq,
+  ScoreRes,
   UploadUrlReq,
   UploadUrlRes,
   Exhibit,
@@ -25,7 +28,7 @@ import type {
   TimelineReq,
   TurnReq,
 } from "../../../api/contract";
-import { LIMITS, TIME_LIMITS_SEC, UPLOAD_TYPES } from "../../../api/contract";
+import { LIMITS, SCORE_CAPTION, TIME_LIMITS_SEC, UPLOAD_TYPES } from "../../../api/contract";
 import type { UploadFn } from "./client";
 import { CRISIS_LINE, LEGAL_HELP } from "../copy";
 
@@ -69,7 +72,46 @@ const seedEvents: Omit<TimelineEvent, "id">[] = [
   { date: "2026-12-02", what: "Hydro bill showed higher use.", exhibitNumber: 6, source: "ai", approved: false },
 ];
 
-type MockRound = { userTurns: number; seq: number; done: boolean; byClientTurnId: Map<string, RoundStepRes> };
+type MockRound = {
+  userTurns: number;
+  seq: number;
+  done: boolean;
+  byClientTurnId: Map<string, RoundStepRes>;
+  startedAt: string;
+  texts: string[];
+  score?: ScoreRes;
+};
+
+const MONTHS = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b\d{4}-\d{2}-\d{2}\b/i;
+const EXHIBIT = /\bexhibit\s+\d+\b/i;
+const EVIDENCE_WORDS = /\b(text|photo|picture|email|bill|notice|letter|exhibit|screenshot)\b/i;
+
+/** Mock scoring: simple delivery-only rules, never the merits. The real scorer lives in ai/. */
+export function mockScore(texts: string[], metricsId: string): ScoreRes {
+  const share = (hits: number, of: number) => (of === 0 ? 25 : Math.round((25 * hits) / of));
+  const dated = texts.filter((t) => MONTHS.test(t)).length;
+  const evidence = texts.filter((t) => EVIDENCE_WORDS.test(t));
+  const numbered = evidence.filter((t) => EXHIBIT.test(t)).length;
+  const long = texts.filter((t) => t.trim().split(/\s+/).length > 150).length;
+  const checks = {
+    dates: share(dated, texts.length),
+    exhibits: share(numbered, evidence.length),
+    answers: texts.length ? 20 : 0,
+    time: share(texts.length - long, texts.length),
+  };
+  const highlights = [];
+  const undated = texts.find((t) => !MONTHS.test(t) && t.split(/\s+/).length > 3);
+  if (undated) highlights.push({ quote: undated.split(/\s+/).slice(0, 10).join(" "), note: "This answer didn't say when it happened." });
+  const unnumbered = evidence.find((t) => !EXHIBIT.test(t));
+  if (unnumbered) highlights.push({ quote: unnumbered.split(/\s+/).slice(0, 10).join(" "), note: "This mentions evidence without its exhibit number." });
+  return {
+    clarity: checks.dates + checks.exhibits + checks.answers + checks.time,
+    checks,
+    highlights,
+    caption: SCORE_CAPTION,
+    metricsId,
+  };
+}
 
 export type MockOptions = { delayMs?: number };
 
@@ -83,6 +125,7 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
   const ownCases = new Map<string, CaseRes>();
   const uploads: MockUpload[] = [];
   const readAttempts = new Map<string, number>();
+  const feedback: FeedbackReq[] = [];
 
   const findExhibit = (exhibitId: string) => {
     for (const c of ownCases.values()) {
@@ -166,7 +209,11 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
     canExtendDelete: false,
     exhibits,
     timeline,
-    rounds: [...rounds.keys()].map((id) => ({ id, startedAt: new Date().toISOString() })),
+    rounds: [...rounds.entries()].map(([id, r]) => ({
+      id,
+      startedAt: r.startedAt,
+      ...(r.score ? { clarity: r.score.clarity } : {}),
+    })),
   });
 
   const json = (status: number, body: unknown) =>
@@ -190,7 +237,14 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
     if (req.caseId !== SAMPLE_ID) return fail(404, "not_found", "We couldn't find that case.");
     if (!timeline.some((e) => e.approved)) return fail(400, "invalid_input", "Check your timeline first");
     const roundId = crypto.randomUUID();
-    const round: MockRound = { userTurns: 0, seq: 0, done: false, byClientTurnId: new Map() };
+    const round: MockRound = {
+      userTurns: 0,
+      seq: 0,
+      done: false,
+      byClientTurnId: new Map(),
+      startedAt: new Date().toISOString(),
+      texts: [],
+    };
     rounds.set(roundId, round);
     return json(
       200,
@@ -218,6 +272,7 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
 
     round.seq++; // the user's own turn
     round.userTurns++;
+    round.texts.push(req.text);
     let res: RoundStepRes;
     if (text.includes("test distress")) {
       res = step(round, [], { guard: "distress", referral: crisis }, req.roundId);
@@ -302,7 +357,20 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
     const read = /^POST \/evidence\/([\w-]+)\/read$/.exec(route);
     if (read?.[1]) return readEvidence(read[1]);
     if (route === "POST /turn") return takeTurn(body as TurnReq);
+    if (route === "POST /score") {
+      const round = rounds.get((body as ScoreReq).roundId);
+      if (!round) return fail(404, "not_found", "We couldn't find that round.");
+      round.done = true; // scoring ends an open round
+      round.score ??= mockScore(round.texts, crypto.randomUUID());
+      return json(200, round.score);
+    }
+    if (route === "POST /feedback") {
+      const req = body as FeedbackReq;
+      if (!req.metricsId || !(req.morePrepared >= 1 && req.morePrepared <= 5)) return fail(400, "invalid_input", "Pick an answer for each question.");
+      feedback.push(req);
+      return json(200, { saved: true });
+    }
     return fail(404, "not_found", `The mock has no route for ${route}.`);
   };
-  return Object.assign(mockFetch, { upload, uploads });
+  return Object.assign(mockFetch, { upload, uploads, feedback });
 }

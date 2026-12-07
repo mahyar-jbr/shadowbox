@@ -152,7 +152,7 @@ it("ends when the round is done", async () => {
   await startRound();
   for (const answer of ["I'm the tenant.", "No heat.", "When did you send someone?", "On November 10.", "That's all."]) await say(answer);
   expect(await screen.findByRole("heading", { name: "The round is over" })).toBeTruthy();
-  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByLabelText(/^Your (answer|opening|question)/)).toBeNull();
 });
 
 it("End round stops on screen only", async () => {
