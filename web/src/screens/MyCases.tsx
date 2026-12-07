@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import type { CaseListRes } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { formatDay, todayInToronto } from "../lib/dates";
@@ -9,6 +9,7 @@ type State = { status: "loading" } | { status: "error"; message: string } | { st
 export function MyCases() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const deleted = (useLocation().state as { deleted?: string } | null)?.deleted;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -23,6 +24,11 @@ export function MyCases() {
   return (
     <div className="my-cases">
       <h1>My cases</h1>
+      {deleted && (
+        <p className="my-cases__deleted" role="status">
+          "{deleted}" was deleted, with its files, timeline and practice rounds.
+        </p>
+      )}
       <Link className="button" to="/cases/new">
         Start a new case
       </Link>

@@ -1,0 +1,84 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { api, configureApi, ensureGuest } from "../api/client";
+import { createMockFetch } from "../api/mock";
+import { formatDay, todayInToronto } from "../lib/dates";
+import { CaseScreen } from "./CaseScreen";
+import { MyCases } from "./MyCases";
+
+const DAY = 24 * 3600 * 1000;
+const dayFromNow = (days: number) => todayInToronto(new Date(Date.now() + days * DAY));
+
+beforeEach(() => {
+  localStorage.clear();
+  configureApi({ baseUrl: "/api", getAuthToken: async () => "user-token", fetch: createMockFetch({ delayMs: 0 }) });
+});
+
+async function makeCase(hearingDate?: string) {
+  const c = await api("POST /cases", { body: { type: "LTB_T6", title: "No heat", ...(hearingDate ? { hearingDate } : {}), consent: true } });
+  return c.id;
+}
+
+function renderCase(id: string) {
+  render(
+    <MemoryRouter initialEntries={[`/cases/${id}`]}>
+      <Routes>
+        <Route path="cases/:id" element={<CaseScreen />} />
+        <Route path="cases" element={<MyCases />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+const section = () => screen.getByRole("region", { name: "Your case data" });
+
+it("shows the delete date, and offers the one-time extension when the hearing is later", async () => {
+  const hearing = dayFromNow(45);
+  renderCase(await makeCase(hearing));
+  await screen.findByRole("region", { name: "Your case data" });
+  expect(section().textContent).toContain(`deleted on ${formatDay(dayFromNow(30))}`);
+
+  await userEvent.click(within(section()).getByRole("button", { name: "Keep it until after my hearing" }));
+  const until = formatDay(dayFromNow(46));
+  expect(await within(section()).findByText(`Your case is now kept until ${until}.`)).toBeTruthy();
+  expect(section().textContent).toContain(`deleted on ${until}`);
+  expect(within(section()).queryByRole("button", { name: "Keep it until after my hearing" })).toBeNull();
+});
+
+it("caps the extension at 60 days after the case started", async () => {
+  renderCase(await makeCase(dayFromNow(90)));
+  await userEvent.click(await screen.findByRole("button", { name: "Keep it until after my hearing" }));
+  expect(await within(section()).findByText(`Your case is now kept until ${formatDay(dayFromNow(60))}.`)).toBeTruthy();
+});
+
+it("doesn't offer the extension when the hearing is before the delete date, or unknown", async () => {
+  renderCase(await makeCase(dayFromNow(10)));
+  await screen.findByRole("region", { name: "Your case data" });
+  expect(screen.queryByRole("button", { name: "Keep it until after my hearing" })).toBeNull();
+});
+
+it("asks before deleting, then deletes and says so", async () => {
+  const id = await makeCase();
+  renderCase(id);
+  await userEvent.click(await screen.findByRole("button", { name: "Delete my case" }));
+  const confirm = screen.getByRole("group", { name: "Delete this case now?" });
+  expect(document.activeElement).toBe(confirm);
+  expect(confirm.textContent).toContain("This can't be undone.");
+
+  await userEvent.click(within(confirm).getByRole("button", { name: "Keep my case" }));
+  await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete my case" })));
+
+  await userEvent.click(screen.getByRole("button", { name: "Delete my case" }));
+  await userEvent.click(screen.getByRole("button", { name: "Delete my case now" }));
+  expect(await screen.findByText('"No heat" was deleted, with its files, timeline and practice rounds.')).toBeTruthy();
+  expect(await screen.findByText("No cases yet. Start one when you're ready.")).toBeTruthy();
+  await expect(api("GET /cases/:id", { params: { id } })).rejects.toMatchObject({ code: "not_found" });
+});
+
+it("has no delete button on the sample case, which goes by itself after 24 hours", async () => {
+  configureApi({ getAuthToken: async () => null });
+  renderCase((await ensureGuest()).sampleCaseId);
+  expect(await screen.findByText("The sample case and your practice answers are deleted after 24 hours.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Delete my case" })).toBeNull();
+});

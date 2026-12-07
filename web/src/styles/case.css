@@ -396,3 +396,53 @@ fieldset.field {
   color: var(--color-ink-muted);
   font-size: var(--text-base);
 }
+
+/* Your case data */
+
+.case-data {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.case-data p {
+  margin: 0;
+}
+
+.case-data__extend {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.case-data__status:empty {
+  display: none;
+}
+
+.case-data__confirm {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-4);
+  border: 2px solid var(--color-error);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.case-data__confirm:focus {
+  outline: none;
+}
+
+.case-data__confirm-title {
+  font-weight: var(--weight-bold);
+}
+
+.case-data__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.my-cases__deleted {
+  font-weight: var(--weight-medium);
+}

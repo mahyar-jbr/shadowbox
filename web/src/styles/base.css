@@ -147,3 +147,28 @@ time,
   color: var(--color-ink-muted);
   font-size: var(--text-sm);
 }
+
+/* Destructive actions: only Delete my case uses these */
+.button--danger {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-on-action);
+}
+
+.button--danger:hover {
+  border-color: var(--color-crisis);
+  background: var(--color-crisis);
+  color: var(--color-on-action);
+}
+
+.button--danger-outline {
+  border-color: var(--color-error);
+  background: var(--color-surface);
+  color: var(--color-error);
+}
+
+.button--danger-outline:hover {
+  border-color: var(--color-error);
+  background: var(--color-error-tint);
+  color: var(--color-error);
+}

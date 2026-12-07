@@ -12,6 +12,7 @@ import type {
   CaseRes,
   CaseSummary,
   CreateCaseReq,
+  UpdateCaseReq,
   ReadRes,
   FeedbackReq,
   ScoreReq,
@@ -123,6 +124,36 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
   let nextId = timeline.length + 1;
   const rounds = new Map<string, MockRound>();
   const ownCases = new Map<string, CaseRes>();
+  const createdAt = new Map<string, number>();
+  const DAY = 24 * 3600 * 1000;
+
+  const summaryOf = ({ exhibits: _e, timeline: _t, rounds: _r, ...summary }: CaseRes): CaseSummary => summary;
+
+  /** The one-time extension: the day after the hearing, never past 60 days after creation. */
+  function extendedDeleteAfter(c: CaseRes): string {
+    const afterHearing = Date.parse(`${c.hearingDate}T23:59:59Z`) + DAY;
+    const cap = (createdAt.get(c.id) ?? Date.now()) + LIMITS.extendedDeleteMaxDays * DAY;
+    return new Date(Math.min(afterHearing, cap)).toISOString();
+  }
+
+  function updateCase(id: string, req: UpdateCaseReq): Response {
+    const c = ownCases.get(id);
+    if (!c) return fail(404, "not_found", "We couldn't find that case.");
+    if (req.title !== undefined) {
+      if (!req.title.trim()) return fail(400, "invalid_input", "Give your case a short title.");
+      c.title = req.title.trim();
+    }
+    if (req.hearingDate === null) delete c.hearingDate;
+    else if (req.hearingDate !== undefined) c.hearingDate = req.hearingDate;
+    if (req.details !== undefined) c.details = req.details;
+    if (req.notes !== undefined) c.notes = req.notes;
+    if (req.extendDelete) {
+      if (!c.canExtendDelete) return fail(400, "invalid_input", "This case can't be kept longer.");
+      c.deleteAfter = extendedDeleteAfter(c);
+      c.canExtendDelete = false;
+    }
+    return json(200, summaryOf(c));
+  }
   const uploads: MockUpload[] = [];
   const readAttempts = new Map<string, number>();
   const feedback: FeedbackReq[] = [];
@@ -190,6 +221,7 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
       rounds: [],
     };
     ownCases.set(c.id, c);
+    createdAt.set(c.id, created);
     const { exhibits: _e, timeline: _t, rounds: _r, ...summary } = c;
     return json(200, summary satisfies CaseSummary);
   }
@@ -331,7 +363,7 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
       route === "GET /cases" ||
       route === "POST /evidence/upload-url" ||
       /^POST \/evidence\//.test(route) ||
-      (/^GET \/cases\/[\w-]+$/.test(route) && route !== `GET /cases/${SAMPLE_ID}`);
+      (/^(GET|PATCH|DELETE) \/cases\/[\w-]+$/.test(route) && !route.endsWith(`/cases/${SAMPLE_ID}`));
     if (ownRoute && !signedIn) return fail(401, "unauthorized", "Sign in to see your own cases.");
     if (route === "GET /health") return json(200, { ok: true, version: "mock", db: "ok" } satisfies HealthRes);
     if (route === "POST /guest")
@@ -346,8 +378,14 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
       return json(200, {
         cases: [...ownCases.values()].map(({ exhibits: _e, timeline: _t, rounds, ...summary }) => ({ ...summary, roundCount: rounds.length })),
       } satisfies CaseListRes);
-    const own = /^GET \/cases\/([\w-]+)$/.exec(route);
-    if (own?.[1] && ownCases.has(own[1])) return json(200, ownCases.get(own[1]));
+    const own = /^(GET|PATCH|DELETE) \/cases\/([\w-]+)$/.exec(route);
+    if (own?.[2] && ownCases.has(own[2])) {
+      const id = own[2];
+      if (own[1] === "GET") return json(200, ownCases.get(id));
+      if (own[1] === "PATCH") return updateCase(id, body as UpdateCaseReq);
+      ownCases.delete(id);
+      return json(200, { deleted: true });
+    }
     if (route === `PUT /cases/${SAMPLE_ID}/timeline`) {
       timeline = (body as TimelineReq).events.map((e) => ({ ...e, id: `ev-${nextId++}` }));
       return json(200, { timeline });
