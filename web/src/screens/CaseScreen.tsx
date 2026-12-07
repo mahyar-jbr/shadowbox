@@ -120,6 +120,14 @@ export function CaseScreen() {
           </ol>
         )}
       </section>
+      <section className="case__section" aria-labelledby="pack-title">
+        <h2 id="pack-title">Hearing pack</h2>
+        <p>Your timeline, exhibit list and notes on one page, to print or keep on your phone.</p>
+        <Link className="button button--secondary" to={`/cases/${c.id}/pack`}>
+          See your hearing pack
+        </Link>
+      </section>
+
       {isSample ? (
         <p className="case__tag case__section">The sample case and your practice answers are deleted after 24 hours.</p>
       ) : (

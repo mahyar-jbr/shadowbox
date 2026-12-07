@@ -7,6 +7,7 @@ import { Landing } from "./screens/Landing";
 import { MyCases } from "./screens/MyCases";
 import { NewCase } from "./screens/NewCase";
 import { NotFound } from "./screens/NotFound";
+import { Pack } from "./screens/Pack";
 import { Rehearsal } from "./screens/Rehearsal";
 import { ScoreScreen } from "./screens/ScoreScreen";
 import { SignIn } from "./screens/SignIn";
@@ -39,6 +40,7 @@ export function App() {
         <Route path="cases/:id" element={<CaseScreen />} />
         <Route path="cases/:id/rehearse" element={<Rehearsal />} />
         <Route path="cases/:id/rounds/:roundId" element={<ScoreScreen />} />
+        <Route path="cases/:id/pack" element={<Pack />} />
         <Route
           path="cases/:id/evidence"
           element={

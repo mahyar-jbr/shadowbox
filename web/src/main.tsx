@@ -7,6 +7,7 @@ import "./styles/case.css";
 import "./styles/rehearsal.css";
 import "./styles/info.css";
 import "./styles/clarity.css";
+import "./styles/pack.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
