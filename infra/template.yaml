@@ -66,7 +66,7 @@ Resources:
       AutoPublishAlias: live
       # Every deploy publishes a new version, so the alias gets new settings too and a
       # rollback goes back exactly one deploy.
-      AutoPublishCodeSha256: !Sub "${AppVersion}-${DeployId}"
+      AutoPublishCodeSha256: !Ref DeployId
       FunctionUrlConfig:
         AuthType: NONE
         Cors:
