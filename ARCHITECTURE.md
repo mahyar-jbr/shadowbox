@@ -34,13 +34,13 @@ flowchart TB
     API --> AI
     QB --> AI
     AI --> NOVA
-    API -- "as the user" --> DB
+    API -- "reads as the user; writes with the server proof" --> DB
     API <--> S3
     EB -- "health, usage and purge, nightly" --> API
 ```
 *Amplify Gen 3 hosts the web app and runs the database and sign-in. Our own code runs on AWS Lambda in the same account, the way the Amplify guide documents server logic.*
 
-Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account of its own. Gen 3 hosts the static web app and runs Postgres, Better Auth sign-in and the Data API. Gen 3's backend has no place for an API of our own, so our Hono API runs on AWS Lambda in the same account and Region, deployed with AWS SAM, as the Amplify guide documents for server logic. The browser does speech in both directions, shrinks photos and uploads evidence straight to S3. The API hands every turn to one AI module, where plain code runs the hearing, a guard checks both sides, and Amazon Nova 2 Lite words the lines that need it. It reads and writes Postgres as the signed-in user, so row-level security checks every row. A nightly Lambda checks the app's health and its free-plan usage, and deletes expired cases.
+Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account of its own. Gen 3 hosts the static web app and runs Postgres, Better Auth sign-in and the Data API. Gen 3's backend has no place for an API of our own, so our Hono API runs on AWS Lambda in the same account and Region, deployed with AWS SAM, as the Amplify guide documents for server logic. The browser does speech in both directions, shrinks photos and uploads evidence straight to S3. The API hands every turn to one AI module, where plain code runs the hearing, a guard checks both sides, and Amazon Nova 2 Lite words the lines that need it. It reads Postgres as the signed-in user, so row-level security checks every row, and it is the only way to write: each write is a narrow database function that checks the owner and a proof only the API holds. A nightly Lambda checks the app's health and its free-plan usage, and deletes expired cases.
 
 ## 2. Constraints that shaped the design
 
@@ -71,7 +71,7 @@ Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account
 |---|---|---|---|
 | Browser app | Every screen (phone first), voice loop, upload with photo shrinking, timeline review, Clarity card, pack view, consent, sample case | React, TypeScript and Vite: a static single-page app hosted by Gen 3, with a fallback to `index.html` for deep links. The build writes the landing page into `index.html` as plain HTML, so readers that don't run JavaScript still see it; Web Speech API | Mahyar |
 | Better Auth | Email and password sign-in for your own cases; a guest token for the sample case only. No email verification; password reset uses Gen 3's built-in email | Gen 3 managed auth | Kasra |
-| Backend API | The routes in [section 8](#8-api); input checks; rate limits; loads, masks and saves | Hono on AWS Lambda behind a Function URL; reads and writes through the Data API as the user | Kasra |
+| Backend API | The routes in [section 8](#8-api); input checks; rate limits; loads, masks and saves | Hono on AWS Lambda behind a Function URL; reads through the Data API as the user; writes only through owner-checked database functions, with the API's server-only proof | Kasra |
 | AI module | The hearing logic (phase order, who speaks, the next question), the guard, and the Nova calls for the evidence reader, the other side, follow-ups and the scorer | TypeScript inside the API Lambda; Bedrock, Nova 2 Lite through the `us.` profile | Mahyar |
 | Question bank | Hearing questions and other-side responses, each with a phase and a public source | JSON in the repo | Mahyar |
 | Postgres and Data API | Cases, exhibits, events, rounds, turns, anonymous metrics; row-level security on every table | Gen 3 Postgres; PostgREST Data API; SQL migrations in `migrations/` | Kasra |
@@ -141,7 +141,7 @@ sequenceDiagram
         M->>M: check the reply, regenerate once if blocked
         M-->>A: replies, phase, flags
     end
-    A->>D: save the turns
+    A->>D: save the turns through a writer function, with the server proof
     A-->>B: replies, phase, guard flag
     B->>U: speaks each reply with captions
 ```
@@ -429,9 +429,17 @@ The sample case's six files are fictional and public, so the web app serves them
 
 ## 8. API
 
-The full types are in [`api/contract.ts`](api/contract.ts): version 1, waiting for Kasra's sign-off. JSON in and out; every error has a code and a plain message that is safe to show.
+The full types are in [`api/contract.ts`](api/contract.ts): version 1, signed off by Kasra on Dec 8. JSON in and out; every error has a code and a plain message that is safe to show.
 
-**How the API is reached.** The API lives at its Lambda's Function URL, a different address from the web app, with CORS that allows only our app's addresses. A signed-in user's calls carry their Better Auth token as `Authorization: Bearer` (a 15-minute token from Gen 3's `/auth/token`). The API passes that token on to the Data API, so Postgres row-level security decides which rows each user can read or write. Guests send `X-Guest-Token`. Only guest routes and `/purge` use the service role, which skips row-level security, and those routes check ownership in code. The contract gets the API's base URL and the `Authorization` header with the API stack.
+**How the API is reached.** The API lives at its Lambda's Function URL, a different address from the web app, with CORS that allows only our app's addresses. A signed-in user's calls carry their Better Auth token as `Authorization: Bearer` (a 15-minute token from Gen 3's `/auth/token`). The API passes that token on to the Data API, so Postgres row-level security decides which rows each user can read. Guests send `X-Guest-Token`. Only guest routes and `/purge` use the service role, which skips row-level security, and those routes check ownership in code.
+
+**How the API writes (D77).** A user's token works on the Data API directly too, so row-level security alone can't tell a write from the browser from one the API checked, and a user could skip the API's masking, guard and upload checks. So the browser can only read, and every write goes through the API as a narrow database function for one job, such as saving a turn or saving a score once. Each function:
+
+1. runs with the user's token, so `auth.uid()` is the caller, as the Data API checked it;
+2. first checks a proof only the API holds: 64 random hex characters, passed as the function's `p_proof` argument, whose SHA-256 must match the hash stored in a `private` schema, which the Data API doesn't serve;
+3. then marks its own transaction as coming from the API, and each table's write policies require that mark as well as the owner.
+
+A direct insert, update or delete from the browser fails, and so does calling a function without the proof. The proof lives in the API Lambda's settings, as a hidden stack parameter like the purge secret, not in SSM Parameter Store, which would add a call on every cold start. Each app has its own proof, and its database keeps only the hash, added once after the backend's first deploy ([infra/README.md](infra/README.md#deploy)). The proof travels as an argument, not a header, because the Gen 3 docs don't say the Data API passes custom headers to Postgres.
 
 | Method | Path | Purpose | Auth | Owner |
 |---|---|---|---|---|
@@ -479,11 +487,12 @@ The full types are in [`api/contract.ts`](api/contract.ts): version 1, waiting f
 | Advice leaking into replies | Code runs the hearing from a fixed question bank; rules and a Nova check on both sides; the guard test set blocks merges; every tester is asked "Did anything feel like legal advice?" |
 | Personal numbers in stored text | Masking by rules first, then by the reader prompt, before anything is saved; at most about 1,500 characters kept per file |
 | Location data in photos | The browser re-encodes photos as JPEG before upload, which drops GPS data |
-| One user reaching another's files | One S3 folder per user; the backend checks the case belongs to the caller on every route; pre-signed uploads with a size limit and a fixed type; 5-minute links; no public access. The API reads and writes Postgres as the user, so row-level security checks every row in the database itself |
+| One user reaching another's files | One S3 folder per user; the backend checks the case belongs to the caller on every route; pre-signed uploads with a size limit and a fixed type; 5-minute links; no public access. The API reads Postgres as the user and writes only through owner-checked functions, so row-level security checks every row in the database itself |
 | Cost abuse | Rate limits per user, per guest token, per IP and in total; budget alerts at $25, $50 and $100; a cost anomaly alert; token logs per call |
 | Running out of the free plan: backend hours, build compute or database size | Shadowbox's own AWS account; no keep-alive; local development; previews in a separate dev app with its own hours; the API on Lambda, outside the build pool; tests in GitHub Actions; nightly usage emails at 50% and 80% |
 | The app asleep or paused during judging | The landing page wakes the backend; a nightly check emails us the same day if `/health` fails; the sample case needs no account; typed mode needs no microphone |
-| Secrets in git | Secrets live in Amplify's environment settings (`aws amplifygen3 var set --secret`) and in the API stack's settings, never in git. `/purge` needs a shared secret header |
+| A signed-in user writing to the Data API directly with their own token, to skip the API's checks | The browser can only read. Writes go only through database functions that need the API's server-only proof, and row-level security still checks the owner (D77) |
+| Secrets in git | Secrets live in Amplify's environment settings (`aws amplifygen3 var set --secret`) and in the API stack's settings, never in git. `/purge` needs a shared secret header. The write proof lives only in the API stack; each database keeps only its hash |
 
 ## 10. Performance and cost
 
@@ -549,6 +558,7 @@ flowchart LR
 | One HTTP call per turn | Fits Gen 3 and Lambda, easy to retry, easy to log | WebSockets, server-sent streams |
 | The API runs as Hono on AWS Lambda, deployed with AWS SAM | A Gen 3 backend is only a database, sign-in and a Data API. Lambda is the Amplify guide's documented home for server logic; it sits outside the 5 vCPU-hour build pool, allows long requests, and its free tier covers our traffic | Next.js route handlers, whose server code shares the build pool, so the API would stop when the pool runs out; Hono through Gen 3's new Node adapter, which the guide doesn't cover yet, with the same pool and a 60-second limit |
 | The API reads Postgres as the signed-in user | Row-level security checks ownership in the database itself, so a bug in one route can't show someone else's case | Using the service role for every call and checking ownership only in code |
+| Writes go only through the API, as narrow database functions that need a server-only proof (D77) | A user's own token also works on the Data API, so without the proof they could skip the API's masking, guard and upload checks. Row-level security still checks the owner on every write | Writes from the browser; functions that need only the user's token; writing as the service role, which skips row-level security; a proof in a request header, which the Gen 3 Data API isn't documented to pass to Postgres; SSM Parameter Store for the proof, which adds a call on every cold start |
 | A separate dev app for previews | Each backend gets its own 100 hours a month, so testing can't use up production's | One shared preview inside the production app |
 | The hearing logic is plain code; Nova only words lines | Nova 2 Lite can't be trusted to keep the hearing's order; code is testable without a database; most adjudicator lines need no model call, which saves time and money | Letting the model pick phases and decide when the round ends |
 | Rules plus Nova for scoring | Rules count dates, exhibit numbers and time the same way every time. Nova only judges whether a question was answered | Letting the model score everything, which drifts toward judging the case |
@@ -565,7 +575,7 @@ flowchart LR
 
 ## 14. To verify
 
-Every Gen 3 and Nova fact this design depends on, checked against the official docs on Dec 7, 2026: the AWS Amplify user guide and the Agent Toolkit's Amplify skill, the Amazon Nova 2 user guide, the Amazon Bedrock user guide and pricing page, the AWS Agent Toolkit guide, and MDN for browser speech. Four still need a real deploy or a device to settle, and say "to measure" or "to test".
+Every Gen 3 and Nova fact this design depends on, checked against the official docs on Dec 7, 2026: the AWS Amplify user guide and the Agent Toolkit's Amplify skill, the Amazon Nova 2 user guide, the Amazon Bedrock user guide and pricing page, the AWS Agent Toolkit guide, and MDN for browser speech. Five still need a real deploy, a device or a database test to settle, and say "to measure" or "to test".
 
 | Fact | Status | Source |
 |---|---|---|
@@ -601,6 +611,7 @@ Every Gen 3 and Nova fact this design depends on, checked against the official d
 | Bedrock doesn't store prompts or use them to train models | Confirmed Dec 7 | Bedrock guide: Data protection; Bedrock FAQs |
 | No Canadian region; a backend and its data stay in one Region. We use us-east-1 | Confirmed Dec 7 | Amplify guide: Quotas; Data protection |
 | The Data API enforces row-level security for Better Auth users: a user's token maps to the `authenticated` role and `auth.uid()`; the service role skips it | Confirmed Dec 7 | Amplify guide: Keys; Row-level security; Data API |
+| The write path (D77): a function in `public`, called through `/rest/rpc` with the user's token, can check the proof through a definer helper in a `private` schema and mark its transaction, and the tables' write policies can read that mark | To test: on the local stack (SB-28), then on the dev backend. The Data API serves only `public` and calls functions through `/rest/rpc`; a definer helper belongs in a schema of its own | Amplify skill: Data API; Grants and row-level security; Postgres on the backend |
 | Local runs need Docker or Finch (`local run`); `local init` needs neither, and local commands need no AWS credentials | Confirmed Dec 7 | Amplify guide: Local development; Local runtimes |
 | The Gen 3 Amplify skill in the Agent Toolkit is `aws-amplify`, installed with `aws agent-toolkit add-skill --skill-name aws-amplify` (AWS CLI 2.35.0 or later) | Confirmed Dec 7 | AWS Agent Toolkit guide; AWS CLI reference |
 | Browser speech: on-device recognition needs a one-time language pack, installed after a tap. It works in Chrome and Edge on computers and, since Firefox 160, in Firefox on computers; not in Safari or on phones. Safari uses its own speech service and needs Siri turned on. Voices vary by device | Confirmed Dec 7 (Firefox now has speech recognition) | MDN: SpeechRecognition, processLocally, install; Firefox 160 release notes; WebKit blog |

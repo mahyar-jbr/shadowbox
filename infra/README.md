@@ -34,9 +34,19 @@ sam deploy --config-file infra/samconfig.toml --config-env prod --parameter-over
   AppName=shadowbox \
   AllowedOrigins=https://<the production web address> \
   BackendUrl=<BackendUrl> PublishableKey=<PublishableKey> \
-  PurgeSecret=<32+ random characters> AlertEmail=<alert address> \
-  AppVersion=$(git rev-parse --short HEAD)
+  PurgeSecret=<32+ random characters> WriteProof=<64 hex characters> \
+  AlertEmail=<alert address> AppVersion=$(git rev-parse --short HEAD)
 ```
+
+Make each stack's `WriteProof` with `openssl rand -hex 32`, a different one per app, and keep it only in the stack (it is hidden) and the team's password manager. Then store its SHA-256 hash, never the proof itself, in that app's database, once after the backend's first deploy:
+
+```bash
+HASH=$(printf %s "<WriteProof>" | shasum -a 256 | cut -d' ' -f1)
+aws amplifygen3 db query --app shadowbox --env production \
+  "insert into private.write_proof (hash) values (decode('$HASH', 'hex'))"
+```
+
+For the dev app, use `--app shadowbox-dev --env preview`. Until that row exists, every write answers `403`. To change the proof, insert the new hash, deploy the stack with the new proof, then delete the old row.
 
 Then confirm the SNS subscription email, and check the stack's `ApiUrl` output: `curl <ApiUrl>health` answers `{"ok":true,...}`. The web app's `VITE_API_BASE_URL` is that `ApiUrl` without its trailing slash.
 

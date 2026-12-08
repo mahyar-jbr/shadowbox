@@ -38,6 +38,14 @@ describe("GET /health", () => {
     }
   });
 
+  it("never returns the write proof", async () => {
+    const proof = "a".repeat(64);
+    const app = createApp({ backendUrl: "https://b.example", version: "v", writeProof: proof, fetch: reply(200) });
+    for (const path of ["/health", "/nope"]) {
+      expect(await (await app.request(path)).text()).not.toContain(proof);
+    }
+  });
+
   it("answers unknown paths with the contract's error shape", async () => {
     const res = await createApp({ version: "v" }).request("/nope");
     expect(res.status).toBe(404);

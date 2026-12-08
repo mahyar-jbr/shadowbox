@@ -27,6 +27,13 @@ Parameters:
     NoEcho: true
     MinLength: 32
     Description: Shared secret the nightly check sends to POST /purge.
+  WriteProof:
+    Type: String
+    NoEcho: true
+    AllowedPattern: "^[0-9a-f]{64}$"
+    Description: >-
+      The API's server-only write proof (D77): 64 hex characters from `openssl rand -hex 32`.
+      The database keeps only its SHA-256 hash, so only this Lambda can write.
   AlertEmail:
     Type: String
     Description: Where the nightly check sends alerts.
@@ -72,6 +79,7 @@ Resources:
           AMPLIFY_BACKEND_PUBLISHABLE_KEY: !Ref PublishableKey
           EVIDENCE_BUCKET: !Ref EvidenceBucket
           PURGE_SECRET: !Ref PurgeSecret
+          WRITE_PROOF: !Ref WriteProof
           NODE_OPTIONS: --enable-source-maps
       Policies:
         - S3CrudPolicy:
