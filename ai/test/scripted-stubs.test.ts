@@ -1,4 +1,4 @@
-// Runs the API stubs in the existing CI suite while the Hono package is pending.
+// Exercises the scripted request handler independently of its Hono adapter.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import seed from "../../sample/seed.json" with { type: "json" };
 import { LIMITS, SCORE_CAPTION } from "../../api/contract.ts";
@@ -92,6 +92,8 @@ describe("scripted API startup", () => {
     ["NODE_ENV", "production"],
     ["AWS_LAMBDA_FUNCTION_NAME", "fixture-function"],
     ["AWS_LAMBDA_RUNTIME_API", "127.0.0.1:9001"],
+    ["AWS_EXECUTION_ENV", "AWS_Lambda_nodejs22.x"],
+    ["LAMBDA_TASK_ROOT", "/var/task"],
   ])("refuses to start in a deployment with %s set, even when opted in", (name, value) => {
     vi.stubEnv(name, value);
     expect(() => createScriptedApi({ mode: "local-scripted", fixtureUser: user, purgeSecret: "fixture-purge" }))
@@ -283,7 +285,11 @@ describe("scripted hearing", () => {
   it("returns scripted 429 and 500 errors without advancing the turn or saving the retry key", async () => {
     const { id, headers } = await openingGuest();
     const key = crypto.randomUUID();
-    await fails(turn(id, headers, "TEST 429", key), 429, "rate_limited");
+    const limited = await turn(id, headers, "TEST 429", key);
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual({
+      error: { code: "rate_limited", message: "You've practised a lot today. Come back tomorrow." },
+    });
     await fails(turn(id, headers, "test error", key), 500, "server_error");
     await fails(post("/turn", { roundId: id, clientTurnId: key, text: "" }, headers), 400, "invalid_input");
     expect(await succeeds(turn(id, headers, "I am here.", key))).toMatchObject({ replies: [{ seq: 3 }] });
@@ -305,10 +311,11 @@ describe("scripted hearing", () => {
     expect(await succeeds(post("/score", { roundId: id }, headers))).toEqual(score);
     expect((await getCase(guest.sampleCaseId, headers)).rounds).toMatchObject([{ id, clarity: 45 }]);
     await fails(turn(id, headers, "Another answer."), 400, "invalid_input");
-    const answers = { metricsId: score.metricsId, morePrepared: 5, feltLikeAdvice: false, comment: "Account 12345678" };
+    const answers = { metricsId: score.metricsId, morePrepared: 5, feltLikeAdvice: false };
     await fails(post("/feedback", answers, hb), 404, "not_found");
     await fails(post("/feedback", { ...answers, morePrepared: 6 }, headers), 400, "invalid_input");
     await fails(post("/feedback", { ...answers, feltLikeAdvice: "false" }, headers), 400, "invalid_input");
+    await fails(post("/feedback", { ...answers, comment: "Legacy survey input" }, headers), 400, "invalid_input");
     expect(await succeeds(post("/feedback", answers, headers))).toEqual({ saved: true });
   });
 

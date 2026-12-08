@@ -1,19 +1,22 @@
 # Scripted API stubs
 
-`createScriptedApi({ mode: "local-scripted" })` returns an isolated, in-memory Fetch request handler for local development and tests. It covers the 16 routes in the current `api/contract.ts` and makes no calls to AWS, Nova or a database. Create one instance per test or local API process. Each guest gets a private copy of the sample seed and a 24-hour token.
+The local Hono server can run all 16 routes in `api/contract.ts` in memory. It makes no calls to AWS, Nova or a database. Each guest gets a private copy of the sample seed and a 24-hour token.
 
-Startup requires explicit local mode and rejects both `NODE_ENV=production` and the AWS Lambda runtime, even with fixture credentials configured. When the Hono scaffold is available, load this module through the local entry point only and keep the local listener on loopback.
+```sh
+cd api
+SHADOWBOX_API_MODE=local-scripted npm run dev
+curl -i -X POST http://127.0.0.1:8787/guest
+```
 
-Guest routes accept `X-Guest-Token`. Signed-in-only routes use an explicit `fixtureUser(headers)` callback that returns a fixture identity or `undefined`. The default disables these routes. The purge route is disabled without a configured fixture credential. Use invented identities and inputs for all stub requests. The handler masks free text before retaining it and discards the upload body and original filename. The upload URL accepts a temporary, one-use fixture ticket. Evidence reads and pack downloads return canned results.
+The listener binds to `127.0.0.1` and allows requests from the default local Vite origins on port 5173. Scripted startup rejects production and Lambda runtime environments. Only `src/dev.ts` loads the handler.
+
+Guest routes accept `X-Guest-Token`. To exercise signed-in routes, set `SHADOWBOX_FIXTURE_USER_TOKEN` to an invented token and send it as `Authorization: Bearer <token>`. For `/purge`, set `SHADOWBOX_FIXTURE_PURGE_SECRET` and send it as `X-Purge-Secret`. Each route group requires its corresponding fixture credential. The handler masks retained free text, discards uploads after acknowledging the one-use ticket, and accepts only structured survey answers.
 
 The hearing accepts the browser mock's advice and distress phrases and the `test 429` and `test error` commands. The second normal answer produces two replies and the fifth accepted answer closes the round. Advice and distress take precedence over the normal replies while still closing on the fifth answer. Failed requests leave the turn count and retry key available. The browser mock's `test offline` command remains a client-side network simulation.
 
-Run the request and response tests from the existing test package:
+Run the HTTP integration tests from `api/` and the independent handler tests from `ai/`.
 
 ```sh
-cd ai
-npm test -- test/scripted-stubs.test.ts
-npm run typecheck
+npm --prefix api test -- test/dev.test.ts
+npm --prefix ai test -- test/scripted-stubs.test.ts
 ```
-
-SB-46's Hono/Lambda entry point and the recorded SB-5 contract sign-off are integration dependencies. Once available, connect the Fetch handler behind an explicit local scripted mode and exercise the real Hono HTTP endpoints. The infrastructure and production entry points live in SB-46.

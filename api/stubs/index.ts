@@ -167,7 +167,8 @@ const PACK = fixturePack();
 /** Creates a Fetch handler only for an explicitly requested local fixture. */
 export function createScriptedApi(options: StubOptions) {
   if (options?.mode !== "local-scripted" || process.env.NODE_ENV === "production" ||
-    process.env.AWS_LAMBDA_FUNCTION_NAME !== undefined || process.env.AWS_LAMBDA_RUNTIME_API !== undefined) {
+    process.env.AWS_LAMBDA_FUNCTION_NAME !== undefined || process.env.AWS_LAMBDA_RUNTIME_API !== undefined ||
+    process.env.LAMBDA_TASK_ROOT !== undefined || process.env.AWS_EXECUTION_ENV?.startsWith("AWS_Lambda_")) {
     throw new Error("The scripted API is available only in explicit local mode.");
   }
   const { now = Date.now, fixtureUser, purgeSecret } = options;
@@ -341,9 +342,12 @@ export function createScriptedApi(options: StubOptions) {
         const { body } = context;
         const metricsId = id(body.metricsId);
         const round = scoredRound(context, metricsId);
+        if (Object.keys(body).some((key) => !["metricsId", "morePrepared", "feltLikeAdvice"].includes(key))) {
+          invalid("Send only the survey choices.");
+        }
         round.feedback = {
           metricsId, morePrepared: integer(body.morePrepared, 1, 5) as FeedbackReq["morePrepared"],
-          feltLikeAdvice: boolean(body.feltLikeAdvice), comment: optionalMasked(body.comment),
+          feltLikeAdvice: boolean(body.feltLikeAdvice),
         };
         return { saved: true };
       },
