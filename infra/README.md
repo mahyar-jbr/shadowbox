@@ -40,7 +40,19 @@ sam deploy --config-env prod --parameter-overrides \
   AppVersion=$(git -C .. rev-parse --short HEAD) DeployId=$(date +%s)
 ```
 
-Then confirm the SNS subscription email, and check the stack's `ApiUrl` output: `curl <ApiUrl>health` answers `{"ok":true,...}`. The web app's `VITE_API_BASE_URL` is that `ApiUrl` without its trailing slash.
+Then confirm the SNS subscription email, and check the stack's `ApiUrl` output: `curl <ApiUrl>health` answers `{"ok":true,...}`. The web app's `VITE_API_BASE_URL` is that `ApiUrl` without its trailing slash: `aws amplifygen3 var set VITE_API_BASE_URL <ApiUrl without the slash> -e production --app shadowbox` (dev: `-e preview --app shadowbox-dev`), then the app's next deploy builds it in.
+
+**The purge secret.** Make it with `openssl rand -hex 24` for a stack's first deploy. On later deploys, pass the one the stack already has, so it doesn't change under you:
+
+```bash
+FN=$(aws cloudformation describe-stack-resource --stack-name shadowbox-api \
+  --logical-resource-id ApiFunction --query StackResourceDetail.PhysicalResourceId --output text)
+PURGE=$(aws lambda get-function-configuration --function-name "$FN" \
+  --query Environment.Variables.PURGE_SECRET --output text)
+# ... sam deploy ... PurgeSecret="$PURGE" ...
+```
+
+To keep a copy in a password manager, copy it straight to the clipboard, paste it, then copy something else. It never shows on screen and never goes in an email or a file: `aws lambda get-function-configuration --function-name "$FN" --query Environment.Variables.PURGE_SECRET --output text | pbcopy`.
 
 ### Roll back the API
 
