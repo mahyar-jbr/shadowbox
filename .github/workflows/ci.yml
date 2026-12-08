@@ -80,6 +80,7 @@ jobs:
         with:
           node-version: 24
       - run: node sample/check-seed.ts
+      - run: node --test db/test/guest.test.ts
 
   guard-live:
     name: Guard set against Nova 2 Lite
