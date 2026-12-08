@@ -2,6 +2,7 @@
 import type { ConverseCommandInput, ConverseCommandOutput } from "@aws-sdk/client-bedrock-runtime";
 import { describe, expect, it } from "vitest";
 import type { AiStep, CaseFacts, Phase, Turn } from "../../api/contract.ts";
+import { CANADIAN_SPELLING } from "../src/config.ts";
 import type { AiCallLog } from "../src/log.ts";
 import { cutToWords, turnWithNova, type NovaDeps } from "../src/replies.ts";
 import { openRound } from "../src/hearing.ts";
@@ -166,6 +167,20 @@ describe("the landlord's side", () => {
     expect(answer.speaker).toBe("other_side");
     expect(answer.text.startsWith("We booked a technician on November 10, 2026.")).toBe(true);
     expect(answer.text.split(/\s+/).length).toBeLessThanOrEqual(40);
+  });
+
+  it("asks for Canadian spelling when Nova writes the landlord's answer", async () => {
+    const systems: string[] = [];
+    const nova = fakeNova({
+      ...ok,
+      answer: (input) => {
+        systems.push(input.system?.[0]?.text ?? "");
+        return { text: "We booked a technician on November 10, 2026." };
+      },
+    });
+    await play(nova.deps, [...toLandlordSide, "Why did it take until December 14 to fix?"]);
+    expect(systems.length).toBeGreaterThan(0);
+    expect(systems.every((s) => s.includes(CANADIAN_SPELLING))).toBe(true);
   });
 
   it("replaces an answer that judges the case with a safe one from the bank", async () => {
