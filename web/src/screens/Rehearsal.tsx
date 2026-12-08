@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState, type Ref } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, ScoreRes, Turn } from "../../../api/contract";
+import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, Turn } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { useCase } from "../api/useCase";
 import { Ellipsis, FileText, Pause, Phone, RotateCcw, Square } from "lucide-react";
@@ -14,13 +14,12 @@ import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Butt
 import { ExhibitItem, ExhibitList, docKind } from "../components/casebits";
 import { AppBar, Masthead } from "../components/frame";
 import { AnswerDock, HearingTable, PhaseTrack, Transcript, Turn as TurnEntry } from "../components/round";
-import { ClarityCard } from "../components/ClarityCard";
 import { Checkbox } from "../components/fields";
 import { Notice } from "../components/notices";
 import { ActionList, Dialog, Sheet } from "../components/overlays";
-import { Survey } from "../components/Survey";
 import { formatDay } from "../lib/dates";
 import { answerLabel, budgetLine, wordBudget, wordCount } from "../lib/hearing";
+import { markMove } from "../lib/nav";
 import {
   Listener,
   canListen,
@@ -62,25 +61,16 @@ export function Rehearsal() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [startProblem, setStartProblem] = useState<{ message: string; timelineFirst: boolean } | null>(null);
   const [emptyError, setEmptyError] = useState(false);
-  const { state: caseState, reload: reloadCase } = useCase(caseId);
-  const [score, setScore] = useState<
-    { status: "idle" | "loading" | "none" } | { status: "ready"; data: ScoreRes } | { status: "error"; message: string }
-  >({ status: "idle" });
+  const { state: caseState } = useCase(caseId);
 
-  /** Scores a finished round. A round with no answers has nothing to score. */
-  async function scoreRound(id: string | null, answered: boolean) {
-    if (!id || !answered) {
-      setScore({ status: "none" });
-      return;
-    }
-    setScore({ status: "loading" });
-    try {
-      const data = await api("POST /score", { body: { roundId: id } });
-      setScore({ status: "ready", data });
-      reloadCase(); // for round 1 vs this round
-    } catch (e) {
-      setScore({ status: "error", message: errorMessage(e) });
-    }
+  /**
+   * A finished round goes to Between rounds, which scores it. A round with no answers has
+   * nothing to score, so it stays here and says so.
+   */
+  function finish(id: string | null, answered: boolean, endedAt?: Phase) {
+    if (!id || !answered) return;
+    markMove("forward");
+    navigate(`/cases/${caseId}/rounds/${id}`, { replace: true, state: { endedAt, fresh: true }, viewTransition: true });
   }
   // ---- Voice ----------------------------------------------------------------
   const voiceIn = canListen();
@@ -304,7 +294,7 @@ export function Rehearsal() {
     } else if (step.roundDone || !step.next) {
       setStatus("done");
       setFocusTarget("end");
-      void scoreRound(step.roundId, true);
+      finish(step.roundId, true);
     } else {
       setStatus("active");
       setFocusTarget("answer");
@@ -385,7 +375,7 @@ export function Rehearsal() {
     setProblem(null);
     setFocusTarget("end");
     const answered = items.some((it) => "turn" in it && it.turn.speaker === "user");
-    void scoreRound(roundId, answered);
+    finish(roundId, answered, phase);
   }
 
   function pause() {
@@ -406,15 +396,6 @@ export function Rehearsal() {
   const exhibits = caseState.status === "ready" ? [...caseState.data.exhibits].sort((a, b) => a.number - b.number) : [];
   const words = wordCount(draft);
 
-  /** Round 1's Clarity, when this is a later scored round of the same case. */
-  function firstRound(current: string | null): number | null {
-    if (caseState.status !== "ready") return null;
-    const scored = caseState.data.rounds
-      .filter((r) => r.clarity != null)
-      .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
-    const first = scored[0];
-    return scored.length >= 2 && first && first.id !== current ? (first.clarity ?? null) : null;
-  }
   const firstAdjudicatorKey = items.find((it) => "turn" in it && it.turn.speaker === "adjudicator")?.key;
   const lastUserItem = [...items].reverse().find((it) => "turn" in it && it.turn.speaker === "user");
   const lastCrisisItem = [...items].reverse().find((it) => "referral" in it && it.referral.kind === "crisis");
@@ -545,38 +526,12 @@ export function Rehearsal() {
         {(status === "done" || status === "ended") && (
           <div className="rehearsal__end" ref={endRef} tabIndex={-1}>
             <h2>{status === "done" ? "The round is over" : "You ended the round"}</h2>
-            {score.status === "loading" && (
-              <p className="loading" role="status">
-                Checking how clearly you spoke
-              </p>
-            )}
-            {score.status === "none" && <p>You ended the round before answering, so there's nothing to score yet.</p>}
-            {score.status === "error" && (
-              <Notice
-                kind="error"
-                title="Your score didn't load"
-                level={3}
-                actions={
-                  <Button variant="secondary" onClick={() => void scoreRound(roundId, true)}>
-                    Try again
-                  </Button>
-                }
-              >
-                <p>{score.message}</p>
-              </Notice>
-            )}
-            {score.status === "ready" && (
-              <>
-                <ClarityCard score={score.data} firstRound={firstRound(roundId)} />
-                <Survey metricsId={score.data.metricsId} />
-              </>
-            )}
+            <p>You ended the round before answering, so there's nothing to score yet.</p>
             <div className="rehearsal__end-actions">
               <Button
                 onClick={() => {
                   setItems([]);
                   setRoundId(null);
-                  setScore({ status: "idle" });
                   retry();
                 }}
               >

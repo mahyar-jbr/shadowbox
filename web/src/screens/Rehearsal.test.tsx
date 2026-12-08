@@ -45,6 +45,7 @@ function renderRehearsal() {
       <Routes>
         <Route path="cases/:id/rehearse" element={<Rehearsal />} />
         <Route path="cases/:id/timeline" element={<p>Case page</p>} />
+        <Route path="cases/:id/rounds/:roundId" element={<p>Between rounds</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -147,7 +148,7 @@ it("asks before leaving the round, and ends it only when asked", async () => {
 
   await userEvent.click(screen.getByRole("button", { name: "Leave the round" }));
   await userEvent.click(within(await screen.findByRole("dialog", { name: "Leave this round?" })).getByRole("button", { name: "End the round" }));
-  expect(await screen.findByRole("heading", { name: "You ended the round" })).toBeTruthy();
+  expect(await screen.findByText("Between rounds")).toBeTruthy();
 });
 
 it("pauses when the page goes to the background, and keeps the draft", async () => {

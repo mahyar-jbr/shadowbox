@@ -1,125 +1,29 @@
-/* The Clarity card and the tester survey. One neutral hue: nothing here reads as pass or fail. */
+/* Between rounds, the Clarity card's extras, the tester survey and the round list. Nothing here reads as pass or fail. */
 
-.clarity {
-  margin: var(--space-4) 0;
-  padding: var(--space-4);
-  border: var(--border-hair) solid var(--rule-strong);
+/* The card's check descriptions, under each name */
+.sb-crow__what {
+  display: block;
+  color: var(--ink-soft);
+  font-size: var(--text-label);
+  line-height: 1.5rem;
+  font-weight: var(--weight-regular);
+}
+
+/* Between rounds: the card lifts onto the cover's edge */
+.between__card {
+  display: grid;
+}
+
+.between__loading {
+  padding: var(--space-5) var(--space-4);
   border-radius: var(--radius-card);
   background: var(--paper);
+  box-shadow: var(--shadow-paper);
 }
 
-.clarity__title {
+.between__note {
   margin: 0;
-  font-size: var(--text-title-3);
-}
-
-.clarity__score {
-  margin: var(--space-1) 0 0;
-  line-height: 1;
-}
-
-.clarity__number {
-  font-size: 3.5rem;
-  font-weight: var(--weight-strong);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-
-.clarity__out {
   color: var(--ink-soft);
-  font-size: var(--text-body);
-}
-
-/* The caption sits right under the number, so nobody reads the score without it */
-.clarity__caption {
-  margin: var(--space-2) 0 var(--space-3);
-  font-weight: var(--weight-strong);
-}
-
-.clarity__history {
-  color: var(--ink-soft);
-  font-size: var(--text-label);
-  font-variant-numeric: tabular-nums;
-}
-
-.clarity__checks {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-4);
-}
-
-.clarity__check {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: var(--space-1) var(--space-3);
-  align-items: baseline;
-}
-
-.clarity__check dt {
-  display: grid;
-}
-
-.clarity__check-name {
-  font-weight: var(--weight-strong);
-}
-
-.clarity__check-what {
-  color: var(--ink-soft);
-  font-size: var(--text-label);
-}
-
-.clarity__check dd {
-  display: contents;
-  margin: 0;
-}
-
-.clarity__check-value {
-  grid-column: 2;
-  grid-row: 1;
-  font-size: var(--text-label);
-  font-weight: var(--weight-strong);
-  font-variant-numeric: tabular-nums;
-}
-
-.clarity__bar {
-  grid-column: 1 / -1;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--paper);
-  overflow: hidden;
-}
-
-.clarity__bar > span {
-  display: block;
-  height: 100%;
-  background: var(--speaker-adjudicator);
-}
-
-.clarity__subtitle {
-  margin: var(--space-4) 0 var(--space-2);
-  font-size: var(--text-body);
-}
-
-.clarity__highlights {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.clarity__quote {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-mark);
-  background: var(--you-tint);
-  color: var(--you);
-}
-
-.clarity__note {
-  margin: var(--space-1) 0 0;
-  color: var(--ink-soft);
-  font-size: var(--text-label);
 }
 
 .survey {

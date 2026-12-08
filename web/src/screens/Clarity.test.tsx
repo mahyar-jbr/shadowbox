@@ -76,10 +76,12 @@ it("scores the round when it ends, with the caption word for word", async () => 
   await playRound(FIVE);
   const card = await screen.findByRole("region", { name: "Clarity" });
   const expected = mockScore(FIVE, "x");
-  expect(within(card).getByText(String(expected.clarity))).toBeTruthy();
+  expect(card.querySelector(".sb-clarity__num")?.textContent).toBe(String(expected.clarity));
   expect(within(card).getByText(SCORE_CAPTION)).toBeTruthy();
-  for (const name of ["Dates", "Exhibits", "Answers", "Time"]) expect(within(card).getByText(name)).toBeTruthy();
-  expect(within(card).getByText(`${expected.checks.exhibits} of 25`)).toBeTruthy();
+  const checks = Array.from(card.querySelectorAll(".sb-crow")).map((row) => row.textContent);
+  expect(checks.map((t) => t?.split(/(?=Said|Named|Answered|Kept)/)[0])).toEqual(["Dates", "Exhibits", "Answers", "Time"]);
+  expect(checks[1]).toContain(`${expected.checks.exhibits} of 25`);
+  expect(within(card).getByRole("heading", { name: "For round 2" })).toBeTruthy();
   expect(within(card).getByText("This mentions evidence without its exhibit number.")).toBeTruthy();
 });
 
@@ -96,7 +98,7 @@ it("scores a round the user ends early, and says when there's nothing to score",
   await endRound();
   expect(await screen.findByRole("region", { name: "Clarity" })).toBeTruthy();
 
-  await userEvent.click(screen.getByRole("button", { name: "Start a new round" }));
+  await userEvent.click(screen.getByRole("button", { name: "Start round 2" }));
   await screen.findByRole("log"); // the round starts as its screen opens
   await endRound();
   expect(screen.getByText("You ended the round before answering, so there's nothing to score yet.")).toBeTruthy();
@@ -106,13 +108,13 @@ it("compares round 1 with the latest round", async () => {
   renderAt(`/cases/${caseId}/rehearse`);
   await playRound(["I'm the tenant."]);
   await endRound();
-  const first = Number(within(await screen.findByRole("region", { name: "Clarity" })).getByText(/^\d+$/).textContent);
+  const first = Number((await screen.findByRole("region", { name: "Clarity" })).querySelector(".sb-clarity__num")?.textContent);
 
-  await userEvent.click(screen.getByRole("button", { name: "Start a new round" }));
+  await userEvent.click(screen.getByRole("button", { name: "Start round 2" }));
   await playRound(["The heat stopped on November 3, Exhibit 1."]);
   await endRound();
   const card = await screen.findByRole("region", { name: "Clarity" });
-  const latest = within(card).getByText(/^\d+$/).textContent;
+  const latest = card.querySelector(".sb-clarity__num")?.textContent;
   expect(await within(card).findByText(`Round 1: ${first}. This round: ${latest}.`)).toBeTruthy();
 });
 
