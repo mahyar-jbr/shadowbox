@@ -47,7 +47,7 @@ Use a disposable Unix-socket-only PostgreSQL 17 cluster, never the socket of an 
 ```bash
 SB28_TMP=$(mktemp -d /tmp/shadowbox-sb28.XXXXXX)
 mkdir "$SB28_TMP/socket"
-initdb -D "$SB28_TMP/data" -U sb28_test_admin --auth-local=trust --auth-host=reject --locale=C
+initdb -D "$SB28_TMP/data" -U sb28_test_admin --auth-local=trust --auth-host=reject --locale=C --encoding=UTF8
 pg_ctl -D "$SB28_TMP/data" -l "$SB28_TMP/postgres.log" \
   -o "-c listen_addresses='' -c unix_socket_directories='$SB28_TMP/socket' -c unix_socket_permissions=0700" -w start
 npm install --ignore-scripts --prefix "$SB28_TMP" pg

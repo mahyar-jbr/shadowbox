@@ -55,7 +55,7 @@ const serviceQuery = (sql, args) => queryAs("service_role", undefined, sql, args
 const rejectsAs = (role, subject, sql, args, code = "42501") =>
   assert.rejects(queryAs(role, subject, sql, args), { code });
 const single = (result) => {
-  assert.equal(result.rowCount, 1);
+  assert.equal(result.rows.length, 1);
   return result.rows[0];
 };
 const caseFor = async (subject) => single(await queryAs("authenticated", subject, `
@@ -73,6 +73,7 @@ before(async () => {
   const admin = await connect("postgres");
   try {
     assert.equal(single(await admin.query("show server_version_num")).server_version_num.slice(0, 2), "17");
+    assert.equal(single(await admin.query("show server_encoding")).server_encoding, "UTF8");
     // Managed role stand-ins are created only in this disposable cluster.
     await admin.query(`
       do $$
@@ -232,6 +233,17 @@ test("a cross-case exhibit is rejected even with the same owner, and a deleted e
   assert.equal((await ownerQuery("delete from public.exhibits where id = $1", [primary.e.id])).rowCount, 1);
   const event = single(await ownerQuery("select case_id, exhibit_id from public.events where id = $1", [primary.event.id]));
   assert.deepEqual(event, { case_id: primary.c.id, exhibit_id: null });
+});
+
+test("exhibit text limits count UTF-8 characters and invalid enum values are rejected", async () => {
+  const e = await exhibitFor(primary.c.id);
+  const update = "update public.exhibits set masked_text = $1 where id = $2 returning char_length(masked_text) as size";
+  assert.equal(single(await ownerQuery(update, ["é".repeat(1500), e.id])).size, 1500);
+  await rejectsAs("authenticated", alice, update, ["é".repeat(1501), e.id], "23514");
+  await rejectsAs("authenticated", alice,
+    "update public.exhibits set status = 'unexpected' where id = $1", [e.id], "23514");
+  await rejectsAs("authenticated", alice,
+    "insert into public.rounds (case_id, mode) values ($1, 'unexpected')", [primary.c.id], "23514");
 });
 
 test("duplicate retry IDs and turn sequence numbers are rejected within a round", async () => {
