@@ -20,10 +20,8 @@ import { Privacy } from "./screens/info/Privacy";
 export function App() {
   return (
     <Routes>
-      <Route element={<Layout />}>
+      <Route element={<Layout cover />}>
         <Route index element={<Landing />} />
-        <Route path="sample" element={<OpenSample />} />
-        <Route path="sign-in" element={<SignIn />} />
         <Route
           path="cases"
           element={
@@ -40,6 +38,10 @@ export function App() {
             </RequireAuth>
           }
         />
+      </Route>
+      <Route element={<Layout />}>
+        <Route path="sample" element={<OpenSample />} />
+        <Route path="sign-in" element={<SignIn />} />
         <Route path="cases/:id" element={<CaseScreen />} />
         <Route path="cases/:id/rehearse" element={<Rehearsal />} />
         <Route path="cases/:id/rounds/:roundId" element={<ScoreScreen />} />

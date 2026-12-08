@@ -6,6 +6,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { FOOTER_NOTE } from "../copy";
+import { markMove } from "../lib/nav";
 
 type Back = { label: string; to: string } | { label: string; onClick: () => void };
 
@@ -19,11 +20,19 @@ export function AppBar(props: { back?: Back; brand?: ReactNode; title?: ReactNod
     <header className={["sb-appbar", props.className].filter(Boolean).join(" ")}>
       {back ? (
         "to" in back ? (
-          <Link className="sb-icon-btn sb-appbar__back" to={back.to} aria-label={back.label}>
+          <Link className="sb-icon-btn sb-appbar__back" to={back.to} aria-label={back.label} viewTransition onClick={() => markMove("back")}>
             <ArrowLeft className="sb-icon" />
           </Link>
         ) : (
-          <button type="button" className="sb-icon-btn sb-appbar__back" aria-label={back.label} onClick={back.onClick}>
+          <button
+            type="button"
+            className="sb-icon-btn sb-appbar__back"
+            aria-label={back.label}
+            onClick={() => {
+              markMove("back");
+              back.onClick();
+            }}
+          >
             <ArrowLeft className="sb-icon" />
           </button>
         )

@@ -78,49 +78,184 @@
   outline: none;
 }
 
-/* Landing */
+/* Screens that draw their own top: the cover runs edge to edge on a phone, and the page under it has gutters */
+.shell__main--flush {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
 
-.landing__title {
+/* The screen fills the window, so a pinned action bar rests at the bottom even on a short page */
+.shell__main--flush > * {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell__main--flush .sb-actionbar {
+  margin-top: auto;
+}
+
+.page {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+  padding: var(--space-5) max(var(--space-4), env(safe-area-inset-right)) var(--space-7) max(var(--space-4), env(safe-area-inset-left));
+}
+
+.page--under {
+  padding-top: 0;
+}
+
+.page-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-label);
+  line-height: 1.5rem;
+}
+
+.page-note .sb-icon {
+  margin-top: 2px;
+  color: var(--ink);
+}
+
+/* Landing: the cover with the headline, the specimen pulled half out of it, then the rules */
+.hero {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+}
+
+.hero__title {
+  margin: 0;
+  color: var(--on-cover);
+  font-family: var(--font-serif);
   font-size: var(--text-display);
-  letter-spacing: -0.015em;
+  line-height: 3rem;
+  font-weight: var(--weight-title);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-.landing__lead {
-  font-size: var(--text-title-3);
-  line-height: 1.75rem;
+.hero__lead {
+  margin: 0;
+  color: var(--cover-soft);
 }
 
-.landing__line {
+.hero__line {
+  margin: 0;
+  color: var(--on-cover);
   font-weight: var(--weight-strong);
 }
 
-.landing__example {
-  margin: var(--space-7) 0 0;
+.hero__ctas {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
-.landing__rules {
-  margin-top: var(--space-7);
+.hero__fine {
+  margin: 0;
+  color: var(--cover-soft);
+  font-size: var(--text-label);
+  line-height: 1.5rem;
 }
 
-.landing__caption {
-  color: var(--ink-soft);
-  font-size: var(--text-fine);
-}
-
-.landing__actions {
+.specimen {
   display: grid;
   gap: var(--space-3);
-  margin-top: var(--space-5);
+  margin: 0;
 }
 
-.landing__hint {
-  margin: calc(var(--space-2) * -1) 0 var(--space-2);
+.specimen__device {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-radius: 24px;
+  background: var(--desk);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 0 6px var(--cover-raise), var(--shadow-pop);
+}
+
+.specimen__device .turn {
+  margin: 0;
+}
+
+.specimen__caption {
   color: var(--ink-soft);
   font-size: var(--text-label);
+  line-height: 1.5rem;
 }
 
-@media (min-width: 36rem) {
-  .landing__actions {
-    grid-template-columns: max-content;
+.page-section {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+  box-shadow: inset 0 1px 0 var(--rule);
+}
+
+.page-section h2 {
+  margin: 0;
+  font-size: var(--text-title-1);
+  line-height: 2.375rem;
+  letter-spacing: -0.015em;
+}
+
+.page-section .rules {
+  margin: 0;
+}
+
+/* Moving between screens: forward slides in from the right, back from the left, both fade */
+::view-transition-old(root) {
+  animation: 180ms var(--ease-out) both sb-nav-out;
+}
+
+::view-transition-new(root) {
+  animation: 280ms var(--ease-out) both sb-nav-in;
+}
+
+html[data-sb-nav="back"]::view-transition-old(root) {
+  animation-name: sb-nav-out-back;
+}
+
+html[data-sb-nav="back"]::view-transition-new(root) {
+  animation-name: sb-nav-in-back;
+}
+
+@keyframes sb-nav-out {
+  to {
+    opacity: 0;
+    transform: translateX(-2rem);
+  }
+}
+
+@keyframes sb-nav-in {
+  from {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
+
+@keyframes sb-nav-out-back {
+  to {
+    opacity: 0;
+    transform: translateX(2rem);
+  }
+}
+
+@keyframes sb-nav-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-2rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

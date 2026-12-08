@@ -141,44 +141,81 @@
   font-size: var(--text-label);
 }
 
-/* Consent and new case */
+/* Sign in */
 
-.consent,
 .case-form {
   display: grid;
   gap: var(--space-4);
   max-width: var(--measure);
 }
 
-.consent h1,
 .case-form h1 {
   margin-bottom: 0;
 }
 
-.consent__intro {
+/* New case: a plain page, consent in the same form */
+
+.new-case h1 {
   margin: 0;
-  font-weight: var(--weight-strong);
 }
 
-.consent__points {
+.new-case__fact {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
+}
+
+.new-case__fact p {
+  margin: 0;
+}
+
+.new-case__soon {
+  color: var(--ink-soft);
+  font-size: var(--text-label);
+  line-height: 1.5rem;
+}
+
+.new-case__details,
+.new-case__details-body {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.new-case__details-body {
+  justify-items: stretch;
+}
+
+.new-case__details-body[hidden] {
+  display: none;
+}
+
+.new-case__chevron--open {
+  transform: rotate(180deg);
+}
+
+.new-case__consent {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.new-case__consent-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-title-3);
+  line-height: 1.75rem;
+  font-weight: var(--weight-title-3);
+  letter-spacing: 0;
+}
+
+.new-case__points {
   display: grid;
   gap: var(--space-2);
   margin: 0;
   padding-left: var(--space-5);
-}
-
-.case-form__details {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.case-form__details summary {
-  display: flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  color: var(--ink);
-  font-weight: var(--weight-strong);
-  cursor: pointer;
 }
 
 /* Evidence upload */
@@ -267,45 +304,6 @@
   font-size: var(--text-title-3);
 }
 
-/* My cases and the header links */
-
-.my-cases {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-4);
-}
-
-.my-cases h1 {
-  margin-bottom: 0;
-}
-
-.case-list {
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.case-list__item {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) 0;
-  border-bottom: var(--border-hair) solid var(--rule);
-}
-
-.case-list__title {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  font-size: var(--text-title-3);
-  font-weight: var(--weight-strong);
-}
-
-.case-list__meta {
-  color: var(--ink-soft);
-  font-size: var(--text-label);
-}
-
 /* Your case data */
 
 .case-data {
@@ -329,5 +327,6 @@
 }
 
 .my-cases__deleted {
+  margin: 0;
   font-weight: var(--weight-strong);
 }

@@ -80,12 +80,16 @@ it("sign in, with errors showing", async () => {
 
 it("my cases and a new case, consent and form with errors", async () => {
   const c = await renderAt("/cases/new", true);
-  await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Create my case" }));
   await expectAccessible(c);
+  await userEvent.click(screen.getByRole("button", { name: "Details for the roll call (optional)" }));
   await userEvent.click(screen.getByRole("checkbox", { name: "I understand" }));
-  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-  await userEvent.click(screen.getByRole("button", { name: "Create my case" }));
   await expectAccessible(c);
+  c.unmount();
+
+  const list = await renderAt("/cases", true);
+  await screen.findByRole("heading", { name: "No cases yet" });
+  await expectAccessible(list);
 });
 
 it("case page, timeline editing and the pack", async () => {

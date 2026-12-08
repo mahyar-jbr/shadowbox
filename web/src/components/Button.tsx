@@ -5,6 +5,7 @@
  */
 import { useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link, type LinkProps } from "react-router";
+import { markMove } from "../lib/nav";
 
 type Look = {
   variant?: "primary" | "secondary" | "quiet" | "danger";
@@ -60,9 +61,16 @@ export function Button(props: Look & { loading?: boolean } & Omit<ButtonHTMLAttr
 
 /** A link to another screen of the app, drawn as a button. */
 export function ButtonLink(props: Look & Omit<LinkProps, "className" | "children">) {
-  const { variant: _v, size: _s, full: _f, icon, iconAfter, className: _c, children, ...rest } = props;
+  const { variant: _v, size: _s, full: _f, icon, iconAfter, className: _c, children, onClick, ...rest } = props;
   return (
-    <Link {...rest} className={lookClass(props)}>
+    <Link
+      {...rest}
+      className={lookClass(props)}
+      onClick={(e) => {
+        if (rest.viewTransition) markMove("forward");
+        onClick?.(e);
+      }}
+    >
       {icon}
       <Label>{children}</Label>
       {iconAfter}

@@ -4,14 +4,13 @@ import { useAuth } from "../auth/AuthContext";
 import { Button, ButtonLink } from "./Button";
 import { AppBar, Footer } from "./frame";
 
-/** The frame around every screen: skip link, the app bar with the account links, the screen, and the footer. */
-export function Layout() {
+/** Sign in, or My cases and Sign out: the account links at the right of an app bar. */
+export function AccountLinks() {
   const auth = useAuth();
   const navigate = useNavigate();
   const onSignIn = useLocation().pathname === "/sign-in";
-  let account = null;
   if (auth.status === "signed-in") {
-    account = (
+    return (
       <nav className="shell__account" aria-label="Your account">
         <ButtonLink variant="quiet" to="/cases">
           My cases
@@ -28,8 +27,9 @@ export function Layout() {
         </Button>
       </nav>
     );
-  } else if (auth.status === "signed-out" && !onSignIn) {
-    account = (
+  }
+  if (auth.status === "signed-out" && !onSignIn) {
+    return (
       <nav className="shell__account" aria-label="Your account">
         <ButtonLink variant="quiet" to="/sign-in">
           Sign in
@@ -37,20 +37,30 @@ export function Layout() {
       </nav>
     );
   }
+  return null;
+}
+
+/** The brand at the left of an app bar, linking home. */
+export function Brand() {
+  return (
+    <Link className="sb-appbar__brand" to="/">
+      Shadowbox
+    </Link>
+  );
+}
+
+/**
+ * The frame around every screen. With `cover`, the screen draws its own top (a cover
+ * with its app bar, or a form's app bar) and the page runs edge to edge.
+ */
+export function Layout(props: { cover?: boolean }) {
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
-      <AppBar
-        brand={
-          <Link className="sb-appbar__brand" to="/">
-            Shadowbox
-          </Link>
-        }
-        actions={account}
-      />
-      <main className="shell__main" id="main" tabIndex={-1}>
+      {!props.cover && <AppBar brand={<Brand />} actions={<AccountLinks />} />}
+      <main className={props.cover ? "shell__main shell__main--flush" : "shell__main"} id="main" tabIndex={-1}>
         <Outlet />
       </main>
       <Footer />

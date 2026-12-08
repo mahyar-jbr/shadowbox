@@ -121,6 +121,10 @@ summary,
   display: block;
 }
 
+.sb-nowrap {
+  white-space: nowrap;
+}
+
 /* Timers, dates and exhibit numbers keep their width as they change */
 time {
   font-variant-numeric: tabular-nums;

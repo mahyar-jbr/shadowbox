@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { api, configureApi, ensureGuest } from "../api/client";
 import { createMockFetch } from "../api/mock";
+import { AuthProvider } from "../auth/AuthContext";
+import { createMockAuth } from "../auth/mockAuth";
 import { formatDay, todayInToronto } from "../lib/dates";
 import { CaseScreen } from "./CaseScreen";
 import { MyCases } from "./MyCases";
@@ -21,14 +23,18 @@ async function makeCase(hearingDate?: string) {
   return c.id;
 }
 
-function renderCase(id: string) {
+async function renderCase(id: string) {
+  const auth = createMockAuth();
+  await auth.signUp("sam@example.test", "warm-home-2026");
   render(
-    <MemoryRouter initialEntries={[`/cases/${id}`]}>
-      <Routes>
-        <Route path="cases/:id" element={<CaseScreen />} />
-        <Route path="cases" element={<MyCases />} />
-      </Routes>
-    </MemoryRouter>,
+    <AuthProvider client={auth}>
+      <MemoryRouter initialEntries={[`/cases/${id}`]}>
+        <Routes>
+          <Route path="cases/:id" element={<CaseScreen />} />
+          <Route path="cases" element={<MyCases />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
   );
 }
 
@@ -36,7 +42,7 @@ const section = () => screen.getByRole("region", { name: "Your case data" });
 
 it("shows the delete date, and offers the one-time extension when the hearing is later", async () => {
   const hearing = dayFromNow(45);
-  renderCase(await makeCase(hearing));
+  await renderCase(await makeCase(hearing));
   await screen.findByRole("region", { name: "Your case data" });
   expect(section().textContent).toContain(`deleted on ${formatDay(dayFromNow(30))}`);
   expect(
@@ -53,20 +59,20 @@ it("shows the delete date, and offers the one-time extension when the hearing is
 });
 
 it("caps the extension at 60 days after the case started", async () => {
-  renderCase(await makeCase(dayFromNow(90)));
+  await renderCase(await makeCase(dayFromNow(90)));
   await userEvent.click(await screen.findByRole("button", { name: "Keep it until after my hearing" }));
   expect(await within(section()).findByText(`Your case is now kept until ${formatDay(dayFromNow(60))}.`)).toBeTruthy();
 });
 
 it("doesn't offer the extension when the hearing is before the delete date, or unknown", async () => {
-  renderCase(await makeCase(dayFromNow(10)));
+  await renderCase(await makeCase(dayFromNow(10)));
   await screen.findByRole("region", { name: "Your case data" });
   expect(screen.queryByRole("button", { name: "Keep it until after my hearing" })).toBeNull();
 });
 
 it("asks before deleting, then deletes and says so", async () => {
   const id = await makeCase();
-  renderCase(id);
+  await renderCase(id);
   await userEvent.click(await screen.findByRole("button", { name: "Delete my case" }));
   const confirm = screen.getByRole("alertdialog", { name: "Delete this case now?" });
   expect(document.activeElement).toBe(confirm);
@@ -89,7 +95,7 @@ it("asks before deleting, then deletes and says so", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Delete my case" }));
   await userEvent.click(screen.getByRole("button", { name: "Delete my case now" }));
   expect(await screen.findByText('"No heat" was deleted, with its files, timeline and practice rounds.')).toBeTruthy();
-  expect(await screen.findByText("No cases yet. Start one when you're ready.")).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "No cases yet" })).toBeTruthy();
   await expect(api("GET /cases/:id", { params: { id } })).rejects.toMatchObject({ code: "not_found" });
 });
 
