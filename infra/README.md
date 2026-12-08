@@ -20,7 +20,7 @@ The API may call Nova 2 Lite only through the `us.` inference profile, so prompt
 
 ### Deploy
 
-Needs the AWS CLI, the AWS SAM CLI and Shadowbox's AWS account. Run from the repo root. If SAM can't read your `aws login` session, run `eval "$(aws configure export-credentials --profile shadowbox --format env)"` first.
+Needs the AWS CLI, the AWS SAM CLI and Shadowbox's AWS account. Bundle from the repo root, then deploy from `infra/`, where SAM finds `template.yaml` and `samconfig.toml`. If SAM can't read your `aws login` session, run `eval "$(aws configure export-credentials --profile shadowbox --format env)"` first.
 
 ```bash
 # 1. Bundle the Lambda code into api/dist
@@ -29,13 +29,15 @@ npm ci --prefix api && npm run bundle --prefix api
 # 2. Read the backend's URL and publishable key for the app
 aws amplifygen3 backend info -e production --app shadowbox --output json
 
-# 3. Deploy (dev: --config-env dev, and the dev app's values)
-sam deploy --config-file infra/samconfig.toml --config-env prod --parameter-overrides \
+# 3. Deploy (dev: --config-env dev, and the dev app's values). SAM shows the change set
+#    and asks before it changes anything.
+cd infra
+sam deploy --config-env prod --parameter-overrides \
   AppName=shadowbox \
   AllowedOrigins=https://<the production web address> \
   BackendUrl=<BackendUrl> PublishableKey=<PublishableKey> \
   PurgeSecret=<32+ random characters> AlertEmail=<alert address> \
-  AppVersion=$(git rev-parse --short HEAD)
+  AppVersion=$(git -C .. rev-parse --short HEAD) DeployId=$(date +%s)
 ```
 
 Then confirm the SNS subscription email, and check the stack's `ApiUrl` output: `curl <ApiUrl>health` answers `{"ok":true,...}`. The web app's `VITE_API_BASE_URL` is that `ApiUrl` without its trailing slash.
