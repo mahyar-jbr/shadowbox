@@ -1,16 +1,16 @@
 /*
-  Speaker cards and the two marks Clarity counts.
-  Speakers differ by label, bar shape and side, not only by color:
-  adjudicator = solid bar, other side = double bar, you = bar on the right, indented.
+  Speaker cards, the two marks Clarity counts, and notices.
+  Speakers differ by name, ground and side, never by color alone, and never by a bar
+  down one side: the adjudicator rests on paper, the other side lies on shade, and
+  your turns sit in from the left on your blue band, in your blue.
 */
 
 .turn {
-  --turn-accent: var(--color-ink);
-  --turn-tint: var(--color-surface);
+  --turn-accent: var(--ink);
   margin: 0 0 var(--space-3);
   padding: var(--space-3) var(--space-4) var(--space-4);
   border-radius: var(--radius-card);
-  background: var(--turn-tint);
+  background: var(--paper);
 }
 
 .turn__speaker {
@@ -19,116 +19,126 @@
   gap: var(--space-2);
   margin: 0 0 var(--space-1);
   color: var(--turn-accent);
-  font-size: var(--text-base);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-snug);
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
+  line-height: 1.375rem;
 }
 
 .turn__role {
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
+  color: var(--ink-soft);
+  font-size: var(--text-fine);
   font-weight: var(--weight-regular);
 }
 
 .turn__text {
   margin: 0;
   max-width: var(--measure);
-  font-size: var(--text-md);
-  line-height: var(--leading-body);
+  font-size: var(--text-body);
+  line-height: 1.75rem;
 }
 
 .turn--adjudicator {
-  --turn-accent: var(--color-adjudicator);
-  --turn-tint: var(--color-adjudicator-tint);
-  border-left: var(--border-bar) solid var(--turn-accent);
+  --turn-accent: var(--speaker-adjudicator);
+  box-shadow: var(--shadow-paper);
 }
 
 .turn--other-side {
-  --turn-accent: var(--color-other-side);
-  --turn-tint: var(--color-other-side-tint);
-  border-left: 6px double var(--turn-accent);
+  --turn-accent: var(--speaker-other);
+  background: var(--shade);
 }
 
 .turn--user {
-  --turn-accent: var(--color-user);
-  --turn-tint: var(--color-user-tint);
+  --turn-accent: var(--you);
   margin-left: var(--space-6);
-  border-right: var(--border-bar) solid var(--turn-accent);
-  border-bottom-right-radius: var(--radius-tab);
+  background: var(--you-tint);
+}
+
+.turn--user .turn__text {
+  color: var(--you);
 }
 
 /* The reply being read aloud: a filled "Speaking" label, so it doesn't rely on color or motion */
 .turn__status {
   padding: 0 var(--space-2);
-  border-radius: var(--radius-tab);
+  border-radius: var(--radius-chip);
   background: var(--turn-accent);
-  color: var(--color-surface);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
+  color: var(--paper);
+  font-size: var(--text-fine);
+  font-weight: var(--weight-strong);
 }
 
-/* A date the user said: a highlighter stroke behind the words */
+.turn--user .turn__status {
+  color: var(--on-you);
+}
+
+/* A date the person said: a chisel-tip highlighter stroke, with ink pooled along its bottom edge */
 .date-mark {
-  padding: 0 0.15em;
-  border-radius: 2px;
-  background: linear-gradient(
-    to bottom,
-    transparent 10%,
-    var(--color-highlight) 10%,
-    var(--color-highlight) 92%,
-    transparent 92%
-  );
+  padding: 1px 5px;
+  margin: 0 -3px;
+  border-radius: var(--radius-mark);
+  background: var(--highlight);
+  box-shadow: inset 0 -2px 0 var(--highlight-edge);
+  color: var(--on-highlight);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  color: var(--color-ink);
 }
 
-/* An exhibit the user named by number: a tab like the sticker on a real exhibit */
+/* An exhibit the person named by number: a white sticker with a printed double rule */
 .exhibit-tab {
-  display: inline-block;
-  padding: 0 0.4em;
-  border-radius: var(--radius-tab);
-  background: var(--color-exhibit);
-  color: var(--color-on-exhibit);
-  font-size: 0.92em;
-  font-weight: var(--weight-bold);
+  display: inline;
+  padding: 0.08em 7px;
+  border-radius: var(--radius-mark);
+  background: var(--sticker);
+  box-shadow:
+    inset 0 0 0 1.5px var(--sticker-edge),
+    inset 0 0 0 3px var(--sticker),
+    inset 0 0 0 3.75px var(--sticker-edge),
+    0 1px 1px rgba(22, 23, 27, 0.12);
+  color: var(--on-sticker);
+  font-size: 0.89em;
+  line-height: 1.35;
+  font-weight: 720;
   font-variant-numeric: tabular-nums;
-  line-height: 1.45;
   white-space: nowrap;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
-/* Referral and crisis cards: full width, a title, then the copy, then links */
+/* Notices: free legal help, the crisis card and errors */
 .notice {
-  --notice-accent: var(--color-help);
-  --notice-tint: var(--color-help-tint);
+  --notice-accent: var(--help);
   margin: 0 0 var(--space-3);
   padding: var(--space-4);
-  border: 2px solid var(--notice-accent);
   border-radius: var(--radius-card);
-  background: var(--notice-tint);
+  background: var(--help-tint);
 }
 
 .notice__title {
   margin: 0 0 var(--space-2);
   color: var(--notice-accent);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-tight);
+  font-size: var(--text-title-3);
+  font-weight: var(--weight-title-3);
+  line-height: 1.75rem;
 }
 
 .notice a {
   color: var(--notice-accent);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-strong);
 }
 
-/* Crisis is not an error: white, with a heavy top bar, so the two never look alike */
+/* Crisis is calm: ink on paper with a strong full edge. Never red, never an error */
 .notice--crisis {
-  --notice-accent: var(--color-crisis);
-  --notice-tint: var(--color-surface);
-  border-top-width: 8px;
+  --notice-accent: var(--ink);
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 var(--border-strong) var(--ink),
+    var(--shadow-paper);
 }
 
 .notice--error {
-  --notice-accent: var(--color-error);
-  --notice-tint: var(--color-error-tint);
+  --notice-accent: var(--alert);
+  background: var(--alert-tint);
 }

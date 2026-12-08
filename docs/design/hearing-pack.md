@@ -1,0 +1,32 @@
+# The printed hearing pack
+
+The PDF the person brings into the real hearing (SB-57): their timeline, their exhibits, the hearing-day checklist and where to find free help. One US Letter page, with the binder's cover as its header band. The phone view of the pack follows the same order.
+
+## Layout
+
+The page is 8.5 by 11 inches (816 by 1056 px at 96 px per inch). Sizes below are in px at that scale; multiply by 0.75 for points.
+
+- **The band:** a dark strip across the top (`cover` #16171b, text `on-cover` #f4f3ef), padded 40 top, 64 sides, 26 bottom. On the left, "Shadowbox hearing pack" (Atkinson Hyperlegible Next, 15/20, weight 800, -0.02em), then the case name in Source Serif 4 (34/40, weight 600). On the right, in `cover-soft` #a3a5ac at 13/18: "Prepared Dec 11, 2026." and a line from the disclaimer, then the hearing day as a calendar leaf.
+- **Facts:** under the band, 64 px side margins, three columns with a 24 px gap, 14/20. Each fact is a label in `ink-soft` #4f5158 over a value at weight 640: hearing (date and format), application (LTB Form T6, repairs), tenant, address, file number, and practice so far.
+- **Two columns** (1.15 to 1, 32 px gap):
+  - Left: **Your timeline** (date, what happened, exhibit sticker) and **Your exhibits** (sticker, what it is, its date). Tables at 13/18; header cells at weight 640 in `ink-soft` over a 1 px `rule-strong` #85877f line; rows divided by 1 px `rule` #e5e5e1. Dates are bold with tabular figures.
+  - Right: **Hearing-day checklist** (an empty 12 px box with a 1.5 px ink edge before each item, to tick with a pen), **Your notes** (in a box with a 1 px `rule-strong` edge and 6 px corners), and **Free legal help** with each address written out, since paper can't be tapped.
+  - Section titles in Source Serif 4, 18/24, weight 600.
+- **Footer:** the disclaimer on the left and the page number on the right, 12/16 in `ink-soft`, over a 1 px `rule` line.
+
+Exhibit stickers print as white labels with a printed double rule: a 1.5 px ink edge, 1.5 px of white, then a 0.75 px ink edge, 3 px corners.
+
+## Wording
+
+These are fixed. Where the design's sample differs, this wording wins:
+
+- **The checklist** is the approved one, word for word, with its title: `HEARING_DAY_TITLE` and `HEARING_DAY_CHECKLIST` in `api/checklist.ts`, for LTB T6 cases only.
+- **The disclaimer** is `FOOTER_NOTE` in `web/src/copy.ts`: "Shadowbox is a practice tool. It is not legal advice and not a lawyer."
+- **Free legal help** is `LEGAL_HELP` in `web/src/copy.ts`.
+- **Practice so far** names the number of rounds. The design's sample also shows the latest Clarity number; if it's printed, the caption "How clearly you spoke, not how strong your case is." goes with it, as on every score.
+
+## Rules
+
+- Print is always the Day palette. The band is the only large dark area and stays, because it makes the pack easy to find in a stack of paper.
+- Dates are bold with tabular figures, never highlighted: the highlighter is only for dates said out loud.
+- Facts come only from the approved (checked) timeline and the case details. Nothing on the page suggests what to argue.

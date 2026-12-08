@@ -75,12 +75,13 @@ scripts/
   prerender.mjs  after the build, puts the landing page into dist/index.html
 ```
 
-Tests sit next to the code they test, as `*.test.ts(x)`. The design tokens and the reasons behind them are in [docs/design.md](../docs/design.md).
+Tests sit next to the code they test, as `*.test.ts(x)`. The design system (principles, tokens, type, motion, screens and wording) is in [docs/design/](../docs/design/README.md).
 
 ## House rules
 
 - **The line holds in every screen.** Practice, never advice. Clarity, not case strength. Private by default. Wording that carries it lives in `copy.ts`, and changes need Mahyar's OK. The pack's hearing-day checklist lives in `../api/checklist.ts`, shared with the PDF route, under the same rule.
 - **Plain language,** about a grade 8 reading level. No em dashes.
 - **Use the tokens,** not raw colors or sizes. Add a pair to `check-contrast.mjs` for every new color combination.
+- **Icons are Lucide** (`lucide-react`), always next to words. Fonts are self-hosted from npm; their licenses are in `public/licenses/`.
 - **Every control can be used with a keyboard,** has a name, and shows the focus ring.
 - **Dates are calendar days.** Use `lib/dates.ts`, never `new Date("YYYY-MM-DD")`.

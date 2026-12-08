@@ -1,0 +1,101 @@
+# Screens and flows
+
+How the screens connect. Each screen named here is drawn at phone size (390px wide) in the design system, with its own notes on layout and states. On a tablet or a computer it's the same single column, centered.
+
+Every key screen opens on a cover (`Masthead`) that names its subject: the case with its calendar leaf and binder tabs, the round with its hearing table, the results with their title. Forms open on a plain page. The cover is how a person always knows where they are.
+
+## The map
+
+```
+Landing
+ ├─ Try the sample case ─────────────► Sample case, Timeline tab
+ └─ Start my own ─► Sign in ─► MyCases ─► NewCase ─► Evidence ⇄ AddAFile
+                                                        │
+                                                        ▼
+                                                  TimelineCheck ── Looks right
+                                                        │
+                                                        ▼
+                    BeforeRound ─► MicSetup (first time) ─► Rehearsal ⇄ AdviceLine
+                         ▲                                     │   └─► Paused
+                         │                                     ▼
+                         └──── Start round N+1 ──────── BetweenRounds ─► HearingPack
+```
+
+Forward moves slide in from the right and back moves from the left. Tabs change in place, sheets rise over the screen they belong to, and nothing opens in a new window except links that leave Shadowbox.
+
+## 1. First visit, with the sample case
+
+1. **Landing.** The backend is woken as the page loads. **Try the sample case** reads "Getting the sample case ready…" while a guest token is made, then opens the made-up case of Sam Rivera on its Timeline tab.
+2. **TimelineCheck.** Six events, already read from sample files. The person reads them and taps **Looks right**.
+3. **BeforeRound.** The brief, with marks drawing themselves. **Start round 1**.
+4. **MicSetup**, the first time on this device. Then the round.
+5. **BetweenRounds.** The score, notes for next time, and the guest note: "Your practice answers are saved for 24 hours, then deleted."
+
+A guest can practise up to 5 rounds. Nothing about the guest is kept after 24 hours.
+
+## 2. Your own case
+
+1. **MyCases**, empty the first time: "No cases yet. Start one with your Notice of Hearing nearby." **Start a new case** in the action bar.
+2. **NewCase.** Case title and hearing date, optional roll-call details, and the consent checkbox. **Create my case** opens the case on its Evidence tab.
+3. **Evidence**, then **AddAFile**: take a photo, choose a photo, or choose a file. Each file becomes the next exhibit number and is read in the background, two at a time. The person can keep adding while earlier files are read.
+4. **TimelineCheck.** Events from the files, in date order, each with its exhibit. Fix, add, then **Looks right**. A file added later brings back the action bar with its new events marked to check.
+5. **BeforeRound**, then rounds, as in the sample.
+
+A case row on MyCases opens the tab that needs attention: Evidence with no files, Timeline when it hasn't been checked, Rehearse otherwise.
+
+## 3. A round, turn by turn
+
+```
+ready ──tap mic──► listening ──tap stop──► waiting ──► speaking ──► ready
+  │                    │                                  │
+  └──Type instead──►  typed  ──Send answer──► waiting      └─ Skip stops the voice
+```
+
+- **Ready:** "Tap the mic and answer out loud." The timer shows the limit for this answer: 3 minutes for the opening, 1 minute after that.
+- **Listening:** the mic is a stop button now, with a ring that moves with the voice. Words appear in the person's turn as they're heard; dates get the highlighter and exhibit numbers the sticker.
+- **Waiting:** "Getting the reply…". The mic can't be tapped; **Type instead** waits too.
+- **Speaking:** the reply arrives as a new turn and is read aloud, if that setting is on. The mic stays off so it never hears the reply. **Skip** stops the voice.
+- **Over time:** the timer reads "+0:12 over" in ink and keeps counting. Nothing flashes or stops the person.
+- **Who's speaking:** the hearing table lights the speaker's placard on every turn, and a polite live region says it in words.
+- **Phases:** the phase track moves on when the adjudicator does. The last part is Closing; after it the round ends by itself.
+
+## 4. Typing instead
+
+**Type instead** works in every state but waiting. The dock becomes a composer: the field, a word count against the budget (about 150 words, 450 for the opening), and **Send answer**. The keyboard's return key says Send and sends; Shift and return adds a line. Typed answers are marked and scored the same way, with time worked out from the words at 150 a minute. **Use the mic** goes back.
+
+## 5. The microphone
+
+- **First time:** MicSetup explains, then the browser asks, then the person hears their own words come through. **Sounds good** starts the round.
+- **Not allowed, or no speech in this browser:** the round starts in typing mode. The case remembers, so later rounds open the same way, with **Use the mic** still there to try again.
+- **Lost in the middle of an answer** (a call, the mic taken by another app): listening stops, the words so far stay in the composer as a draft, and a line in the dock says what happened.
+
+## 6. When the hearing steps aside
+
+- **Advice or a prediction** ("Will I win?"): the adjudicator says, in role, that they can't advise, and the free legal help card settles into the transcript (AdviceLine). The next question follows. Nothing is scored.
+- **Distress:** the round pauses and the crisis card replaces the dock (Paused). The clock stops. **Go back to the practice** returns to the same question.
+- Both use the guard's fixed copy, word for word.
+
+## 7. Leaving and ending a round
+
+- **End the round** (in More): the round ends and BetweenRounds opens. Parts that weren't reached are named under the score.
+- **Back, the back gesture, or Android's Back** during a round: a dialog asks "Leave this round?" with **End the round** (scores what was said so far) and **Keep practising**.
+- **The page goes to the background** (another app, the screen locking): listening stops and the round pauses. Coming back shows it paused, with **Resume**. During a round the screen is kept awake, so this only happens when the person leaves.
+
+## 8. Between rounds, and the day itself
+
+- **BetweenRounds:** the Clarity card reveals itself once, then the round history, two optional questions for testers, and the action bar with **Start round N+1** and **Get the hearing pack**.
+- **HearingPack:** a one-page PDF to print or keep on the phone, made from the checked timeline and the exhibits. Downloading names the file after the case ("No heat, Unit 4, hearing pack.pdf").
+- **After the hearing date:** the case header reads "Hearing was on…" and practice stays open until the case is deleted.
+
+## 9. Slow moments and errors
+
+- **A reply is slow:** "Getting the reply…" stays; after 10 seconds a line adds "Still working on it." Nothing is lost by waiting.
+- **An answer didn't send:** an error notice in the transcript, "Your answer didn't send. Check your connection, then try again.", with **Try again**. The words are kept; trying again can't send them twice.
+- **A file can't be read:** its row says why and offers the right fix: **Choose another file** when the file is the problem, **Try again** when the network was.
+- **Offline:** a quiet line under the app bar, "You're offline. Your case is safe; practice needs a connection.", and actions that need the network wait, labelled, instead of failing.
+- Errors never clear what the person typed, and never use red for anything but the error itself.
+
+## 10. Keeping and deleting
+
+- **Keeping:** a case is deleted 30 days after it's made. When the hearing is later than that, the person can keep it until the day after the hearing, once.
+- **Deleting:** in Case settings, **Delete my case** opens a dialog that names what goes: "Your 6 files, your timeline and your practice answers are deleted now. This can't be undone." After **Delete my case**, MyCases opens with "Case deleted" announced and shown at the top.

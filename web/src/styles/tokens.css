@@ -1,71 +1,88 @@
 /*
-  Shadowbox design tokens.
-  Every color pair we use for text or controls is listed in
-  web/scripts/check-contrast.mjs and must pass WCAG AA.
-  Run: node web/scripts/check-contrast.mjs
-  Why each choice was made: docs/design.md
+  Shadowbox design tokens, the Day theme. Names and values come from
+  docs/design/tokens.json; what each one is for is in docs/design/README.md.
+  Every text and control color pair is listed in web/scripts/check-contrast.mjs
+  and must pass WCAG 2.2 AA. Run: node web/scripts/check-contrast.mjs
 */
 
 :root {
-  /* Neutrals */
-  --color-ink: #18212c;          /* body text */
-  --color-ink-muted: #4a5563;    /* secondary text, still 4.5:1 on every surface */
-  --color-paper: #f5f6f8;        /* page background */
-  --color-surface: #ffffff;      /* cards, inputs */
-  --color-line: #d8dde4;         /* dividers only, never the only edge of a control */
-  --color-line-strong: #7a8594;  /* input and button borders, 3:1 on paper and surface */
+  /* Grounds: the page, sheets resting on it, and recessed places */
+  --desk: #ffffff;
+  --paper: #ffffff;
+  --shade: #f3f3f0;
 
-  /* Actions: the brand orange, darkened until white text passes */
-  --color-action: #b23c15;
-  --color-action-hover: #93310f;
-  --color-on-action: #ffffff;
-  --color-action-tint: #fcede6;
+  /* Lines. rule divides; rule-strong edges anything you can tap */
+  --rule: #e5e5e1;
+  --rule-strong: #85877f;
 
-  /* Speakers. Neutral hues on purpose: no red for the other side, no green for anyone */
-  --color-adjudicator: #234a78;       /* bench blue */
-  --color-adjudicator-tint: #e9eff7;
-  --color-other-side: #713f6c;        /* plum */
-  --color-other-side-tint: #f4ecf3;
-  --color-user: var(--color-action);
-  --color-user-tint: var(--color-action-tint);
+  /* Text */
+  --ink: #16171b;
+  --ink-soft: #4f5158;
 
-  /* Marks for the two things Clarity counts */
-  --color-highlight: #ffe27a;   /* dates: a highlighter stroke behind ink text */
-  --color-exhibit: #18212c;     /* exhibit tab background */
-  --color-on-exhibit: #ffffff;
+  /* You: ballpoint blue, for the person rehearsing and nothing else */
+  --you: #2747c9;
+  --you-strong: #1c3599;
+  --you-tint: #edf1fe;
+  --on-you: #ffffff;
 
-  /* Messages */
-  --color-help: #0d6457;        /* free legal help card */
-  --color-help-tint: #e5f3f0;
-  --color-crisis: #9b1c1c;      /* crisis card: 9-8-8 and 9-1-1 */
-  --color-error: #b42318;       /* form and network errors */
-  --color-error-tint: #fdecea;
-  --color-focus: #1f5fd1;       /* focus ring, 3:1 on every background */
+  /* The two marks Clarity counts: dates and exhibit numbers */
+  --highlight: #ffe24a;
+  --highlight-edge: #a07a00;
+  --on-highlight: #16171b;
+  --sticker: #ffffff;
+  --sticker-edge: #16171b;
+  --on-sticker: #16171b;
 
-  /* Type: one family, chosen for clear numerals (0 and O, 1 and l and I) */
-  --font-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next",
-    system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* The binder cover */
+  --cover: #16171b;
+  --on-cover: #f4f3ef;
+  --cover-soft: #a3a5ac;
+  --cover-rule: #2d2f35;
+  --cover-raise: #24252a;
+  --you-on-cover: #a9bbff;
 
-  /* The classic scale: 14, 16, 18, 21, 24, 30, 36 px. Body is 18 px */
-  --text-sm: 0.875rem;
-  --text-base: 1rem;      /* the smallest size for inputs, so iPhones don't zoom */
-  --text-md: 1.125rem;    /* body and captions */
-  --text-lg: 1.3125rem;
-  --text-xl: 1.5rem;
-  --text-2xl: 1.875rem;
-  --text-3xl: 2.25rem;
+  /* Actions: ink keys, one primary per view */
+  --action: var(--ink);
+  --action-hover: #32343a;
+  --on-action: var(--paper);
 
-  --leading-tight: 1.2;   /* headings */
-  --leading-snug: 1.35;   /* labels, buttons */
-  --leading-body: 1.55;   /* paragraphs and captions */
+  /* Speakers: solid ink, outlined graphite, solid blue */
+  --speaker-adjudicator: var(--ink);
+  --on-speaker-adjudicator: var(--paper);
+  --speaker-other: #575960;
+  --speaker-you: var(--you);
 
+  /* Free legal help, and errors. The crisis card is ink, not red */
+  --help: #0b6b5b;
+  --help-tint: #e5f2ee;
+  --alert: #b3261e;
+  --alert-tint: #fcebe9;
+
+  /* Focus and overlays */
+  --focus: var(--you);
+  --scrim: rgba(22, 23, 27, 0.44);
+
+  /* Type: serif for titles, sans for everything people read or tap, mono for the record */
+  --font-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
+  --font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo,
+    Consolas, monospace;
+
+  /* The type styles' sizes and weights (docs/design/README.md, Typography) */
+  --text-display: 2.75rem;
+  --text-title-1: 2rem;
+  --text-title-2: 1.5rem;
+  --text-title-3: 1.3125rem;
+  --text-body: 1.125rem;
+  --text-label: 1rem;
+  --text-fine: 0.875rem;
   --weight-regular: 400;
-  --weight-medium: 560;
-  --weight-bold: 720;
+  --weight-title: 600;
+  --weight-strong: 640;
+  --weight-title-3: 680;
 
-  --measure: 62ch;        /* longest line of body text */
-
-  /* Spacing, on a 4 px grid */
+  /* Space, on a 4px grid */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -75,31 +92,42 @@
   --space-7: 3rem;
   --space-8: 4rem;
 
-  /* Shape: small things are square-ish, conversation cards are softer */
-  --radius-tab: 4px;      /* exhibit tabs, chips */
-  --radius-control: 8px;  /* buttons, inputs */
-  --radius-card: 14px;    /* speaker cards, sheets */
-  --border-thin: 1px;
-  --border-bar: 4px;      /* the speaker bar on the left of a card */
+  /* Corners grow with the size of the thing */
+  --radius-mark: 3px;
+  --radius-chip: 6px;
+  --radius-control: 10px;
+  --radius-card: 12px;
+  --radius-sheet: 20px;
+  --radius-round: 999px;
+
+  /* Depth: paper rests on the page; only what floats casts a longer shadow */
+  --shadow-paper: 0 0 0 1px rgba(22, 23, 27, 0.07), 0 1px 2px rgba(22, 23, 27, 0.06), 0 3px 8px -3px rgba(22, 23, 27, 0.07);
+  --shadow-lift: 0 1px 1px rgba(22, 23, 27, 0.1), 0 4px 10px -3px rgba(22, 23, 27, 0.16);
+  --shadow-control: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(22, 23, 27, 0.24);
+  --shadow-dock: 0 -1px 0 rgba(22, 23, 27, 0.08), 0 -6px 16px -6px rgba(22, 23, 27, 0.12);
+  --shadow-sheet: 0 -1px 0 rgba(22, 23, 27, 0.06), 0 -12px 28px -10px rgba(22, 23, 27, 0.22);
+  --shadow-pop: 0 0 0 1px rgba(22, 23, 27, 0.06), 0 2px 4px rgba(22, 23, 27, 0.08), 0 14px 32px -10px rgba(22, 23, 27, 0.3);
+
+  /* Sizes */
+  --tap-min: 3rem;
+  --mic-size: 4.5rem;
+  --icon-sm: 1.25rem;
+  --icon-md: 1.5rem;
+  --page-max: 40rem;
+  --measure: 62ch;
+
+  /* Borders */
+  --border-hair: 1px;
+  --border-strong: 2px;
   --focus-ring: 3px;
+  --focus-gap: 2px;
 
-  /* Layout */
-  --tap-min: 48px;        /* every button and link you tap */
-  --page-max: 40rem;      /* one readable column, phone first */
-  --page-gutter: var(--space-4);
-
-  /* Motion: only to show what changed, and none if the user asks for less */
-  --duration-fast: 120ms;
-  --duration-base: 200ms;
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
-
-  /* Elevation: only the bottom answer bar floats */
-  --shadow-dock: 0 -1px 0 var(--color-line), 0 -8px 24px rgb(24 33 44 / 0.08);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --duration-fast: 0ms;
-    --duration-base: 0ms;
-  }
+  /* Motion: it answers a tap or shows a change, nothing else */
+  --duration-press: 120ms;
+  --duration-state: 200ms;
+  --duration-mark: 260ms;
+  --duration-sheet: 320ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }

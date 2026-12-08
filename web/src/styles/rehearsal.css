@@ -2,7 +2,7 @@
 
 .rehearsal__back {
   margin-bottom: var(--space-2);
-  font-size: var(--text-base);
+  font-size: var(--text-label);
 }
 
 .rehearsal__header {
@@ -19,14 +19,14 @@
 
 .rehearsal__phase {
   margin: 0;
-  color: var(--color-ink-muted);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
+  color: var(--ink-soft);
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
 }
 
 .rehearsal__note {
-  color: var(--color-ink-muted);
-  font-size: var(--text-base);
+  color: var(--ink-soft);
+  font-size: var(--text-label);
 }
 
 .rehearsal__log {
@@ -39,8 +39,8 @@
 }
 
 .rehearsal__waiting {
-  color: var(--color-ink-muted);
-  font-size: var(--text-base);
+  color: var(--ink-soft);
+  font-size: var(--text-label);
 }
 
 .notice__links {
@@ -52,6 +52,12 @@
   min-height: var(--tap-min);
   display: flex;
   align-items: center;
+}
+
+.notice__links a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .rehearsal__paused,
@@ -74,10 +80,10 @@
   bottom: 0;
   display: grid;
   gap: var(--space-2);
-  margin: 0 calc(var(--page-gutter) * -1);
+  margin: 0 calc(var(--space-4) * -1);
   /* Clear of the iPhone home bar */
-  padding: var(--space-3) var(--page-gutter) max(var(--space-4), env(safe-area-inset-bottom));
-  background: var(--color-paper);
+  padding: var(--space-3) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+  background: var(--desk);
   box-shadow: var(--shadow-dock);
 }
 
@@ -106,23 +112,23 @@
 
 .rehearsal__budget {
   margin: 0;
-  color: var(--color-ink-muted);
-  font-size: var(--text-base);
+  color: var(--ink-soft);
+  font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
 }
 
 /* Over the budget: stronger text, never red. It's a pace guide, not an error */
 .rehearsal__budget--over {
-  color: var(--color-ink);
-  font-weight: var(--weight-bold);
+  color: var(--ink);
+  font-weight: var(--weight-strong);
 }
 
 .drawer {
   margin: 0 0 var(--space-4);
   padding: var(--space-3) var(--space-4) var(--space-2);
-  border: var(--border-thin) solid var(--color-line-strong);
+  border: var(--border-hair) solid var(--rule-strong);
   border-radius: var(--radius-card);
-  background: var(--color-surface);
+  background: var(--paper);
 }
 
 .drawer__head {
@@ -134,7 +140,7 @@
 
 .drawer__title {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-title-3);
 }
 
 .drawer__title:focus {
@@ -167,18 +173,18 @@
 
 .rehearsal__hint {
   margin: calc(var(--space-2) * -1) 0 0;
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
+  color: var(--ink-soft);
+  font-size: var(--text-fine);
 }
 
 /* Listening: a solid ring and the words "Tap to stop", never color alone */
 .mic--on {
-  box-shadow: 0 0 0 3px var(--color-paper), 0 0 0 6px var(--color-action);
+  box-shadow: 0 0 0 3px var(--desk), 0 0 0 6px var(--you);
 }
 
 .rehearsal__clock {
-  font-size: var(--text-base);
-  font-weight: var(--weight-bold);
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -186,19 +192,19 @@
   margin: 0;
   padding: var(--space-3);
   border-radius: var(--radius-control);
-  background: var(--color-user-tint);
+  background: var(--you-tint);
   min-height: 3em;
 }
 
 .rehearsal__guess {
-  color: var(--color-ink-muted);
+  color: var(--ink-soft);
 }
 
 .rehearsal__voice-problem {
   margin: 0;
-  color: var(--color-error);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
+  color: var(--alert);
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
 }
 
 .switch {
@@ -206,7 +212,7 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 40px;
-  font-size: var(--text-base);
+  font-size: var(--text-label);
   cursor: pointer;
 }
 
@@ -214,7 +220,7 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--color-action);
+  accent-color: var(--action);
 }
 
 /* Short screens (a phone turned sideways): a docked answer box would cover most of the
@@ -224,7 +230,7 @@
     position: static;
     margin-top: var(--space-4);
     box-shadow: none;
-    border-top: var(--border-thin) solid var(--color-line);
+    border-top: var(--border-hair) solid var(--rule);
   }
 
   .rehearsal__log > * {

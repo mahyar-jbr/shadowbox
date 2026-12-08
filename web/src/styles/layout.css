@@ -14,8 +14,8 @@
   z-index: 10;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-control);
-  background: var(--color-surface);
-  font-weight: var(--weight-bold);
+  background: var(--paper);
+  font-weight: var(--weight-strong);
 }
 
 .skip-link:focus {
@@ -29,7 +29,7 @@
   max-width: var(--page-max);
   margin: 0 auto;
   /* Keeps text clear of the notch when a phone is turned sideways */
-  padding-inline: max(var(--page-gutter), env(safe-area-inset-left)) max(var(--page-gutter), env(safe-area-inset-right));
+  padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right));
 }
 
 .shell__header {
@@ -44,7 +44,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  font-size: var(--text-base);
+  font-size: var(--text-label);
 }
 
 .shell__account a {
@@ -57,15 +57,15 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
-  color: var(--color-ink);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.01em;
+  color: var(--ink);
+  font-size: var(--text-title-3);
+  font-weight: 800;
+  letter-spacing: -0.02em;
   text-decoration: none;
 }
 
 .wordmark:hover {
-  color: var(--color-ink);
+  color: var(--ink);
 }
 
 .shell__main {
@@ -88,7 +88,7 @@
 
 .shell__footer {
   padding-block: var(--space-5) max(var(--space-6), env(safe-area-inset-bottom));
-  border-top: var(--border-thin) solid var(--color-line);
+  border-top: var(--border-hair) solid var(--rule);
 }
 
 .shell__footer .footer-note {
@@ -98,17 +98,17 @@
 /* Landing */
 
 .landing__title {
-  font-size: var(--text-3xl);
+  font-size: var(--text-display);
   letter-spacing: -0.015em;
 }
 
 .landing__lead {
-  font-size: var(--text-lg);
-  line-height: var(--leading-snug);
+  font-size: var(--text-title-3);
+  line-height: 1.75rem;
 }
 
 .landing__line {
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
 }
 
 .landing__example {
@@ -120,8 +120,8 @@
 }
 
 .landing__caption {
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
+  color: var(--ink-soft);
+  font-size: var(--text-fine);
 }
 
 .landing__actions {
@@ -132,8 +132,8 @@
 
 .landing__hint {
   margin: calc(var(--space-2) * -1) 0 var(--space-2);
-  color: var(--color-ink-muted);
-  font-size: var(--text-base);
+  color: var(--ink-soft);
+  font-size: var(--text-label);
 }
 
 @media (min-width: 36rem) {
