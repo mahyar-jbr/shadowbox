@@ -81,7 +81,9 @@ The adjudicator's questions come from a fixed bank built on public LTB guides (T
 
 | Rehearsal | Clarity score | Hearing pack |
 |---|---|---|
-| *Coming Jan 10* | *Coming Jan 10* | *Coming Jan 10* |
+| <img src="docs/screenshots/rehearsal.png" width="240" alt="A practice round on a phone: the adjudicator asks a question, the tenant answers with a date and an exhibit number, the landlord's representative replies, and the answer box sits at the bottom with Tap to talk and Send."> | <img src="docs/screenshots/clarity.png" width="240" alt="A Clarity score of 71 out of 100, with the caption: How clearly you spoke, not how strong your case is. Below it, the four checks and two notes quoting the tenant's own answers."> | <img src="docs/screenshots/pack.png" width="240" alt="The hearing pack preview: the case title, hearing date, file details and a dated timeline with exhibit numbers."> |
+
+*From the fictional sample case, on the app's built-in mock backend. We retake them on the live app by Jan 10.*
 
 ## The line we hold
 
@@ -120,7 +122,7 @@ Your browser turns speech into text and reads replies aloud, so each turn of a p
 | Amazon Bedrock with Amazon Nova 2 Lite | Reads evidence, plays the adjudicator and the other side, scores clarity, and checks every message. Called through the US inference profile, so prompts stay in US Regions |
 | Amazon S3 | Private storage for evidence and hearing packs, one folder per user |
 | Amazon EventBridge | Every night: starts a Lambda that checks the app is healthy and within the free plan's limits, emails us if not, and deletes expired cases |
-| AWS Budgets | Email alerts at $25 and $50 |
+| AWS Budgets and Cost Anomaly Detection | Email alerts at $25, $50 and $100 a month, and for any unusual spend from $5 |
 | AWS Agent Toolkit, Amplify skill | Tested steps for building on Gen 3. Proof of the install goes in [docs/proof/](docs/proof/) |
 
 Gen 3 is new, so we checked every detail we rely on against the official docs on Dec 7, 2026. The results, and the few left to test, are in [ARCHITECTURE.md](ARCHITECTURE.md#14-to-verify).
@@ -167,10 +169,10 @@ That is about 3.5 cents of AI per 15-minute practice round, plus about 1.5 cents
 
 | Criterion | Where to see it |
 |---|---|
-| Impact | [The problem](#the-problem), [Results](#results) from real testers, [Free legal help](#free-legal-help) |
-| Technical execution | [How it's built](#how-its-built), [Built on AWS](#built-on-aws), [ARCHITECTURE.md](ARCHITECTURE.md): the guard and its tests, privacy, staying within the free plan |
-| Communication quality | The demo video, the article and this page |
-| Originality | [Try it in a minute](#try-it-in-a-minute): a real tribunal's hearing, rehearsed out loud from your own files, scored on clarity instead of case strength |
+| Technical innovation and originality | [Try it in a minute](#try-it-in-a-minute): a real tribunal's hearing, rehearsed out loud from your own files, scored on clarity instead of case strength |
+| Craft and execution | [How it's built](#how-its-built), [Built on AWS](#built-on-aws), [ARCHITECTURE.md](ARCHITECTURE.md): the guard and its tests, privacy, staying within the free plan |
+| Usefulness and impact | [The problem](#the-problem), [Results](#results) from real testers, [Free legal help](#free-legal-help) |
+| Creativity and storytelling | The demo video, the article and this page |
 
 ## Run it yourself
 
@@ -186,7 +188,7 @@ npm test           # unit tests and the color contrast check
 npm run build      # production build in web/dist
 ```
 
-To use a real API instead of the mock, copy `web/.env.example` to `web/.env.local` and set `VITE_API_BASE_URL`. The mock backend follows the same scripts as our route stubs.
+To use a real API instead of the mock, copy `web/.env.example` to `web/.env.local` and set `VITE_API_BASE_URL`. The mock backend follows the same scripts as our route stubs. More in [web/README.md](web/README.md).
 
 **The local backend** (Postgres, sign-in and the Data API, the same as Amplify Gen 3 runs them):
 
@@ -209,11 +211,11 @@ Some folders are still planned; this list grows as each part lands.
 amplify.jsonc  Amplify Gen 3 app: how the web app builds, deep links, sign-in settings
 migrations/    Postgres tables, grants and row-level security, as SQL files
 web/           React app: screens, voice loop, upload, consent, sample case
-api/           the API contract and the Hono API on Lambda (routes land here)
+api/           the API contract, the pack's hearing-day checklist, and the Hono API on Lambda (routes land here)
 ai/            hearing logic, question bank, guard and its test set, Clarity scorer, evidence reader
 sample/        hand-checked seed for the fictional sample case
 infra/         the API stack (AWS SAM), and the AWS roles for CI and production deploys
-db/            masking and deletion (planned)
+db/            shared sensitive-number masking; deletion lands with the data routes
 docs/          Agent Toolkit proof, design notes
 .github/       CI: lint, tests and the guard set on every pull request; production deploys from main
 ```

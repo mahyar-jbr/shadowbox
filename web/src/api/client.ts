@@ -9,7 +9,7 @@
  */
 import type { ApiError, ApiErrorCode, GuestRes, Routes } from "../../../api/contract";
 
-export type RouteKey = keyof Routes;
+type RouteKey = keyof Routes;
 type ReqOf<K extends RouteKey> = Routes[K]["req"];
 type ResOf<K extends RouteKey> = Routes[K]["res"];
 
@@ -25,10 +25,10 @@ type Params<K extends RouteKey> = [ParamNames<PathOf<K>>] extends [never]
   : { params: Record<ParamNames<PathOf<K>>, string> };
 type Body<K extends RouteKey> = [ReqOf<K>] extends [void] ? { body?: undefined } : { body: ReqOf<K> };
 
-export type CallOptions<K extends RouteKey> = Params<K> & Body<K> & { signal?: AbortSignal };
+type CallOptions<K extends RouteKey> = Params<K> & Body<K> & { signal?: AbortSignal };
 
 /** Codes from the contract, plus two the browser adds. */
-export type ClientErrorCode = ApiErrorCode | "network" | "timeout";
+type ClientErrorCode = ApiErrorCode | "network" | "timeout";
 
 export class ApiRequestError extends Error {
   constructor(
@@ -113,7 +113,7 @@ function storage(): Storage | null {
   }
 }
 
-export function saveGuest(guest: GuestRes): void {
+function saveGuest(guest: GuestRes): void {
   const value: StoredGuest = {
     guestToken: guest.guestToken,
     sampleCaseId: guest.sampleCaseId,
@@ -139,23 +139,33 @@ export function loadGuest(now: Date = new Date()): StoredGuest | null {
   }
 }
 
+/** Forgets the guest token on this device. */
 export function clearGuest(): void {
   storage()?.removeItem(GUEST_KEY);
 }
 
-/** Reuses a saved guest, or asks for a new one. */
+let pendingGuest: Promise<StoredGuest> | null = null;
+
+/** Reuses a saved guest, or asks for a new one. Calls made at the same time share one request. */
 export async function ensureGuest(): Promise<StoredGuest> {
   const saved = loadGuest();
   if (saved) return saved;
-  const guest = await api("POST /guest", {});
-  saveGuest(guest);
-  return guest;
+  pendingGuest ??= api("POST /guest", {})
+    .then((guest) => {
+      saveGuest(guest);
+      return guest;
+    })
+    .finally(() => {
+      pendingGuest = null;
+    });
+  return pendingGuest;
 }
 
 // ---------------------------------------------------------------------------
 // The call
 // ---------------------------------------------------------------------------
 
+/** Fills ":id"-style parts of a route path, encoded. Throws if one is missing. */
 export function buildPath(path: string, params: Record<string, string> = {}): string {
   return path.replace(/:(\w+)/g, (_, name: string) => {
     const value = params[name];
@@ -169,6 +179,7 @@ function isApiError(value: unknown): value is ApiError {
   return typeof error?.code === "string" && typeof error?.message === "string";
 }
 
+/** Calls one route from the contract. Resolves with its typed response, or throws an ApiRequestError with a message safe to show. */
 export async function api<K extends RouteKey>(route: K, options: CallOptions<K>): Promise<ResOf<K>> {
   const space = route.indexOf(" ");
   const method = route.slice(0, space);

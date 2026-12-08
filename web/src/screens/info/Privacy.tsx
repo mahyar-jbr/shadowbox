@@ -1,3 +1,4 @@
+/** Privacy: what we keep, where, for how long, and how it's protected. */
 import { Link } from "react-router";
 
 export function Privacy() {

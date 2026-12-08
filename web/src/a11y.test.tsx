@@ -13,6 +13,12 @@ import { createMockFetch } from "./api/mock";
 import { AuthProvider } from "./auth/AuthContext";
 import { createMockAuth } from "./auth/mockAuth";
 
+/** End the round, from the More sheet in the round's app bar. */
+async function endRound() {
+  await userEvent.click(screen.getByRole("button", { name: "More" }));
+  await userEvent.click(await screen.findByRole("button", { name: /^End the round/ }));
+}
+
 async function expectAccessible(container: HTMLElement) {
   const result = await axe.run(container, {
     rules: { "color-contrast": { enabled: false } },
@@ -80,12 +86,16 @@ it("sign in, with errors showing", async () => {
 
 it("my cases and a new case, consent and form with errors", async () => {
   const c = await renderAt("/cases/new", true);
-  await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Create my case" }));
   await expectAccessible(c);
+  await userEvent.click(screen.getByRole("button", { name: "Details for the roll call (optional)" }));
   await userEvent.click(screen.getByRole("checkbox", { name: "I understand" }));
-  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-  await userEvent.click(screen.getByRole("button", { name: "Create my case" }));
   await expectAccessible(c);
+  c.unmount();
+
+  const list = await renderAt("/cases", true);
+  await screen.findByRole("heading", { name: "No cases yet" });
+  await expectAccessible(list);
 });
 
 it("case page, timeline editing and the pack", async () => {
@@ -102,7 +112,7 @@ it("case page, timeline editing and the pack", async () => {
   await expectAccessible(pack);
 });
 
-it("your own case: data section, delete confirm and evidence upload", async () => {
+it("your own case: the cover and tabs, Case settings, the delete confirm and adding a file", async () => {
   const auth = createMockAuth();
   await auth.signUp("sam@example.test", "warm-home-2026");
   configureApi({ getAuthToken: () => auth.getToken() });
@@ -114,45 +124,64 @@ it("your own case: data section, delete confirm and evidence upload", async () =
       </MemoryRouter>
     </AuthProvider>,
   );
-  await userEvent.click(await screen.findByRole("button", { name: "Delete my case" }));
+  await screen.findByRole("heading", { name: "No files yet" });
   await expectAccessible(view.container);
-  view.unmount();
+  await userEvent.click(screen.getByRole("button", { name: "Add a file" }));
+  await expectAccessible(document.body);
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-  const evidence = render(
-    <AuthProvider client={auth}>
-      <MemoryRouter initialEntries={[`/cases/${id}/evidence`]}>
-        <App />
-      </MemoryRouter>
-    </AuthProvider>,
-  );
-  await screen.findByRole("heading", { name: "Add evidence" });
-  await expectAccessible(evidence.container);
+  await userEvent.click(screen.getByRole("button", { name: "Case settings" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Delete my case" }));
+  await expectAccessible(document.body);
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  await expectAccessible(document.body);
 });
 
-it("rehearsal: intro, a round with the referral and crisis cards, and the score", async () => {
+it("before a round: the brief on the Rehearse tab, and the microphone check", async () => {
+  const id = await sampleId(true);
+  const c = await renderAt(`/cases/${id}/practice`);
+  await screen.findByRole("region", { name: "Before you start" });
+  await expectAccessible(c);
+  await userEvent.click(screen.getByRole("button", { name: "Start round 1" }));
+  await screen.findByRole("dialog", { name: "Check your microphone" });
+  await expectAccessible(document.body);
+});
+
+it("rehearsal: a round with the referral and crisis cards, and the score", async () => {
   const id = await sampleId(true);
   const c = await renderAt(`/cases/${id}/rehearse`);
-  await screen.findByRole("button", { name: "Start the round" });
-  await expectAccessible(c);
-
-  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
   await screen.findByRole("log");
-  await userEvent.click(screen.getByRole("button", { name: /Exhibits/ }));
+  await expectAccessible(c);
+  await userEvent.click(screen.getByRole("button", { name: "More" }));
+  await screen.findByRole("dialog", { name: "More" });
+  await expectAccessible(document.body);
+  await userEvent.click(screen.getByRole("button", { name: /^Exhibits/ }));
+  await screen.findByRole("dialog", { name: "Your exhibits" });
+  await expectAccessible(document.body);
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await userEvent.click(screen.getByRole("button", { name: "Leave the round" }));
+  await screen.findByRole("dialog", { name: "Leave this round?" });
+  await expectAccessible(document.body);
+  await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   const say = async (text: string) => {
-    await userEvent.type(screen.getByLabelText(/^Your (answer|opening|question)/), text);
-    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await userEvent.type(screen.getByRole("textbox"), text);
+    await userEvent.click(screen.getByRole("button", { name: "Send answer" }));
   };
   await say("Should I ask for an abatement?");
-  await screen.findByText("Free legal help", { selector: ".notice__title" });
+  await screen.findByText("Free legal help", { selector: ".sb-notice__title" });
   await expectAccessible(c);
 
   await say("test distress");
-  await screen.findByRole("button", { name: "Keep practicing" });
+  await screen.findByRole("button", { name: "Keep practising" });
   await expectAccessible(c);
-  await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
+  await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
 
   await say("The heat stopped on November 3, Exhibit 1.");
-  await userEvent.click(screen.getByRole("button", { name: "End round" }));
+  await endRound();
   await screen.findByRole("region", { name: "Clarity" });
   await expectAccessible(c);
 });

@@ -10,15 +10,15 @@ Everything we build holds to three rules: practice, never advice; clarity, not c
 
 | Date | What |
 |---|---|
-| Dec 7, 2026, 5:00 PM PST (8:00 PM Toronto) | Official launch; the Rules and terms post |
+| Dec 7, 2026, 5:00 PM PST (8:00 PM Toronto) | Official start of the hackathon |
 | **Dec 14** | Gate 1: a typed round works end to end on the live URL |
 | Dec 16 | Wave 1 testers start, once the full guard test set passes on production |
 | **Dec 21** | Gate 2: 10 or more practice rounds by real testers |
 | Dec 24 to Jan 1 | Holidays: a slower week |
 | **Jan 10** | Gate 3: feature freeze; 30 tester rounds with before and after numbers |
 | **Jan 14** | We submit |
-| Jan 15, 11:59 PM PST (2:59 AM Jan 16, Toronto) | Official deadline |
-| Week of Jan 18 | Judging gate 1: AI scoring picks the top 100 |
+| Jan 15, 11:59 PM PST (2:59 AM Jan 16, Toronto) | Official deadline, as the hackathon page gives it. The Terms say Jan 30, but judging starts Jan 16, so we keep Jan 15 |
+| Week of Jan 18 | Judging gate 1: AI scoring and human review pick the top 100 |
 | Week of Jan 25 | Judging gate 2: AWS experts pick 50 finalists |
 | Week of Feb 1 | Finalists get judge feedback and one week to revise |
 | Week of Feb 8 | Judging gate 3: 10 winners, 2 per category |
@@ -100,9 +100,9 @@ These are the big deliverables. Day-to-day tickets are in [BACKLOG.md](BACKLOG.m
 
 **Phase 1: setup and skeleton (Dec 7 to 13)**
 - [x] Public repo with these documents as the first commit
-- [ ] Shadowbox's own AWS account
-- [ ] Amplify skill installed in the AWS Agent Toolkit, proof saved in `docs/proof/`
-- [ ] Hackathon Rules read: who can enter, how teams work
+- [x] Shadowbox's own AWS account
+- [x] Amplify skill installed in the AWS Agent Toolkit, proof saved in `docs/proof/`
+- [x] Hackathon Rules read: Canada can enter, and a team of up to 5 shares one entry and one prize
 - [ ] Every "to verify" fact in ARCHITECTURE checked
 - [ ] API contract signed off (`api/contract.ts`), with scripted stubs the front end can build against
 - [ ] Amplify Gen 3 app live, `/health` answering, budget alerts on
@@ -131,9 +131,10 @@ These are the big deliverables. Day-to-day tickets are in [BACKLOG.md](BACKLOG.m
 - [ ] **Gate 3:** feature freeze on Jan 10
 
 **Phase 5: submission (Jan 8 to 14)**
-- [ ] Demo video under 3 minutes
-- [ ] Article of 500+ words in the six required parts, with what it costs to run
+- [ ] Demo video under 3 minutes, public on YouTube or Vimeo. It says out loud that it was made for the AWS Amplify your Ideas Competition, its description starts with `#AWSAmplifyCompetition`, and it uses no third-party logos or music without permission
+- [ ] Article of 500+ words published on AWS Builder Center, with every part the Terms ask for: what it costs to run, our category, and links to the live app, the repo and the video
 - [ ] README final: live URL, video, article, architecture diagram
+- [ ] Agent Toolkit proof shows the Amplify skill installed and used to build the app
 - [ ] Builder Center project with one tag, `#daily-life-enhancement`, and both team members listed
 - [ ] Guard test set passes on production; nightly check and budget alerts on
 - [ ] **Submitted on Jan 14**
@@ -159,12 +160,13 @@ These are the big deliverables. Day-to-day tickets are in [BACKLOG.md](BACKLOG.m
 | Production uses up the free plan's 100 backend hours and pauses until the 1st | Medium | High | No keep-alive; develop locally; the preview only for a final check; nightly usage emails at 50% and 80% | Mahyar |
 | The backend pauses after 7 days without use during judging | Medium | High | A call every night; check whether web traffic counts as use; the nightly email flags a pause the same day, and we resume it at once | Mahyar |
 | Build hours (5 a month, shared across the account) run out and deploys stop | Medium | High | Shadowbox's own AWS account; a static front end; tests in GitHub Actions; preview deploys only when needed | Mahyar |
-| Canada can't enter, or the team rules change | Low | High | Read the Rules on Dec 7, before any build work | Mahyar |
+| Canada can't enter, or the team rules change | Closed | High | Read on Dec 7: Canada isn't excluded, and a team of up to 5 shares one entry and one prize | Mahyar |
+| The AI scorer can't read a page that needs JavaScript | Medium | High | The landing page's text is in the HTML itself, and nothing blocks bots (SB-67) | Mahyar |
 | Not enough testers | Medium | High | Outreach starts in week 1; the sample case works for testers with no case; a harder push in wave 2 | Kasra |
 | The guard lets advice through | Medium | High | Rules on both sides from the first build; the Nova check and the 58-prompt test set in CI before any tester; a new test for every failure; we ask every tester | Mahyar |
 | Mahyar carries front end, AI, hosting and every review | High | High | Code runs the hearing and a hand-checked seed shortens the gate path. If behind, cut in this order: two voices to one, the pack's preview to download only, round history to round 1 vs latest | Mahyar |
 | A judge meets a sleeping backend | High | Low | The landing page wakes it as it loads; the first reply may take a few seconds | Mahyar |
-| Costs spike | Low | Medium | Budget alerts at $25 and $50; limits per user, per guest and in total; token logs | Mahyar |
+| Costs spike | Low | Medium | Budget alerts at $25, $50 and $100, plus an anomaly alert; limits per user, per guest and in total; token logs | Mahyar |
 | The holiday slowdown | High | Medium | No gate during the holidays; Small Claims and polish are the parts we can cut | Both |
 | Voice support varies by browser | High | Low | Typed mode always works; captions on every line; test Chrome and Safari on phones | Mahyar |
 | Backend routes land late | Medium | Medium | Contract first; the front end builds against scripted stubs; wiring to the real routes on Dec 13, a day before the gate | Kasra |
@@ -197,10 +199,10 @@ We flag a slip the day it happens, with the cut that goes with it.
 
 | When | What happens | What we do |
 |---|---|---|
-| Jan 15 to 17 | The deadline passes | Change only what keeps the app running, unless the Rules allow more. Check the live URL, the nightly email and spend daily |
-| Week of Jan 18 | AI scoring picks the top 100 | Stay live; watch errors, guest limits and backend hours |
+| Jan 15 to 17 | The deadline passes | Change only what keeps the app running; the Terms give finalists one week to revise. Check the live URL, the nightly email and spend daily |
+| Week of Jan 18 | AI scoring and human review pick the top 100 | Stay live; watch errors, guest limits and backend hours |
 | Week of Jan 25 | AWS experts pick 50 finalists | Stay live; check the sample case works signed out, every day; resume the backend at once if it pauses |
 | Week of Feb 1 | Finalists get feedback and a week to revise | If we're finalists: sort the feedback, ship fixes in small pull requests, rerun the guard tests, update the README |
 | Week of Feb 8 | Judges pick 10 winners | Stay live |
 | Week of Feb 22 | Winners announced | Stay live |
-| Feb 28 | Judging ends | Turn off the nightly check; purge remaining cases; decide what's next |
+| Feb 28 | Our live window ends (the Terms' judging period ran Jan 16 to Feb 12) | Turn off the nightly check; purge remaining cases; decide what's next |

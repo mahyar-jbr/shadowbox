@@ -1,138 +1,200 @@
-import { Link, useParams } from "react-router";
+/** A case: its cover with the hearing day, the binder tabs (Evidence, Timeline, Rehearse), and Case settings. */
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Settings } from "lucide-react";
+import type { CaseRes } from "../../../api/contract";
 import { loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";
+import { Button, ButtonLink, IconButton } from "../components/Button";
 import { CaseData } from "../components/CaseData";
+import { type AnswerMode, MicSetup, RoundBrief, savedMode } from "../components/BeforeRound";
+import { CaseHeader } from "../components/casebits";
+import { EvidencePanel } from "../components/EvidencePanel";
+import { AppBar, Masthead, TabPanel, Tabs } from "../components/frame";
+import { Notice } from "../components/notices";
+import { Sheet } from "../components/overlays";
 import { Timeline } from "../components/Timeline";
-import { formatDay } from "../lib/dates";
+import { todayInToronto } from "../lib/dates";
+import { markMove } from "../lib/nav";
+import { canSpeak, unlockSpeech } from "../voice/voice";
 
-export function CaseScreen() {
+export type CaseTab = "evidence" | "timeline" | "practice";
+
+/** Opened without a tab, a case shows the part that needs attention. */
+function attentionTab(c: CaseRes, isSample: boolean): CaseTab {
+  if (!isSample && c.exhibits.length === 0) return "evidence";
+  if (c.timeline.length === 0 || c.timeline.some((e) => !e.approved)) return "timeline";
+  return "practice";
+}
+
+export function CaseScreen(props: { tab?: CaseTab }) {
   const { id = "" } = useParams();
+  const navigate = useNavigate();
   const { state, reload, replace } = useCase(id);
+  const [settings, setSettings] = useState(false);
+  const isSample = loadGuest()?.sampleCaseId === id;
+  const back = isSample ? { label: "Back to the start", to: "/" } : { label: "Back to my cases", to: "/cases" };
 
-  if (state.status === "loading") {
+  if (state.status !== "ready") {
     return (
-      <p className="loading" aria-busy="true">
-        Loading your case
-      </p>
-    );
-  }
-
-  if (state.status === "error") {
-    return (
-      <div className="notice notice--error" role="alert">
-        <p className="notice__title">Your case didn't load</p>
-        <p>{state.message}</p>
-        <button className="button" type="button" onClick={reload}>
-          Try again
-        </button>
+      <div className="case">
+        <AppBar back={back} />
+        <div className="page">
+          {state.status === "loading" ? (
+            <p className="loading" aria-busy="true">
+              Loading your case
+            </p>
+          ) : (
+            <Notice
+              kind="error"
+              title="Your case didn't load"
+              actions={
+                <Button variant="secondary" onClick={reload}>
+                  Try again
+                </Button>
+              }
+            >
+              <p>{state.message}</p>
+            </Notice>
+          )}
+        </div>
       </div>
     );
   }
 
   const c = state.data;
-  const isSample = loadGuest()?.sampleCaseId === c.id;
+  const tab = props.tab ?? attentionTab(c, isSample);
   const exhibits = [...c.exhibits].sort((a, b) => a.number - b.number);
-  const canPractice = c.timeline.some((e) => e.approved);
-  const rounds = [...c.rounds].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  const open = (next: CaseTab, state?: unknown) => navigate(`/cases/${c.id}/${next}`, { replace: true, state });
 
   return (
     <div className="case">
-      <header className="case__header">
-        {isSample && <p className="case__tag">Sample case. The people and places are made up.</p>}
-        <h1>{c.title}</h1>
-        {c.hearingDate && (
-          <p className="case__meta">
-            Hearing on <time dateTime={c.hearingDate}>{formatDay(c.hearingDate)}</time>
-          </p>
-        )}
-      </header>
-
-      <section className="case__section" aria-labelledby="timeline-title">
-        <h2 id="timeline-title">Timeline</h2>
-        <Timeline
-          caseId={c.id}
-          events={c.timeline}
-          exhibits={exhibits}
-          onSaved={(timeline) => replace((data) => ({ ...data, timeline }))}
+      <Masthead
+        bar={
+          <AppBar
+            back={back}
+            actions={
+              !isSample && (
+                <IconButton label="Case settings" icon={<Settings className="sb-icon" />} aria-haspopup="dialog" onClick={() => setSettings(true)} />
+              )
+            }
+          />
+        }
+        tabs={
+          <Tabs
+            label="Case sections"
+            tabs={[
+              { id: "evidence", label: "Evidence", count: exhibits.length },
+              { id: "timeline", label: "Timeline" },
+              { id: "practice", label: "Rehearse" },
+            ]}
+            current={tab}
+            onChange={(next) => open(next)}
+          />
+        }
+      >
+        <CaseHeader
+          kind={isSample ? "Sample case. The people and places are made up." : "LTB Form T6, repairs"}
+          title={c.title}
+          hearingDate={c.hearingDate}
+          today={todayInToronto()}
         />
-      </section>
+      </Masthead>
 
-      <section className="case__section" aria-labelledby="evidence-title">
-        <h2 id="evidence-title">Evidence</h2>
-        {exhibits.length === 0 ? (
-          <p>No evidence yet.</p>
-        ) : (
-          <ul className="exhibit-list">
-            {exhibits.map((x) => (
-              <li key={x.id} className="exhibit-list__item">
-                <span className="exhibit-tab">Exhibit {x.number}</span>
-                <span className="exhibit-list__title">{x.title}</span>
-                {x.date && (
-                  <time className="exhibit-list__date" dateTime={x.date}>
-                    {formatDay(x.date)}
-                  </time>
-                )}
-                {x.fileUrl && (
-                  <a
-                    className="exhibit-list__open"
-                    href={x.fileUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`View exhibit ${x.number} (opens in a new tab)`}
-                  >
-                    View
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
+      <TabPanel id={tab}>
+        {tab === "evidence" && <EvidencePanel data={c} reload={reload} isSample={isSample} />}
+        {tab === "timeline" && (
+          <Timeline
+            caseId={c.id}
+            events={c.timeline}
+            exhibits={exhibits}
+            onSaved={(timeline) => replace((data) => ({ ...data, timeline }))}
+            onApproved={() => open("practice", { checked: true })}
+          />
         )}
-        {!isSample && (
-          <Link className="button button--secondary" to={`/cases/${c.id}/evidence`}>
-            Add evidence
-          </Link>
-        )}
-      </section>
+        {tab === "practice" && <PracticePanel c={c} isSample={isSample} />}
+      </TabPanel>
 
-      <section className="case__section" aria-labelledby="practice-title">
-        <h2 id="practice-title">Practice</h2>
-        {canPractice ? (
-          <Link className="button" to={`/cases/${c.id}/rehearse`}>
-            Start a practice round
-          </Link>
-        ) : (
-          <p>Check your timeline first, then you can practice.</p>
-        )}
-        {rounds.length > 0 && (
-          <ol className="round-list" aria-label="Your practice rounds">
-            {rounds.map((r, i) => (
-              <li key={r.id} className="round-list__item">
-                <span>Round {i + 1}</span>
-                {r.clarity != null ? (
-                  <Link to={`/cases/${c.id}/rounds/${r.id}`} aria-label={`Round ${i + 1}: Clarity ${r.clarity}. See the score`}>
-                    Clarity {r.clarity}
-                  </Link>
-                ) : (
-                  <span className="round-list__none">Not scored</span>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-      <section className="case__section" aria-labelledby="pack-title">
+      {!isSample && (
+        <Sheet title="Case settings" open={settings} onClose={() => setSettings(false)}>
+          <CaseData data={c} onChange={(update) => replace((data) => ({ ...data, ...update }))} />
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+/** The Rehearse tab: the brief and Start round N, the rounds so far, and the hearing pack. */
+function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
+  const { c, isSample } = props;
+  const navigate = useNavigate();
+  const checked = (useLocation().state as { checked?: boolean } | null)?.checked === true;
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const [micSetup, setMicSetup] = useState(false);
+  const canPractice = c.timeline.some((e) => e.approved);
+  const rounds = [...c.rounds].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+
+  // Arriving from Looks right: say so, where focus lands.
+  useEffect(() => {
+    if (checked) statusRef.current?.focus();
+  }, [checked]);
+
+  function go(mode: AnswerMode) {
+    setMicSetup(false);
+    markMove("forward");
+    navigate(`/cases/${c.id}/rehearse`, { state: { mode }, viewTransition: true });
+  }
+
+  /** iPhone reads replies aloud only after a tap, so the tap that starts the round unlocks it. */
+  function start() {
+    if (canSpeak()) unlockSpeech();
+    const mode = savedMode();
+    if (mode) go(mode);
+    else setMicSetup(true);
+  }
+
+  return (
+    <div className="practice">
+      {checked && (
+        <p className="practice__status" role="status" tabIndex={-1} ref={statusRef}>
+          Timeline saved. You can start practising.
+        </p>
+      )}
+      {canPractice ? (
+        <RoundBrief round={rounds.length + 1} isGuest={isSample} compact={rounds.length > 0} onStart={start} onType={() => go("typed")} />
+      ) : (
+        <section aria-labelledby="practice-title">
+          <h2 id="practice-title">Practice</h2>
+          <p>
+            Check your timeline first, then you can practise. <Link to={`/cases/${c.id}/timeline`}>Go to your timeline</Link>
+          </p>
+        </section>
+      )}
+      {rounds.length > 0 && (
+        <ol className="round-list" aria-label="Your practice rounds">
+          {rounds.map((r, i) => (
+            <li key={r.id} className="round-list__item">
+              <span>Round {i + 1}</span>
+              {r.clarity != null ? (
+                <Link to={`/cases/${c.id}/rounds/${r.id}`} aria-label={`Round ${i + 1}: Clarity ${r.clarity}. See the score`}>
+                  Clarity {r.clarity}
+                </Link>
+              ) : (
+                <span className="round-list__none">Not scored</span>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      <section aria-labelledby="pack-title">
         <h2 id="pack-title">Hearing pack</h2>
         <p>Your timeline, exhibit list and notes on one page, to print or keep on your phone.</p>
-        <Link className="button button--secondary" to={`/cases/${c.id}/pack`}>
+        <ButtonLink variant="secondary" to={`/cases/${c.id}/pack`}>
           See your hearing pack
-        </Link>
+        </ButtonLink>
       </section>
-
-      {isSample ? (
-        <p className="case__tag case__section">The sample case and your practice answers are deleted after 24 hours.</p>
-      ) : (
-        <CaseData data={c} onChange={(update) => replace((data) => ({ ...data, ...update }))} />
-      )}
+      {isSample && <p className="practice__note">The sample case and your practice answers are deleted after 24 hours.</p>}
+      <MicSetup key={String(micSetup)} open={micSetup} onClose={() => setMicSetup(false)} onDone={go} />
     </div>
   );
 }

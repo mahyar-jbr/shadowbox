@@ -1,13 +1,26 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { ApiRequestError, MESSAGES, api, ensureGuest } from "../api/client";
-import { LINE_PRACTICE } from "../copy";
+/**
+ * The landing page: the cover with the one headline and the two ways in, a practice round
+ * pulled half out of it, how it works in four steps, the lines we hold, a second cover with
+ * the founding line, and where to find free legal help.
+ */
+import { useEffect } from "react";
+import { Mic } from "lucide-react";
+import { api } from "../api/client";
+import { ButtonLink } from "../components/Button";
+import { Doc, Stub } from "../components/casebits";
+import { AppBar, Masthead } from "../components/frame";
+import { AccountLinks, Brand } from "../components/Layout";
+import { Notice } from "../components/notices";
+import { HearingTable, Turn as TurnEntry } from "../components/round";
+
+/** The free services named on the landing page, at the addresses we've checked. */
+const HELP_LINKS = [
+  { label: "Tenant Duty Counsel on your hearing day", href: "https://tribunalsontario.ca/en/supports-and-services/getting-legal-help/" },
+  { label: "Find your community legal clinic", href: "https://www.legalaid.on.ca/legal-clinics/" },
+  { label: "Steps to Justice", href: "https://stepstojustice.ca/legal-topic/housing-law/" },
+];
 
 export function Landing() {
-  const navigate = useNavigate();
-  const [opening, setOpening] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   // The backend sleeps when nobody uses it. Wake it now, so the first real call is quick.
   useEffect(() => {
     const controller = new AbortController();
@@ -15,58 +28,144 @@ export function Landing() {
     return () => controller.abort();
   }, []);
 
-  async function openSample() {
-    setOpening(true);
-    setError(null);
-    try {
-      const guest = await ensureGuest();
-      navigate(`/cases/${guest.sampleCaseId}`);
-    } catch (e) {
-      setError(e instanceof ApiRequestError ? e.message : MESSAGES.server);
-      setOpening(false);
-    }
-  }
-
   return (
     <div className="landing">
-      <h1 className="landing__title">Practice your hearing out loud</h1>
-      <p className="landing__lead">
-        Rehearse your Landlord and Tenant Board hearing with a practice adjudicator and the other side, built from
-        your own evidence.
-      </p>
-      <p className="landing__line">{LINE_PRACTICE}</p>
-
-      {error && (
-        <div className="notice notice--error" role="alert">
-          <p className="notice__title">The sample case didn't open</p>
-          <p>{error}</p>
+      <Masthead deep bar={<AppBar brand={<Brand />} actions={<AccountLinks />} />}>
+        <div className="hero">
+          <h1 className="hero__title">Rehearse your hearing out loud.</h1>
+          <p className="hero__lead">
+            A practice Landlord and Tenant Board hearing, built from your own evidence. An AI adjudicator asks the questions, the other side
+            answers back, and you speak, in the same order as the real thing.
+          </p>
+          <div className="hero__ctas">
+            <ButtonLink size="lg" full to="/sample" viewTransition>
+              Try the sample case
+            </ButtonLink>
+            <ButtonLink variant="secondary" size="lg" full to="/cases" viewTransition>
+              Start my own
+            </ButtonLink>
+          </div>
+          <p className="hero__fine">The sample case is made up and needs no account.</p>
         </div>
-      )}
+      </Masthead>
 
-      <div className="landing__actions">
-        <button className="button" type="button" onClick={openSample} disabled={opening} aria-busy={opening}>
-          {opening ? "Opening the sample case" : "Try the sample case"}
-        </button>
-        <p className="landing__hint">No account needed.</p>
-        <Link className="button button--secondary" to="/cases">
-          Start my own
-        </Link>
+      <div className="page page--under">
+        <figure className="specimen sb-lift" aria-label="What a practice round looks like">
+          <div className="specimen__device">
+            <div className="specimen__cover">
+              <HearingTable speaking="user" listening />
+            </div>
+            <div className="sb-transcript">
+              <TurnEntry speaker="adjudicator" seconds={41} text="When did you first tell the landlord about the problem, and how?" />
+              <TurnEntry speaker="user" seconds={47} text="I texted the property manager on November 3. That text is Exhibit 1." fresh />
+            </div>
+          </div>
+          <figcaption className="specimen__caption">
+            Say a date and it gets highlighted. Name an exhibit and it gets a sticker. They are two of the four things your Clarity score
+            counts.
+          </figcaption>
+        </figure>
+
+        <section className="page-section" aria-labelledby="how">
+          <h2 id="how">How it works</h2>
+          <ol className="landing-steps">
+            <li>
+              <div className="landing-steps__art" aria-hidden="true">
+                <Stub date="2027-01-20" />
+              </div>
+              <div>
+                <h3>
+                  <span>1</span>Pick your hearing
+                </h3>
+                <p>Start with LTB Form T6, a tenant's application about repairs. Small Claims comes next.</p>
+              </div>
+            </li>
+            <li>
+              <div className="landing-steps__art" aria-hidden="true">
+                <span className="landing-steps__docs">
+                  <Doc kind="screenshot" />
+                  <Doc kind="pdf" />
+                </span>
+              </div>
+              <div>
+                <h3>
+                  <span>2</span>Add your evidence
+                </h3>
+                <p>Photos, screenshots of texts, emails and PDFs, up to 10. They're read into a timeline you check and fix.</p>
+              </div>
+            </li>
+            <li>
+              <div className="landing-steps__art" aria-hidden="true">
+                <span className="landing-steps__mic">
+                  <Mic className="sb-icon" />
+                </span>
+              </div>
+              <div>
+                <h3>
+                  <span>3</span>Rehearse out loud
+                </h3>
+                <p>One question at a time, in the real order. Speak, or type if you'd rather. Pause whenever you need to.</p>
+              </div>
+            </li>
+            <li>
+              <div className="landing-steps__art" aria-hidden="true">
+                <span className="landing-steps__score">
+                  72
+                  <span className="sb-meter">
+                    {[1, 1, 1, 0.6, 0].map((f, i) => (
+                      <span key={i} className="sb-meter__cell">
+                        <span className="sb-meter__fill" style={{ width: `${f * 100}%` }} />
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              </div>
+              <div>
+                <h3>
+                  <span>4</span>See how clearly you spoke
+                </h3>
+                <p>Your Clarity score checks dates, exhibits, answers and time. Then take your hearing pack into the real thing.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section className="page-section" aria-labelledby="lines">
+          <h2 id="lines">The lines we hold</h2>
+          <div className="landing-lines">
+            <div>
+              <h3>Practice, never advice</h3>
+              <p>The adjudicator never tells you what to argue or how it will go. Ask, and you get free legal help instead.</p>
+            </div>
+            <div>
+              <h3>Clarity, not case strength</h3>
+              <p>Your score is about how clearly you spoke. It never judges your case.</p>
+            </div>
+            <div>
+              <h3>Private by default</h3>
+              <p>Your files are yours alone, and deleted after 30 days or the moment you tap Delete my case.</p>
+            </div>
+          </div>
+        </section>
       </div>
 
-      <figure className="landing__example">
-        <div className="turn turn--adjudicator">
-          <p className="turn__speaker">Adjudicator</p>
-          <p className="turn__text">When did you first tell the landlord about the problem, and how?</p>
-        </div>
-        <div className="turn turn--user">
-          <p className="turn__speaker">You</p>
-          <p className="turn__text">
-            I texted the property manager on <span className="date-mark">November 3</span>. That's{" "}
-            <span className="exhibit-tab">Exhibit 1</span>.
+      <Masthead>
+        <div className="ring">
+          <p className="ring__line">
+            Boxers shadowbox before a fight.
+            <span>People going to a hearing alone deserve the same.</span>
           </p>
+          <ButtonLink size="lg" full to="/sample" viewTransition>
+            Try the sample case
+          </ButtonLink>
         </div>
-        <figcaption className="landing__caption">From the sample case. The people and places are made up.</figcaption>
-      </figure>
+      </Masthead>
+
+      <div className="page">
+        <Notice kind="help" title="Need advice about your case?" links={HELP_LINKS}>
+          <p>Shadowbox is practice. For advice, these services are free.</p>
+        </Notice>
+      </div>
     </div>
   );
 }

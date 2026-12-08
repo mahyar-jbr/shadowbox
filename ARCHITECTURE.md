@@ -25,7 +25,7 @@ flowchart TB
         NOVA["Amazon Nova 2 Lite<br/>through Bedrock"]
         S3[("S3<br/>evidence and packs")]
         EB["EventBridge and Lambda<br/>nightly check and purge"]
-        BUD["AWS Budgets<br/>alerts at $25 and $50"]
+        BUD["AWS Budgets<br/>alerts at $25, $50, $100"]
     end
     HOST --> UI
     UI --> AUTH
@@ -60,7 +60,7 @@ Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account
 | No Canadian region | Gen 3 (confirmed Dec 7) | Everything runs in us-east-1. Said plainly on the consent screen: files are stored with AWS in the United States |
 | Free tier only | Hackathon rules | Basic plan, never Pro, so every limit above is a hard stop |
 | The app must be live during judging | Hackathon rules | A nightly health check with an email alert, a sample case with no account, typed mode when there is no microphone |
-| A spend cap can take an app offline | Our choice | Budget alerts at $25 and $50, no hard stop; rate limits per user and per guest instead |
+| A spend cap can take an app offline | Our choice | Budget alerts at $25, $50 and $100 and a cost anomaly alert, no hard stop; rate limits per user and per guest instead |
 | Practice, never advice | The line, rule 1 | Code runs the hearing from a fixed question bank, a guard checks both sides of every turn, and advice requests get a referral card |
 | Clarity, not case strength | The line, rule 2 | The scorer checks delivery only and sees exhibit numbers and titles, never what is in the files. A fixed caption on every card |
 | Private by default | The line, rule 3 | Consent before upload, one storage folder per user, masked numbers, photos stripped of location data, a 30-day delete, no transcripts in logs |
@@ -69,7 +69,7 @@ Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account
 
 | Component | What it does | Tech | Owner |
 |---|---|---|---|
-| Browser app | Every screen (phone first), voice loop, upload with photo shrinking, timeline review, Clarity card, pack view, consent, sample case | React, TypeScript and Vite: a static single-page app hosted by Gen 3, with a fallback to `index.html` for deep links; Web Speech API | Mahyar |
+| Browser app | Every screen (phone first), voice loop, upload with photo shrinking, timeline review, Clarity card, pack view, consent, sample case | React, TypeScript and Vite: a static single-page app hosted by Gen 3, with a fallback to `index.html` for deep links. The build writes the landing page into `index.html` as plain HTML, so readers that don't run JavaScript still see it; Web Speech API | Mahyar |
 | Better Auth | Email and password sign-in for your own cases; a guest token for the sample case only. No email verification; password reset uses Gen 3's built-in email | Gen 3 managed auth | Kasra |
 | Backend API | The routes in [section 8](#8-api); input checks; rate limits; loads, masks and saves | Hono on AWS Lambda behind a Function URL; reads and writes through the Data API as the user | Kasra |
 | AI module | The hearing logic (phase order, who speaks, the next question), the guard, and the Nova calls for the evidence reader, the other side, follow-ups and the scorer | TypeScript inside the API Lambda; Bedrock, Nova 2 Lite through the `us.` profile | Mahyar |
@@ -81,7 +81,7 @@ Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account
 | API stack | The API Lambda and its Function URL, the S3 bucket and the nightly Lambda, once per app; rollback by Lambda alias | AWS SAM | Mahyar |
 | GitHub Actions | Lint, unit tests and the guard test set on every pull request; a required check on `main` | Free for public repos | Mahyar |
 | EventBridge and Lambda | Every night: calls `/health` and `/purge`, reads backend hours, build compute and database size, and emails us at 50% and 80% of a limit or when `/health` fails | In the API stack | Mahyar |
-| AWS Budgets | Email alerts at $25 and $50; never a hard stop | Shadowbox's AWS account | Mahyar |
+| AWS Budgets and Cost Anomaly Detection | Email alerts at $25, $50 and $100 a month (and when the month's forecast passes $100), and a daily alert for unusual spend from $5; never a hard stop | Shadowbox's AWS account | Mahyar |
 
 ## 4. Key flows
 
@@ -480,7 +480,7 @@ The full types are in [`api/contract.ts`](api/contract.ts): version 1, waiting f
 | Personal numbers in stored text | Masking by rules first, then by the reader prompt, before anything is saved; at most about 1,500 characters kept per file |
 | Location data in photos | The browser re-encodes photos as JPEG before upload, which drops GPS data |
 | One user reaching another's files | One S3 folder per user; the backend checks the case belongs to the caller on every route; pre-signed uploads with a size limit and a fixed type; 5-minute links; no public access. The API reads and writes Postgres as the user, so row-level security checks every row in the database itself |
-| Cost abuse | Rate limits per user, per guest token, per IP and in total; budget alerts at $25 and $50; token logs per call |
+| Cost abuse | Rate limits per user, per guest token, per IP and in total; budget alerts at $25, $50 and $100; a cost anomaly alert; token logs per call |
 | Running out of the free plan: backend hours, build compute or database size | Shadowbox's own AWS account; no keep-alive; local development; previews in a separate dev app with its own hours; the API on Lambda, outside the build pool; tests in GitHub Actions; nightly usage emails at 50% and 80% |
 | The app asleep or paused during judging | The landing page wakes the backend; a nightly check emails us the same day if `/health` fails; the sample case needs no account; typed mode needs no microphone |
 | Secrets in git | Secrets live in Amplify's environment settings (`aws amplifygen3 var set --secret`) and in the API stack's settings, never in git. `/purge` needs a shared secret header |

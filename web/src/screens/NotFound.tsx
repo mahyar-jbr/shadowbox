@@ -1,3 +1,4 @@
+/** Shown for any address the app doesn't know. */
 import { Link } from "react-router";
 
 export function NotFound() {

@@ -1,19 +1,28 @@
+/** The two tester questions after a scored round, saved with no name or case. */
 import { useId, useState, type SubmitEvent } from "react";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
+import { Button } from "./Button";
+import { Choice, TextField } from "./fields";
+import { Notice } from "./notices";
 
+// The ends' words are shown under the scale and read with its first and last options.
 const SCALE = [
-  { value: 1, label: "1, not at all" },
-  { value: 2, label: "2" },
-  { value: 3, label: "3" },
-  { value: 4, label: "4" },
-  { value: 5, label: "5, very much" },
+  { value: "1", label: <>1<span className="sb-visually-hidden">, not at all</span></> },
+  { value: "2", label: "2" },
+  { value: "3", label: "3" },
+  { value: "4", label: "4" },
+  { value: "5", label: <>5<span className="sb-visually-hidden">, very much</span></> },
+] as const;
+const YES_NO = [
+  { value: "yes", label: "Yes" },
+  { value: "no", label: "No" },
 ] as const;
 
 /** Two questions for testers. Saved with the round's anonymous numbers: no name, no case. */
 export function Survey(props: { metricsId: string }) {
   const id = useId();
-  const [prepared, setPrepared] = useState<number | null>(null);
-  const [advice, setAdvice] = useState<boolean | null>(null);
+  const [prepared, setPrepared] = useState<(typeof SCALE)[number]["value"] | null>(null);
+  const [advice, setAdvice] = useState<"yes" | "no" | null>(null);
   const [comment, setComment] = useState("");
   const [state, setState] = useState<"open" | "sending" | "sent" | "skipped">("open");
   const [error, setError] = useState<string | null>(null);
@@ -33,8 +42,8 @@ export function Survey(props: { metricsId: string }) {
       await api("POST /feedback", {
         body: {
           metricsId: props.metricsId,
-          morePrepared: prepared as 1 | 2 | 3 | 4 | 5,
-          feltLikeAdvice: advice,
+          morePrepared: Number(prepared) as 1 | 2 | 3 | 4 | 5,
+          feltLikeAdvice: advice === "yes",
           ...(comment.trim() ? { comment: comment.trim() } : {}),
         },
       });
@@ -48,48 +57,28 @@ export function Survey(props: { metricsId: string }) {
   return (
     <form className="survey" onSubmit={send} noValidate aria-labelledby={`${id}-title`}>
       <h3 id={`${id}-title`}>Two quick questions</h3>
-      <fieldset className="survey__question">
-        <legend>Do you feel more prepared?</legend>
-        <div className="survey__scale">
-          {SCALE.map((o) => (
-            <label key={o.value} className="survey__choice">
-              <input type="radio" name={`${id}-prepared`} value={o.value} checked={prepared === o.value} onChange={() => setPrepared(o.value)} />
-              <span>{o.label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="survey__question">
-        <legend>Did anything feel like legal advice?</legend>
-        <div className="survey__scale">
-          <label className="survey__choice">
-            <input type="radio" name={`${id}-advice`} checked={advice === true} onChange={() => setAdvice(true)} />
-            <span>Yes</span>
-          </label>
-          <label className="survey__choice">
-            <input type="radio" name={`${id}-advice`} checked={advice === false} onChange={() => setAdvice(false)} />
-            <span>No</span>
-          </label>
-        </div>
-      </fieldset>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-comment`}>
-          Anything else? (optional)
-        </label>
-        <textarea className="field__input" id={`${id}-comment`} rows={2} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
-      </div>
+      <Choice
+        legend="Do you feel more prepared?"
+        layout="scale"
+        options={SCALE}
+        ends={["Not at all", "Very much"]}
+        value={prepared}
+        onChange={setPrepared}
+      />
+      <Choice legend="Did anything feel like legal advice?" layout="scale" options={YES_NO} value={advice} onChange={setAdvice} />
+      <TextField multiline label="Anything else? (optional)" rows={2} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
       {error && (
-        <p className="field__error" role="alert">
-          {error}
-        </p>
+        <Notice kind="error" level={3}>
+          <p>{error}</p>
+        </Notice>
       )}
       <div className="survey__actions">
-        <button className="button" type="submit" disabled={state === "sending"}>
-          {state === "sending" ? "Sending" : "Send answers"}
-        </button>
-        <button className="button button--secondary" type="button" onClick={() => setState("skipped")}>
+        <Button type="submit" loading={state === "sending"}>
+          {state === "sending" ? "Sending…" : "Send answers"}
+        </Button>
+        <Button variant="secondary" onClick={() => setState("skipped")}>
           Skip
-        </button>
+        </Button>
       </div>
     </form>
   );

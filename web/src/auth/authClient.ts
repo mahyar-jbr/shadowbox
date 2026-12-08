@@ -40,6 +40,7 @@ export function secondsLeft(token: string, now = Date.now()): number | null {
   }
 }
 
+/** A sign-in client for Better Auth at `baseUrl`, for example "/api/auth". */
 export function createAuthClient(baseUrl: string, fetchImpl: typeof fetch = (i, o) => globalThis.fetch(i, o)): AuthClient {
   let cached: { token: string; until: number } | null = null;
 

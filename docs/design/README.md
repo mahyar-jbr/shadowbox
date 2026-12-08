@@ -1,0 +1,228 @@
+# Shadowbox design system
+
+Shadowbox lets someone rehearse their Landlord and Tenant Board (and later Small Claims) hearing out loud, built from their own evidence, before the day it counts. Most people who use it will face that hearing alone, on a phone, often late at night, with a lot riding on it. Every screen should feel like a well-made hearing binder: a dark cloth cover with the case's name on it, white pages inside, documents with exhibit stickers, a highlighter, a ballpoint pen, and a record of what was said.
+
+## Principles
+
+1. **Calm before the hearing.** Quiet colors, one column, generous space. Nothing flashes, nothing counts down in red, nothing judges.
+2. **Only your words get color.** The adjudicator and the other side are drawn in graphite: they are the shadows you box against. Your turns, your mic while it listens, your focus ring and anything you added are `you` blue. Never spend `you` on something the person didn't say, make or choose.
+3. **Marked as you speak.** Clarity counts two things, so they are the only two marks: a `highlight` stroke behind a date the person said and an exhibit sticker on an exhibit number. Never use either mark for emphasis or decoration.
+4. **No side looks right or wrong.** No red or green for a speaker, a phase or a score. Speakers differ by name, nameplate shape (solid, outlined, blue) and the band their turn lies on, never by color alone.
+5. **Practice, never advice.** No word or visual suggests odds, strength, readiness or an outcome. Every score shows its caption: *How clearly you spoke, not how strong your case is.*
+6. **Private, and says so.** State privacy facts plainly where they apply (before an upload, on a guest round, next to Delete my case), never only in fine print.
+
+## Signature visuals
+
+These are what make a screen look like Shadowbox and nothing else. Each one comes from the hearing binder or the hearing room, and each one carries meaning, so none of them is decoration.
+
+- **The cover** (`Masthead`). Key screens open on a dark, faintly grained cover: the case, a round, the results, the landing page. Its title is set in Source Serif, like the label on a binder. The first card on the page can lift onto the cover's lower edge, like a page pulled half out.
+- **Binder tabs** (`Tabs`). Evidence, Timeline and Rehearse hang from the bottom of the cover as dividers; the chosen tab is the white page itself.
+- **The calendar leaf** (`Stub`). The hearing day as a tear-off calendar leaf, on the case's cover, in every case row and on the printed pack. It's the date that everything else counts down to.
+- **The hearing table** (`HearingTable`). Three tent-card placards on a long table: the landlord's representative, the adjudicator on a dais, and you. Whoever is speaking is lit, with voice bars above and a pool of light below. You light up in your blue.
+- **The record** (`Transcript`, `Turn`). One sheet with a mono timecode margin set off by a hairline, like a court reporter's page. Your turns lie on a blue band and your words are written in ballpoint blue; the adjudicator's are in ink; the other side's lie on shade.
+- **The highlighter and the sticker** (`DateMark`, `ExhibitTab`). A chisel-tip yellow stroke behind every date the person says, with a little more ink where it starts and stops, and a white exhibit label with a printed double rule on every exhibit number. They draw themselves the moment the words are heard, and they're the two things Clarity counts.
+- **Nameplates** (`Nameplate`). The adjudicator's is a solid ink plate, the other side's an outlined graphite plate, yours a solid blue plate.
+- **Documents** (`Doc`, `ExhibitItem`). Every file is drawn as what it is: a phone screenshot with message bubbles, a photo, a page of a PDF, stacked when it has more pages.
+- **The ruler and the scorecard** (`ClarityCard`, `RoundHistory`). The Clarity score lands on a 0 to 100 ruler, inked up to this round, with a hollow mark where the last round landed. Rounds add up on a scorecard, round by round and check by check, like a judge's card, with the points in mono.
+- **The answer dock** (`AnswerDock`). A frosted bar like a phone-call screen: tools labelled under their icons, and one big round mic set in a well, with a ring that grows with your voice.
+- **Clarity meters.** Four checks, each a row of five cells that fill one after another when a round ends. No dial, no grade, no color for good or bad.
+- **The mic check** (`MicCheck`). Your own first words, appearing in blue on a blue-tinted sheet as you say them.
+- **The printed pack.** One US Letter page with the cover as its header band: the timeline and the exhibits with their stickers, a checklist to tick with a pen, the person's notes and where to find free help (the HearingPack screen).
+
+## Content fundamentals
+
+Write to "you", in sentence case, in short sentences with plain verbs. Use the hearing's own words (adjudicator, exhibit, T6) and explain each the first time ("Adjudicator, the Board member who decides"). Name a button for what it does and keep that name through the flow: **Delete my case** leads to "Case deleted". Errors say what happened and what to do next. No emoji, no exclamation marks, no "win", "chances", "strong case", "should" or "recommend". The full glossary and patterns are in the Voice and words section.
+
+Real copy, as it ships:
+
+- Buttons: "Try the sample case", "Start my own", "Looks right", "Delete my case", "Type instead", "Get the hearing pack"
+- Score caption: "How clearly you spoke, not how strong your case is."
+- Guest note: "Your practice answers are saved for 24 hours, then deleted."
+- Footer: "Shadowbox is a practice tool. It is not legal advice and not a lawyer."
+
+## Color
+
+Two themes: **Day** (`light`, the default) and **Night** (`dark`, for rehearsing late). Set `data-theme` on `<html>`; follow `prefers-color-scheme` until the person picks one. Night is composed for its own ground, not an inverted Day: marks keep their real-world colors (a yellow highlighter, a light sticker on a dark page), and things that sit higher are lighter.
+
+By day the palette is committed black and white: white pages, an ink cover, ink type, and only two colors that mean something, the ballpoint blue that is yours and the highlighter that marks your dates.
+
+| Role | Tokens | Rule |
+| --- | --- | --- |
+| Grounds | `desk`, `paper`, `shade` | `desk` is the page: white by day. `paper` is any sheet resting on it (cards, inputs, notices, sheets); by day it is white too, told apart by `shadow-paper`, never by a tint. `shade` is for recessed places: meter tracks, thumbnails, the other side's turns, disabled controls, pressed rows. |
+| The cover | `cover`, `on-cover`, `cover-soft`, `cover-rule`, `cover-raise`, `you-on-cover` | The dark binder cover at the top of key screens, the only large dark field by day. `on-cover` for its titles, `cover-soft` for its secondary text, `cover-raise` for idle placards and unchosen tabs, `you-on-cover` for you and for focus on the cover. |
+| Text | `ink`, `ink-soft` | `ink` for everything people read. `ink-soft` for hints, meta lines, role notes and timecodes. Both pass 7:1 on every ground in both themes. |
+| Lines | `rule`, `rule-strong` | `rule` divides. `rule-strong` edges inputs, ruler ticks and the phase track; a control is never edged by `rule` alone. |
+| You | `you`, `you-strong`, `you-tint`, `on-you` | Ballpoint blue. Your words in the record, your nameplate, the band behind your turns (`you-tint`), the listening mic, "Added by you", focus, text selection. |
+| Marks | `highlight`, `highlight-edge`, `on-highlight`, `sticker`, `sticker-edge`, `on-sticker` | Dates the person said, and exhibit numbers. Nothing else. |
+| Actions | `action`, `action-hover`, `on-action` | Ink buttons. One primary button per view. |
+| Speakers | `speaker-adjudicator`, `on-speaker-adjudicator`, `speaker-other`, `speaker-you` | Solid ink plate, outlined graphite plate, solid blue plate. |
+| Help | `help`, `help-tint` | The free legal help card and nothing else. |
+| Errors | `alert`, `alert-tint` | Form and network errors only. Never a speaker, a phase or a score. The crisis card is ink, not red: it is not an error. |
+| Focus, overlays | `focus`, `scrim` | `focus` is `you`. `scrim` sits behind sheets. |
+
+Every text pair passes WCAG 2.2 AA in both themes. A few to remember: `ink` on `desk` 17.9:1 by day and 17.1:1 at night; `you` on `paper` 7.4:1 and 8.2:1, and on its own band 6.6:1 and 7.6:1; `on-highlight` on `highlight` 13.8:1; `on-cover` on `cover` 16.1:1 and 15.7:1; `focus` is at least 6.7:1 on every page ground, and `you-on-cover` 9.6:1 on the cover. Non-text edges (`rule-strong`, `highlight-edge`, the sticker's rule, the focus ring) pass 3:1.
+
+## Typography
+
+Three faces, each with one job. All are open-licensed and self-hosted from npm (`@fontsource-variable/atkinson-hyperlegible-next`, `atkinson-hyperlegible-mono` and `source-serif-4`), never loaded from a font service, so no third party sees who visits.
+
+- **Source Serif 4** (Adobe, by Frank Grießhammer) for titles only: the case's name on its cover, screen and section titles, sheet and dialog titles, the landing headline. Titles set like the documents in a binder are what make the product feel prepared and serious. It is a variable font with optical sizes, so large titles get the sharper display cut on their own.
+- **Atkinson Hyperlegible Next** (Braille Institute) for everything people read or tap: body text, buttons, labels, the Clarity number. Designed for readers with low vision, it keeps 0 and O, and 1, l and I, clearly apart, and its zero is slashed on purpose. Dates and exhibit numbers are what Clarity counts, so numerals people can't misread are the point.
+- **Atkinson Hyperlegible Mono** for the record: the transcript's timecodes, the answer timer, points on the scorecard and the ruler's numbers. Anything a court reporter or a scorekeeper would write down.
+
+| Style | Face | Size / line | Weight | Use |
+| --- | --- | --- | --- | --- |
+| `display` | Serif | 44 / 48 | 600 | The landing page's one headline, on the cover. Never inside the app. |
+| `title-1` | Serif | 32 / 38 | 600 | The one title of a screen: the case's name, My cases, Between rounds. |
+| `title-2` | Serif | 24 / 30 | 600 | Section titles inside a page, the Clarity card's title. |
+| `title-3` | Sans | 21 / 28 | 680 | Notices and the four checks. Sans, because these name parts of the tool. |
+| `body` | Sans | 18 / 28 | 400 | Everything people read. |
+| `body-strong` | Sans | 18 / 28 | 640 | A phrase inside body text, the score caption. |
+| `label` | Sans | 16 / 22 | 640 | Buttons, field labels, nameplates, tabs. |
+| `caption` | Sans | 16 / 24 | 400 | Hints, file details, role notes. |
+| `fine` | Sans | 14 / 20 | 400 | The footer and legal fine print only. |
+| `timecode` | Mono | 14 / 20 | 500 | The record's margin. |
+| `timer` | Mono | 28 / 32 | 600 | The answer timer. |
+| `tally` | Mono | 16 / 24 | 500 | Scorecard points, the ruler's numbers. |
+| `score` | Sans | 64 / 64 | 800 | The Clarity number, always with its caption. |
+
+- Serif never goes below 20px, never on a button, a number people must read, or a line of running text.
+- The files: Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono in Latin and Latin Extended (weights 200 to 800); Source Serif 4 (200 to 900, with optical sizes). Their licenses ship with the app in `web/public/licenses/`.
+
+- Sizes are listed in px at the default text size, but every size, line height and space is set in rem (1rem is 16px by default). When someone makes text bigger in their browser or phone settings, the whole system grows with it, and the layouts reflow instead of clipping.
+- Body text is 18px (1.125rem). Nothing you tap or type into is under 16px, so phones never zoom into a field.
+- On iPhone, the app can follow the Dynamic Type setting by setting `font: -apple-system-body` on `<html>` inside `@supports (font: -apple-system-body)`, then setting `font-family` back on `<body>`. At the default setting that makes 1rem 17px, so everything is about 6% larger; the layouts are built to take it.
+- Use tabular figures (`font-variant-numeric: tabular-nums`) for timers, scores, timeline dates and exhibit numbers, so they never jump. Running text keeps the default proportional figures.
+- Lines stop at `measure` (62ch). Set `text-wrap: balance` on headings and `text-wrap: pretty` on body text.
+- Use only the weights above. Emphasis comes from weight, never from color, italics or capitals.
+
+## Space and layout
+
+- Spacing is a 4px grid in rem: `space-1` (4) to `space-8` (64). Tight inside a group, generous between groups: `space-3` between turns, `space-5` between groups, `space-7` between sections.
+- One column, `page-max` wide (40rem), centered on tablets and computers so the binder sits in the middle of the desk, with `space-4` gutters on phones.
+- Almost everything you tap is `tap-min` (48px) in both directions, and nothing is under 44px: Apple asks for 44pt and Android for 48dp, and we meet both. The mic is `mic-size` (72px).
+- Key screens open on a cover (`Masthead`): the case, a round, between rounds, My cases, the landing page. Forms, like New case, open on a plain page. The first card under a cover may lift onto its edge by `space-7`.
+- The record has a 52px timecode margin set off by a hairline; every turn's text starts at the same edge, and notices that arrive in a round sit in that text column.
+- One thing pins to the bottom of a screen at a time: the `AnswerDock` in a round, or an `ActionBar` where a screen ends in one decision. Both pad themselves for the phone's safe area. Keep the focused element clear of them.
+- The main action sits in the bottom half of the screen, in reach of a thumb. The app bar holds only going back and small tools.
+
+## Shape, borders and depth
+
+- Corners grow with the size of the thing: `radius-mark` (3px) for marks and documents, `radius-chip` for nameplates and chips, `radius-control` for buttons, inputs and tabs, `radius-card` (12px) for cards and notices, `radius-sheet` (20px) for sheets and the dock, `radius-round` for the mic only. Crisp corners, like the corner of a sheet.
+- `border-hair` (1px) for inputs, secondary buttons and hairlines; `border-strong` (2px) for the crisis card and the checkbox.
+- Never put a bar down one side of a box. To set something apart, use a full edge, a tinted ground or a nameplate.
+- Depth is physical and short. A sheet rests on the page with `shadow-paper`, a 1px edge and a tight shadow. Small objects on a sheet (documents, the calendar leaf, the action tiles) carry `shadow-lift`. Keys (primary buttons, the mic) carry `shadow-control`: a light top edge and a short shadow. Only what floats casts a longer shadow: `shadow-dock` for the dock and the action bar, `shadow-sheet` for sheets, `shadow-pop` for dialogs. Never a large soft glow.
+- Pinned bars are frosted: the paper color at 90% with a blur behind, so the page slides visibly underneath.
+- The cover carries a faint grain, like book cloth. It is the only texture in the system.
+
+## Motion
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `duration-press` | 120ms | A button settling after its 0.97 press. |
+| `duration-state` | 200ms | Hover, a chip changing state, the mic turning blue. |
+| `duration-mark` | 260ms | The highlighter stroke across a date. |
+| `duration-sheet` | 320ms | Sheets and the exhibit drawer. |
+| `ease-out` | cubic-bezier(0.23, 1, 0.32, 1) | Anything that enters or answers a tap. |
+| `ease-in-out` | cubic-bezier(0.77, 0, 0.175, 1) | Things moving while already on screen. |
+| `ease-sheet` | cubic-bezier(0.32, 0.72, 0, 1) | Sheets sliding up. |
+
+- Motion answers a tap or shows a change of state. Nothing moves on page load, and nothing moves to decorate.
+- The one authored moment: when the person says a date, a highlighter stroke draws across it left to right; when they say an exhibit number, its sticker presses on, landing from a little larger. Play each once, the moment it is heard.
+- Press feedback is `scale(0.97)`. Never animate from `scale(0)`. Never use `transition: all`.
+- Exits are quicker than entrances: a sheet takes 320ms to arrive and 240ms to leave.
+- Hover effects only under `@media (hover: hover) and (pointer: fine)`.
+- With reduced motion on, things fade instead of moving: marks fade in, sheets and screens fade, the listening ring and the speaking bars hold still, and spinners pulse instead of turning.
+
+### Every action, and what moves
+
+| When | What moves | How |
+| --- | --- | --- |
+| Any button, mic, tool or option is pressed | It settles to 97% and back | `duration-press`, `ease-out` |
+| A button's job finishes ("Looks right", "Saved") | The label cross-fades with a 2px blur, and a check draws its own stroke | 220ms, `ease-out`; check 320ms |
+| A tab is chosen | The paper tab cross-fades; the new panel settles in from 4px below | 200ms; panel 220ms |
+| A sheet opens or closes | It slides up over a fading scrim; down to close, or follows a finger and lets go | `ease-sheet`, 320ms in, 240ms out |
+| A confirmation opens | It fades in from 97% | 200ms in, 150ms out |
+| You move to another screen | Forward slides the new screen in 2rem from the right; back from the left; both fade (`navigate`) | 280ms in, 180ms out |
+| The mic starts listening | It turns blue and becomes a stop button; a ring breathes around it and grows with your voice | 200ms; ring follows `level` |
+| Your words are heard | Captions settle from `ink-soft` to ink; dates get the highlighter, exhibit numbers the sticker | `duration-mark`, once each |
+| A reply arrives | The new turn settles in from 6px below; while it's read aloud its nameplate shows moving bars | 200ms |
+| The dock changes mode or state | Its body cross-fades and settles in | 220ms |
+| Someone starts speaking | Their placard on the hearing table lights, voice bars rise above it and a pool of light spreads under it; the last speaker's dims | 200ms; light 300ms |
+| A round ends | The score settles in, its mark slides along the ruler past where the last round landed, then the four meters fill cell by cell, one check after another | 320ms; ruler 700ms; meters 420ms each, staggered |
+| A file is added or read | The new row settles in; its chip changes from "Uploading…" to "Reading…" to "Read" with a drawn check | 260ms; chip 200ms |
+| Help or the crisis card appears | It settles into the transcript where it was triggered, never as a pop-up | 280ms |
+| The theme changes | The switch's thumb slides; every color on the page cross-fades | 260ms; colors 300ms |
+| The mic check hears you | Bars open from the middle as your voice gets louder; your words appear as they're heard | 90 to 140ms per change |
+
+## States
+
+- **Focus:** a 3px `focus` ring, `focus-gap` (2px) clear of the control, on every interactive element, shown with `:focus-visible`.
+- **Hover** (pointer devices): primary goes to `action-hover`; secondary, quiet and toolbar buttons get a `shade` ground.
+- **Pressed:** `scale(0.97)`.
+- **Disabled:** `shade` with `ink-soft` text. Say why nearby; a grey button alone explains nothing.
+- **Loading:** a spinner inside the control and a word ending in an ellipsis character: "Reading…", "Saving…", "Getting the reply…". Keep content in place; mark the row that is working, never cover the page.
+- **Error:** what happened and how to fix it, next to the thing that failed, in `alert`. Keep what the person typed.
+- **Empty:** an invitation to the next step, such as "Add your first file" or "Try the sample case". Never "Nothing here".
+
+## Phones
+
+Most people will practise on a phone, often in bed the night before. The phone is the main surface, not a smaller desktop.
+
+- **The page:** `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">`. Never turn off zoom. Full-height screens use `100dvh` (with `100vh` before it as a fallback), so the browser's toolbars never hide the dock.
+- **Safe areas:** the app bar pads for the notch and the sides; the dock, the action bar and sheets pad for the home indicator and the sides in landscape, all with `env(safe-area-inset-*)`.
+- **The keyboard:** in typing mode the composer stays above the keyboard. Android does it with `interactive-widget=resizes-content`; on iPhone, read `window.visualViewport` and lift the dock by the keyboard's height.
+- **Fields:** 16px or larger so nothing zooms; real `autocomplete`, `inputmode` and `enterkeyhint` values ("send" on the answer composer, "next" through the new-case form, "done" on its last field); `autocapitalize="sentences"` on answers.
+- **Touch:** every control has `touch-action: manipulation`, so taps answer at once; the grey tap flash is off because every control draws its own pressed state; control labels can't be selected or long-pressed into a callout. Text people read stays selectable.
+- **Scrolling:** `overscroll-behavior: none` on the page, so a pull can't reload the page in the middle of an answer. Sheets and the transcript keep their scroll to themselves.
+- **Gestures:** the browser's back gesture and Android's Back do exactly what the back button does. During a round, Back opens "Leave the round?" instead of leaving; push a history entry when the round starts so the gesture has something to undo. Sheets close with a downward swipe.
+- **Staying awake:** hold a screen wake lock for the length of a round (the Screen Wake Lock API), so the phone doesn't lock in the middle of a long answer.
+- **Interruptions:** when the page goes to the background (a call, the app switcher, the screen locking), stop listening, pause the round and keep any words already heard as a draft. Coming back shows the paused round with **Resume**.
+- **Speech out loud:** iPhone only lets a page speak after a tap. Speak an empty utterance inside the **Start round** tap, so every reply after it can be read aloud.
+- **Theme color:** two `<meta name="theme-color">` tags, one per `prefers-color-scheme`, set to each theme's `desk`; the theme switch repaints both when the person picks a theme, so the status bar matches the page.
+- **No vibration.** iPhone browsers can't do it, and a buzz on only some phones would make the same moment feel different for different people.
+- **Both orientations,** never locked. In landscape, the one column stays centered and the dock spans the width.
+
+## Browser surfaces
+
+Selection is `you-tint`; the caret is `you`; scrollbars are `rule-strong` on `desk`; links are underlined, 1px at a 0.22em offset (2px on hover); `color-scheme` and `<meta name="theme-color">` follow the theme (`desk`). `web/src/styles/base.css` sets these, along with the touch and scrolling rules above.
+
+## Iconography
+
+Icons are **Lucide** (ISC license), from the `lucide-react` package: a 24px grid, drawn at a 1.75px stroke for a finer line than Lucide's default, round caps and joins, drawn with `currentColor`. They render as inline SVG, so they take the text color. Use `icon-sm` (20px) inside buttons and chips and `icon-md` (24px) when an icon stands alone or leads a notice. Every icon sits next to visible words, except the mic, which has an accessible name and a hint line under it.
+
+| Icon | Means |
+| --- | --- |
+| `mic`, `square`, `mic-off` | Answer out loud; stop and send; the mic is off while a reply plays |
+| `keyboard`, `skip-forward`, `volume-2` | Type instead; skip the reply being read; read replies aloud (a setting) |
+| `pause`, `play` | Pause the round; resume it |
+| `image`, `file-text`, `camera`, `upload` | A photo or screenshot; a PDF; take a photo; add a file |
+| `check`, `circle-check`, `pencil`, `trash-2`, `rotate-ccw`, `plus` | Looks right; a step finished; edit; delete; try again; add an event |
+| `circle-alert`, `info` | An error; a note |
+| `hand-helping`, `life-buoy`, `phone`, `external-link` | Free legal help; the crisis card; call; leaves Shadowbox |
+| `lock`, `eye-off`, `download` | Private; a number we hid; the hearing pack |
+| `calendar`, `clock`, `sun`, `moon` | Hearing date; time; Day and Night themes |
+| `arrow-left`, `chevron-right`, `chevron-down`, `x`, `ellipsis`, `settings` | Back; open; expand; close; more; case settings |
+
+No emoji or Unicode symbols as icons. No gavels, scales of justice, courthouse columns, or any Tribunals Ontario or Government of Ontario mark or color scheme: Shadowbox is not the Board and must never look like it.
+
+## Logo
+
+There is no symbol yet. The wordmark is the name set in Atkinson Hyperlegible Next at weight 800 with -0.02em tracking: `ink` on Day, Night's `ink` on Night, and `on-cover` on a cover. It stays in Atkinson, sturdy at the small sizes of an app bar, while titles around it are serif. Don't add a highlight, outline, gradient or icon to it.
+
+## Accessibility floor
+
+WCAG 2.2 AA on every screen, in both themes. Every spoken line has captions. Typing works everywhere speaking does, with the same four Clarity checks. Everything works with a keyboard alone, at 200% zoom and at 320px wide. Status changes (a file read, a reply arriving, a round paused) are announced through a polite live region; errors and the crisis card through `role="alert"`.
+
+## In the app
+
+The web app in `web/` follows this system:
+
+- `web/src/styles/tokens.css` holds the tokens as CSS custom properties with the same names as `tokens.json`. Only the Day theme is in use; Night comes with the theme switch.
+- `web/src/styles/base.css` sets the page, the type, links, focus, icons, buttons and fields; the other files in `web/src/styles/` style the screens.
+- Every text and control color pair is listed in `web/scripts/check-contrast.mjs`, which `npm test` runs. Add a pair there for every new color combination.
+- The components are built in `web/src/components/` as our own React, following each design card's markup, states and notes.
+
+## Approved wording wins
+
+Where the design's sample copy differs from wording already approved and shipped, the shipped wording stays until Mahyar approves the change. The fixed strings live in the code: the score caption and the guest note in `api/contract.ts`, the footer, consent and crisis lines in `web/src/copy.ts`, the guard's advice line and referral in `ai/src/guard.ts`, and the hearing-day checklist in `api/checklist.ts`.

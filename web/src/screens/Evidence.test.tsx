@@ -1,20 +1,20 @@
+/** Tests for the Evidence tab: the files as exhibits, Add a file, limits, two at a time, and retries. */
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { api, configureApi, type UploadFn } from "../api/client";
 import { createMockFetch } from "../api/mock";
-import { Evidence } from "./Evidence";
+import { CaseScreen } from "./CaseScreen";
 
 // jsdom has no canvas. The real photo steps are tested in photos.test.ts and in a browser.
 vi.mock("../lib/photos", async (importOriginal) => {
   const original = await importOriginal<typeof import("../lib/photos")>();
   return {
     ...original,
-    prepareFile: async (file: File) => ({
-      blob: file,
-      name: original.isPdf(file) ? file.name : original.jpegName(file.name),
-      type: original.isPdf(file) ? "application/pdf" : "image/jpeg",
-    }),
+    prepareFile: async (file: File) => {
+      const pdf = file.type === "application/pdf";
+      return { blob: file, name: pdf ? file.name : original.jpegName(file.name), type: pdf ? "application/pdf" : "image/jpeg" };
+    },
   };
 });
 
@@ -54,8 +54,8 @@ function renderEvidence() {
   const view = render(
     <MemoryRouter initialEntries={[`/cases/${caseId}/evidence`]}>
       <Routes>
-        <Route path="cases/:id/evidence" element={<Evidence />} />
-        <Route path="cases/:id" element={<p>Case page</p>} />
+        <Route path="cases/:id/evidence" element={<CaseScreen tab="evidence" />} />
+        <Route path="cases/:id/timeline" element={<p>Timeline tab</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -66,26 +66,38 @@ function renderEvidence() {
 const pdf = (name: string) => new File(["%PDF-1.4"], name, { type: "application/pdf" });
 const jpg = (name: string) => new File(["jpeg"], name, { type: "image/jpeg" });
 
+const evidence = () => within(screen.getByRole("list", { name: "Your evidence" }));
+
+it("starts empty, and adds files through the Add a file sheet", async () => {
+  renderEvidence();
+  expect(await screen.findByRole("heading", { name: "No files yet" })).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Add a file" }));
+  const sheet = screen.getByRole("dialog", { name: "Add a file" });
+  for (const name of ["Take a photo", "Choose a photo", "Choose a file"]) expect(within(sheet).getByRole("button", { name: new RegExp(`^${name}`) })).toBeTruthy();
+  expect(sheet.textContent).toContain("Have many screenshots from one text thread? Put them in one PDF.");
+  expect(sheet.textContent).toContain("Photos are made smaller before upload, which also removes location data.");
+  await userEvent.click(within(sheet).getByRole("button", { name: /^Choose a file/ }));
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
 it("uploads and reads each file, two at a time, then offers the timeline", async () => {
   const { input } = renderEvidence();
-  await screen.findByRole("heading", { name: "Add evidence" });
-  expect(screen.getByText("Room for 10 more files.")).toBeTruthy();
+  await screen.findByRole("heading", { name: "No files yet" });
 
   await userEvent.upload(input(), [jpg("thermostat.jpg"), pdf("hydro-bill.pdf"), jpg("text-to-manager.jpg")]);
 
   expect(await screen.findByRole("link", { name: "Check your timeline" }, { timeout: 3000 })).toBeTruthy();
-  const list = within(screen.getByRole("list", { name: "Files you're adding" }));
-  expect(list.getByText("Added as Exhibit 1: Thermostat")).toBeTruthy();
-  expect(list.getByText("Added as Exhibit 2: Hydro bill")).toBeTruthy();
-  expect(list.getByText("Added as Exhibit 3: Text to manager")).toBeTruthy();
+  const rows = evidence().getAllByRole("listitem").map((li) => li.textContent);
+  expect(rows).toEqual(["Exhibit 1ReadThermostat", "Exhibit 2ReadHydro bill", "Exhibit 3ReadText to manager"]);
   expect(maxAtOnce).toBe(2);
   expect(mock.uploads.map((u) => u.fields["Content-Type"])).toEqual(["image/jpeg", "application/pdf", "image/jpeg"]);
-  expect(await screen.findByText("Room for 7 more files.")).toBeTruthy();
+  expect(await screen.findByText("3 of 10 files")).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toContain("added as Exhibit");
 });
 
 it("checks the 10-file limit before asking for any upload link", async () => {
   const { input } = renderEvidence();
-  await screen.findByRole("heading", { name: "Add evidence" });
+  await screen.findByRole("heading", { name: "No files yet" });
   await userEvent.upload(input(), Array.from({ length: 11 }, (_, i) => pdf(`page-${i + 1}.pdf`)));
   expect(screen.getByRole("alert").textContent).toBe("A case holds up to 10 files. You can add 10 more.");
   expect(linkCalls).toBe(0);
@@ -93,20 +105,22 @@ it("checks the 10-file limit before asking for any upload link", async () => {
 
 it("retries only the reading when reading fails", async () => {
   const { input } = renderEvidence();
-  await screen.findByRole("heading", { name: "Add evidence" });
+  await screen.findByRole("heading", { name: "No files yet" });
   await userEvent.upload(input(), [pdf("fail-read-lease.pdf")]);
-  expect(await screen.findByText("Didn't upload. We couldn't read this file. Try again.")).toBeTruthy();
+  expect(await screen.findByText("We couldn't read this file. Try again.")).toBeTruthy();
+  expect(evidence().getByText("Didn't upload")).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Try fail-read-lease.pdf again" }));
-  expect(await screen.findByText("Added as Exhibit 1: Fail read lease")).toBeTruthy();
+  expect(await evidence().findByText("Fail read lease")).toBeTruthy();
+  await vi.waitFor(() => expect(evidence().getByText("Read")).toBeTruthy());
   expect(linkCalls).toBe(1);
   expect(mock.uploads).toHaveLength(1);
 });
 
 it("says plainly when an upload can't reach storage", async () => {
   const { input } = renderEvidence();
-  await screen.findByRole("heading", { name: "Add evidence" });
+  await screen.findByRole("heading", { name: "No files yet" });
   await userEvent.upload(input(), [jpg("fail-upload.jpg")]);
-  expect(await screen.findByText(/^Didn't upload\./)).toBeTruthy();
+  expect(await evidence().findByText("Didn't upload")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Try fail-upload.jpg again" })).toBeTruthy();
 });
 
@@ -118,8 +132,9 @@ it("offers Try again for files a past visit left unread", async () => {
   await api("POST /evidence/:exhibitId/read", { params: { exhibitId: link.exhibitId } }).catch(() => {});
 
   renderEvidence();
-  const stuck = await screen.findByRole("region", { name: "Files that need another try" });
-  expect(within(stuck).getByText("Couldn't be read")).toBeTruthy();
-  await userEvent.click(within(stuck).getByRole("button", { name: "Try exhibit 1 again" }));
-  await vi.waitFor(() => expect(screen.queryByRole("region", { name: "Files that need another try" })).toBeNull());
+  await screen.findByRole("list", { name: "Your evidence" });
+  expect(evidence().getByText("Couldn't be read")).toBeTruthy();
+  expect(evidence().getByText("Couldn't read")).toBeTruthy();
+  await userEvent.click(evidence().getByRole("button", { name: "Try exhibit 1 again" }));
+  await vi.waitFor(() => expect(evidence().getByText("Read")).toBeTruthy());
 });

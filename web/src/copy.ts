@@ -6,8 +6,6 @@
 /** On every screen. */
 export const FOOTER_NOTE = "Shadowbox is a practice tool. It is not legal advice and not a lawyer.";
 
-/** On the landing page. */
-export const LINE_PRACTICE = "Practice, never legal advice.";
 
 /** Shown with the crisis card and on the Free legal help page. */
 export const CRISIS_LINE =
@@ -47,13 +45,24 @@ export const LEGAL_HELP = [
   },
 ] as const;
 
+/**
+ * The one-time delete extension, when the hearing is after the 30-day delete
+ * date (D40). Approved by Mahyar (D66). Said the same way on the consent
+ * screen and in Your case data.
+ */
+export const DELETE_EXTENSION =
+  "If your hearing is later, you can choose to keep it until the day after your hearing (60 days at most).";
+
+/** When a case is deleted, said the same way on the consent screen and on My cases. */
+export const DELETE_RULE = "Everything is deleted after 30 days, or right away when you tap Delete my case.";
+
 /** The consent screen, before any upload. Shown for every new case. */
 export const CONSENT_INTRO = "Before you upload:";
 export const CONSENT_POINTS = [
   "Your files are private to your account. We use them only to build your timeline and run your practice hearing.",
   "Files are stored with AWS in the United States.",
   "Text that looks like an account or card number is hidden in what we save.",
-  "Everything is deleted after 30 days, or right away when you tap Delete my case.",
+  `${DELETE_RULE} ${DELETE_EXTENSION}`,
   "The AI never gives legal advice and never predicts how your hearing will go.",
 ] as const;
 export const CONSENT_CHECKBOX = "I understand";

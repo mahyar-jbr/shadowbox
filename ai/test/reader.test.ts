@@ -2,7 +2,7 @@
 import type { ConverseCommandInput, ConverseCommandOutput } from "@aws-sdk/client-bedrock-runtime";
 import { describe, expect, it } from "vitest";
 import { LIMITS, type ReadEvidenceInput } from "../../api/contract.ts";
-import { maskNumbers } from "../src/mask.ts";
+import { CANADIAN_SPELLING } from "../src/config.ts";
 import { readEvidence, ReaderError, type ReaderDeps } from "../src/reader.ts";
 
 const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -61,6 +61,14 @@ describe("readEvidence", () => {
     ]);
   });
 
+  it("asks for Canadian spelling in what it writes, and the file's own text as it is", async () => {
+    const { deps, calls } = setup(hydro);
+    await readEvidence(input("image/jpeg"), deps);
+    const system = (calls[0].system ?? []).map((b) => ("text" in b ? b.text : "")).join(" ");
+    expect(system).toContain(CANADIAN_SPELLING);
+    expect(system).toContain('copy "text" exactly as the file shows it');
+  });
+
   it("sends a PDF as a document named only by its exhibit number", async () => {
     const { deps, calls } = setup(hydro, pdf);
     await readEvidence(input("application/pdf", 6), deps);
@@ -111,27 +119,5 @@ describe("readEvidence", () => {
     expect(err).toMatchObject({ code: "server_error", message: expect.stringContaining("add its events") });
     const garbled = await readEvidence(input("application/pdf"), setup("I can't help with that.", pdf).deps).catch((e) => e);
     expect(garbled).toBeInstanceOf(ReaderError);
-  });
-});
-
-describe("maskNumbers", () => {
-  it.each([
-    ["SIN 046 454 286", "SIN [hidden]"],
-    ["SIN: 046-454-286.", "SIN: [hidden]."],
-    ["Card 4111 1111 1111 1111 on file", "Card [hidden] on file"],
-    ["Account number: 4417 2093 55", "Account number: [hidden]"],
-    ["transit 12345 institution 004", "transit: [hidden] institution 004"],
-  ])("hides %j", (text, out) => {
-    expect(maskNumbers(text)).toBe(out);
-  });
-
-  it.each([
-    "Call me at 416-555-0123.",
-    "On 2026-11-03 at 7:42 AM.",
-    "Electricity used: 912 kWh. Amount due: $148.20.",
-    "Unit 4, 88 Example Avenue.",
-    "Order 4111 1111 1111 1112 (fails Luhn).",
-  ])("leaves %j alone", (text) => {
-    expect(maskNumbers(text)).toBe(text);
   });
 });

@@ -14,8 +14,8 @@
 }
 
 .info__source {
-  color: var(--color-ink-muted);
-  font-size: var(--text-base);
+  color: var(--ink-soft);
+  font-size: var(--text-label);
 }
 
 .help-list {
@@ -26,21 +26,22 @@
 
 .help-list__item {
   padding: var(--space-3) 0;
-  border-bottom: var(--border-thin) solid var(--color-line);
+  border-bottom: var(--border-hair) solid var(--rule);
 }
 
 .help-list__name {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-2);
   min-height: var(--tap-min);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-size: var(--text-title-3);
+  font-weight: var(--weight-strong);
 }
 
 .help-list__by {
   display: block;
-  color: var(--color-ink-muted);
-  font-size: var(--text-base);
+  color: var(--ink-soft);
+  font-size: var(--text-label);
 }
 
 .help-list__what {
@@ -53,30 +54,14 @@
 
 .keep-list__item {
   padding: var(--space-3) 0;
-  border-bottom: var(--border-thin) solid var(--color-line);
+  border-bottom: var(--border-hair) solid var(--rule);
 }
 
 .keep-list dt {
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-strong);
 }
 
 .keep-list dd {
   max-width: var(--measure);
   margin: var(--space-1) 0 0;
-}
-
-.footer-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-5);
-  margin: 0 0 var(--space-2);
-  padding: 0;
-  list-style: none;
-}
-
-.footer-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  font-size: var(--text-base);
 }

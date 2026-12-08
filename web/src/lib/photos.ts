@@ -7,16 +7,16 @@
 import type { UploadType } from "../../../api/contract";
 import { LIMITS } from "../../../api/contract";
 
-export const MAX_SIDE = 2000;
+const MAX_SIDE = 2000;
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const QUALITIES = [0.86, 0.75, 0.62];
 
-export type Prepared = { blob: Blob; name: string; type: UploadType };
+type Prepared = { blob: Blob; name: string; type: UploadType };
 
 /** A problem with one file, with a message that is safe to show. */
 export class FileProblem extends Error {}
 
-export type Decoded = { width: number; height: number; source: CanvasImageSource; close: () => void };
+type Decoded = { width: number; height: number; source: CanvasImageSource; close: () => void };
 
 export type PhotoTools = {
   decode: (file: Blob) => Promise<Decoded>;
@@ -25,11 +25,12 @@ export type PhotoTools = {
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|heic|heif|gif|bmp|tiff?)$/i;
 
-export function isPdf(file: File): boolean {
+/** True for a PDF, by its type or its name. */
+function isPdf(file: File): boolean {
   return file.type === "application/pdf" || /\.pdf$/i.test(file.name);
 }
 
-export function isImage(file: File): boolean {
+function isImage(file: File): boolean {
   return file.type.startsWith("image/") || IMAGE_EXT.test(file.name);
 }
 
@@ -39,11 +40,35 @@ export function fitWithin(width: number, height: number, max = MAX_SIDE): { widt
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
+/** The file name with a .jpg ending, for a photo saved again as JPEG. */
 export function jpegName(name: string): string {
   const base = name.replace(/\.[^.]+$/, "") || "photo";
   return `${base}.jpg`;
 }
 
+/** The real decoder and encoder: createImageBitmap and a canvas. */
+const browserTools: PhotoTools = {
+  async decode(file) {
+    // Applies the photo's own rotation, so the saved copy is the right way up.
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    return { width: bitmap.width, height: bitmap.height, source: bitmap, close: () => bitmap.close() };
+  },
+  encode(source, width, height, quality) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return Promise.reject(new Error("No canvas"));
+    ctx.fillStyle = "#ffffff"; // transparent screenshots get a white page, not black
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(source, 0, 0, width, height);
+    return new Promise((resolve, reject) =>
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Encode failed"))), "image/jpeg", quality),
+    );
+  },
+};
+
+/** Gets one file ready to upload, or throws a FileProblem with a plain message. */
 export async function prepareFile(file: File, tools: PhotoTools = browserTools): Promise<Prepared> {
   if (isPdf(file)) {
     if (file.size > LIMITS.maxFileBytes) throw new FileProblem("This PDF is over 10 MB. Save it smaller, or split it in two.");
@@ -71,24 +96,3 @@ export async function prepareFile(file: File, tools: PhotoTools = browserTools):
     decoded.close();
   }
 }
-
-export const browserTools: PhotoTools = {
-  async decode(file) {
-    // Applies the photo's own rotation, so the saved copy is the right way up.
-    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-    return { width: bitmap.width, height: bitmap.height, source: bitmap, close: () => bitmap.close() };
-  },
-  encode(source, width, height, quality) {
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return Promise.reject(new Error("No canvas"));
-    ctx.fillStyle = "#ffffff"; // transparent screenshots get a white page, not black
-    ctx.fillRect(0, 0, width, height);
-    ctx.drawImage(source, 0, 0, width, height);
-    return new Promise((resolve, reject) =>
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Encode failed"))), "image/jpeg", quality),
-    );
-  },
-};

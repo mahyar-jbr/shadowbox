@@ -5,7 +5,7 @@ import type { GuardFlag, Referral } from "../../api/contract.ts";
 
 // Product copy, word for word. Change it only with Mahyar.
 export const REFERRAL_TEXT =
-  "I can't give legal advice. For free help, talk to Tenant Duty Counsel on your hearing day, a community legal clinic, or the Law Society Referral Service. Want to keep practicing?";
+  "I can't give legal advice. For free help, talk to Tenant Duty Counsel on your hearing day, a community legal clinic, or the Law Society Referral Service. Want to keep practising?";
 /** The crisis card's text, word for word. */
 export const CRISIS_TEXT =
   "If you're thinking about hurting yourself or you don't feel safe, call or text 9-8-8 any time. If you're in danger right now, call 9-1-1.";

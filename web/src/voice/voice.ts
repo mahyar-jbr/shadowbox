@@ -6,15 +6,15 @@
  */
 import type { AiSpeaker } from "../../../api/contract";
 
-export const LANG = "en-CA";
+const LANG = "en-CA";
 
 // ---------------------------------------------------------------------------
 // The small slice of the Web Speech API we use (not all of it is in TypeScript's DOM types)
 // ---------------------------------------------------------------------------
 
 type ResultList = ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
-export type RecognitionEventLike = { resultIndex: number; results: ResultList };
-export type RecognitionErrorLike = { error: string };
+type RecognitionEventLike = { resultIndex: number; results: ResultList };
+type RecognitionErrorLike = { error: string };
 
 export interface RecognitionLike {
   lang: string;
@@ -66,7 +66,9 @@ export function configureVoice(options: Partial<VoiceEnv>): void {
   env = { ...getEnv(), ...options };
 }
 
+/** True when this browser can turn speech into text. */
 export const canListen = () => getEnv().Recognition !== null;
+/** True when this browser can read text aloud. */
 export const canSpeak = () => getEnv().synth !== null;
 
 // ---------------------------------------------------------------------------
@@ -120,7 +122,7 @@ export function listenProblem(code: string): { message: string; blocksMic: boole
   }
 }
 
-export type ListenOptions = {
+type ListenOptions = {
   onDevice: boolean;
   /** Everything heard so far: what's settled, then what's still being guessed. */
   onText: (settled: string, guessing: string) => void;
@@ -281,6 +283,7 @@ export function speak(text: string, voicing: Voicing): Promise<void> {
   });
 }
 
+/** Stops any line being read aloud, which also ends its speak() promise. */
 export function stopSpeaking(): void {
   getEnv().synth?.cancel();
 }

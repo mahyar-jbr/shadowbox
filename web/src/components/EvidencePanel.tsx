@@ -1,0 +1,296 @@
+/**
+ * The Evidence tab: the case's files as numbered exhibits, each drawn as the document it
+ * is, and Add a file. Photos are shrunk and stripped in the browser, files go up two at a
+ * time, and each is read into the timeline. A file that fails says why and how to fix it.
+ */
+import { useRef, useState, type ChangeEvent } from "react";
+import { Camera, EyeOff, FileText, Image, Info, Lock, RotateCcw, Upload } from "lucide-react";
+import type { CaseRes, Exhibit } from "../../../api/contract";
+import { LIMITS, UPLOAD_TYPES } from "../../../api/contract";
+import { ApiRequestError, MESSAGES, api, uploadFile } from "../api/client";
+import { mediumDay } from "../lib/dates";
+import { FileProblem, prepareFile } from "../lib/photos";
+import { Button, ButtonLink } from "./Button";
+import { ExhibitItem, ExhibitList, docKind } from "./casebits";
+import { EmptyState, Notice } from "./notices";
+import { ActionList, Sheet } from "./overlays";
+
+/** Files go through these steps two at a time. */
+const AT_ONCE = 2;
+
+type Item = {
+  key: string;
+  file: File;
+  name: string;
+  step: "waiting" | "preparing" | "uploading" | "reading" | "done" | "failed";
+  progress: number;
+  message?: string;
+  /** Set once the server knows the file, so a retry only reads it again. */
+  exhibitId?: string;
+  uploaded?: boolean;
+  exhibitNumber?: number;
+  title?: string;
+};
+
+const messageOf = (e: unknown) => (e instanceof FileProblem || e instanceof ApiRequestError ? e.message : MESSAGES.server);
+
+const ITEM_STATUS: Record<Item["step"], { tone: "neutral" | "working" | "done" | "alert"; text: string }> = {
+  waiting: { tone: "neutral", text: "Waiting" },
+  preparing: { tone: "working", text: "Getting it ready…" },
+  uploading: { tone: "working", text: "Uploading…" },
+  reading: { tone: "working", text: "Reading…" },
+  done: { tone: "done", text: "Read" },
+  failed: { tone: "alert", text: "Didn't upload" },
+};
+
+export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSample: boolean }) {
+  const { data, reload, isSample } = props;
+  const caseId = data.id;
+  const [items, setItems] = useState<Item[]>([]);
+  const [limitError, setLimitError] = useState<string | null>(null);
+  const [stuckBusy, setStuckBusy] = useState<Record<string, string>>({});
+  const [announcement, setAnnouncement] = useState("");
+  const [adding, setAdding] = useState(false);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const running = useRef(0);
+  const queue = useRef<string[]>([]);
+  const itemsRef = useRef<Item[]>([]);
+
+  function patch(key: string, change: Partial<Item>) {
+    itemsRef.current = itemsRef.current.map((it) => (it.key === key ? { ...it, ...change } : it));
+    setItems(itemsRef.current);
+  }
+
+  async function process(key: string) {
+    const item = itemsRef.current.find((it) => it.key === key);
+    if (!item) return;
+    try {
+      let { exhibitId } = item;
+      if (!exhibitId || !item.uploaded) {
+        patch(key, { step: "preparing", message: undefined, progress: 0 });
+        const prepared = await prepareFile(item.file);
+        const link = await api("POST /evidence/upload-url", {
+          body: { caseId, fileName: prepared.name, contentType: prepared.type, sizeBytes: prepared.blob.size },
+        });
+        exhibitId = link.exhibitId;
+        patch(key, { step: "uploading", exhibitId, exhibitNumber: link.exhibitNumber });
+        await uploadFile(link.upload, prepared.blob, prepared.name, (progress) => patch(key, { progress }));
+        patch(key, { uploaded: true });
+      }
+      patch(key, { step: "reading", message: undefined });
+      const read = await api("POST /evidence/:exhibitId/read", { params: { exhibitId: exhibitId! } });
+      patch(key, { step: "done", exhibitNumber: read.exhibit.number, title: read.exhibit.title });
+      setAnnouncement(`${item.name} added as Exhibit ${read.exhibit.number}.`);
+    } catch (e) {
+      patch(key, { step: "failed", message: messageOf(e) });
+      setAnnouncement(`${item.name} didn't upload.`);
+    }
+  }
+
+  function pump() {
+    while (running.current < AT_ONCE && queue.current.length > 0) {
+      const key = queue.current.shift()!;
+      running.current++;
+      void process(key).finally(() => {
+        running.current--;
+        pump();
+        if (running.current === 0 && queue.current.length === 0) reload();
+      });
+    }
+  }
+
+  function enqueue(keys: string[]) {
+    queue.current.push(...keys);
+    pump();
+  }
+
+  // Slots in use: the case's exhibits, plus files in this visit the case doesn't show yet.
+  // A file that failed before the server made its exhibit takes no slot.
+  const exhibits = [...data.exhibits].sort((a, b) => a.number - b.number);
+  const existingIds = new Set(exhibits.map((x) => x.id));
+  const pending = items.filter((it) => !(it.step === "failed" && !it.exhibitId) && !(it.exhibitId && existingIds.has(it.exhibitId)));
+  const used = existingIds.size + pending.length;
+  const room = LIMITS.filesPerCase - used;
+
+  function addFiles(list: FileList | File[]) {
+    const files = Array.from(list);
+    if (files.length === 0) return;
+    if (files.length > room) {
+      setLimitError(room <= 0 ? "This case already has 10 files, the most it can hold." : `A case holds up to 10 files. You can add ${room} more.`);
+      return;
+    }
+    setLimitError(null);
+    const added: Item[] = files.map((file) => ({ key: crypto.randomUUID(), file, name: file.name, step: "waiting", progress: 0 }));
+    itemsRef.current = [...itemsRef.current, ...added];
+    setItems(itemsRef.current);
+    enqueue(added.map((it) => it.key));
+  }
+
+  function onPick(e: ChangeEvent<HTMLInputElement>) {
+    if (e.target.files) addFiles(e.target.files);
+    e.target.value = ""; // the same file can be picked again after a failure
+  }
+
+  function pick(input: HTMLInputElement | null) {
+    setAdding(false);
+    input?.click();
+  }
+
+  async function retryStuck(exhibit: Exhibit) {
+    setStuckBusy((b) => ({ ...b, [exhibit.id]: "Reading" }));
+    try {
+      await api("POST /evidence/:exhibitId/read", { params: { exhibitId: exhibit.id } });
+      setStuckBusy((b) => ({ ...b, [exhibit.id]: "" }));
+      reload();
+    } catch (e) {
+      setStuckBusy((b) => ({ ...b, [exhibit.id]: messageOf(e) }));
+    }
+  }
+
+  const live = new Map(items.filter((it) => it.exhibitId).map((it) => [it.exhibitId!, it]));
+  const unlisted = pending.filter((it) => !it.exhibitId || !existingIds.has(it.exhibitId));
+  const allDone = items.length > 0 && items.every((it) => it.step === "done");
+  const tryAgain = (onClick: () => void, label: string, disabled = false) => (
+    <Button variant="secondary" icon={<RotateCcw className="sb-icon" />} onClick={onClick} aria-label={label} disabled={disabled}>
+      Try again
+    </Button>
+  );
+
+  function exhibitRow(x: Exhibit) {
+    const it = live.get(x.id);
+    const meta = x.date ? mediumDay(x.date) : undefined;
+    if (it && it.step !== "done") return itemRow(it, x.number);
+    const busy = stuckBusy[x.id];
+    if (x.status === "read")
+      return <ExhibitItem key={x.id} number={x.number} kind={docKind(x.fileUrl ?? x.title)} title={x.title} meta={meta} status={{ tone: "done", text: "Read" }} />;
+    return (
+      <ExhibitItem
+        key={x.id}
+        number={x.number}
+        kind={docKind(x.fileUrl ?? x.title)}
+        title={x.title}
+        meta={meta}
+        status={busy === "Reading" ? { tone: "working", text: "Reading…" } : x.status === "failed" ? { tone: "alert", text: "Couldn't read" } : { tone: "neutral", text: "Uploaded" }}
+        failed={
+          isSample
+            ? undefined
+            : {
+                text: busy && busy !== "Reading" ? busy : x.status === "failed" ? "Couldn't be read" : "Not read yet",
+                action: tryAgain(() => void retryStuck(x), `Try exhibit ${x.number} again`, busy === "Reading"),
+              }
+        }
+      />
+    );
+  }
+
+  function itemRow(it: Item, number = it.exhibitNumber) {
+    return (
+      <ExhibitItem
+        key={it.key}
+        number={number}
+        kind={docKind(it.name)}
+        title={it.title ?? it.name}
+        status={ITEM_STATUS[it.step]}
+        fresh
+        failed={it.step === "failed" ? { text: it.message ?? MESSAGES.server, action: tryAgain(() => enqueue([it.key]), `Try ${it.name} again`) } : undefined}
+      >
+        {it.step === "uploading" && <progress className="sb-file__bar" max={1} value={it.progress} aria-label={`Uploading ${it.name}`} />}
+      </ExhibitItem>
+    );
+  }
+
+  const empty = exhibits.length === 0 && unlisted.length === 0;
+  const addButton = (
+    <Button variant="secondary" icon={<Upload className="sb-icon" />} onClick={() => setAdding(true)} aria-haspopup="dialog">
+      Add a file
+    </Button>
+  );
+
+  return (
+    <div className="evidence">
+      {!empty && (
+        <div className="evidence__bar">
+          <p className="evidence__count">
+            {used} of {LIMITS.filesPerCase} files
+          </p>
+          {!isSample && room > 0 && addButton}
+        </div>
+      )}
+      {!isSample && room <= 0 && <p className="evidence__full">You've added 10 files, the most a case can hold.</p>}
+
+      {limitError && (
+        <Notice kind="error">
+          <p>{limitError}</p>
+        </Notice>
+      )}
+
+      {empty ? (
+        <EmptyState icon={<Upload className="sb-icon" />} title="No files yet" action={isSample ? undefined : addButton}>
+          <p>Photos, screenshots of texts, emails and PDFs. Up to 10 files for each case.</p>
+        </EmptyState>
+      ) : (
+        <ExhibitList>
+          {exhibits.map(exhibitRow)}
+          {unlisted.map((it) => itemRow(it))}
+        </ExhibitList>
+      )}
+
+      <p className="page-note">
+        <Lock className="sb-icon" />
+        <span>Text that looks like an account or card number is hidden in what we save.</span>
+      </p>
+
+      <p className="sb-visually-hidden" role="status">
+        {announcement}
+      </p>
+
+      {allDone && (
+        <p>
+          <ButtonLink to={`/cases/${caseId}/timeline`}>Check your timeline</ButtonLink>
+        </p>
+      )}
+
+      {!isSample && (
+        <>
+          <Sheet title="Add a file" open={adding} onClose={() => setAdding(false)}>
+            <ActionList
+              items={[
+                { icon: <Camera className="sb-icon" />, label: "Take a photo", description: "Use your camera", onClick: () => pick(cameraRef.current) },
+                { icon: <Image className="sb-icon" />, label: "Choose a photo", description: "From your photo library", onClick: () => pick(photoRef.current) },
+                {
+                  icon: <FileText className="sb-icon" />,
+                  label: "Choose a file",
+                  description: "A PDF of up to 10 pages, or an image",
+                  onClick: () => pick(fileRef.current),
+                },
+              ]}
+            />
+            <p className="page-note">
+              <EyeOff className="sb-icon" />
+              <span>Photos are made smaller before upload, which also removes location data.</span>
+            </p>
+            <p className="page-note">
+              <Info className="sb-icon" />
+              <span>Have many screenshots from one text thread? Put them in one PDF.</span>
+            </p>
+          </Sheet>
+          <input ref={cameraRef} className="sb-visually-hidden" type="file" accept="image/*" capture="environment" onChange={onPick} tabIndex={-1} aria-hidden="true" />
+          <input ref={photoRef} className="sb-visually-hidden" type="file" accept="image/*" multiple onChange={onPick} tabIndex={-1} aria-hidden="true" />
+          <input
+            ref={fileRef}
+            id="evidence-files"
+            className="sb-visually-hidden"
+            type="file"
+            multiple
+            accept={UPLOAD_TYPES.join(",")}
+            onChange={onPick}
+            tabIndex={-1}
+            aria-hidden="true"
+          />
+        </>
+      )}
+    </div>
+  );
+}

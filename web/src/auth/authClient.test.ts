@@ -1,3 +1,4 @@
+/** Tests for the sign-in client: plain errors, token caching, nothing personal sent. */
 import { createAuthClient, secondsLeft } from "./authClient";
 
 const jwt = (exp: number) => `x.${btoa(JSON.stringify({ exp })).replace(/=+$/, "")}.y`;

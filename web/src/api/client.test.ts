@@ -1,3 +1,4 @@
+/** Tests for the API client and for the mock's stub scripts. */
 import { ApiRequestError, MESSAGES, api, buildPath, clearGuest, configureApi, ensureGuest, loadGuest } from "./client";
 import { CRISIS_TEXT, REFERRAL_TEXT, createMockFetch } from "./mock";
 
@@ -118,6 +119,27 @@ describe("guest token", () => {
     expect(await ensureGuest()).toEqual(guest); // no second POST /guest
     await api("GET /cases/:id", { params: { id: guest.sampleCaseId } });
     expect(seen).toEqual([null, guest.guestToken]);
+  });
+
+  it("is asked for once when two screens need it at the same time", async () => {
+    let posts = 0;
+    const mock = createMockFetch({ delayMs: 0 });
+    configureApi({
+      fetch: (input, init) => {
+        if (init?.method === "POST") posts++;
+        return mock(input, init);
+      },
+    });
+    const [a, b] = await Promise.all([ensureGuest(), ensureGuest()]);
+    expect(a).toEqual(b);
+    expect(posts).toBe(1);
+  });
+
+  it("is asked for again after a failed try", async () => {
+    configureApi({ fetch: async () => { throw new TypeError("Failed to fetch"); } });
+    await expect(ensureGuest()).rejects.toMatchObject({ code: "network" });
+    configureApi({ fetch: createMockFetch({ delayMs: 0 }) });
+    expect((await ensureGuest()).sampleCaseId).toBeTruthy();
   });
 
   it("is dropped when it has expired", () => {

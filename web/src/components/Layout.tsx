@@ -1,64 +1,69 @@
+/** The frame around every screen: skip link, the app bar, the screen, and the footer. */
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthContext";
-import { FOOTER_NOTE } from "../copy";
+import { Button, ButtonLink } from "./Button";
+import { AppBar, Footer } from "./frame";
 
-/** The frame around every screen: skip link, header, the screen, and the footer note. */
-export function Layout() {
+/** Sign in, or My cases and Sign out: the account links at the right of an app bar. */
+export function AccountLinks() {
   const auth = useAuth();
   const navigate = useNavigate();
   const onSignIn = useLocation().pathname === "/sign-in";
+  if (auth.status === "signed-in") {
+    return (
+      <nav className="shell__account" aria-label="Your account">
+        <ButtonLink variant="quiet" to="/cases">
+          My cases
+        </ButtonLink>
+        <Button
+          variant="quiet"
+          onClick={() => {
+            // Leave first, so a page that needs sign-in doesn't redirect to the sign-in form.
+            navigate("/", { replace: true });
+            void auth.signOut();
+          }}
+        >
+          Sign out
+        </Button>
+      </nav>
+    );
+  }
+  if (auth.status === "signed-out" && !onSignIn) {
+    return (
+      <nav className="shell__account" aria-label="Your account">
+        <ButtonLink variant="quiet" to="/sign-in">
+          Sign in
+        </ButtonLink>
+      </nav>
+    );
+  }
+  return null;
+}
+
+/** The brand at the left of an app bar, linking home. */
+export function Brand() {
+  return (
+    <Link className="sb-appbar__brand" to="/">
+      Shadowbox
+    </Link>
+  );
+}
+
+/**
+ * The frame around every screen. With `cover`, the screen draws its own top (a cover
+ * with its app bar, or a form's app bar) and the page runs edge to edge.
+ */
+export function Layout(props: { cover?: boolean }) {
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
-      <header className="shell__header">
-        <Link className="wordmark" to="/">
-          Shadowbox
-        </Link>
-        {auth.status === "signed-in" ? (
-          <nav className="shell__account" aria-label="Your account">
-            <Link to="/cases">My cases</Link>
-            <button
-              className="link-button"
-              type="button"
-              onClick={() => {
-                // Leave first, so a page that needs sign-in doesn't redirect to the sign-in form.
-                navigate("/", { replace: true });
-                void auth.signOut();
-              }}
-            >
-              Sign out
-            </button>
-          </nav>
-        ) : (
-          auth.status === "signed-out" &&
-          !onSignIn && (
-            <nav className="shell__account" aria-label="Your account">
-              <Link to="/sign-in">Sign in</Link>
-            </nav>
-          )
-        )}
-      </header>
-      <main className="shell__main" id="main" tabIndex={-1}>
+      {!props.cover && <AppBar brand={<Brand />} actions={<AccountLinks />} />}
+      <main className={props.cover ? "shell__main shell__main--flush" : "shell__main"} id="main" tabIndex={-1}>
         <Outlet />
       </main>
-      <footer className="shell__footer">
-        <nav aria-label="About Shadowbox">
-          <ul className="footer-nav">
-            <li>
-              <Link to="/how-it-works">How it works</Link>
-            </li>
-            <li>
-              <Link to="/free-legal-help">Free legal help</Link>
-            </li>
-            <li>
-              <Link to="/privacy">Privacy</Link>
-            </li>
-          </ul>
-        </nav>
-        <p className="footer-note">{FOOTER_NOTE}</p>
-      </footer>
+      <Footer />
     </div>
   );
 }

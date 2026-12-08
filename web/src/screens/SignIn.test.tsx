@@ -1,3 +1,4 @@
+/** Tests for sign-in, My cases and sign-out, through the whole app. */
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -38,7 +39,8 @@ it("asks for sign-in before My cases, then comes back to it", async () => {
   expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
   await createAccount();
   expect(await screen.findByRole("heading", { name: "My cases" })).toBeTruthy();
-  expect(await screen.findByText("No cases yet. Start one when you're ready.")).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "No cases yet" })).toBeTruthy();
+  expect(screen.getByText("Start one when you're ready.")).toBeTruthy();
   expect(within(account()).getByRole("button", { name: "Sign out" })).toBeTruthy();
 });
 
@@ -46,18 +48,18 @@ it("lists a new case in My cases", async () => {
   renderApp("/cases");
   await createAccount();
   await userEvent.click(await screen.findByRole("link", { name: "Start a new case" }));
-  await userEvent.click(screen.getByRole("checkbox", { name: "I understand" }));
-  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
   await userEvent.type(screen.getByLabelText("Short title"), "No heat in winter");
   await userEvent.type(screen.getByLabelText("Hearing date, if you know it"), "2027-02-10");
+  await userEvent.click(screen.getByRole("checkbox", { name: "I understand" }));
   await userEvent.click(screen.getByRole("button", { name: "Create my case" }));
   expect(await screen.findByRole("heading", { level: 1, name: "No heat in winter" })).toBeTruthy();
 
-  await userEvent.click(within(account()).getByRole("link", { name: "My cases" }));
-  const item = (await screen.findByRole("link", { name: "No heat in winter" })).closest("li")!;
-  expect(item.textContent).toContain("Hearing on February 10, 2027");
-  expect(item.textContent).toContain("0 practice rounds");
-  expect(item.textContent).toMatch(/Deleted on \w+ \d+, 20\d\d/);
+  expect(screen.getByRole("tab", { name: "Evidence" }).getAttribute("aria-selected")).toBe("true"); // a new case opens on Evidence
+  await userEvent.click(screen.getByRole("link", { name: "Back to my cases" }));
+  const item = (await screen.findByRole("link", { name: /^No heat in winter/ })).closest("li")!;
+  expect(item.textContent).toContain("Hearing on Feb 10, 2027");
+  expect(item.textContent).toContain("No rounds yet");
+  expect(screen.getByText(/^Everything is deleted after 30 days/)).toBeTruthy();
 });
 
 it("signs out, and My cases asks for sign-in again", async () => {
@@ -65,7 +67,7 @@ it("signs out, and My cases asks for sign-in again", async () => {
   await createAccount();
   await screen.findByRole("heading", { name: "My cases" });
   await userEvent.click(within(account()).getByRole("button", { name: "Sign out" }));
-  expect(await screen.findByRole("heading", { level: 1, name: "Practice your hearing out loud" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { level: 1, name: "Rehearse your hearing out loud." })).toBeTruthy();
   expect(within(account()).getByRole("link", { name: "Sign in" })).toBeTruthy();
   await userEvent.click(screen.getByRole("link", { name: "Start my own" }));
   expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
@@ -90,9 +92,10 @@ it("says plainly when the password is wrong or too short", async () => {
 
 it("keeps the sample case open to anyone signed out", async () => {
   renderApp("/");
-  await userEvent.click(await screen.findByRole("button", { name: "Try the sample case" }));
+  await userEvent.click((await screen.findAllByRole("link", { name: "Try the sample case" }))[0]!);
   expect(await screen.findByText(/^Sample case\./)).toBeTruthy();
-  expect(within(account()).getByRole("link", { name: "Sign in" })).toBeTruthy();
+  await userEvent.click(screen.getByRole("link", { name: "Back to the start" }));
+  expect(within(await screen.findByRole("navigation", { name: "Your account" })).getByRole("link", { name: "Sign in" })).toBeTruthy();
 });
 
 it("never sends someone off the site after sign-in", async () => {

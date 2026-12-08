@@ -1,3 +1,4 @@
+/** Tests for consent and the new case form. */
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useParams } from "react-router";
@@ -38,49 +39,56 @@ function renderNewCase() {
   );
 }
 
-async function agree() {
-  await userEvent.click(screen.getByRole("checkbox", { name: "I understand" }));
-  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-}
+const tick = () => userEvent.click(screen.getByRole("checkbox", { name: "I understand" }));
+const create = () => userEvent.click(screen.getByRole("button", { name: "Create my case" }));
 
-it("shows the consent copy word for word", () => {
+it("shows the consent copy word for word, in the same form", () => {
   renderNewCase();
-  expect(screen.getByText(CONSENT_INTRO)).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Start your case" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: CONSENT_INTRO })).toBeTruthy();
   const points = screen.getAllByRole("listitem").map((li) => li.textContent);
   expect(points).toEqual([...CONSENT_POINTS]);
-  expect(screen.queryByLabelText("Short title")).toBeNull();
+  expect(points).toContain(
+    "Everything is deleted after 30 days, or right away when you tap Delete my case. If your hearing is later, you can choose to keep it until the day after your hearing (60 days at most).",
+  );
+  expect((screen.getByRole("checkbox", { name: "I understand" }) as HTMLInputElement).checked).toBe(false);
 });
 
-it("won't go on until I understand is ticked", async () => {
+it("won't create the case until I understand is ticked", async () => {
   renderNewCase();
-  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await userEvent.type(screen.getByLabelText("Short title"), "No heat");
+  await create();
   expect(screen.getByText('Tick "I understand" to go on.')).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "I understand" }));
-  expect(screen.queryByLabelText("Short title")).toBeNull();
-  await agree();
-  expect(screen.getByRole("heading", { name: "Start your case" })).toBeTruthy();
+  expect(sent).toHaveLength(0);
+  await tick();
+  expect(screen.queryByText('Tick "I understand" to go on.')).toBeNull();
 });
 
-it("offers T6 now and Small Claims later", async () => {
+it("names T6 as the hearing, and Small Claims as coming later", () => {
   renderNewCase();
-  await agree();
-  expect((screen.getByRole("radio", { name: /Form T6/ }) as HTMLInputElement).checked).toBe(true);
-  expect((screen.getByRole("radio", { name: /Small Claims/ }) as HTMLInputElement).disabled).toBe(true);
+  const hearing = screen.getByRole("region", { name: "What kind of hearing?" });
+  expect(hearing.textContent).toContain("Landlord and Tenant Board: repairs and maintenance (Form T6)");
+  expect(hearing.textContent).toContain("Small Claims Court (coming later)");
+  expect(screen.queryByRole("radio")).toBeNull();
 });
 
 it("needs a title, then creates the case with consent and opens it", async () => {
   renderNewCase();
-  await agree();
-  await userEvent.click(screen.getByRole("button", { name: "Create my case" }));
+  await create();
   expect(screen.getByText("Give your case a short title.")).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByLabelText("Short title"));
   expect(sent).toHaveLength(0);
 
   await userEvent.type(screen.getByLabelText("Short title"), "  No heat in winter ");
   await userEvent.type(screen.getByLabelText("Hearing date, if you know it"), "2027-02-10");
-  await userEvent.click(screen.getByText("Details for the roll call (optional)"));
+  const more = screen.getByRole("button", { name: "Details for the roll call (optional)" });
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  await userEvent.click(more);
+  expect(more.getAttribute("aria-expanded")).toBe("true");
   await userEvent.type(screen.getByLabelText("LTB file number"), "TST-12345-26");
-  await userEvent.click(screen.getByRole("button", { name: "Create my case" }));
+  await tick();
+  await create();
 
   expect(await screen.findByText(/^Case [0-9a-f-]{36}$/)).toBeTruthy();
   expect(sent).toEqual([
@@ -90,18 +98,17 @@ it("needs a title, then creates the case with consent and opens it", async () =>
 
 it("leaves out the optional parts when they're empty", async () => {
   renderNewCase();
-  await agree();
   await userEvent.type(screen.getByLabelText("Short title"), "Mould");
-  await userEvent.click(screen.getByRole("button", { name: "Create my case" }));
+  await tick();
+  await create();
   await screen.findByText(/^Case /);
   expect(sent).toEqual([{ type: "LTB_T6", title: "Mould", consent: true }]);
 });
 
 it("asks for consent again for the next new case", async () => {
   const first = renderNewCase();
-  await agree();
+  await tick();
   first.unmount();
   renderNewCase();
-  expect(screen.getByRole("checkbox", { name: "I understand" })).toBeTruthy();
   expect((screen.getByRole("checkbox", { name: "I understand" }) as HTMLInputElement).checked).toBe(false);
 });

@@ -37,3 +37,46 @@ export function byDay<T extends { date: string }>(items: readonly T[]): T[] {
 export function todayInToronto(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
+
+const shortFormat = new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
+const mediumFormat = new Intl.DateTimeFormat("en-CA", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const monthFormat = new Intl.DateTimeFormat("en-CA", { month: "short", timeZone: "UTC" });
+const weekdayFormat = new Intl.DateTimeFormat("en-CA", { weekday: "short", timeZone: "UTC" });
+
+/** "2026-11-03" becomes "Nov 3", for lists where the year sits apart. */
+export function shortDay(day: string): string {
+  return shortFormat.format(utcDate(day)).replace(".", "");
+}
+
+/** "2027-01-20" becomes "Jan 20, 2027", for lists. */
+export function mediumDay(day: string): string {
+  return mediumFormat.format(utcDate(day)).replace(".", "");
+}
+
+/** The parts of a calendar leaf: "Jan", 20, "Wed". */
+export function leafParts(day: string): { month: string; date: number; weekday: string } {
+  const d = utcDate(day);
+  return { month: monthFormat.format(d).replace(".", ""), date: d.getUTCDate(), weekday: weekdayFormat.format(d).replace(".", "") };
+}
+
+/** Whole days from one calendar day to another: 1 when `to` is tomorrow, negative when it's past. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((utcDate(to).getTime() - utcDate(from).getTime()) / 86_400_000);
+}
+
+/**
+ * The hearing line on a case's cover and in its row: "Hearing on January 20, 2027" with
+ * "in 44 days" or "tomorrow", "Hearing today, ..." on the day, "Hearing was on ..." after.
+ * A fact, never an alarm.
+ */
+export function hearingLine(
+  hearingDate: string,
+  today: string,
+  short = false,
+): { text: string; lead: string; when: string; chip: string | null } {
+  const when = short ? mediumDay(hearingDate) : formatDay(hearingDate);
+  const n = daysBetween(today, hearingDate);
+  const lead = n > 0 ? "Hearing on " : n === 0 ? "Hearing today, " : "Hearing was on ";
+  const chip = n > 1 ? `in ${n} days` : n === 1 ? "tomorrow" : null;
+  return { text: lead + when, lead, when, chip };
+}

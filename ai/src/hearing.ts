@@ -178,7 +178,7 @@ function guarded(step: AiStep): AiStep {
   };
 }
 
-/** The adjudicator opens the round at roll call, or at `startPhase` to practice one part. */
+/** The adjudicator opens the round at roll call, or at `startPhase` to practise one part. */
 export function openRound(facts: CaseFacts, opts: { startPhase?: Phase } = {}): AiStep {
   const bank = getBank(facts.caseType);
   const sequence = sequenceOf(bank);

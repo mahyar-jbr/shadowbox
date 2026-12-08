@@ -2,11 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Practice your Landlord and Tenant Board hearing out loud. A practice tool, not legal advice." />
-    <meta name="theme-color" content="#f5f6f8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="description" content="Rehearse your Landlord and Tenant Board hearing out loud, built from your own evidence. A practice tool, not legal advice." />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>Shadowbox</title>
+    <title>Shadowbox: rehearse your hearing out loud</title>
+    <!-- The built page carries the landing page as plain HTML (scripts/prerender.mjs). On any other address, hide it until the app starts, so it never flashes. -->
+    <script>
+      if (location.pathname !== "/") document.documentElement.setAttribute("data-deep-link", "");
+    </script>
   </head>
   <body>
     <div id="root"></div>
