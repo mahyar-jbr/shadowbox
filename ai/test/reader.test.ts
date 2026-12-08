@@ -2,6 +2,7 @@
 import type { ConverseCommandInput, ConverseCommandOutput } from "@aws-sdk/client-bedrock-runtime";
 import { describe, expect, it } from "vitest";
 import { LIMITS, type ReadEvidenceInput } from "../../api/contract.ts";
+import { CANADIAN_SPELLING } from "../src/config.ts";
 import { maskNumbers } from "../src/mask.ts";
 import { readEvidence, ReaderError, type ReaderDeps } from "../src/reader.ts";
 
@@ -59,6 +60,14 @@ describe("readEvidence", () => {
     expect(out.events).toEqual([
       { date: "2026-12-02", what: "The hydro bill for November shows 912 kWh used, compared with 388 kWh for the same period last year." },
     ]);
+  });
+
+  it("asks for Canadian spelling in what it writes, and the file's own text as it is", async () => {
+    const { deps, calls } = setup(hydro);
+    await readEvidence(input("image/jpeg"), deps);
+    const system = (calls[0].system ?? []).map((b) => ("text" in b ? b.text : "")).join(" ");
+    expect(system).toContain(CANADIAN_SPELLING);
+    expect(system).toContain('copy "text" exactly as the file shows it');
   });
 
   it("sends a PDF as a document named only by its exhibit number", async () => {

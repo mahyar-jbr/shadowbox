@@ -5,6 +5,7 @@
 import type { ContentBlock } from "@aws-sdk/client-bedrock-runtime";
 import { z } from "zod";
 import { LIMITS, type ReadEvidenceInput, type ReadEvidenceResult } from "../../api/contract.ts";
+import { CANADIAN_SPELLING } from "./config.ts";
 import type { Logger } from "./log.ts";
 import { maskNumbers } from "./mask.ts";
 import { callNovaJson, type ConverseFn } from "./nova.ts";
@@ -65,6 +66,7 @@ const SYSTEM = [
   '"events": [{"date": "YYYY-MM-DD", "what": one neutral sentence under 25 words}] for each dated thing the file records}.',
   "Replace any SIN, card number or bank account number with [hidden].",
   "Never judge relevance, strength, credibility or who is right. Don't guess a year a date doesn't show; use the document's own year if it has one.",
+  `${CANADIAN_SPELLING} This applies to title, summary and events; copy "text" exactly as the file shows it.`,
 ].join(" ");
 
 /** Reads one uploaded file. Throws a ReaderError, with a message to show, when it can't. */
