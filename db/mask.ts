@@ -2,9 +2,16 @@
 // This module is deliberately pure: it has no dependencies, side effects or logging.
 
 const HIDDEN = "[hidden]";
-const FORMATTED_NUMBER = /\+?(?:(?:1[ \t-])?\(\d{3}\)[ \t]*)?\d(?:[ \t-]?\d)*/g;
-const NUMBER_GROUP = /\+?(?:(?:1[ \t-])?\(\d{3}\)[ \t]*\d{3}[ -]?\d{4}|\d+(?:-\d+)*)/g;
-const FORMATTED_SIN = /^\d{3}(?:[ \t-]\d{3}){2}$/;
+const DOTTED_PHONE = String.raw`(?:1[ .-])?\d{3}\.\d{3}\.\d{4}(?![\d-])`;
+const PARENTHESIZED_PHONE = String.raw`(?:1[ \t-])?\(\d{3}\)[ \t]*\d{3}[ \t-]?\d{4}(?![\d-])`;
+const SLASH_DATE = String.raw`(?:\d{4}/\d{1,2}/\d{1,2}|\d{1,2}/\d{1,2}/(?:\d{4}|\d{2}))(?!\d)`;
+const DECIMAL_AMOUNT = String.raw`\d+\.\d{2}(?!\d|\.\d)`;
+const NUMBER_GROUP_PATTERN = String.raw`\+?(?:${DOTTED_PHONE}|${PARENTHESIZED_PHONE}|${SLASH_DATE}|${DECIMAL_AMOUNT}|\d+(?:-\d+)*)`;
+const NUMBER_GROUP = new RegExp(NUMBER_GROUP_PATTERN, "g");
+const FORMATTED_NUMBER = new RegExp(String.raw`${NUMBER_GROUP_PATTERN}(?:[ \t]+${NUMBER_GROUP_PATTERN})*`, "g");
+const FORMATTED_SIN = /^\d{3}(?:(?:[ \t]+|-)\d{3}){2}$/;
+const EXACT_SLASH_DATE = new RegExp(`^${SLASH_DATE}$`);
+const EXACT_DECIMAL_AMOUNT = new RegExp(String.raw`^\+?${DECIMAL_AMOUNT}$`);
 
 const BANK_LABEL_BEFORE =
   /\b(?:account|acct\.?|a\/c|transit|routing|institution|branch)(?:\s*(?:number\b|no\.?|#))?(?:\s+(?:is|was)\b)?\s*[:=-]?\s*$/iu;
@@ -76,8 +83,9 @@ function isDateLike(candidate: string): boolean {
 
 /** Recognizes common North American formats and numbers with an international prefix. */
 function isPhoneLike(candidate: string): boolean {
-  if (/^\+\d(?:[ \t-]?\d){6,14}$/.test(candidate)) return true;
-  return /^\+?(?:1[ \t-])?(?:\(\d{3}\)[ \t]*|\d{3}[ \t-])\d{3}[ \t-]?\d{4}$/.test(candidate);
+  if (/^\+\d(?:(?:[ \t]+|-)?\d){6,14}$/.test(candidate)) return true;
+  if (/^\+?(?:1[ .-])?\d{3}\.\d{3}\.\d{4}$/.test(candidate)) return true;
+  return /^\+?(?:1(?:[ \t]+|-))?(?:\(\d{3}\)[ \t]*|\d{3}(?:[ \t]+|-))\d{3}(?:[ \t]+|-)?\d{4}$/.test(candidate);
 }
 
 function isBankLength(length: number): boolean {
@@ -112,13 +120,14 @@ function maskCandidate(candidate: string, before: string, after: string): string
   const digits = candidate.replace(/\D/g, "");
   // A run inside a word or identifier is not a standalone sensitive number.
   if (/[\p{L}_]$/u.test(before) || /^[\p{L}_]/u.test(after)) return candidate;
+  if (EXACT_SLASH_DATE.test(candidate) || EXACT_DECIMAL_AMOUNT.test(candidate) || isDateLike(candidate)) return candidate;
   const bankLength = isBankLength(digits.length);
   if (bankLength && BANK_LABEL_BEFORE.test(before) && !MONEY_AFTER.test(after) && !/^\.\d/.test(after)) {
     return HIDDEN;
   }
   if (hasProtectedContext(before, after)) return candidate;
   if (bankLength && hasBankLabelAfter(after)) return HIDDEN;
-  if (isDateLike(candidate) || isPhoneLike(candidate)) return candidate;
+  if (isPhoneLike(candidate)) return candidate;
   if (digits.length === 9 || (isCardLength(digits.length) && passesLuhn(digits))) return HIDDEN;
   return candidate;
 }
@@ -136,7 +145,7 @@ function candidateEnd(run: string, groups: NumberGroup[], index: number, before:
   while (limit + 1 < groups.length) {
     const next = groups[limit + 1];
     const combined = digitCount + next.digits;
-    if (combined > 19) break;
+    if (combined > 19 || run[next.start] === "+") break;
 
     // A label can confirm an unusual grouping, for example a two-digit bank
     // group before a longer one, or a card whose first group has nine digits.
@@ -186,7 +195,8 @@ function maskRun(run: string, offset: number, source: string): string {
       start: match.index,
       end: match.index + value.length,
       digits,
-      standalone: digits >= 13 || digits === 9 || isDateLike(value) || isPhoneLike(value),
+      standalone: digits >= 13 || digits === 9 || isDateLike(value) || isPhoneLike(value) ||
+        EXACT_SLASH_DATE.test(value) || EXACT_DECIMAL_AMOUNT.test(value),
     };
   });
   const afterRun = source.slice(offset + run.length, offset + run.length + 64);
