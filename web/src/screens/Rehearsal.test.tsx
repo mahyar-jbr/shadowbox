@@ -1,7 +1,7 @@
 /** Tests for the typed practice round and its extras. */
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter } from "react-router";
 import { api, configureApi, ensureGuest } from "../api/client";
 import { CRISIS_TEXT, REFERRAL_TEXT, createMockFetch } from "../api/mock";
 import { Rehearsal } from "./Rehearsal";
@@ -295,5 +295,53 @@ describe("extras", () => {
     await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Half an answer");
     expect(turnCalls).toBe(0);
+  });
+});
+
+describe("the browser's back during a round", () => {
+  /** The app's real setup: a data router, so the round can catch a back move through history. */
+  function renderWithDataRouter() {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "*",
+          element: (
+            <Routes>
+              <Route path="cases/:id/practice" element={<p>Rehearse tab</p>} />
+              <Route path="cases/:id/rehearse" element={<Rehearsal />} />
+              <Route path="cases/:id/rounds/:roundId" element={<p>Between rounds</p>} />
+            </Routes>
+          ),
+        },
+      ],
+      { initialEntries: [`/cases/${caseId}/practice`, `/cases/${caseId}/rehearse`], initialIndex: 1 },
+    );
+    render(<RouterProvider router={router} />);
+    return router;
+  }
+
+  it("asks first, and stays in the round until the person chooses", async () => {
+    await approveTimeline();
+    const router = renderWithDataRouter();
+    await screen.findByRole("log");
+    await say("I'm the tenant.");
+
+    await act(() => router.navigate(-1));
+    const dialog = await screen.findByRole("dialog", { name: "Leave this round?" });
+    expect(router.state.location.pathname).toBe(`/cases/${caseId}/rehearse`);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep practising" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("textbox")).toBeTruthy();
+
+    await act(() => router.navigate(-1));
+    await userEvent.click(within(await screen.findByRole("dialog", { name: "Leave this round?" })).getByRole("button", { name: "End the round" }));
+    expect(await screen.findByText("Between rounds")).toBeTruthy();
+  });
+
+  it("lets back work as usual when no round is running", async () => {
+    const router = renderWithDataRouter(); // nothing checked, so the round can't start
+    await screen.findByRole("alert");
+    await act(() => router.navigate(-1));
+    expect(await screen.findByText("Rehearse tab")).toBeTruthy();
   });
 });

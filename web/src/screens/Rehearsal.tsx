@@ -9,6 +9,7 @@ import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, Turn } fro
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { useCase } from "../api/useCase";
 import { Ellipsis, FileText, MessageSquare, Pause, Phone, RotateCcw, Square } from "lucide-react";
+import { BackGuard } from "../components/BackGuard";
 import { type AnswerMode, savedMode } from "../components/BeforeRound";
 import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Button";
 import { ExhibitItem, ExhibitList, docKind } from "../components/casebits";
@@ -627,6 +628,7 @@ export function Rehearsal() {
         </ExhibitList>
       </Sheet>
 
+      <BackGuard active={inRound} onBack={() => setLeaveOpen(true)} />
       <Dialog
         title="Leave this round?"
         open={leaveOpen}
