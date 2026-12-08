@@ -22,9 +22,33 @@
   top: var(--space-3);
 }
 
-.shell__header,
+/* The app bar spans the page and sticks to the top; its contents line up with the column */
+.shell > .sb-appbar {
+  position: sticky;
+  top: 0;
+  padding-inline: max(calc(var(--space-2) + env(safe-area-inset-left)), calc((100% - var(--page-max)) / 2 + var(--space-2)))
+    max(calc(var(--space-2) + env(safe-area-inset-right)), calc((100% - var(--page-max)) / 2 + var(--space-2)));
+}
+
+.sb-appbar__brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: inherit;
+  text-decoration: none;
+}
+
+.shell__account {
+  display: flex;
+  align-items: center;
+}
+
+.shell__account .sb-btn {
+  padding-inline: var(--space-3);
+}
+
 .shell__main,
-.shell__footer {
+.shell > .sb-footer {
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
@@ -32,40 +56,8 @@
   padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right));
 }
 
-.shell__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-block: var(--space-4) var(--space-2);
-}
-
-.shell__account {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  font-size: var(--text-label);
-}
-
-.shell__account a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-}
-
-.wordmark {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  color: var(--ink);
-  font-size: var(--text-title-3);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-}
-
-.wordmark:hover {
-  color: var(--ink);
+.shell > .sb-footer {
+  padding-bottom: max(var(--space-6), env(safe-area-inset-bottom));
 }
 
 .shell__main {
@@ -84,15 +76,6 @@
 
 .shell__main:focus {
   outline: none;
-}
-
-.shell__footer {
-  padding-block: var(--space-5) max(var(--space-6), env(safe-area-inset-bottom));
-  border-top: var(--border-hair) solid var(--rule);
-}
-
-.shell__footer .footer-note {
-  margin: 0;
 }
 
 /* Landing */

@@ -65,11 +65,11 @@ src/
   copy.ts        wording that must stay word for word (footer, consent, crisis line, legal help links)
   api/           typed client for api/contract.ts, the mock backend, and the case loader hook
   auth/          sign-in through Better Auth, and its mock
-  components/    pieces used by more than one screen or too big for one: layout, timeline, Clarity card, survey, case data
+  components/    the design system's components (Button, fields, notices, overlays, frame) and pieces used by more than one screen: layout, timeline, Clarity card, survey, case data
   screens/       one file per screen; info/ holds How it works, Free legal help and Privacy
   lib/           plain helpers with no React: dates, hearing words, photo preparation
   voice/         speech to text and text to speech in the browser, and fakes for tests
-  styles/        tokens.css (colors, type, spacing), then one file per area
+  styles/        tokens.css (the design tokens), base.css, components.css (the shared components), then one file per area
 scripts/
   check-contrast.mjs
   prerender.mjs  after the build, puts the landing page into dist/index.html

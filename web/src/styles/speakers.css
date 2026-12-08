@@ -1,5 +1,5 @@
 /*
-  Speaker cards, the two marks Clarity counts, and notices.
+  Speaker cards and the two marks Clarity counts.
   Speakers differ by name, ground and side, never by color alone, and never by a bar
   down one side: the adjudicator rests on paper, the other side lies on shade, and
   your turns sit in from the left on your blue band, in your blue.
@@ -107,38 +107,3 @@
   box-decoration-break: clone;
 }
 
-/* Notices: free legal help, the crisis card and errors */
-.notice {
-  --notice-accent: var(--help);
-  margin: 0 0 var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--help-tint);
-}
-
-.notice__title {
-  margin: 0 0 var(--space-2);
-  color: var(--notice-accent);
-  font-size: var(--text-title-3);
-  font-weight: var(--weight-title-3);
-  line-height: 1.75rem;
-}
-
-.notice a {
-  color: var(--notice-accent);
-  font-weight: var(--weight-strong);
-}
-
-/* Crisis is calm: ink on paper with a strong full edge. Never red, never an error */
-.notice--crisis {
-  --notice-accent: var(--ink);
-  background: var(--paper);
-  box-shadow:
-    inset 0 0 0 var(--border-strong) var(--ink),
-    var(--shadow-paper);
-}
-
-.notice--error {
-  --notice-accent: var(--alert);
-  background: var(--alert-tint);
-}

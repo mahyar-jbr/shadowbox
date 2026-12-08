@@ -1,17 +1,5 @@
 /* The case page: timeline, evidence and practice. */
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
 .loading {
   color: var(--ink-soft);
 }
@@ -68,15 +56,6 @@
   font-weight: var(--weight-strong);
 }
 
-.timeline__flag {
-  padding: 0 var(--space-2);
-  border: var(--border-hair) solid var(--rule-strong);
-  border-radius: var(--radius-chip);
-  color: var(--ink-soft);
-  font-size: var(--text-fine);
-  font-weight: var(--weight-strong);
-}
-
 .timeline__what {
   margin: var(--space-1) 0 0;
 }
@@ -124,34 +103,6 @@
   border: var(--border-hair) solid var(--rule-strong);
   border-radius: var(--radius-card);
   background: var(--paper);
-}
-
-/* A text-style button for small row actions, still 48 px to tap */
-.link-button {
-  min-height: var(--tap-min);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.22em;
-  font: inherit;
-  font-size: var(--text-label);
-  font-weight: var(--weight-strong);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-
-.link-button:disabled {
-  color: var(--ink-soft);
-  cursor: not-allowed;
-}
-
-.button--small {
-  min-height: 40px;
-  padding-inline: var(--space-4);
 }
 
 /* Evidence */
@@ -216,41 +167,6 @@
   padding-left: var(--space-5);
 }
 
-.checkbox {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--tap-min);
-}
-
-.checkbox input {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--action);
-}
-
-.checkbox label {
-  font-weight: var(--weight-strong);
-}
-
-.checkbox input:disabled + label {
-  color: var(--ink-soft);
-}
-
-fieldset.field {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.field__hint {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-label);
-}
-
 .case-form__details {
   display: grid;
   gap: var(--space-3);
@@ -263,11 +179,6 @@ fieldset.field {
   color: var(--ink);
   font-weight: var(--weight-strong);
   cursor: pointer;
-}
-
-.case-form__details[open] > .field,
-.case-form__details[open] > .field__hint {
-  margin-bottom: var(--space-3);
 }
 
 /* Evidence upload */
@@ -345,11 +256,6 @@ fieldset.field {
   color: var(--alert);
 }
 
-.upload-list__item .link-button {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
-
 .upload-list__bar {
   grid-column: 1;
   width: 100%;
@@ -420,30 +326,6 @@ fieldset.field {
 
 .case-data__status:empty {
   display: none;
-}
-
-.case-data__confirm {
-  display: grid;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-4);
-  border: 2px solid var(--alert);
-  border-radius: var(--radius-card);
-  background: var(--paper);
-}
-
-.case-data__confirm:focus {
-  outline: none;
-}
-
-.case-data__confirm-title {
-  font-weight: var(--weight-strong);
-}
-
-.case-data__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
 }
 
 .my-cases__deleted {

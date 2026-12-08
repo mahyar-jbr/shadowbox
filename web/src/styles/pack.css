@@ -118,8 +118,8 @@
 }
 
 @media print {
-  .shell__header,
-  .shell__footer,
+  .shell > .sb-appbar,
+  .shell > .sb-footer,
   .skip-link,
   .pack__controls,
   .pack__notes-form {

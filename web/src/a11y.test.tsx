@@ -143,7 +143,7 @@ it("rehearsal: intro, a round with the referral and crisis cards, and the score"
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
   };
   await say("Should I ask for an abatement?");
-  await screen.findByText("Free legal help", { selector: ".notice__title" });
+  await screen.findByText("Free legal help", { selector: ".sb-notice__title" });
   await expectAccessible(c);
 
   await say("test distress");

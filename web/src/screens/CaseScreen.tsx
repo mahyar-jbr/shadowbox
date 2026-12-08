@@ -5,6 +5,8 @@ import { useCase } from "../api/useCase";
 import { CaseData } from "../components/CaseData";
 import { Timeline } from "../components/Timeline";
 import { formatDay } from "../lib/dates";
+import { Button, ButtonLink } from "../components/Button";
+import { Notice } from "../components/notices";
 
 export function CaseScreen() {
   const { id = "" } = useParams();
@@ -20,13 +22,17 @@ export function CaseScreen() {
 
   if (state.status === "error") {
     return (
-      <div className="notice notice--error" role="alert">
-        <p className="notice__title">Your case didn't load</p>
+      <Notice
+        kind="error"
+        title="Your case didn't load"
+        actions={
+          <Button variant="secondary" onClick={reload}>
+            Try again
+          </Button>
+        }
+      >
         <p>{state.message}</p>
-        <button className="button" type="button" onClick={reload}>
-          Try again
-        </button>
-      </div>
+      </Notice>
     );
   }
 
@@ -89,18 +95,16 @@ export function CaseScreen() {
           </ul>
         )}
         {!isSample && (
-          <Link className="button button--secondary" to={`/cases/${c.id}/evidence`}>
+          <ButtonLink variant="secondary" to={`/cases/${c.id}/evidence`}>
             Add evidence
-          </Link>
+          </ButtonLink>
         )}
       </section>
 
       <section className="case__section" aria-labelledby="practice-title">
         <h2 id="practice-title">Practice</h2>
         {canPractice ? (
-          <Link className="button" to={`/cases/${c.id}/rehearse`}>
-            Start a practice round
-          </Link>
+          <ButtonLink to={`/cases/${c.id}/rehearse`}>Start a practice round</ButtonLink>
         ) : (
           <p>Check your timeline first, then you can practice.</p>
         )}
@@ -124,9 +128,9 @@ export function CaseScreen() {
       <section className="case__section" aria-labelledby="pack-title">
         <h2 id="pack-title">Hearing pack</h2>
         <p>Your timeline, exhibit list and notes on one page, to print or keep on your phone.</p>
-        <Link className="button button--secondary" to={`/cases/${c.id}/pack`}>
+        <ButtonLink variant="secondary" to={`/cases/${c.id}/pack`}>
           See your hearing pack
-        </Link>
+        </ButtonLink>
       </section>
 
       {isSample ? (

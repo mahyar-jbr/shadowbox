@@ -6,6 +6,9 @@ import { LIMITS, UPLOAD_TYPES } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api, uploadFile } from "../api/client";
 import { useCase } from "../api/useCase";
 import { FileProblem, prepareFile } from "../lib/photos";
+import { RotateCcw, Upload } from "lucide-react";
+import { Button, ButtonLink } from "../components/Button";
+import { Notice } from "../components/notices";
 
 /** Files go through these steps two at a time. */
 const AT_ONCE = 2;
@@ -138,13 +141,17 @@ export function Evidence() {
   if (state.status === "loading") return <p className="loading">Loading your case</p>;
   if (state.status === "error") {
     return (
-      <div className="notice notice--error" role="alert">
-        <p className="notice__title">Your case didn't load</p>
+      <Notice
+        kind="error"
+        title="Your case didn't load"
+        actions={
+          <Button variant="secondary" onClick={reload}>
+            Try again
+          </Button>
+        }
+      >
         <p>{state.message}</p>
-        <button className="button" type="button" onClick={reload}>
-          Try again
-        </button>
-      </div>
+      </Notice>
     );
   }
 
@@ -177,7 +184,7 @@ export function Evidence() {
         <input
           ref={inputRef}
           id="evidence-files"
-          className="visually-hidden"
+          className="sb-visually-hidden"
           type="file"
           multiple
           accept={UPLOAD_TYPES.join(",")}
@@ -185,9 +192,9 @@ export function Evidence() {
           tabIndex={-1}
           aria-hidden="true"
         />
-        <button className="button" type="button" onClick={() => inputRef.current?.click()} aria-describedby="evidence-room">
+        <Button icon={<Upload className="sb-icon" />} onClick={() => inputRef.current?.click()} aria-describedby="evidence-room">
           Choose files
-        </button>
+        </Button>
         <p className="dropzone__hint">or drop them here</p>
         <p className="dropzone__room" id="evidence-room">
           {room > 0 ? `Room for ${room} more ${room === 1 ? "file" : "files"}.` : "This case is full."}
@@ -195,9 +202,9 @@ export function Evidence() {
       </div>
 
       {limitError && (
-        <div className="notice notice--error" role="alert">
+        <Notice kind="error">
           <p>{limitError}</p>
-        </div>
+        </Notice>
       )}
 
       {items.length > 0 && (
@@ -210,9 +217,14 @@ export function Evidence() {
                 <progress className="upload-list__bar" max={1} value={it.progress} aria-label={`Uploading ${it.name}`} />
               )}
               {it.step === "failed" && (
-                <button className="link-button" type="button" onClick={() => enqueue([it.key])} aria-label={`Try ${it.name} again`}>
+                <Button
+                  variant="quiet"
+                  icon={<RotateCcw className="sb-icon" />}
+                  onClick={() => enqueue([it.key])}
+                  aria-label={`Try ${it.name} again`}
+                >
                   Try again
-                </button>
+                </Button>
               )}
             </li>
           ))}
@@ -231,30 +243,28 @@ export function Evidence() {
                 <span className="upload-list__status">
                   {stuckBusy[x.id] || (x.status === "failed" ? "Couldn't be read" : "Not read yet")}
                 </span>
-                <button
-                  className="link-button"
-                  type="button"
+                <Button
+                  variant="quiet"
+                  icon={<RotateCcw className="sb-icon" />}
                   disabled={stuckBusy[x.id] === "Reading"}
                   onClick={() => retryStuck(x)}
                   aria-label={`Try exhibit ${x.number} again`}
                 >
                   Try again
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <p className="visually-hidden" role="status">
+      <p className="sb-visually-hidden" role="status">
         {announcement}
       </p>
 
       {allDone && (
         <p className="evidence__next">
-          <Link className="button" to={`/cases/${caseId}`}>
-            Check your timeline
-          </Link>
+          <ButtonLink to={`/cases/${caseId}`}>Check your timeline</ButtonLink>
         </p>
       )}
     </div>

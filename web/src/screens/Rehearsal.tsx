@@ -5,7 +5,12 @@ import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, ScoreRes, 
 import { GUEST_NOTE } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api, loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";
+import { Mic, Pause, SkipForward, Square } from "lucide-react";
+import { Button, ButtonLink } from "../components/Button";
 import { ClarityCard } from "../components/ClarityCard";
+import { Checkbox, TextField } from "../components/fields";
+import { Notice } from "../components/notices";
+import { Sheet } from "../components/overlays";
 import { Survey } from "../components/Survey";
 import { formatDay } from "../lib/dates";
 import { answerLabel, budgetLine, phaseLine, speakerName, wordBudget, wordCount } from "../lib/hearing";
@@ -207,25 +212,8 @@ export function Rehearsal() {
   }
   // ---------------------------------------------------------------------------
 
-  const drawerButtonRef = useRef<HTMLButtonElement>(null);
-  const drawerTitleRef = useRef<HTMLHeadingElement>(null);
-
-  // While the drawer is open: focus starts inside it, and Escape closes it from anywhere.
-  useEffect(() => {
-    if (!drawerOpen) return;
-    drawerTitleRef.current?.focus();
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setDrawerOpen(false);
-        drawerButtonRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drawerOpen]);
-
   const answerRef = useRef<HTMLTextAreaElement>(null);
-  const crisisRef = useRef<HTMLDivElement>(null);
+  const crisisRef = useRef<HTMLElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const [focusTarget, setFocusTarget] = useState<"answer" | "crisis" | "end" | null>(null);
@@ -337,11 +325,6 @@ export function Rehearsal() {
     setFocusTarget("answer");
   }
 
-  function closeDrawer() {
-    setDrawerOpen(false);
-    drawerButtonRef.current?.focus();
-  }
-
   const inRound = status === "active" || status === "sending" || status === "paused";
   const exhibits = caseState.status === "ready" ? [...caseState.data.exhibits].sort((a, b) => a.number - b.number) : [];
   const words = wordCount(draft);
@@ -371,80 +354,62 @@ export function Rehearsal() {
 
       <div className="rehearsal__tools">
         {exhibits.length > 0 && (
-          <button
-            className="button button--secondary button--small"
-            type="button"
-            ref={drawerButtonRef}
-            aria-expanded={drawerOpen}
-            aria-controls="exhibit-drawer"
-            onClick={() => (drawerOpen ? closeDrawer() : setDrawerOpen(true))}
-          >
+          <Button variant="secondary" aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
             Exhibits ({exhibits.length})
-          </button>
+          </Button>
         )}
         {(status === "active" || status === "sending") && (
-          <button className="button button--secondary button--small" type="button" onClick={pause} disabled={status === "sending"}>
+          <Button variant="secondary" icon={<Pause className="sb-icon" />} onClick={pause} disabled={status === "sending"}>
             Pause
-          </button>
+          </Button>
         )}
         {inRound && (
-          <button className="button button--secondary button--small" type="button" onClick={endRound}>
+          <Button variant="secondary" onClick={endRound}>
             End round
-          </button>
+          </Button>
         )}
         {speakingKey && (
-          <button className="button button--secondary button--small" type="button" onClick={skipSpeech}>
+          <Button variant="secondary" icon={<SkipForward className="sb-icon" />} onClick={skipSpeech}>
             Skip
-          </button>
+          </Button>
         )}
         {voiceOut && (
-          <label className="switch">
-            <input type="checkbox" role="switch" checked={readAloud} onChange={(e) => toggleReadAloud(e.target.checked)} />
-            <span>Read replies aloud</span>
-          </label>
+          <Checkbox
+            className="rehearsal__switch"
+            role="switch"
+            label="Read replies aloud"
+            checked={readAloud}
+            onChange={(e) => toggleReadAloud(e.target.checked)}
+          />
         )}
       </div>
 
-      {drawerOpen && (
-        <section
-          className="drawer"
-          id="exhibit-drawer"
-          aria-labelledby="drawer-title"
-        >
-          <div className="drawer__head">
-            <h2 id="drawer-title" className="drawer__title" ref={drawerTitleRef} tabIndex={-1}>
-              Your exhibits
-            </h2>
-            <button className="link-button" type="button" onClick={closeDrawer}>
-              Close
-            </button>
-          </div>
-          <ul className="exhibit-list">
-            {exhibits.map((x) => (
-              <li key={x.id} className="exhibit-list__item">
-                <span className="exhibit-tab">Exhibit {x.number}</span>
-                <span className="exhibit-list__title">{x.title}</span>
-                {x.date && (
-                  <time className="exhibit-list__date" dateTime={x.date}>
-                    {formatDay(x.date)}
-                  </time>
-                )}
-                {x.fileUrl && (
-                  <a
-                    className="exhibit-list__open"
-                    href={x.fileUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`View exhibit ${x.number} (opens in a new tab)`}
-                  >
-                    View
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Sheet title="Your exhibits" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
+        <ul className="exhibit-list">
+          {exhibits.map((x) => (
+            <li key={x.id} className="exhibit-list__item">
+              <span className="exhibit-tab">Exhibit {x.number}</span>
+              <span className="exhibit-list__title">{x.title}</span>
+              {x.date && (
+                <time className="exhibit-list__date" dateTime={x.date}>
+                  {formatDay(x.date)}
+                </time>
+              )}
+              {x.fileUrl && (
+                <a
+                  className="exhibit-list__open"
+                  href={x.fileUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`View exhibit ${x.number} (opens in a new tab)`}
+                >
+                  View
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Sheet>
 
       {(status === "intro" || status === "starting") && (
         <div className="rehearsal__intro">
@@ -458,22 +423,25 @@ export function Rehearsal() {
               <p className="rehearsal__note">{VOICE_NOTICE}</p>
               {onDevice === "available" && <p className="rehearsal__note">This browser turns your speech into text on this device.</p>}
               {(onDevice === "downloadable" || onDevice === "downloading") && (
-                <button className="button button--secondary button--small" type="button" onClick={() => void keepSpeechOnDevice()}>
+                <Button variant="secondary" onClick={() => void keepSpeechOnDevice()}>
                   Keep my speech on this device
-                </button>
+                </Button>
               )}
             </div>
           )}
           {startProblem && (
-            <div className="notice notice--error" role="alert">
-              <p className="notice__title">The round didn't start</p>
+            <Notice kind="error" title="The round didn't start">
               <p>{startProblem.message}</p>
-              {startProblem.timelineFirst && <Link to={`/cases/${caseId}`}>Go to your timeline</Link>}
-            </div>
+              {startProblem.timelineFirst && (
+                <p>
+                  <Link to={`/cases/${caseId}`}>Go to your timeline</Link>
+                </p>
+              )}
+            </Notice>
           )}
-          <button className="button" type="button" onClick={start} disabled={status === "starting"}>
-            {status === "starting" ? "Starting the round" : "Start the round"}
-          </button>
+          <Button onClick={start} loading={status === "starting"}>
+            {status === "starting" ? "Starting the round…" : "Start the round"}
+          </Button>
         </div>
       )}
 
@@ -507,9 +475,7 @@ export function Rehearsal() {
       {status === "paused" && (
         <div className="rehearsal__paused" ref={endRef} tabIndex={-1}>
           <p>The round is paused. Take the time you need.</p>
-          <button className="button" type="button" onClick={resume}>
-            Keep practicing
-          </button>
+          <Button onClick={resume}>Keep practicing</Button>
         </div>
       )}
 
@@ -523,13 +489,18 @@ export function Rehearsal() {
           )}
           {score.status === "none" && <p>You ended the round before answering, so there's nothing to score yet.</p>}
           {score.status === "error" && (
-            <div className="notice notice--error" role="alert">
-              <p className="notice__title">Your score didn't load</p>
+            <Notice
+              kind="error"
+              title="Your score didn't load"
+              level={3}
+              actions={
+                <Button variant="secondary" onClick={() => void scoreRound(roundId, true)}>
+                  Try again
+                </Button>
+              }
+            >
               <p>{score.message}</p>
-              <button className="button" type="button" onClick={() => void scoreRound(roundId, true)}>
-                Try again
-              </button>
-            </div>
+            </Notice>
           )}
           {score.status === "ready" && (
             <>
@@ -538,9 +509,7 @@ export function Rehearsal() {
             </>
           )}
           <div className="rehearsal__end-actions">
-            <button
-              className="button"
-              type="button"
+            <Button
               onClick={() => {
                 setItems([]);
                 setRoundId(null);
@@ -549,10 +518,10 @@ export function Rehearsal() {
               }}
             >
               Start a new round
-            </button>
-            <Link className="button button--secondary" to={`/cases/${caseId}`}>
+            </Button>
+            <ButtonLink variant="secondary" to={`/cases/${caseId}`}>
               Back to your case
-            </Link>
+            </ButtonLink>
           </div>
         </div>
       )}
@@ -567,11 +536,10 @@ export function Rehearsal() {
           noValidate
         >
           {problem && (
-            <div className="notice notice--error" role="alert">
-              <p className="notice__title">Your answer wasn't sent</p>
+            <Notice kind="error" title="Your answer wasn't sent">
               <p>{problem.message}</p>
               {problem.canRetry && <p className="rehearsal__retry-hint">Your answer is still in the box. Tap Send to try again.</p>}
-            </div>
+            </Notice>
           )}
           {voiceProblem && (
             <p className="rehearsal__voice-problem" role="alert">
@@ -586,50 +554,41 @@ export function Rehearsal() {
               {caption.settled} <span className="rehearsal__guess">{caption.guessing}</span>
             </p>
           )}
-          <div className="field">
-            <label className="field__label" htmlFor="answer">
-              {answerLabel(next.turn)}
-            </label>
-            <textarea
-              className="field__input rehearsal__answer"
-              id="answer"
-              ref={answerRef}
-              rows={2}
-              value={draft}
-              readOnly={listening}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                if (emptyError) setEmptyError(false);
-              }}
-              onKeyDown={onAnswerKey}
-              aria-invalid={emptyError ? true : undefined}
-              aria-describedby={emptyError ? "answer-budget answer-error" : "answer-budget"}
-            />
-            <p className={`rehearsal__budget${words > wordBudget(next) ? " rehearsal__budget--over" : ""}`} id="answer-budget">
-              {budgetLine(words, next)}
-            </p>
-            {emptyError && (
-              <p className="field__error" id="answer-error">
-                Type your answer first.
-              </p>
-            )}
-          </div>
+          <TextField
+            multiline
+            id="answer"
+            ref={answerRef}
+            className="rehearsal__answer"
+            label={answerLabel(next.turn)}
+            rows={2}
+            value={draft}
+            readOnly={listening}
+            enterKeyHint="send"
+            autoCapitalize="sentences"
+            onChange={(e) => {
+              setDraft(e.target.value);
+              if (emptyError) setEmptyError(false);
+            }}
+            onKeyDown={onAnswerKey}
+            count={<span className={words > wordBudget(next) ? "rehearsal__over" : undefined}>{budgetLine(words, next)}</span>}
+            error={emptyError ? "Type your answer first." : undefined}
+          />
           <div className="rehearsal__actions">
             {micOn && (
-              <button
-                className={`button mic${listening ? " mic--on" : ""}`}
-                type="button"
+              <Button
+                className={listening ? "mic mic--on" : "mic"}
+                icon={listening ? <Square className="sb-icon" /> : <Mic className="sb-icon" />}
                 onClick={() => void (listening ? stopListening() : startListening())}
                 disabled={status === "sending" || speakingKey !== null}
                 aria-pressed={listening}
                 aria-describedby={speakingKey && !listening ? "mic-wait" : undefined}
               >
                 {listening ? "Tap to stop" : "Tap to talk"}
-              </button>
+              </Button>
             )}
-            <button className={micOn ? "button button--secondary" : "button"} type="submit" disabled={status === "sending" || listening}>
-              {status === "sending" ? "Sending" : problem?.canRetry ? "Try again" : "Send"}
-            </button>
+            <Button variant={micOn ? "secondary" : "primary"} type="submit" loading={status === "sending"} disabled={listening}>
+              {status === "sending" ? "Sending…" : problem?.canRetry ? "Try again" : "Send"}
+            </Button>
           </div>
           {micOn && speakingKey && !listening && (
             <p className="rehearsal__hint" id="mic-wait">
@@ -642,23 +601,19 @@ export function Rehearsal() {
   );
 }
 
-function ReferralCard({ referral, ref }: { referral: Referral; ref?: Ref<HTMLDivElement> }) {
+function ReferralCard({ referral, ref }: { referral: Referral; ref?: Ref<HTMLElement> }) {
   const crisis = referral.kind === "crisis";
   return (
-    <div className={`notice${crisis ? " notice--crisis" : ""}`} role="note" ref={ref} tabIndex={crisis ? -1 : undefined}>
-      {!crisis && <p className="notice__title">Free legal help</p>}
+    <Notice
+      kind={crisis ? "crisis" : "help"}
+      title={crisis ? undefined : "Free legal help"}
+      role="note"
+      ref={crisis ? ref : undefined}
+      focusable={crisis}
+      fresh
+      links={referral.links.map((link) => ({ label: link.label, href: link.url, external: link.url.startsWith("http") }))}
+    >
       <p>{referral.text}</p>
-      {referral.links.length > 0 && (
-        <ul className="notice__links">
-          {referral.links.map((link) => (
-            <li key={link.url}>
-              <a href={link.url} {...(link.url.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    </Notice>
   );
 }

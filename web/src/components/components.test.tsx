@@ -1,0 +1,210 @@
+/** Tests for the shared components: roles, names, states and keyboard use. */
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
+import { useState } from "react";
+import { MemoryRouter } from "react-router";
+import { Upload } from "lucide-react";
+import { FOOTER_NOTE } from "../copy";
+import { Button } from "./Button";
+import { Checkbox, Choice, TextField } from "./fields";
+import { ActionBar, AppBar, Footer, Masthead, TabPanel, Tabs } from "./frame";
+import { EmptyState, Notice, StatusChip } from "./notices";
+import { Dialog, Sheet } from "./overlays";
+
+async function expectAccessible(container: HTMLElement) {
+  const result = await axe.run(container, { rules: { "color-contrast": { enabled: false } }, resultTypes: ["violations"] });
+  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+}
+
+const SECTIONS = [
+  { id: "evidence", label: "Evidence", count: 6 },
+  { id: "timeline", label: "Timeline", count: 0 },
+  { id: "rehearse", label: "Rehearse" },
+] as const;
+type Section = (typeof SECTIONS)[number]["id"];
+
+function CaseCover() {
+  const [tab, setTab] = useState<Section>("timeline");
+  return (
+    <MemoryRouter>
+      <Masthead
+        bar={<AppBar back={{ label: "Back to my cases", to: "/cases" }} title="Round 2" subtitle="No heat, Unit 4" />}
+        tabs={<Tabs label="Case sections" tabs={SECTIONS} current={tab} onChange={setTab} />}
+      >
+        <h1 className="sb-masthead__title">No heat, Unit 4</h1>
+      </Masthead>
+      <TabPanel id={tab}>
+        <p>The {tab} page</p>
+      </TabPanel>
+      <ActionBar note="Rehearsal opens once your timeline looks right.">
+        <Button full>Looks right</Button>
+      </ActionBar>
+      <Footer />
+    </MemoryRouter>
+  );
+}
+
+it("draws the cover, the binder tabs and their panel, the action bar and the footer", async () => {
+  const { container } = render(<CaseCover />);
+  expect(screen.getByRole("link", { name: "Back to my cases" }).getAttribute("href")).toBe("/cases");
+  const tabs = screen.getAllByRole("tab");
+  expect(tabs.map((t) => t.textContent)).toEqual(["Evidence6", "Timeline", "Rehearse"]); // a count of 0 shows nothing
+  expect(screen.getByRole("tab", { name: "Timeline" }).getAttribute("aria-selected")).toBe("true");
+  expect(screen.getByRole("tabpanel", { name: "Timeline" }).textContent).toBe("The timeline page");
+  expect(screen.getByText("Rehearsal opens once your timeline looks right.")).toBeTruthy();
+  expect(screen.getByText(FOOTER_NOTE)).toBeTruthy();
+  expect(within(screen.getByRole("navigation", { name: "About Shadowbox" })).getAllByRole("link")).toHaveLength(3);
+  await expectAccessible(container);
+});
+
+it("moves between tabs with the arrow keys, Home and End, and only the chosen tab is in the Tab order", async () => {
+  render(<CaseCover />);
+  const user = userEvent.setup();
+  const tab = (name: string) => screen.getByRole("tab", { name: new RegExp(`^${name}`) });
+  expect(tab("Timeline").tabIndex).toBe(0);
+  expect(tab("Evidence").tabIndex).toBe(-1);
+  tab("Timeline").focus();
+  await user.keyboard("{ArrowRight}");
+  expect(document.activeElement).toBe(tab("Rehearse"));
+  expect(tab("Rehearse").getAttribute("aria-selected")).toBe("true");
+  await user.keyboard("{ArrowRight}"); // wraps around
+  expect(document.activeElement).toBe(tab("Evidence"));
+  await user.keyboard("{End}");
+  expect(document.activeElement).toBe(tab("Rehearse"));
+  await user.keyboard("{Home}");
+  expect(document.activeElement).toBe(tab("Evidence"));
+  await user.keyboard("{ArrowLeft}");
+  expect(screen.getByRole("tabpanel").textContent).toBe("The rehearse page");
+});
+
+it("shows a busy button as busy, and cross-fades a changed label", () => {
+  const { rerender } = render(<Button>Save notes</Button>);
+  expect(screen.getByRole("button").querySelector(".sb-btn__label--swap")).toBeNull();
+  rerender(<Button loading>Saving…</Button>);
+  const busy = screen.getByRole("button", { name: "Saving…" });
+  expect(busy.getAttribute("aria-busy")).toBe("true");
+  expect((busy as HTMLButtonElement).disabled).toBe(true);
+  expect(busy.querySelector(".sb-spinner")?.getAttribute("aria-hidden")).toBe("true");
+  expect(busy.querySelector(".sb-btn__label--swap")).toBeTruthy();
+});
+
+it("ties a field's hint, count and error to it, and marks it invalid", async () => {
+  const { container } = render(
+    <>
+      <TextField label="Short title" hint="Just for you." count="0 of 80 characters" error="Give your case a short title." />
+      <Checkbox label="I understand" description="Your files are private." error='Tick "I understand" to go on.' />
+    </>,
+  );
+  const field = screen.getByLabelText("Short title");
+  expect(field.getAttribute("aria-invalid")).toBe("true");
+  const described = (field.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent);
+  expect(described).toEqual(["Just for you.", "Give your case a short title.", "0 of 80 characters"]);
+  const box = screen.getByRole("checkbox", { name: "I understand" });
+  expect(box.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByRole("checkbox", { description: /Your files are private./ })).toBe(box);
+  await expectAccessible(container);
+});
+
+it("asks one question as large options over real radios, and skips options that aren't ready", async () => {
+  const picked: string[] = [];
+  function Question() {
+    const [value, setValue] = useState<"t6" | "sc" | null>(null);
+    return (
+      <Choice
+        legend="What kind of hearing?"
+        options={[
+          { value: "t6", label: "Repairs (Form T6)" },
+          { value: "sc", label: "Small Claims (coming later)", disabled: true },
+        ]}
+        value={value}
+        onChange={(v) => {
+          picked.push(v);
+          setValue(v);
+        }}
+      />
+    );
+  }
+  const { container } = render(<Question />);
+  const group = screen.getByRole("group", { name: "What kind of hearing?" });
+  expect(within(group).getAllByRole("radio")).toHaveLength(2);
+  expect((screen.getByRole("radio", { name: "Small Claims (coming later)" }) as HTMLInputElement).disabled).toBe(true);
+  await userEvent.click(screen.getByText("Repairs (Form T6)"));
+  expect((screen.getByRole("radio", { name: "Repairs (Form T6)" }) as HTMLInputElement).checked).toBe(true);
+  expect(picked).toEqual(["t6"]);
+  await expectAccessible(container);
+});
+
+it("opens a sheet with focus inside, and closes it with Escape or the scrim", async () => {
+  function WithSheet() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Button onClick={() => setOpen(true)}>Add a file</Button>
+        <Sheet title="Add a file" open={open} onClose={() => setOpen(false)}>
+          <Button variant="secondary">Choose a photo</Button>
+        </Sheet>
+      </>
+    );
+  }
+  const { container } = render(<WithSheet />);
+  const opener = screen.getByRole("button", { name: "Add a file" });
+  await userEvent.click(opener);
+  const sheet = screen.getByRole("dialog", { name: "Add a file" });
+  expect(document.activeElement).toBe(within(sheet).getByRole("button", { name: "Choose a photo" }));
+  expect(document.body.style.overflow).toBe("hidden");
+  await expectAccessible(container);
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(document.activeElement).toBe(opener);
+  expect(document.body.style.overflow).toBe("");
+
+  await userEvent.click(opener);
+  await userEvent.click(container.ownerDocument.querySelector(".sb-scrim") as HTMLElement);
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it("keeps a destructive dialog open on a scrim tap; only its buttons or Escape close it", async () => {
+  function WithDialog() {
+    const [open, setOpen] = useState(true);
+    return (
+      <Dialog alert title="Delete this case?" open={open} onClose={() => setOpen(false)} actions={<Button onClick={() => setOpen(false)}>Keep my case</Button>}>
+        <p>This can't be undone.</p>
+      </Dialog>
+    );
+  }
+  render(<WithDialog />);
+  const dialog = screen.getByRole("alertdialog", { name: "Delete this case?" });
+  expect(screen.getByRole("alertdialog", { description: "This can't be undone." })).toBe(dialog);
+  await userEvent.click(document.querySelector(".sb-scrim") as HTMLElement);
+  expect(screen.getByRole("alertdialog")).toBeTruthy();
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+});
+
+it("draws notices, chips and empty states with their roles, words and hidden icons", async () => {
+  const { container } = render(
+    <>
+      <Notice kind="help" title="Free legal help" links={[{ label: "Law Society Referral Service", href: "https://lso.ca/" }]}>
+        <p>These free services can help.</p>
+      </Notice>
+      <Notice kind="error" title="Your answer wasn't sent">
+        <p>Check your connection, then try again.</p>
+      </Notice>
+      <StatusChip tone="working">Reading…</StatusChip>
+      <StatusChip tone="done">Read</StatusChip>
+      <EmptyState icon={<Upload className="sb-icon" />} title="No files yet" action={<Button variant="secondary">Add a file</Button>}>
+        <p>Add photos, screenshots or PDFs, up to 10.</p>
+      </EmptyState>
+    </>,
+  );
+  expect(screen.getByRole("region", { name: "Free legal help" })).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).toContain("Your answer wasn't sent");
+  const link = screen.getByRole("link", { name: /^Law Society Referral Service/ });
+  expect(link.getAttribute("target")).toBe("_blank");
+  expect(link.textContent).toBe("Law Society Referral Service (opens in a new tab)");
+  expect(screen.getByText("Reading…").querySelector(".sb-spinner")?.getAttribute("aria-hidden")).toBe("true");
+  expect(screen.getByRole("heading", { name: "No files yet" })).toBeTruthy();
+  for (const svg of container.querySelectorAll("svg")) expect(svg.getAttribute("aria-hidden")).toBe("true");
+  await expectAccessible(container);
+});

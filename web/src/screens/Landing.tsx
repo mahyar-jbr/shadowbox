@@ -1,7 +1,7 @@
 /** The landing page: what Shadowbox is, the sample case, Start my own, and the three rules. */
 import { useEffect } from "react";
-import { Link } from "react-router";
 import { api } from "../api/client";
+import { ButtonLink } from "../components/Button";
 import { NeverDo } from "../components/NeverDo";
 import { LINE_PRACTICE } from "../copy";
 
@@ -23,13 +23,11 @@ export function Landing() {
       <p className="landing__line">{LINE_PRACTICE}</p>
 
       <div className="landing__actions">
-        <Link className="button" to="/sample">
-          Try the sample case
-        </Link>
+        <ButtonLink to="/sample">Try the sample case</ButtonLink>
         <p className="landing__hint">No account needed.</p>
-        <Link className="button button--secondary" to="/cases">
+        <ButtonLink variant="secondary" to="/cases">
           Start my own
-        </Link>
+        </ButtonLink>
       </div>
 
       <figure className="landing__example">

@@ -68,12 +68,23 @@ it("asks before deleting, then deletes and says so", async () => {
   const id = await makeCase();
   renderCase(id);
   await userEvent.click(await screen.findByRole("button", { name: "Delete my case" }));
-  const confirm = screen.getByRole("group", { name: "Delete this case now?" });
+  const confirm = screen.getByRole("alertdialog", { name: "Delete this case now?" });
   expect(document.activeElement).toBe(confirm);
+  expect(confirm.getAttribute("aria-modal")).toBe("true");
   expect(confirm.textContent).toContain("This can't be undone.");
 
+  // Tab stays inside the dialog, and Keep my case gives focus back to the button that opened it.
+  await userEvent.tab();
+  await userEvent.tab();
+  await userEvent.tab();
+  expect(confirm.contains(document.activeElement)).toBe(true);
   await userEvent.click(within(confirm).getByRole("button", { name: "Keep my case" }));
-  await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete my case" })));
+  await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete my case" }));
+
+  await userEvent.click(screen.getByRole("button", { name: "Delete my case" }));
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
   await userEvent.click(screen.getByRole("button", { name: "Delete my case" }));
   await userEvent.click(screen.getByRole("button", { name: "Delete my case now" }));

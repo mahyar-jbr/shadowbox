@@ -1,65 +1,59 @@
-/** The frame around every screen: skip link, header, the screen, and the footer. */
+/** The frame around every screen: skip link, the app bar, the screen, and the footer. */
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthContext";
-import { FOOTER_NOTE } from "../copy";
+import { Button, ButtonLink } from "./Button";
+import { AppBar, Footer } from "./frame";
 
-/** The frame around every screen: skip link, header, the screen, and the footer note. */
+/** The frame around every screen: skip link, the app bar with the account links, the screen, and the footer. */
 export function Layout() {
   const auth = useAuth();
   const navigate = useNavigate();
   const onSignIn = useLocation().pathname === "/sign-in";
+  let account = null;
+  if (auth.status === "signed-in") {
+    account = (
+      <nav className="shell__account" aria-label="Your account">
+        <ButtonLink variant="quiet" to="/cases">
+          My cases
+        </ButtonLink>
+        <Button
+          variant="quiet"
+          onClick={() => {
+            // Leave first, so a page that needs sign-in doesn't redirect to the sign-in form.
+            navigate("/", { replace: true });
+            void auth.signOut();
+          }}
+        >
+          Sign out
+        </Button>
+      </nav>
+    );
+  } else if (auth.status === "signed-out" && !onSignIn) {
+    account = (
+      <nav className="shell__account" aria-label="Your account">
+        <ButtonLink variant="quiet" to="/sign-in">
+          Sign in
+        </ButtonLink>
+      </nav>
+    );
+  }
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
-      <header className="shell__header">
-        <Link className="wordmark" to="/">
-          Shadowbox
-        </Link>
-        {auth.status === "signed-in" ? (
-          <nav className="shell__account" aria-label="Your account">
-            <Link to="/cases">My cases</Link>
-            <button
-              className="link-button"
-              type="button"
-              onClick={() => {
-                // Leave first, so a page that needs sign-in doesn't redirect to the sign-in form.
-                navigate("/", { replace: true });
-                void auth.signOut();
-              }}
-            >
-              Sign out
-            </button>
-          </nav>
-        ) : (
-          auth.status === "signed-out" &&
-          !onSignIn && (
-            <nav className="shell__account" aria-label="Your account">
-              <Link to="/sign-in">Sign in</Link>
-            </nav>
-          )
-        )}
-      </header>
+      <AppBar
+        brand={
+          <Link className="sb-appbar__brand" to="/">
+            Shadowbox
+          </Link>
+        }
+        actions={account}
+      />
       <main className="shell__main" id="main" tabIndex={-1}>
         <Outlet />
       </main>
-      <footer className="shell__footer">
-        <nav aria-label="About Shadowbox">
-          <ul className="footer-nav">
-            <li>
-              <Link to="/how-it-works">How it works</Link>
-            </li>
-            <li>
-              <Link to="/free-legal-help">Free legal help</Link>
-            </li>
-            <li>
-              <Link to="/privacy">Privacy</Link>
-            </li>
-          </ul>
-        </nav>
-        <p className="footer-note">{FOOTER_NOTE}</p>
-      </footer>
+      <Footer />
     </div>
   );
 }

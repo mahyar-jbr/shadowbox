@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiRequestError, MESSAGES, ensureGuest } from "../api/client";
+import { Button } from "../components/Button";
+import { Notice } from "../components/notices";
 
 /** Makes or reuses a guest, then goes to its copy of the sample case. */
 export function OpenSample() {
@@ -32,20 +34,23 @@ export function OpenSample() {
   }
   return (
     <div>
-      <div className="notice notice--error" role="alert">
-        <p className="notice__title">The sample case didn't open</p>
+      <Notice
+        kind="error"
+        title="The sample case didn't open"
+        actions={
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setError(null);
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Try again
+          </Button>
+        }
+      >
         <p>{error}</p>
-        <button
-          className="button"
-          type="button"
-          onClick={() => {
-            setError(null);
-            setAttempt((n) => n + 1);
-          }}
-        >
-          Try again
-        </button>
-      </div>
+      </Notice>
       <p>
         <Link to="/">Go to the start</Link>
       </p>

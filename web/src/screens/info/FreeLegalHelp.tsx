@@ -1,5 +1,7 @@
 /** Free legal help: where to get advice Shadowbox can't give, and the crisis line. */
 import { ExternalLink, Phone } from "lucide-react";
+import { ButtonAnchor } from "../../components/Button";
+import { Notice } from "../../components/notices";
 import { CRISIS_LINE, LEGAL_HELP } from "../../copy";
 
 export function FreeLegalHelp() {
@@ -20,23 +22,22 @@ export function FreeLegalHelp() {
         ))}
       </ul>
       <p>On your hearing day, you can also ask for Tenant Duty Counsel: free legal help at the hearing.</p>
-      <div className="notice notice--crisis" role="note">
-        <p>{CRISIS_LINE}</p>
-        <ul className="notice__links">
-          <li>
-            <a href="tel:988">
-              <Phone />
+      <Notice
+        kind="crisis"
+        role="note"
+        actions={
+          <>
+            <ButtonAnchor variant="secondary" full href="tel:988" icon={<Phone className="sb-icon" />}>
               Call or text 9-8-8
-            </a>
-          </li>
-          <li>
-            <a href="tel:911">
-              <Phone />
+            </ButtonAnchor>
+            <ButtonAnchor variant="secondary" full href="tel:911" icon={<Phone className="sb-icon" />}>
               Call 9-1-1
-            </a>
-          </li>
-        </ul>
-      </div>
+            </ButtonAnchor>
+          </>
+        }
+      >
+        <p>{CRISIS_LINE}</p>
+      </Notice>
     </div>
   );
 }

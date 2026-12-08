@@ -97,9 +97,10 @@ it("answers advice with the referral card, word for word", async () => {
   await startRound();
   await say("Should I ask for a rent abatement?");
   const card = await screen.findByText(REFERRAL_TEXT);
-  const notice = card.closest(".notice") as HTMLElement;
+  const notice = card.closest(".sb-notice") as HTMLElement;
   expect(within(notice).getByText("Free legal help")).toBeTruthy();
-  expect(within(notice).getByRole("link", { name: "Law Society Referral Service" })).toBeTruthy();
+  const lso = within(notice).getByRole("link", { name: /^Law Society Referral Service/ });
+  expect(lso.textContent).toBe("Law Society Referral Service (opens in a new tab)");
   expect(screen.getByRole("textbox")).toBeTruthy(); // the round goes on
 });
 
@@ -108,7 +109,7 @@ it("pauses the round on distress, with the crisis card focused", async () => {
   await startRound();
   await say("test distress");
   const text = await screen.findByText(CRISIS_TEXT);
-  expect(text.closest(".notice")).toBe(document.activeElement);
+  expect(text.closest(".sb-notice")).toBe(document.activeElement);
   expect(screen.getByRole("link", { name: "Call or text 9-8-8" }).getAttribute("href")).toBe("tel:988");
   expect(screen.queryByRole("textbox")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
@@ -205,7 +206,7 @@ describe("extras", () => {
     expect(screen.getByText("4 of about 150 words")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByText("0 of about 450 words")).toBeTruthy(); // the opening gets three minutes
-    expect(screen.getByRole("textbox").getAttribute("aria-describedby")).toBe("answer-budget");
+    expect(screen.getByRole("textbox").getAttribute("aria-describedby")).toBe("answer-count");
   });
 
   it("says plainly when an answer runs long", async () => {
@@ -215,26 +216,31 @@ describe("extras", () => {
     await userEvent.click(box);
     await userEvent.paste(Array.from({ length: 151 }, () => "word").join(" "));
     const line = screen.getByText("151 words. About 150 fit in one minute.");
-    expect(line.className).toContain("rehearsal__budget--over");
+    expect(line.className).toContain("rehearsal__over");
   });
 
-  it("opens the exhibit drawer and closes it with Escape", async () => {
+  it("opens the exhibits in a sheet, keeps focus inside, and closes with Close or Escape", async () => {
     await approveTimeline();
     await startRound();
     const toggle = await screen.findByRole("button", { name: "Exhibits (6)" });
     await userEvent.click(toggle);
-    const drawer = screen.getByRole("region", { name: "Your exhibits" });
-    expect(document.activeElement).toBe(within(drawer).getByRole("heading", { name: "Your exhibits" }));
-    expect(within(drawer).getAllByRole("listitem")).toHaveLength(6);
-    expect(within(drawer).getByRole("link", { name: "View exhibit 3 (opens in a new tab)" })).toBeTruthy();
+    const sheet = screen.getByRole("dialog", { name: "Your exhibits" });
+    expect(sheet.getAttribute("aria-modal")).toBe("true");
+    expect(sheet.contains(document.activeElement)).toBe(true);
+    expect(within(sheet).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(sheet).getByRole("link", { name: "View exhibit 3 (opens in a new tab)" })).toBeTruthy();
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    await userEvent.click(within(drawer).getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("region", { name: "Your exhibits" })).toBeNull();
+    for (let i = 0; i < 8; i++) await userEvent.tab();
+    expect(sheet.contains(document.activeElement)).toBe(true);
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Your exhibits" })).toBeNull());
     expect(document.activeElement).toBe(toggle);
 
     await userEvent.click(toggle);
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("region", { name: "Your exhibits" })).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Your exhibits" })).toBeNull());
+    expect(document.activeElement).toBe(toggle);
   });
 
   it("pauses and resumes without losing the answer", async () => {

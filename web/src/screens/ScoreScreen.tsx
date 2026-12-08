@@ -5,6 +5,8 @@ import type { ScoreRes } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { useCase } from "../api/useCase";
 import { ClarityCard } from "../components/ClarityCard";
+import { Button } from "../components/Button";
+import { Notice } from "../components/notices";
 
 /** A past round's score. POST /score returns the saved score, so this never scores twice. */
 export function ScoreScreen() {
@@ -39,13 +41,17 @@ export function ScoreScreen() {
       <h1>Your practice round</h1>
       {score.status === "loading" && <p className="loading">Loading your score</p>}
       {score.status === "error" && (
-        <div className="notice notice--error" role="alert">
-          <p className="notice__title">Your score didn't load</p>
+        <Notice
+          kind="error"
+          title="Your score didn't load"
+          actions={
+            <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+              Try again
+            </Button>
+          }
+        >
           <p>{score.message}</p>
-          <button className="button" type="button" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
-          </button>
-        </div>
+        </Notice>
       )}
       {score.status === "ready" && <ClarityCard score={score.data} firstRound={firstRound} />}
     </div>

@@ -1,0 +1,143 @@
+/**
+ * The frame pieces: the app bar, the cover (masthead) for key screens, binder tabs and
+ * their panels, the action bar pinned to the bottom, and the footer with its fixed line.
+ */
+import type { KeyboardEvent, ReactNode } from "react";
+import { Link } from "react-router";
+import { ArrowLeft } from "lucide-react";
+import { FOOTER_NOTE } from "../copy";
+
+type Back = { label: string; to: string } | { label: string; onClick: () => void };
+
+/**
+ * The top of a screen: a way back or the brand, where you are, and at most two tools.
+ * The back label is the button's accessible name, so say where it goes.
+ */
+export function AppBar(props: { back?: Back; brand?: ReactNode; title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; className?: string }) {
+  const { back } = props;
+  return (
+    <header className={["sb-appbar", props.className].filter(Boolean).join(" ")}>
+      {back ? (
+        "to" in back ? (
+          <Link className="sb-icon-btn sb-appbar__back" to={back.to} aria-label={back.label}>
+            <ArrowLeft className="sb-icon" />
+          </Link>
+        ) : (
+          <button type="button" className="sb-icon-btn sb-appbar__back" aria-label={back.label} onClick={back.onClick}>
+            <ArrowLeft className="sb-icon" />
+          </button>
+        )
+      ) : (
+        (props.brand ?? <span aria-hidden="true" />)
+      )}
+      <div className="sb-appbar__titles">
+        {props.title && <p className="sb-appbar__title">{props.title}</p>}
+        {props.subtitle && <p className="sb-appbar__subtitle">{props.subtitle}</p>}
+      </div>
+      <div className="sb-appbar__actions">{props.actions}</div>
+    </header>
+  );
+}
+
+/**
+ * The binder's cover at the top of a key screen: the app bar, the screen's subject, and
+ * the binder tabs hanging from its lower edge. `deep` leaves room for the first card to
+ * lift onto the edge (give that card's container the `sb-lift` class).
+ */
+export function Masthead(props: { bar?: ReactNode; tabs?: ReactNode; deep?: boolean; children?: ReactNode }) {
+  return (
+    <div className={props.deep ? "sb-masthead sb-masthead--deep" : "sb-masthead"}>
+      {props.bar}
+      {props.children && <div className="sb-masthead__body">{props.children}</div>}
+      {props.tabs}
+    </div>
+  );
+}
+
+export type TabItem<T extends string> = { id: T; label: string; count?: number };
+
+/**
+ * Binder tabs for the sections of one case. Tab enters the chosen tab; Left and Right
+ * move and choose; Home and End jump to the ends. Pair each tab with a TabPanel.
+ */
+export function Tabs<T extends string>(props: { label: string; tabs: readonly TabItem<T>[]; current: T; onChange: (id: T) => void }) {
+  const { tabs } = props;
+  function onKey(e: KeyboardEvent<HTMLDivElement>) {
+    const i = Math.max(
+      0,
+      tabs.findIndex((t) => t.id === props.current),
+    );
+    const n = tabs.length;
+    const next = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+    if (next === undefined || n === 0) return;
+    const tab = tabs[next];
+    if (!tab) return;
+    e.preventDefault();
+    props.onChange(tab.id);
+    document.getElementById(`tab-${tab.id}`)?.focus();
+  }
+  return (
+    <div className="sb-tabs" role="tablist" aria-label={props.label} onKeyDown={onKey}>
+      {tabs.map((t) => {
+        const selected = t.id === props.current;
+        return (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`tab-${t.id}`}
+            aria-controls={`panel-${t.id}`}
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            className="sb-tab"
+            onClick={() => props.onChange(t.id)}
+          >
+            <span>{t.label}</span>
+            {t.count !== undefined && t.count > 0 && <span className="sb-tab__count">{t.count}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The page under the binder tabs: the chosen tab's paper continues into it. */
+export function TabPanel(props: { id: string; children: ReactNode }) {
+  return (
+    <section key={props.id} id={`panel-${props.id}`} role="tabpanel" aria-labelledby={`tab-${props.id}`} className="sb-tabpanel">
+      {props.children}
+    </section>
+  );
+}
+
+/** The pinned bottom of a screen whose job ends in one decision. One primary button, at most one secondary. */
+export function ActionBar(props: { note?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="sb-actionbar">
+      {props.note && <p className="sb-actionbar__note">{props.note}</p>}
+      <div className="sb-actionbar__buttons">{props.children}</div>
+    </div>
+  );
+}
+
+/** The line every page ends with, word for word, and the three links. */
+export function Footer() {
+  return (
+    <footer className="sb-footer">
+      <p className="sb-footer__line">{FOOTER_NOTE}</p>
+      <nav aria-label="About Shadowbox">
+        <ul className="sb-footer__links">
+          <li>
+            <Link to="/how-it-works">How it works</Link>
+          </li>
+          <li>
+            <Link to="/free-legal-help">Free legal help</Link>
+          </li>
+          <li>
+            <Link to="/privacy">Privacy</Link>
+          </li>
+        </ul>
+      </nav>
+    </footer>
+  );
+}

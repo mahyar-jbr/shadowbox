@@ -1,10 +1,13 @@
 /** A new case: consent first, every time, then the case details. */
-import { useId, useRef, useState, type SubmitEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
 import type { CaseDetails } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { CONSENT_CHECKBOX, CONSENT_INTRO, CONSENT_POINTS } from "../copy";
 import { isDay } from "../lib/dates";
+import { Button } from "../components/Button";
+import { Checkbox, Choice, TextField } from "../components/fields";
+import { Notice } from "../components/notices";
 
 const DETAIL_FIELDS: { key: keyof CaseDetails; label: string }[] = [
   { key: "fileNumber", label: "LTB file number" },
@@ -42,36 +45,24 @@ function Consent(props: { onAgree: () => void }) {
           <li key={point}>{point}</li>
         ))}
       </ul>
-      <div className="checkbox">
-        <input
-          id="consent"
-          type="checkbox"
-          ref={boxRef}
-          checked={checked}
-          onChange={(e) => {
-            setChecked(e.target.checked);
-            if (e.target.checked) setError(false);
-          }}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "consent-error" : undefined}
-        />
-        <label htmlFor="consent">{CONSENT_CHECKBOX}</label>
-      </div>
-      {error && (
-        <p className="field__error" id="consent-error">
-          Tick "I understand" to go on.
-        </p>
-      )}
-      <button className="button" type="submit">
-        Continue
-      </button>
+      <Checkbox
+        id="consent"
+        ref={boxRef}
+        label={CONSENT_CHECKBOX}
+        checked={checked}
+        onChange={(e) => {
+          setChecked(e.target.checked);
+          if (e.target.checked) setError(false);
+        }}
+        error={error ? 'Tick "I understand" to go on.' : undefined}
+      />
+      <Button type="submit">Continue</Button>
     </form>
   );
 }
 
 function CaseForm() {
   const navigate = useNavigate();
-  const id = useId();
   const titleRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
   const [hearingDate, setHearingDate] = useState("");
@@ -115,91 +106,57 @@ function CaseForm() {
     <form className="case-form" onSubmit={create} noValidate>
       <h1>Start your case</h1>
 
-      <fieldset className="field">
-        <legend className="field__label">What kind of hearing?</legend>
-        <div className="checkbox">
-          <input id={`${id}-t6`} type="radio" name="type" value="LTB_T6" checked readOnly />
-          <label htmlFor={`${id}-t6`}>Landlord and Tenant Board: repairs and maintenance (Form T6)</label>
-        </div>
-        <div className="checkbox">
-          <input id={`${id}-sc`} type="radio" name="type" value="SMALL_CLAIMS" disabled />
-          <label htmlFor={`${id}-sc`}>Small Claims Court (coming later)</label>
-        </div>
-      </fieldset>
+      <Choice
+        legend="What kind of hearing?"
+        options={[
+          { value: "LTB_T6", label: "Landlord and Tenant Board: repairs and maintenance (Form T6)" },
+          { value: "SMALL_CLAIMS", label: "Small Claims Court (coming later)", disabled: true },
+        ]}
+        value="LTB_T6"
+        onChange={() => {}}
+      />
 
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-title`}>
-          Short title
-        </label>
-        <p className="field__hint" id={`${id}-title-hint`}>
-          Just for you, like "No heat in winter".
-        </p>
-        <input
-          className="field__input"
-          id={`${id}-title`}
-          ref={titleRef}
-          maxLength={80}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          aria-invalid={errors.title ? true : undefined}
-          aria-describedby={errors.title ? `${id}-title-hint ${id}-title-error` : `${id}-title-hint`}
-        />
-        {errors.title && (
-          <p className="field__error" id={`${id}-title-error`}>
-            {errors.title}
-          </p>
-        )}
-      </div>
+      <TextField
+        ref={titleRef}
+        label="Short title"
+        hint='Just for you, like "No heat in winter".'
+        maxLength={80}
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        error={errors.title}
+      />
 
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-date`}>
-          Hearing date, if you know it
-        </label>
-        <input
-          className="field__input"
-          id={`${id}-date`}
-          type="date"
-          value={hearingDate}
-          onChange={(e) => setHearingDate(e.target.value)}
-          aria-invalid={errors.hearingDate ? true : undefined}
-          aria-describedby={errors.hearingDate ? `${id}-date-error` : undefined}
-        />
-        {errors.hearingDate && (
-          <p className="field__error" id={`${id}-date-error`}>
-            {errors.hearingDate}
-          </p>
-        )}
-      </div>
+      <TextField
+        label="Hearing date, if you know it"
+        type="date"
+        value={hearingDate}
+        onChange={(e) => setHearingDate(e.target.value)}
+        error={errors.hearingDate}
+      />
 
       <details className="case-form__details">
         <summary>Details for the roll call (optional)</summary>
-        <p className="field__hint">The practice adjudicator reads these out at the start, like a real hearing.</p>
+        <p className="sb-field__hint">The practice adjudicator reads these out at the start, like a real hearing.</p>
         {DETAIL_FIELDS.map((f) => (
-          <div className="field" key={f.key}>
-            <label className="field__label" htmlFor={`${id}-${f.key}`}>
-              {f.label}
-            </label>
-            <input
-              className="field__input"
-              id={`${id}-${f.key}`}
-              maxLength={120}
-              value={details[f.key] ?? ""}
-              onChange={(e) => setDetails({ ...details, [f.key]: e.target.value })}
-            />
-          </div>
+          <TextField
+            key={f.key}
+            label={f.label}
+            maxLength={120}
+            value={details[f.key] ?? ""}
+            onChange={(e) => setDetails({ ...details, [f.key]: e.target.value })}
+          />
         ))}
       </details>
 
       {problem && (
-        <div className="notice notice--error" role="alert">
-          <p className="notice__title">Your case wasn't created</p>
+        <Notice kind="error" title="Your case wasn't created">
           <p>{problem}</p>
-        </div>
+        </Notice>
       )}
 
-      <button className="button" type="submit" disabled={saving}>
-        {saving ? "Creating your case" : "Create my case"}
-      </button>
+      <Button type="submit" loading={saving}>
+        {saving ? "Creating your case…" : "Create my case"}
+      </Button>
     </form>
   );
 }

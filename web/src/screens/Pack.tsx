@@ -1,5 +1,5 @@
 /** The hearing pack: a printable preview, the PDF, and the user's notes. */
-import { useId, useState, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Link, useParams } from "react-router";
 import { HEARING_DAY_CHECKLIST, HEARING_DAY_TITLE } from "../../../api/checklist";
 import type { PackRes } from "../../../api/contract";
@@ -7,6 +7,10 @@ import { ApiRequestError, MESSAGES, api, loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";
 import { FOOTER_NOTE, LEGAL_HELP } from "../copy";
 import { byDay, formatDay } from "../lib/dates";
+import { Download } from "lucide-react";
+import { Button } from "../components/Button";
+import { TextField } from "../components/fields";
+import { Notice } from "../components/notices";
 
 const MAX_NOTES = 2000;
 
@@ -15,7 +19,6 @@ export function Pack() {
   const { id: caseId = "" } = useParams();
   const { state, reload, replace } = useCase(caseId);
   const isSample = loadGuest()?.sampleCaseId === caseId;
-  const notesId = useId();
   const [notes, setNotes] = useState<string | null>(null);
   const [notesState, setNotesState] = useState<"idle" | "saving" | "saved">("idle");
   const [notesError, setNotesError] = useState<string | null>(null);
@@ -26,13 +29,17 @@ export function Pack() {
   if (state.status === "loading") return <p className="loading">Loading your case</p>;
   if (state.status === "error") {
     return (
-      <div className="notice notice--error" role="alert">
-        <p className="notice__title">Your case didn't load</p>
+      <Notice
+        kind="error"
+        title="Your case didn't load"
+        actions={
+          <Button variant="secondary" onClick={reload}>
+            Try again
+          </Button>
+        }
+      >
         <p>{state.message}</p>
-        <button className="button" type="button" onClick={reload}>
-          Try again
-        </button>
-      </div>
+      </Notice>
     );
   }
 
@@ -80,12 +87,12 @@ export function Pack() {
         <h1>Hearing pack</h1>
         <p>Your timeline, your exhibit list and your notes on one page, to have with you on the day.</p>
         <div className="pack__actions">
-          <button className="button" type="button" onClick={() => void makePdf()} disabled={pdf.status === "making"}>
-            {pdf.status === "making" ? "Making the PDF" : "Download PDF"}
-          </button>
-          <button className="button button--secondary" type="button" onClick={() => window.print()}>
+          <Button icon={<Download className="sb-icon" />} onClick={() => void makePdf()} loading={pdf.status === "making"}>
+            {pdf.status === "making" ? "Making the PDF…" : "Download PDF"}
+          </Button>
+          <Button variant="secondary" onClick={() => window.print()}>
             Print
-          </button>
+          </Button>
         </div>
         {pdf.status === "ready" && (
           <p role="status">
@@ -97,10 +104,9 @@ export function Pack() {
           </p>
         )}
         {pdf.status === "error" && (
-          <div className="notice notice--error" role="alert">
-            <p className="notice__title">The PDF wasn't made</p>
+          <Notice kind="error" title="The PDF wasn't made">
             <p>{pdf.message}</p>
-          </div>
+          </Notice>
         )}
       </div>
 
@@ -190,35 +196,27 @@ export function Pack() {
 
       {!isSample && (
         <form className="pack__notes-form" onSubmit={saveNotes} noValidate>
-          <div className="field">
-            <label className="field__label" htmlFor={notesId}>
-              Edit your notes
-            </label>
-            <p className="field__hint" id={`${notesId}-hint`}>
-              Only you see these. They're printed in the pack.
-            </p>
-            <textarea
-              className="field__input"
-              id={notesId}
-              rows={5}
-              maxLength={MAX_NOTES}
-              value={draft}
-              aria-describedby={`${notesId}-hint`}
-              onChange={(e) => {
-                setNotes(e.target.value);
-                setNotesState("idle");
-              }}
-            />
-          </div>
+          <TextField
+            multiline
+            label="Edit your notes"
+            hint="Only you see these. They're printed in the pack."
+            rows={5}
+            maxLength={MAX_NOTES}
+            value={draft}
+            onChange={(e) => {
+              setNotes(e.target.value);
+              setNotesState("idle");
+            }}
+          />
           {notesError && (
-            <p className="field__error" role="alert">
-              {notesError}
-            </p>
+            <Notice kind="error" level={3}>
+              <p>{notesError}</p>
+            </Notice>
           )}
           <div className="pack__actions">
-            <button className="button" type="submit" disabled={notesState === "saving"}>
-              {notesState === "saving" ? "Saving" : "Save notes"}
-            </button>
+            <Button type="submit" loading={notesState === "saving"}>
+              {notesState === "saving" ? "Saving…" : "Save notes"}
+            </Button>
             <p className="pack__saved" role="status">
               {notesState === "saved" ? "Notes saved." : ""}
             </p>

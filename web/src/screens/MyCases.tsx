@@ -4,6 +4,8 @@ import { Link, useLocation } from "react-router";
 import type { CaseListRes } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { formatDay, todayInToronto } from "../lib/dates";
+import { Button, ButtonLink } from "../components/Button";
+import { Notice } from "../components/notices";
 
 type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: CaseListRes };
 
@@ -30,19 +32,21 @@ export function MyCases() {
           "{deleted}" was deleted, with its files, timeline and practice rounds.
         </p>
       )}
-      <Link className="button" to="/cases/new">
-        Start a new case
-      </Link>
+      <ButtonLink to="/cases/new">Start a new case</ButtonLink>
 
       {state.status === "loading" && <p className="loading">Loading your cases</p>}
       {state.status === "error" && (
-        <div className="notice notice--error" role="alert">
-          <p className="notice__title">Your cases didn't load</p>
+        <Notice
+          kind="error"
+          title="Your cases didn't load"
+          actions={
+            <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
+              Try again
+            </Button>
+          }
+        >
           <p>{state.message}</p>
-          <button className="button" type="button" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
-          </button>
-        </div>
+        </Notice>
       )}
       {state.status === "ready" &&
         (state.data.cases.length === 0 ? (

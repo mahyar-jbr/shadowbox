@@ -3,6 +3,10 @@ import { useEffect, useId, useRef, useState, type SubmitEvent } from "react";
 import type { Exhibit, TimelineEvent } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { byDay, formatDay, isDay } from "../lib/dates";
+import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { Button } from "./Button";
+import { TextField } from "./fields";
+import { Notice, StatusChip } from "./notices";
 
 type Draft = { date: string; what: string; exhibitNumber: string };
 type NewEvent = Omit<TimelineEvent, "id">;
@@ -111,34 +115,34 @@ export function Timeline(props: {
                 {confirmDelete === event.id ? (
                   <div className="timeline__confirm" role="group" aria-label="Delete this event?">
                     <p>Delete this event?</p>
-                    <button className="button button--small" type="button" disabled={saving} onClick={() => remove(event)}>
+                    <Button variant="danger" disabled={saving} onClick={() => remove(event)}>
                       Delete
-                    </button>
-                    <button className="button button--secondary button--small" type="button" onClick={() => setConfirmDelete(null)}>
+                    </Button>
+                    <Button variant="secondary" onClick={() => setConfirmDelete(null)}>
                       Keep it
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <div className="timeline__actions">
-                    {!event.approved && <span className="timeline__flag">To check</span>}
-                    <button
-                      className="link-button"
-                      type="button"
+                    {!event.approved && <StatusChip>To check</StatusChip>}
+                    <Button
+                      variant="quiet"
+                      icon={<Pencil className="sb-icon" />}
                       aria-label={`Edit the event on ${formatDay(event.date)}`}
                       onClick={() => setEditing(event.id)}
                       disabled={saving || editing !== null}
                     >
                       Edit
-                    </button>
-                    <button
-                      className="link-button"
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      icon={<Trash2 className="sb-icon" />}
                       aria-label={`Delete the event on ${formatDay(event.date)}`}
                       onClick={() => setConfirmDelete(event.id)}
                       disabled={saving || editing !== null}
                     >
                       Delete
-                    </button>
+                    </Button>
                   </div>
                 )}
               </>
@@ -158,16 +162,15 @@ export function Timeline(props: {
           />
         </div>
       ) : (
-        <button className="button button--secondary" type="button" onClick={() => setEditing("new")} disabled={saving || editing !== null}>
+        <Button variant="secondary" icon={<Plus className="sb-icon" />} onClick={() => setEditing("new")} disabled={saving || editing !== null}>
           Add an event
-        </button>
+        </Button>
       )}
 
       {error && (
-        <div className="notice notice--error" role="alert">
-          <p className="notice__title">That didn't save</p>
+        <Notice kind="error" title="That didn't save" level={3}>
           <p>{error}</p>
-        </div>
+        </Notice>
       )}
 
       <div className="timeline__approve">
@@ -177,9 +180,9 @@ export function Timeline(props: {
           events.length > 0 && (
             <>
               <p>Check each date and exhibit number. Practice uses only a checked timeline.</p>
-              <button className="button" type="button" onClick={approveAll} disabled={saving || editing !== null}>
-                {saving ? "Saving" : "Looks right"}
-              </button>
+              <Button icon={<Check className="sb-icon" />} onClick={approveAll} loading={saving} disabled={editing !== null}>
+                {saving ? "Saving…" : "Looks right"}
+              </Button>
             </>
           )
         )}
@@ -213,51 +216,28 @@ function EventForm(props: {
 
   return (
     <form className="event-form" onSubmit={submit} noValidate>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-date`}>
-          Date
-        </label>
-        <input
-          className="field__input"
-          id={`${id}-date`}
-          type="date"
-          value={draft.date}
-          onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-          aria-invalid={errors.date ? true : undefined}
-          aria-describedby={errors.date ? `${id}-date-error` : undefined}
-        />
-        {errors.date && (
-          <p className="field__error" id={`${id}-date-error`}>
-            {errors.date}
-          </p>
-        )}
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-what`}>
-          What happened
-        </label>
-        <textarea
-          className="field__input"
-          id={`${id}-what`}
-          rows={3}
-          maxLength={MAX_WHAT}
-          value={draft.what}
-          onChange={(e) => setDraft({ ...draft, what: e.target.value })}
-          aria-invalid={errors.what ? true : undefined}
-          aria-describedby={errors.what ? `${id}-what-error` : undefined}
-        />
-        {errors.what && (
-          <p className="field__error" id={`${id}-what-error`}>
-            {errors.what}
-          </p>
-        )}
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-exhibit`}>
+      <TextField
+        label="Date"
+        type="date"
+        value={draft.date}
+        onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+        error={errors.date}
+      />
+      <TextField
+        multiline
+        label="What happened"
+        rows={3}
+        maxLength={MAX_WHAT}
+        value={draft.what}
+        onChange={(e) => setDraft({ ...draft, what: e.target.value })}
+        error={errors.what}
+      />
+      <div className="sb-field">
+        <label className="sb-field__label" htmlFor={`${id}-exhibit`}>
           Exhibit
         </label>
         <select
-          className="field__input"
+          className="sb-field__input"
           id={`${id}-exhibit`}
           value={draft.exhibitNumber}
           onChange={(e) => setDraft({ ...draft, exhibitNumber: e.target.value })}
@@ -271,12 +251,12 @@ function EventForm(props: {
         </select>
       </div>
       <div className="event-form__actions">
-        <button className="button" type="submit" disabled={props.saving}>
-          {props.saving ? "Saving" : "Save"}
-        </button>
-        <button className="button button--secondary" type="button" onClick={props.onCancel}>
+        <Button type="submit" loading={props.saving}>
+          {props.saving ? "Saving…" : "Save"}
+        </Button>
+        <Button variant="secondary" onClick={props.onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );
