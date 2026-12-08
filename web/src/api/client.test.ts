@@ -121,6 +121,27 @@ describe("guest token", () => {
     expect(seen).toEqual([null, guest.guestToken]);
   });
 
+  it("is asked for once when two screens need it at the same time", async () => {
+    let posts = 0;
+    const mock = createMockFetch({ delayMs: 0 });
+    configureApi({
+      fetch: (input, init) => {
+        if (init?.method === "POST") posts++;
+        return mock(input, init);
+      },
+    });
+    const [a, b] = await Promise.all([ensureGuest(), ensureGuest()]);
+    expect(a).toEqual(b);
+    expect(posts).toBe(1);
+  });
+
+  it("is asked for again after a failed try", async () => {
+    configureApi({ fetch: async () => { throw new TypeError("Failed to fetch"); } });
+    await expect(ensureGuest()).rejects.toMatchObject({ code: "network" });
+    configureApi({ fetch: createMockFetch({ delayMs: 0 }) });
+    expect((await ensureGuest()).sampleCaseId).toBeTruthy();
+  });
+
   it("is dropped when it has expired", () => {
     localStorage.setItem("shadowbox.guest", JSON.stringify({ guestToken: "t", sampleCaseId: "c", expiresAt: "2020-01-01T00:00:00Z" }));
     expect(loadGuest()).toBeNull();

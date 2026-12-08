@@ -1,0 +1,83 @@
+/*
+  The two marks Clarity counts, on the person's own words only: the highlighter on a date
+  they said, and the sticker on an exhibit they named. Never used for emphasis.
+*/
+
+/* A date the person said: a chisel-tip highlighter stroke, with ink pooled along its bottom edge */
+.date-mark {
+  padding: 1px 5px;
+  margin: 0 -3px;
+  border-radius: var(--radius-mark);
+  background-color: transparent;
+  background-image: linear-gradient(var(--highlight), var(--highlight));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-shadow: inset 0 -2px 0 var(--highlight-edge);
+  color: var(--on-highlight);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* An exhibit the person named by number: a white sticker with a printed double rule */
+.exhibit-tab {
+  display: inline;
+  padding: 0.08em 7px;
+  border-radius: var(--radius-mark);
+  background: var(--sticker);
+  box-shadow:
+    inset 0 0 0 1.5px var(--sticker-edge),
+    inset 0 0 0 3px var(--sticker),
+    inset 0 0 0 3.75px var(--sticker-edge),
+    0 1px 1px rgba(22, 23, 27, 0.12);
+  color: var(--on-sticker);
+  font-size: 0.89em;
+  line-height: 1.35;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* The one authored moment: a date draws its highlighter the moment it's heard, and an exhibit's sticker presses on */
+.date-mark--fresh {
+  animation: sb-swipe var(--duration-mark) var(--ease-out) both;
+}
+
+.exhibit-tab--fresh {
+  animation: sb-stamp 240ms var(--ease-out) both;
+}
+
+@keyframes sb-swipe {
+  0% {
+    background-size: 0% 100%;
+    box-shadow: inset 0 -2px 0 transparent;
+  }
+  100% {
+    background-size: 100% 100%;
+    box-shadow: inset 0 -2px 0 var(--highlight-edge);
+  }
+}
+
+@keyframes sb-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .date-mark--fresh,
+  .exhibit-tab--fresh {
+    animation: sb-fade 160ms ease both;
+  }
+}

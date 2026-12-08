@@ -1,9 +1,12 @@
 /** Sign in, or create an account, with email and password. */
-import { useId, useState, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { AuthError, MIN_PASSWORD } from "../auth/authClient";
 import { useAuth } from "../auth/AuthContext";
 import { MESSAGES } from "../api/client";
+import { Button } from "../components/Button";
+import { TextField } from "../components/fields";
+import { Notice } from "../components/notices";
 
 /** Only paths inside the app, so a link can't send someone elsewhere after sign-in. */
 function safeNext(next: string | null): string {
@@ -15,7 +18,6 @@ export function SignIn() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
-  const id = useId();
   const [mode, setMode] = useState<"sign-in" | "create">("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -50,68 +52,40 @@ export function SignIn() {
       <h1>{creating ? "Create an account" : "Sign in"}</h1>
       <p>Your own cases need an account, so only you can see them. We use your email only to sign you in.</p>
 
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-email`}>
-          Email
-        </label>
-        <input
-          className="field__input"
-          id={`${id}-email`}
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          aria-invalid={errors.email ? true : undefined}
-          aria-describedby={errors.email ? `${id}-email-error` : undefined}
-        />
-        {errors.email && (
-          <p className="field__error" id={`${id}-email-error`}>
-            {errors.email}
-          </p>
-        )}
-      </div>
+      <TextField
+        label="Email"
+        type="email"
+        autoComplete="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        error={errors.email}
+      />
 
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-password`}>
-          Password
-        </label>
-        {creating && (
-          <p className="field__hint" id={`${id}-password-hint`}>
-            At least 8 characters.
-          </p>
-        )}
-        <input
-          className="field__input"
-          id={`${id}-password`}
-          type="password"
-          autoComplete={creating ? "new-password" : "current-password"}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          aria-invalid={errors.password ? true : undefined}
-          aria-describedby={[creating ? `${id}-password-hint` : "", errors.password ? `${id}-password-error` : ""].filter(Boolean).join(" ") || undefined}
-        />
-        {errors.password && (
-          <p className="field__error" id={`${id}-password-error`}>
-            {errors.password}
-          </p>
-        )}
-      </div>
+      <TextField
+        label="Password"
+        hint={creating ? "At least 8 characters." : undefined}
+        type="password"
+        autoComplete={creating ? "new-password" : "current-password"}
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        error={errors.password}
+      />
 
       {problem && (
-        <div className="notice notice--error" role="alert">
+        <Notice kind="error">
           <p>{problem}</p>
-        </div>
+        </Notice>
       )}
 
-      <button className="button" type="submit" disabled={busy}>
-        {busy ? (creating ? "Creating your account" : "Signing in") : creating ? "Create account" : "Sign in"}
-      </button>
+      <Button type="submit" loading={busy}>
+        {busy ? (creating ? "Creating your account…" : "Signing in…") : creating ? "Create account" : "Sign in"}
+      </Button>
 
       <p>
         {creating ? "Have an account? " : "New here? "}
-        <button
-          className="link-button"
-          type="button"
+        <Button
+          variant="quiet"
+          className="sb-btn--inline"
           onClick={() => {
             setMode(creating ? "sign-in" : "create");
             setErrors({});
@@ -119,7 +93,7 @@ export function SignIn() {
           }}
         >
           {creating ? "Sign in" : "Create an account"}
-        </button>
+        </Button>
       </p>
       <p>
         Just looking? <Link to="/">Try the sample case</Link> with no account.

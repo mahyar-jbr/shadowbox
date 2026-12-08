@@ -1,8 +1,17 @@
-/** The case timeline: events by date, Looks right, and edit, add and delete. */
+/**
+ * The Timeline tab: the events read from the files, on a spine in date order. Each can be
+ * edited or deleted in a sheet, new ones added, and Looks right checks them all.
+ */
 import { useEffect, useId, useRef, useState, type SubmitEvent } from "react";
+import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import type { Exhibit, TimelineEvent } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
-import { byDay, formatDay, isDay } from "../lib/dates";
+import { byDay, formatDay, isDay, shortDay } from "../lib/dates";
+import { Button, IconButton } from "./Button";
+import { TextField } from "./fields";
+import { ActionBar } from "./frame";
+import { Notice, StatusChip } from "./notices";
+import { Sheet } from "./overlays";
 
 type Draft = { date: string; what: string; exhibitNumber: string };
 type NewEvent = Omit<TimelineEvent, "id">;
@@ -19,16 +28,44 @@ function toRequest(events: readonly (TimelineEvent | NewEvent)[]): NewEvent[] {
   }));
 }
 
+/** One event on the spine: the day and year, what happened, its exhibit, and Edit. */
+function EventRow(props: { event: TimelineEvent; onEdit: () => void; disabled: boolean }) {
+  const { event } = props;
+  return (
+    <li className={event.source === "user" ? "sb-event sb-event--user" : "sb-event"}>
+      <time className="sb-event__date" dateTime={event.date} title={formatDay(event.date)}>
+        <span className="sb-event__day">{shortDay(event.date)}</span>
+        <span className="sb-event__year">{event.date.slice(0, 4)}</span>
+      </time>
+      <div className="sb-event__body">
+        <p className="sb-event__what">{event.what}</p>
+        <p className="sb-event__meta">
+          {event.exhibitNumber !== undefined && <span className="exhibit-tab">Exhibit {event.exhibitNumber}</span>}
+          {event.source === "user" && <StatusChip tone="you">Added by you</StatusChip>}
+          {!event.approved && <StatusChip>To check</StatusChip>}
+        </p>
+      </div>
+      <IconButton
+        label={`Edit the event on ${formatDay(event.date)}`}
+        icon={<Pencil className="sb-icon" />}
+        onClick={props.onEdit}
+        disabled={props.disabled}
+      />
+    </li>
+  );
+}
+
 export function Timeline(props: {
   caseId: string;
   events: TimelineEvent[];
   exhibits: Exhibit[];
   onSaved: (timeline: TimelineEvent[]) => void;
+  /** After Looks right, so the case can open the Rehearse tab. */
+  onApproved?: () => void;
 }) {
   const { caseId, exhibits, onSaved } = props;
   const events = byDay(props.events);
-  const [editing, setEditing] = useState<string | "new" | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [editing, setEditing] = useState<TimelineEvent | "new" | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
@@ -50,7 +87,6 @@ export function Timeline(props: {
       const res = await api("PUT /cases/:id/timeline", { params: { id: caseId }, body: { events: toRequest(next) } });
       onSaved(res.timeline);
       setEditing(null);
-      setConfirmDelete(null);
       setStatus(message);
       setSaves((n) => n + 1);
       return true;
@@ -62,11 +98,13 @@ export function Timeline(props: {
     }
   }
 
-  const approveAll = () =>
-    save(
+  async function approveAll() {
+    const ok = await save(
       events.map((e) => ({ ...e, approved: true })),
-      "Timeline saved. You can start practicing.",
+      "Timeline saved. You can start practising.",
     );
+    if (ok) props.onApproved?.();
+  }
 
   const saveDraft = (target: TimelineEvent | "new", draft: Draft) => {
     const changed: NewEvent = {
@@ -88,105 +126,61 @@ export function Timeline(props: {
 
   return (
     <div className="timeline">
-      {events.length === 0 && <p>No events yet. Add the first one below.</p>}
-
-      <ol className="timeline__list">
-        {events.map((event) => (
-          <li key={event.id} className="timeline__item">
-            {editing === event.id ? (
-              <EventForm
-                exhibits={exhibits}
-                initial={{ date: event.date, what: event.what, exhibitNumber: event.exhibitNumber?.toString() ?? "" }}
-                saving={saving}
-                onCancel={() => setEditing(null)}
-                onSave={(draft) => saveDraft(event, draft)}
-              />
-            ) : (
-              <>
-                <p className="timeline__date">
-                  <time dateTime={event.date}>{formatDay(event.date)}</time>
-                  {event.exhibitNumber !== undefined && <span className="exhibit-tab">Exhibit {event.exhibitNumber}</span>}
-                </p>
-                <p className="timeline__what">{event.what}</p>
-                {confirmDelete === event.id ? (
-                  <div className="timeline__confirm" role="group" aria-label="Delete this event?">
-                    <p>Delete this event?</p>
-                    <button className="button button--small" type="button" disabled={saving} onClick={() => remove(event)}>
-                      Delete
-                    </button>
-                    <button className="button button--secondary button--small" type="button" onClick={() => setConfirmDelete(null)}>
-                      Keep it
-                    </button>
-                  </div>
-                ) : (
-                  <div className="timeline__actions">
-                    {!event.approved && <span className="timeline__flag">To check</span>}
-                    <button
-                      className="link-button"
-                      type="button"
-                      aria-label={`Edit the event on ${formatDay(event.date)}`}
-                      onClick={() => setEditing(event.id)}
-                      disabled={saving || editing !== null}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="link-button"
-                      type="button"
-                      aria-label={`Delete the event on ${formatDay(event.date)}`}
-                      onClick={() => setConfirmDelete(event.id)}
-                      disabled={saving || editing !== null}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-          </li>
-        ))}
-      </ol>
-
-      {editing === "new" ? (
-        <div className="timeline__item">
-          <EventForm
-            exhibits={exhibits}
-            initial={{ date: "", what: "", exhibitNumber: "" }}
-            saving={saving}
-            onCancel={() => setEditing(null)}
-            onSave={(draft) => saveDraft("new", draft)}
-          />
-        </div>
+      <h2>Check your timeline</h2>
+      {events.length === 0 ? (
+        <p>No events yet. Add the first one below.</p>
       ) : (
-        <button className="button button--secondary" type="button" onClick={() => setEditing("new")} disabled={saving || editing !== null}>
-          Add an event
-        </button>
+        <p>Check each date and exhibit number. Practice uses only a checked timeline.</p>
       )}
+
+      {events.length > 0 && (
+        <ol className="sb-timeline" aria-label="Timeline">
+          {events.map((event) => (
+            <EventRow key={event.id} event={event} onEdit={() => setEditing(event)} disabled={saving} />
+          ))}
+        </ol>
+      )}
+
+      <Button variant="quiet" icon={<Plus className="sb-icon" />} onClick={() => setEditing("new")} disabled={saving}>
+        Add an event
+      </Button>
 
       {error && (
-        <div className="notice notice--error" role="alert">
-          <p className="notice__title">That didn't save</p>
+        <Notice kind="error" title="That didn't save" level={3}>
           <p>{error}</p>
-        </div>
+        </Notice>
       )}
 
-      <div className="timeline__approve">
-        {allChecked ? (
-          <p className="timeline__done">Your timeline is checked.</p>
-        ) : (
-          events.length > 0 && (
-            <>
-              <p>Check each date and exhibit number. Practice uses only a checked timeline.</p>
-              <button className="button" type="button" onClick={approveAll} disabled={saving || editing !== null}>
-                {saving ? "Saving" : "Looks right"}
-              </button>
-            </>
-          )
+      {allChecked && <p className="timeline__done">Your timeline is checked.</p>}
+      <p className="timeline__status" role="status" tabIndex={-1} ref={statusRef}>
+        {status}
+      </p>
+
+      {!allChecked && events.length > 0 && (
+        <ActionBar note="Rehearsal opens once your timeline looks right.">
+          <Button size="lg" full icon={<Check className="sb-icon" />} onClick={() => void approveAll()} loading={saving && editing === null}>
+            {saving && editing === null ? "Saving…" : "Looks right"}
+          </Button>
+        </ActionBar>
+      )}
+
+      <Sheet title={editing === "new" ? "Add an event" : "Edit the event"} open={editing !== null} onClose={() => setEditing(null)}>
+        {editing !== null && (
+          <EventForm
+            key={editing === "new" ? "new" : editing.id}
+            exhibits={exhibits}
+            initial={
+              editing === "new"
+                ? { date: "", what: "", exhibitNumber: "" }
+                : { date: editing.date, what: editing.what, exhibitNumber: editing.exhibitNumber?.toString() ?? "" }
+            }
+            saving={saving}
+            onCancel={() => setEditing(null)}
+            onSave={(draft) => saveDraft(editing, draft)}
+            onDelete={editing === "new" ? undefined : () => void remove(editing)}
+          />
         )}
-        <p className="timeline__status" role="status" tabIndex={-1} ref={statusRef}>
-          {status}
-        </p>
-      </div>
+      </Sheet>
     </div>
   );
 }
@@ -197,9 +191,11 @@ function EventForm(props: {
   saving: boolean;
   onCancel: () => void;
   onSave: (draft: Draft) => Promise<boolean>;
+  onDelete?: () => void;
 }) {
   const [draft, setDraft] = useState(props.initial);
   const [errors, setErrors] = useState<{ date?: string; what?: string }>({});
+  const [confirming, setConfirming] = useState(false);
   const id = useId();
 
   function submit(e: SubmitEvent<HTMLFormElement>) {
@@ -213,51 +209,22 @@ function EventForm(props: {
 
   return (
     <form className="event-form" onSubmit={submit} noValidate>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-date`}>
-          Date
-        </label>
-        <input
-          className="field__input"
-          id={`${id}-date`}
-          type="date"
-          value={draft.date}
-          onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-          aria-invalid={errors.date ? true : undefined}
-          aria-describedby={errors.date ? `${id}-date-error` : undefined}
-        />
-        {errors.date && (
-          <p className="field__error" id={`${id}-date-error`}>
-            {errors.date}
-          </p>
-        )}
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-what`}>
-          What happened
-        </label>
-        <textarea
-          className="field__input"
-          id={`${id}-what`}
-          rows={3}
-          maxLength={MAX_WHAT}
-          value={draft.what}
-          onChange={(e) => setDraft({ ...draft, what: e.target.value })}
-          aria-invalid={errors.what ? true : undefined}
-          aria-describedby={errors.what ? `${id}-what-error` : undefined}
-        />
-        {errors.what && (
-          <p className="field__error" id={`${id}-what-error`}>
-            {errors.what}
-          </p>
-        )}
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor={`${id}-exhibit`}>
+      <TextField label="Date" type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} error={errors.date} />
+      <TextField
+        multiline
+        label="What happened"
+        rows={3}
+        maxLength={MAX_WHAT}
+        value={draft.what}
+        onChange={(e) => setDraft({ ...draft, what: e.target.value })}
+        error={errors.what}
+      />
+      <div className="sb-field">
+        <label className="sb-field__label" htmlFor={`${id}-exhibit`}>
           Exhibit
         </label>
         <select
-          className="field__input"
+          className="sb-field__input"
           id={`${id}-exhibit`}
           value={draft.exhibitNumber}
           onChange={(e) => setDraft({ ...draft, exhibitNumber: e.target.value })}
@@ -271,13 +238,31 @@ function EventForm(props: {
         </select>
       </div>
       <div className="event-form__actions">
-        <button className="button" type="submit" disabled={props.saving}>
-          {props.saving ? "Saving" : "Save"}
-        </button>
-        <button className="button button--secondary" type="button" onClick={props.onCancel}>
+        <Button type="submit" loading={props.saving}>
+          {props.saving ? "Saving…" : "Save"}
+        </Button>
+        <Button variant="secondary" onClick={props.onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
+      {props.onDelete &&
+        (confirming ? (
+          <div className="event-form__confirm" role="group" aria-label="Delete this event?">
+            <p>Delete this event?</p>
+            <div className="event-form__actions">
+              <Button variant="danger" onClick={props.onDelete} disabled={props.saving}>
+                Delete
+              </Button>
+              <Button variant="secondary" onClick={() => setConfirming(false)}>
+                Keep it
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button variant="quiet" icon={<Trash2 className="sb-icon" />} onClick={() => setConfirming(true)}>
+            Delete this event
+          </Button>
+        ))}
     </form>
   );
 }

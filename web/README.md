@@ -19,7 +19,7 @@ With no API address set, `npm run dev` uses a mock backend that runs in the brow
 | "should I ..." or "will I win" | The free legal help card |
 | "test distress" | The crisis card, and the round pauses |
 | (your 2nd answer) | Two replies in a row: the other side, then the adjudicator |
-| (your 5th answer) | The end of the round and its Clarity score |
+| (your 5th answer) | The end of the round, then Between rounds with its Clarity score |
 | "test 429", "test error", "test offline" | A rate limit, a server error, a dropped connection |
 
 On the upload screen, a file name with "fail-read" fails its first read, and one with "fail-upload" fails to upload.
@@ -43,13 +43,15 @@ npm test             # unit and screen tests (Vitest), then the color contrast c
 npm run test:watch   # tests again on every save
 npm run typecheck    # TypeScript, strict
 npm run lint         # ESLint, including the React hooks rules
-npm run build        # production build in web/dist
+npm run build        # production build in web/dist, with the landing page written into index.html
 ```
 
 CI runs lint, tests and the build on every pull request and every push to `main`.
 
+**Without JavaScript.** Search bots and AI judges may not run scripts, so the build writes the landing page into `dist/index.html` as plain HTML, and React replaces it when the app starts. The build fails if the headline, "The lines we hold" or the `/sample` link go missing. To see what they see, run `npm run build && npx vite preview`, then `curl -s http://localhost:4173/`.
+
 What the tests cover:
-- Every screen's behavior, against the mock: the timeline, a typed and a spoken round, the guard's referral and crisis cards, scoring, upload, sign-in and deletion.
+- Every screen's behavior, against the mock: the timeline, the round brief and mic check, a typed and a spoken round, the browser's back during a round, the guard's referral and crisis cards, scoring, upload, sign-in and deletion.
 - **Accessibility:** `src/a11y.test.tsx` runs axe over every screen. `scripts/check-contrast.mjs` checks every color pair we use against WCAG 2.2 AA.
 - **Dates:** calendar days never shift with the device's time zone.
 
@@ -57,26 +59,29 @@ What the tests cover:
 
 ```
 src/
-  main.tsx       starts the app: font, styles, real API or mock
+  main.tsx       starts the app: fonts, styles, real API or mock, and the data router
+  prerender.tsx  the landing page as HTML, for the build step below
   App.tsx        routes, and which screens need sign-in
   copy.ts        wording that must stay word for word (footer, consent, crisis line, legal help links)
   api/           typed client for api/contract.ts, the mock backend, and the case loader hook
   auth/          sign-in through Better Auth, and its mock
-  components/    pieces used by more than one screen or too big for one: layout, timeline, Clarity card, survey, case data
+  components/    the design system's components (Button, fields, notices, overlays, frame), the case's pieces (casebits, EvidencePanel, Timeline, CaseData), the round's pieces (BeforeRound for the brief and mic check, round, BackGuard for the browser's back), and the Clarity card, survey and layout
   screens/       one file per screen; info/ holds How it works, Free legal help and Privacy
-  lib/           plain helpers with no React: dates, hearing words, photo preparation
+  lib/           plain helpers with no React: dates, hearing words and marks, photo preparation, screen move direction
   voice/         speech to text and text to speech in the browser, and fakes for tests
-  styles/        tokens.css (colors, type, spacing), then one file per area
+  styles/        tokens.css (the design tokens), base.css, components.css (the shared components), marks.css (the date and exhibit marks), then one file per area
 scripts/
-  check-contrast.mjs
+  check-contrast.mjs  checks every color pair against WCAG 2.2 AA
+  prerender.mjs  after the build, puts the landing page into dist/index.html
 ```
 
-Tests sit next to the code they test, as `*.test.ts(x)`. The design tokens and the reasons behind them are in [docs/design.md](../docs/design.md).
+Tests sit next to the code they test, as `*.test.ts(x)`. The design system (principles, tokens, type, motion, screens and wording) is in [docs/design/](../docs/design/README.md).
 
 ## House rules
 
 - **The line holds in every screen.** Practice, never advice. Clarity, not case strength. Private by default. Wording that carries it lives in `copy.ts`, and changes need Mahyar's OK. The pack's hearing-day checklist lives in `../api/checklist.ts`, shared with the PDF route, under the same rule.
 - **Plain language,** about a grade 8 reading level. No em dashes.
 - **Use the tokens,** not raw colors or sizes. Add a pair to `check-contrast.mjs` for every new color combination.
+- **Icons are Lucide** (`lucide-react`), always next to words. Fonts are self-hosted from npm; their licenses are in `public/licenses/`.
 - **Every control can be used with a keyboard,** has a name, and shows the focus ring.
 - **Dates are calendar days.** Use `lib/dates.ts`, never `new Date("YYYY-MM-DD")`.

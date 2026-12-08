@@ -14,6 +14,7 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 - Develop locally. Deploy to the preview only for a final check, because preview and production share the free plan's 100 backend hours a month.
 - Screens are phone first, work with a keyboard, have labels and pass contrast checks.
 - Anything that touches prompts, scoring or copy keeps our three rules: practice, never advice; clarity, not case strength; private by default.
+- Product text uses Canadian spelling: "practise" as a verb, "practice" as a noun.
 
 ## Phase 1 at a glance
 
@@ -24,9 +25,9 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 | ☁️ Hosting | Mahyar | 7 | 6 | 3 of 7 |
 | 🤖 AI | Mahyar | 7 | 6 | 4 of 7 |
 | 🎨 Front end | Mahyar | 10 | 5 | 9 of 10 |
-| 🗄️ Backend and data | Kasra | 9 | 6 | 0 of 9 |
-| 📣 Sample files and testers | Kasra | 2 | 0 | 0 of 2 |
-| **Total** | | **46** | **30** | **24 of 46** |
+| 🗄️ Backend and data | Kasra | 9 | 6 | 1 of 9 |
+| 📣 Sample files and testers | Kasra | 2 | 0 | 1 of 2 |
+| **Total** | | **46** | **30** | **26 of 46** |
 
 ## Who waits on whom
 
@@ -56,7 +57,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ✅ | SB-2 | 🎯 First commit and public GitHub repo | S | SB-1 | Dec 7 | README, ARCHITECTURE, ROADMAP, BACKLOG and LICENSE pushed to `mahyar-jbr/shadowbox`, public; the commit shows Mahyar's account; every diagram renders on GitHub |
 | ✅ | SB-3 | 🎯 Worktrees for front-end and AI work | S | SB-2 | Dec 7 | `wt-fe/` and `wt-ai/` exist on their own branches; `main` stays in the main checkout |
 | ✅ | SB-4 | 🎯 Invite Kasra to the repo | S | SB-2 | Dec 7 | Kasra has accepted and can push a `kasra/` branch |
-| ⏳ | SB-5 | 🎯 API contract in `api/contract.ts` | M | SB-2, SB-4 | Dec 8 | Version 1 is on `main`: every route, the AI module's exports and `sample/seed.json`, type-checked. Done when Kasra signs off; any change he asks for lands as a pull request |
+| ✅ | SB-5 | 🎯 API contract in `api/contract.ts` | M | SB-2, SB-4 | Dec 8 | Version 1 is on `main`: every route, the AI module's exports and `sample/seed.json`, type-checked. Done when Kasra signs off; any change he asks for lands as a pull request |
 | ✅ | SB-6 | Phase 2 backlog | S | none | Dec 12 | Phase 2 tickets here, in the same format. Merged by Dec 15: the Nova guard check, the full guard test set, CI on every pull request, rate limits, the scorer and the Clarity card. No tester session starts until the guard set passes on production |
 | ⬜ | SB-7 | 🎯 Gate 1 check | S | all 🎯 | Dec 14 | A typed round of the sample case runs on the production URL, from timeline to replies; the result is in the ROADMAP status line; a miss is flagged the same day with its cut |
 | ✅ | SB-36 | Fold the engineer reviews into the backlog and docs | S | SB-2 | Dec 7 | The front-end and AI review changes are in BACKLOG, ARCHITECTURE, ROADMAP and README; the doc checks pass; every diagram renders on GitHub |
@@ -76,7 +77,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ✅ | SB-10 | 🎯 Install the Amplify skill in the AWS Agent Toolkit | S | none; SB-45 if the toolkit needs the account | Dec 8 | AWS CLI 2.35 or later; a screenshot of the install command and its success message in `docs/proof/`, showing no account IDs, keys or agent names; the exact skill name noted |
 | ✅ | SB-11 | 🎯 Scaffold the Gen 3 app | M | SB-10 | Dec 8 | The Gen 3 app (database, sign-in, Data API) hosts the React + Vite app in `web/` with no server-side rendering; deep links work through the SPA fallback; lint and Vitest run; the `migrations/` folder and its command written down; local runs with Finch on the Mac mini, and the front end runs on the MacBook Air without it; README "Run it yourself" updated |
 | 🔨 | SB-12 | 🎯 Check every "to verify" Gen 3 fact | M | none; skill rows need SB-10 | Dec 8 | Each "to verify" row in ARCHITECTURE section 14 marked confirmed or wrong, with a source; the plan changes written into ARCHITECTURE and the README cost section by the owner; the two rows that need a deploy (the 7-day pause, hours per awake hour) measured after SB-13 |
-| 🔨 | SB-13 | 🎯 Deploy the dev and production apps | M | SB-11, SB-45 | Dec 9 | A `shadowbox-dev` app for previews, with its own 100 backend hours; the production app deploys only `main`, from CI after the checks and the guard set pass (deploy-on-push and pull-request previews off); both serve the web app and deep links work; rollback steps in ARCHITECTURE section 11 |
+| ✅ | SB-13 | 🎯 Deploy the dev and production apps | M | SB-11, SB-45 | Dec 9 | A `shadowbox-dev` app for previews, with its own 100 backend hours; the production app deploys only `main`, from CI after the checks and the guard set pass (deploy-on-push and pull-request previews off); both serve the web app and deep links work; rollback steps in ARCHITECTURE section 11 |
 | ✅ | SB-41 | 🎯 AWS Budgets alerts at $25, $50 and $100 | S | SB-45 | Dec 9 | The three alerts and AWS Cost Anomaly Detection email us, all set before the first Nova call |
 | ⬜ | SB-44 | Nightly check and usage watch | S | SB-46 | Dec 12 | A nightly Lambda in the API stack calls `/health` and reads backend hours, build compute and database size; it emails us when `/health` fails or a limit passes 50% or 80% (`/purge` joins it in Phase 2) |
 | ⏳ | SB-46 | 🎯 API stack on Lambda | M | SB-11, SB-45 | Dec 10 | One SAM template per app deploys the Hono API on a Lambda behind a Function URL (CORS for the app's addresses), the private S3 evidence bucket and the nightly Lambda; `/health` answers through it; rollback by Lambda alias; `api/contract.ts` updated for the API base URL and `Authorization: Bearer` with the user's token, signed off by Kasra; ARCHITECTURE sections 1, 3, 4, 8, 11 and 13 and the README build sections updated |
@@ -112,11 +113,11 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-26 | 🎯 Masking module | S | SB-4 | Dec 9 | SIN-like, card-like (Luhn) and bank-account-like numbers become `[hidden]`; unit tests for each, and for phone numbers and dates that must stay |
-| ⬜ | SB-27 | 🎯 Scripted route stubs | M | SB-5 | Dec 9 | The Hono app returns contract-shaped data for every route, run with plain Node locally, then on the API Lambda once SB-46 lands; scripted turns: "should I" gives the referral, "test distress" the crisis card, turn 2 two replies, turn 5 `roundDone`; `X-Guest-Token` works |
-| ⬜ | SB-28 | 🎯 Postgres tables and real `/health` | S | SB-5, SB-11 | Dec 10 | Migrations in `migrations/` create cases, exhibits, events, rounds, turns (with `question_id`) and metrics as signed off in SB-5, each with its own grants and row-level security policies, and run on deploy in the dev and production apps; a database dump before any destructive one; `/health` returns the version and a real database check |
-| ⬜ | SB-29 | 🎯 Guest mode and the sample case | M | SB-28, SB-42 | Dec 11 | `POST /guest` returns a token and the guest's own copy of the sample case's rows from `sample/seed.json`, never copies of files; events start unapproved; guest rows are written with the Data API's service role and an explicit guest check, and set to delete after 24 hours |
-| ⬜ | SB-30 | 🎯 Read a case and save its timeline | S | SB-28 | Dec 11 | `GET /cases/:id` and `PUT /cases/:id/timeline`, through the Data API as the signed-in user, so row-level security checks ownership (guests: service role plus an explicit guest check) |
+| ✅ | SB-26 | 🎯 Masking module | S | SB-4 | Dec 9 | SIN-like, card-like (Luhn) and bank-account-like numbers become `[hidden]`; unit tests for each, and for phone numbers and dates that must stay |
+| 🔨 | SB-27 | 🎯 Scripted route stubs | M | SB-5 | Dec 9 | The Hono app returns contract-shaped data for every route, run with plain Node locally, then on the API Lambda once SB-46 lands; scripted turns: "should I" gives the referral, "test distress" the crisis card, turn 2 two replies, turn 5 `roundDone`; `X-Guest-Token` works |
+| 🔨 | SB-28 | 🎯 Postgres tables and real `/health` | S | SB-5, SB-11 | Migrations in `migrations/` create cases, exhibits, events, rounds, turns (with `question_id`) and metrics as signed off in SB-5, each with its own grants and row-level security policies, and run on deploy in the dev and production apps; a database dump before any destructive one; `/health` returns the version and a real database check |
+| 🔨 | SB-29 | 🎯 Guest mode and the sample case | M | SB-28, SB-42 | Dec 11 | `POST /guest` returns a token and the guest's own copy of the sample case's rows from `sample/seed.json`, never copies of files; events start unapproved; guest rows are written with the Data API's service role and an explicit guest check, and set to delete after 24 hours |
+| 🔨 | SB-30 | 🎯 Read a case and save its timeline | S | SB-28 | Dec 11 | `GET /cases/:id` and `PUT /cases/:id/timeline`, through the Data API as the signed-in user, so row-level security checks ownership (guests: service role plus an explicit guest check) |
 | ⬜ | SB-31 | 🎯 Rounds and turns | M | SB-14, SB-26, SB-28 | Dec 11 | `POST /rounds` and `POST /turn` call `ai.openRound` and `ai.turn` (canned until SB-43 and SB-17 land), mask and save turns with their question IDs, and return `replies`; `clientTurnId` makes a retry safe; no approved events gives `invalid_input`; 5 rounds per guest token |
 | ⬜ | SB-32 | Better Auth sign-in | M | SB-11 | Dec 12 | Email and password sign-up, sign-in and sign-out with Gen 3's Better Auth; email verification off for the hackathon, password reset through the built-in email; the API checks the user's token on every signed-in route |
 | ⬜ | SB-33 | Evidence upload and read routes | M | SB-14, SB-26, SB-32, SB-46 | Dec 13 | `POST /evidence/upload-url` returns a pre-signed POST in the user's own folder, with a 10 MB limit and a fixed content type; bucket CORS allows only our app's addresses; `POST /evidence/:exhibitId/read` saves masked text and events |
@@ -126,7 +127,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-34 | Six sample evidence files | S | SB-4 | Dec 9 | Real images and PDFs for Sam Rivera's case, dated Nov 3 to Dec 2, 2026: two texts, a thermostat photo, an email, a city notice and a hydro bill with a fake account number; no real logos, agencies or company names; served by the web app as static files |
+| ✅ | SB-34 | Six sample evidence files | S | SB-4 | Real images and PDFs for Sam Rivera's case, dated Nov 3 to Dec 2, 2026: two texts, a thermostat photo, an email, a city notice and a hydro bill with a fake account number; no real logos, agencies or company names; served by the web app as static files |
 | ⬜ | SB-35 | Line up wave 1 testers | M | none | Dec 13 | Sign-up message approved by Mahyar; at least 4 people (12 rounds) booked for Dec 16 to 21 |
 
 ---
@@ -192,8 +193,8 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practiced a lot today. Come back tomorrow." |
-| ⬜ | SB-55 | 🎯 Score and feedback routes | M | SB-31, SB-51 | Dec 15 | `POST /score` ends an open round, calls `ai.score`, saves Clarity on the round and an anonymous metrics row, and returns `metricsId`; a repeat call returns the saved score; `POST /feedback` saves the survey answers and a masked comment on that row |
+| ⬜ | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practised a lot today. Come back tomorrow." |
+| ⬜ | SB-55 | 🎯 Score and feedback routes | M | SB-31, SB-51 | Dec 15 | `POST /score` ends an open round, calls `ai.score`, saves Clarity on the round and an anonymous metrics row, and returns `metricsId`; a repeat call returns the saved score; `POST /feedback` saves the structured survey answers on that row, through an owned, unexpired round (D77) |
 | ⬜ | SB-56 | Delete, extend and purge | M | SB-40, SB-46 | Dec 18 | `DELETE /cases/:id` removes the S3 folder, then the rows, at once; `PATCH /cases/:id` handles the one-time extension; `POST /purge` (shared secret) deletes cases past their date and guest rows over 24 hours, and the nightly Lambda calls it; `POST /guest` also deletes up to 20 expired cases |
 | ⬜ | SB-57 | Hearing pack PDF | M | SB-61 | Dec 20 | `GET /pack/:caseId` builds the PDF (timeline, exhibit list, notes, the approved checklist from `api/checklist.ts` for LTB T6 cases, free legal help links) into S3 and returns a 5-minute link |
 
@@ -225,7 +226,27 @@ The official Terms ask for two things the plan didn't cover yet.
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | 🔨 | SB-66 | 🤖 Proof that the Amplify skill was used to build the app | S | SB-13 (capture it as it happens) | Dec 14 | The Terms ask us to install the Amplify skill "and use it to build the application". `docs/proof/` adds a screenshot or log of the skill guiding a real step of the build, such as creating the Gen 3 apps, and its README lists the steps that used the skill; the main README's Agent Toolkit lines say installed and used; no account IDs, keys or agent names show |
-| 🔨 | SB-67 | 🎨 Landing page readable without JavaScript | S | none | Dec 15 | The Terms' ship gate says the app must be "accessible to both the AI scoring system and human judges". Fetching the page without running scripts (locally now, on the live URL once SB-13 lands) returns the landing page's headline, what Shadowbox does, the three rules and a link to the sample case, plus a page title and description; nothing blocks bots; the app works as before once scripts run |
+| ✅ | SB-67 | 🎨 Landing page readable without JavaScript | S | none | Dec 15 | The Terms' ship gate says the app must be "accessible to both the AI scoring system and human judges". Fetching the page without running scripts (locally now, on the live URL once SB-13 lands) returns the landing page's headline, what Shadowbox does, the three rules and a link to the sample case, plus a page title and description; nothing blocks bots; the app works as before once scripts run |
+
+---
+
+## Design system migration
+
+The front end moves to the Shadowbox design system: its tokens, the Atkinson Hyperlegible and Source Serif 4 fonts, Lucide icons, and the screen flows and voice in its notes. One ticket at a time, each a whole slice that ships working, so no half-moved screen reaches `main`. Each slice passes the SB-62 checks (keyboard, VoiceOver, 320 to 430 px) before it merges. SB-39 goes first whenever Kasra's routes land. Fixed strings stay word for word (the Clarity caption, the guest note, the guard's referral and crisis copy, consent, the checklist, the disclaimer); any other changed wording is listed in the pull request.
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| ✅ | SB-68 | 🎨 Design system foundation | M | SB-67 | Dec 9 | `web/` takes its colors, type, spacing, radius, shadows and motion from the design system's tokens as CSS variables (the day theme); the fonts and the Lucide icons in use are self-hosted with their license files; the design notes and tokens are in `docs/design/` so everyone can follow them; the old tokens and styles are gone; every screen still works; every text and control color pair passes contrast; motion respects reduced motion |
+| ✅ | SB-69 | 🎨 Shared components | M | SB-68 | Dec 10 | App bar, action bar, buttons, text fields, checkboxes, choices, dialogs, sheets, tabs, notices, status chips, empty states, masthead and footer match their design cards, states included; each works with a keyboard and VoiceOver; the old versions are deleted |
+| ✅ | SB-70 | 🎨 Arrive and build the case | L | SB-69 | Dec 11 | Landing (its build-time HTML from SB-67 stays in sync), My cases, New case, and the case's Evidence, Add a file and Timeline check screens follow the design, with its empty, loading, offline and error states; the forward and back slides respect reduced motion |
+| ✅ | SB-71 | 🎨 Rehearse | L | SB-69 | Dec 13 | Before the round, mic setup and the round follow the design: the hearing table with the speaker lit and announced, the part track, the answer dock in voice and typed modes with the word budget, live date and exhibit marks, the timer that counts over without stopping anyone, the leave-round dialog, and a pause when the page goes to the background. The advice and distress screens use the guard's fixed copy word for word |
+| ✅ | SB-72 | 🎨 Between rounds and the pack | M | SB-71 | Dec 14 | Between rounds (the Clarity card, round history, the tester questions, Start round N+1 and Get the hearing pack) and the hearing pack on the phone follow the design; the notes for next time are the scorer's highlights only; the caption shows word for word |
+| ⬜ | SB-73 | 🎨 Night theme | S | SB-72 | Jan 3 | The theme switch and the night tokens; every screen passes contrast in both themes; the app follows the device setting until the person picks one |
+| ✅ | SB-74 | 🎨 Approved copy from the design | S | SB-72 | Dec 9 | The landing uses the design's text (headline "Rehearse your hearing out loud.", the 4 steps, "The lines we hold", the closing line and the free help card), and its build-time HTML, title and description match; the round brief adds the design's intro and 4 delivery tips, without the round length or "Only you can see your practice"; the mic check adds "Shadowbox only gets the words, never a recording." under the voice notice; the crisis card gets the title "Your practice is paused" and a "Text 9-8-8" button, with the guard's text word for word; "Coming soon" is gone from How it works; the app's text uses Canadian spelling |
+| ✅ | SB-75 | 🎨 Ask before the back gesture leaves a round | S | SB-71 | Dec 15 | The browser's back button, the back gesture and Android's Back during a round open "Leave this round?", as the app bar's back does |
+| ✅ | SB-76 | 🎨 Front-end quality pass after the move | S | SB-74, SB-75 | Dec 15 | As SB-64, over all of `web/` after the design move: no dead code, a consistent layout, short notes where they help |
+| ✅ | SB-77 | 🤖 Canadian spelling in the AI module | S | none | Dec 9 | The guard's copy, the question bank and every other line the AI module says use "practise" as a verb ("Want to keep practising"); the guard tests pass |
+| ✅ | SB-78 | 🎨 Drop the optional survey comment | S | none | Dec 9 | The tester questions no longer ask "Anything else? (optional)"; the mock keeps only the structured answers; `comment` is gone from `FeedbackReq` in `api/contract.ts`, as Kasra agreed; tests pass |
 
 ---
 

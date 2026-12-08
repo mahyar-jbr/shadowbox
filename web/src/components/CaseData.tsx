@@ -1,9 +1,12 @@
 /** The Your case data section: delete date, the one-time extension, and Delete my case. */
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { CaseRes } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { DELETE_EXTENSION } from "../copy";
+import { Button } from "./Button";
+import { Notice } from "./notices";
+import { Dialog } from "./overlays";
 import { formatDay, todayInToronto } from "../lib/dates";
 
 const deleteDay = (iso: string) => formatDay(todayInToronto(new Date(iso)));
@@ -16,16 +19,6 @@ export function CaseData(props: { data: CaseRes; onChange: (update: Partial<Case
   const [busy, setBusy] = useState<"extend" | "delete" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [status, setStatus] = useState("");
-  const confirmRef = useRef<HTMLDivElement>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
-  const [focusOn, setFocusOn] = useState<"confirm" | "delete" | null>(null);
-
-  // Move focus after the confirm box opens or closes, so keyboard and screen reader users follow along.
-  useEffect(() => {
-    if (focusOn === "confirm") confirmRef.current?.focus();
-    if (focusOn === "delete") deleteRef.current?.focus();
-  }, [focusOn]);
-
   async function extend() {
     setBusy("extend");
     setProblem(null);
@@ -53,7 +46,7 @@ export function CaseData(props: { data: CaseRes; onChange: (update: Partial<Case
   }
 
   return (
-    <section className="case__section case-data" aria-labelledby="data-title">
+    <section className="case-data" aria-labelledby="data-title">
       <h2 id="data-title">Your case data</h2>
       <p>
         Everything in this case is deleted on <strong>{deleteDay(data.deleteAfter)}</strong>.
@@ -62,9 +55,9 @@ export function CaseData(props: { data: CaseRes; onChange: (update: Partial<Case
       {data.canExtendDelete && (
         <div className="case-data__extend">
           <p>{DELETE_EXTENSION}</p>
-          <button className="button button--secondary" type="button" onClick={() => void extend()} disabled={busy !== null}>
-            {busy === "extend" ? "Saving" : "Keep it until after my hearing"}
-          </button>
+          <Button variant="secondary" onClick={() => void extend()} loading={busy === "extend"} disabled={busy !== null}>
+            {busy === "extend" ? "Saving…" : "Keep it until after my hearing"}
+          </Button>
         </div>
       )}
 
@@ -73,47 +66,35 @@ export function CaseData(props: { data: CaseRes; onChange: (update: Partial<Case
       </p>
 
       {problem && (
-        <div className="notice notice--error" role="alert">
+        <Notice kind="error" level={3}>
           <p>{problem}</p>
-        </div>
+        </Notice>
       )}
 
-      {confirming ? (
-        <div className="case-data__confirm" ref={confirmRef} tabIndex={-1} role="group" aria-labelledby="confirm-title">
-          <p id="confirm-title" className="case-data__confirm-title">
-            Delete this case now?
-          </p>
-          <p>Your files, timeline and practice rounds are deleted right away. This can't be undone.</p>
-          <div className="case-data__actions">
-            <button className="button button--danger" type="button" onClick={() => void deleteCase()} disabled={busy !== null}>
-              {busy === "delete" ? "Deleting" : "Delete my case now"}
-            </button>
-            <button
-              className="button button--secondary"
-              type="button"
-              onClick={() => {
-                setConfirming(false);
-                setFocusOn("delete");
-              }}
-              disabled={busy === "delete"}
-            >
+      <Button variant="danger" onClick={() => setConfirming(true)}>
+        Delete my case
+      </Button>
+
+      <Dialog
+        alert
+        open={confirming}
+        onClose={() => {
+          if (busy !== "delete") setConfirming(false);
+        }}
+        title="Delete this case now?"
+        actions={
+          <>
+            <Button variant="danger" full onClick={() => void deleteCase()} loading={busy === "delete"}>
+              {busy === "delete" ? "Deleting…" : "Delete my case now"}
+            </Button>
+            <Button variant="secondary" full onClick={() => setConfirming(false)} disabled={busy === "delete"}>
               Keep my case
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          ref={deleteRef}
-          className="button button--danger-outline"
-          type="button"
-          onClick={() => {
-            setConfirming(true);
-            setFocusOn("confirm");
-          }}
-        >
-          Delete my case
-        </button>
-      )}
+            </Button>
+          </>
+        }
+      >
+        <p>Your files, timeline and practice rounds are deleted right away. This can't be undone.</p>
+      </Dialog>
     </section>
   );
 }

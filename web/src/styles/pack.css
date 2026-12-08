@@ -1,9 +1,8 @@
-/* The hearing pack: a page that looks like paper on screen and prints without the app around it. */
-
-.pack {
-  display: grid;
-  gap: var(--space-5);
-}
+/*
+  The hearing pack: on the phone, a sheet of paper laid out like the printed pack
+  (docs/design/hearing-pack.md), with the binder's cover as its header band. It prints
+  without the app around it, always in the Day palette.
+*/
 
 .pack__actions {
   display: flex;
@@ -13,103 +12,162 @@
 }
 
 .pack__page {
-  padding: var(--space-5) var(--space-4);
-  border: var(--border-thin) solid var(--color-line-strong);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
 }
 
-.pack__page h3 {
-  margin: var(--space-5) 0 var(--space-2);
-  font-size: var(--text-md);
+/* The band: the only large dark area, so the pack is easy to find in a stack of paper */
+.pack__band {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  background: var(--cover);
+  color: var(--on-cover);
 }
 
-.pack__head p {
+.pack__brand {
   margin: 0;
+  font-size: var(--text-fine);
+  line-height: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .pack__title {
-  margin-bottom: var(--space-2);
-  font-size: var(--text-xl);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-title-2);
+  line-height: 1.875rem;
+  overflow-wrap: anywhere;
 }
 
-.pack__details,
-.pack__empty,
-.pack__foot {
-  color: var(--color-ink-muted);
-  font-size: var(--text-base);
+.pack__body {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-4);
 }
 
-.pack__timeline {
+.pack__body p {
+  margin: 0;
+}
+
+.pack__body h3 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-serif);
+  font-size: var(--text-body);
+  line-height: 1.5rem;
+  font-weight: var(--weight-title);
+}
+
+/* Facts: a label over each value */
+.pack__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--text-label);
+  line-height: 1.375rem;
+}
+
+.pack__facts dt {
+  color: var(--ink-soft);
+}
+
+.pack__facts dd {
+  margin: 0;
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+/* Tables: header over a strong rule, rows divided by hairlines */
+.pack__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-label);
+  line-height: 1.375rem;
+}
+
+.pack__table th {
+  padding: 0 var(--space-2) var(--space-1) 0;
+  border-bottom: var(--border-hair) solid var(--rule-strong);
+  color: var(--ink-soft);
+  font-weight: var(--weight-strong);
+  text-align: left;
+}
+
+.pack__table td {
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border-bottom: var(--border-hair) solid var(--rule);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+/* Dates are bold with tabular figures, never highlighted: the highlighter is for dates said out loud */
+.pack__date {
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The checklist: an empty box before each item, to tick with a pen */
+.pack__boxes {
   display: grid;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
+  font-size: var(--text-label);
+  line-height: 1.375rem;
 }
 
-.pack__timeline li {
+.pack__boxes li {
   display: grid;
-  grid-template-columns: 9.5rem 1fr;
-  gap: var(--space-3);
+  grid-template-columns: 1rem 1fr;
+  gap: var(--space-2);
 }
 
-.pack__timeline time {
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-}
-
-@media (max-width: 30rem) {
-  .pack__timeline li {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-}
-
-.pack__exhibits {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-base);
-}
-
-.pack__exhibits th,
-.pack__exhibits td {
-  padding: var(--space-2);
-  border-bottom: var(--border-thin) solid var(--color-line);
-  text-align: left;
-  vertical-align: top;
-}
-
-.pack__exhibits td:first-child {
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
+.pack__boxes li::before {
+  content: "";
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: 0.2rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
 }
 
 .pack__notes {
+  min-height: 4rem;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-hair) solid var(--rule-strong);
+  border-radius: var(--radius-chip);
   white-space: pre-wrap;
+  font-size: var(--text-label);
 }
 
-.pack__checklist,
+.pack__empty,
+.pack__foot {
+  color: var(--ink-soft);
+}
+
 .pack__help {
+  display: grid;
+  gap: var(--space-1);
   margin: 0;
-  padding-left: var(--space-5);
-  font-size: var(--text-base);
-}
-
-.pack__checklist li + li {
-  margin-top: var(--space-2);
-}
-
-.pack__help {
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-label);
+  line-height: 1.375rem;
   overflow-wrap: anywhere;
 }
 
 .pack__foot {
-  margin: var(--space-5) 0 0;
-}
-
-.pack__saved {
-  margin: 0;
+  padding-top: var(--space-2);
+  border-top: var(--border-hair) solid var(--rule);
+  font-size: var(--text-fine);
+  line-height: 1.25rem;
 }
 
 .pack__notes-form {
@@ -117,12 +175,17 @@
   gap: var(--space-3);
 }
 
+.pack__saved:empty {
+  display: none;
+}
+
 @media print {
-  .shell__header,
-  .shell__footer,
   .skip-link,
-  .pack__controls,
-  .pack__notes-form {
+  .shell > .sb-footer,
+  .pack .sb-masthead,
+  .pack .sb-actionbar,
+  .pack__notes-form,
+  .pack .page > p[role="status"] {
     display: none !important;
   }
 
@@ -130,8 +193,17 @@
     background: #fff;
   }
 
-  .pack__page {
+  .pack .page {
     padding: 0;
-    border: 0;
+  }
+
+  .pack__page {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .pack__band {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

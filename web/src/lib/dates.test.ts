@@ -1,5 +1,5 @@
 /** Tests that calendar days never shift with the device's time zone. */
-import { byDay, formatDay, isDay, todayInToronto } from "./dates";
+import { byDay, formatDay, hearingLine, isDay, leafParts, shortDay, todayInToronto } from "./dates";
 
 const originalTz = process.env.TZ;
 afterEach(() => {
@@ -43,5 +43,19 @@ describe("todayInToronto", () => {
   it("is still yesterday in Toronto just after midnight UTC", () => {
     expect(todayInToronto(new Date("2026-11-04T03:30:00Z"))).toBe("2026-11-03");
     expect(todayInToronto(new Date("2026-11-04T05:30:00Z"))).toBe("2026-11-04");
+  });
+});
+
+describe("hearingLine", () => {
+  it("counts the days to the hearing as calendar days", () => {
+    expect(hearingLine("2027-01-20", "2026-12-07")).toMatchObject({ text: "Hearing on January 20, 2027", chip: "in 44 days" });
+    expect(hearingLine("2026-12-08", "2026-12-07", true)).toMatchObject({ text: "Hearing on Dec 8, 2026", chip: "tomorrow" });
+    expect(hearingLine("2026-12-07", "2026-12-07")).toMatchObject({ text: "Hearing today, December 7, 2026", chip: null });
+    expect(hearingLine("2026-12-01", "2026-12-07")).toMatchObject({ text: "Hearing was on December 1, 2026", chip: null });
+  });
+
+  it("draws a calendar leaf from the day itself", () => {
+    expect(leafParts("2027-01-20")).toEqual({ month: "Jan", date: 20, weekday: "Wed" });
+    expect(shortDay("2026-11-03")).toBe("Nov 3");
   });
 });

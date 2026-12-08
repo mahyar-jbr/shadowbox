@@ -1,9 +1,11 @@
-/** Tests for the case data section: delete date, extension and Delete my case. */
+/** Tests for Case settings: the delete date, the one-time extension, and Delete my case. */
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { api, configureApi, ensureGuest } from "../api/client";
 import { createMockFetch } from "../api/mock";
+import { AuthProvider } from "../auth/AuthContext";
+import { createMockAuth } from "../auth/mockAuth";
 import { formatDay, todayInToronto } from "../lib/dates";
 import { CaseScreen } from "./CaseScreen";
 import { MyCases } from "./MyCases";
@@ -21,22 +23,30 @@ async function makeCase(hearingDate?: string) {
   return c.id;
 }
 
-function renderCase(id: string) {
+/** Opens your own case and its Case settings sheet. */
+async function renderCase(id: string) {
+  const auth = createMockAuth();
+  await auth.signUp("sam@example.test", "warm-home-2026");
   render(
-    <MemoryRouter initialEntries={[`/cases/${id}`]}>
-      <Routes>
-        <Route path="cases/:id" element={<CaseScreen />} />
-        <Route path="cases" element={<MyCases />} />
-      </Routes>
-    </MemoryRouter>,
+    <AuthProvider client={auth}>
+      <MemoryRouter initialEntries={[`/cases/${id}`]}>
+        <Routes>
+          <Route path="cases/:id" element={<CaseScreen />} />
+          <Route path="cases/:id/practice" element={<CaseScreen tab="practice" />} />
+          <Route path="cases" element={<MyCases />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
   );
+  const settings = await screen.findByRole("button", { name: "Case settings" }, { timeout: 2000 }).catch(() => null);
+  if (settings) await userEvent.click(settings);
 }
 
 const section = () => screen.getByRole("region", { name: "Your case data" });
 
 it("shows the delete date, and offers the one-time extension when the hearing is later", async () => {
   const hearing = dayFromNow(45);
-  renderCase(await makeCase(hearing));
+  await renderCase(await makeCase(hearing));
   await screen.findByRole("region", { name: "Your case data" });
   expect(section().textContent).toContain(`deleted on ${formatDay(dayFromNow(30))}`);
   expect(
@@ -53,38 +63,59 @@ it("shows the delete date, and offers the one-time extension when the hearing is
 });
 
 it("caps the extension at 60 days after the case started", async () => {
-  renderCase(await makeCase(dayFromNow(90)));
+  await renderCase(await makeCase(dayFromNow(90)));
   await userEvent.click(await screen.findByRole("button", { name: "Keep it until after my hearing" }));
   expect(await within(section()).findByText(`Your case is now kept until ${formatDay(dayFromNow(60))}.`)).toBeTruthy();
 });
 
 it("doesn't offer the extension when the hearing is before the delete date, or unknown", async () => {
-  renderCase(await makeCase(dayFromNow(10)));
+  await renderCase(await makeCase(dayFromNow(10)));
   await screen.findByRole("region", { name: "Your case data" });
   expect(screen.queryByRole("button", { name: "Keep it until after my hearing" })).toBeNull();
 });
 
 it("asks before deleting, then deletes and says so", async () => {
   const id = await makeCase();
-  renderCase(id);
+  await renderCase(id);
   await userEvent.click(await screen.findByRole("button", { name: "Delete my case" }));
-  const confirm = screen.getByRole("group", { name: "Delete this case now?" });
+  const confirm = screen.getByRole("alertdialog", { name: "Delete this case now?" });
   expect(document.activeElement).toBe(confirm);
+  expect(confirm.getAttribute("aria-modal")).toBe("true");
   expect(confirm.textContent).toContain("This can't be undone.");
 
+  // Tab stays inside the dialog, and Keep my case gives focus back to the button that opened it.
+  await userEvent.tab();
+  await userEvent.tab();
+  await userEvent.tab();
+  expect(confirm.contains(document.activeElement)).toBe(true);
   await userEvent.click(within(confirm).getByRole("button", { name: "Keep my case" }));
-  await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete my case" })));
+  await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete my case" }));
+
+  await userEvent.click(screen.getByRole("button", { name: "Delete my case" }));
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
   await userEvent.click(screen.getByRole("button", { name: "Delete my case" }));
   await userEvent.click(screen.getByRole("button", { name: "Delete my case now" }));
   expect(await screen.findByText('"No heat" was deleted, with its files, timeline and practice rounds.')).toBeTruthy();
-  expect(await screen.findByText("No cases yet. Start one when you're ready.")).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "No cases yet" })).toBeTruthy();
   await expect(api("GET /cases/:id", { params: { id } })).rejects.toMatchObject({ code: "not_found" });
 });
 
-it("has no delete button on the sample case, which goes by itself after 24 hours", async () => {
+it("has no settings or delete button on the sample case, which goes by itself after 24 hours", async () => {
   configureApi({ getAuthToken: async () => null });
-  renderCase((await ensureGuest()).sampleCaseId);
+  const sample = (await ensureGuest()).sampleCaseId;
+  render(
+    <AuthProvider client={createMockAuth()}>
+      <MemoryRouter initialEntries={[`/cases/${sample}/practice`]}>
+        <Routes>
+          <Route path="cases/:id/practice" element={<CaseScreen tab="practice" />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
+  );
   expect(await screen.findByText("The sample case and your practice answers are deleted after 24 hours.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Delete my case" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Case settings" })).toBeNull();
 });

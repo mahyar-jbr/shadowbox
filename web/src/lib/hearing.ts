@@ -1,5 +1,8 @@
-/** Words for the practice hearing: phase names, speaker names, answer labels and the typed word budget. */
-import type { CaseType, NextTurn, NextTurnInfo, Phase, Speaker } from "../../../api/contract";
+/**
+ * The practice hearing in words: its parts in order, the answer box's label, the typed word
+ * budget, the four Clarity checks, the date and exhibit marks in the person's words, and timecodes.
+ */
+import type { CaseType, ClarityChecks, NextTurn, NextTurnInfo, Phase, Speaker } from "../../../api/contract";
 import { TYPED_WORDS_PER_MINUTE } from "../../../api/contract";
 
 /** The LTB's public order, as the user sees it. */
@@ -12,15 +15,8 @@ export const PHASES: { id: Phase; label: string }[] = [
   { id: "closing", label: "Closing" },
 ];
 
-/** "Part 3 of 6: Tenant's side" */
-export function phaseLine(phase: Phase): string {
-  const index = PHASES.findIndex((p) => p.id === phase);
-  const label = PHASES[index]?.label ?? "";
-  return `Part ${index + 1} of ${PHASES.length}: ${label}`;
-}
-
 /** What each speaker is called on screen, for each kind of hearing. */
-export function speakerName(speaker: Speaker, caseType: CaseType = "LTB_T6"): string {
+function speakerName(speaker: Speaker, caseType: CaseType = "LTB_T6"): string {
   if (speaker === "user") return "You";
   if (speaker === "adjudicator") return caseType === "SMALL_CLAIMS" ? "Deputy judge" : "Adjudicator";
   return caseType === "SMALL_CLAIMS" ? "The other side" : "Landlord's representative";
@@ -51,4 +47,44 @@ export function budgetLine(count: number, next: NextTurnInfo): string {
   const minutes = Math.round(next.timeLimitSec / 60);
   const span = minutes === 1 ? "one minute" : minutes === 3 ? "three minutes" : `${minutes} minutes`;
   return `${count} words. About ${budget} fit in ${span}.`;
+}
+
+/** The four things Clarity counts, in the order they're named everywhere: the brief, the card, the pack. */
+export const CLARITY_CHECKS: { key: keyof ClarityChecks; name: string; what: string }[] = [
+  { key: "dates", name: "Dates", what: "Said real dates" },
+  { key: "exhibits", name: "Exhibits", what: "Named evidence by its number" },
+  { key: "answers", name: "Answers", what: "Answered the question asked" },
+  { key: "time", name: "Time", what: "Kept to time" },
+];
+
+const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec";
+const DATE = `(?:${MONTHS})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?`;
+const NUMBER = "\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten";
+const EXHIBIT = `exhibit\\s+(?:number\\s+)?(?:${NUMBER})`;
+const MARKS = new RegExp(`\\b(${DATE})\\b|\\b(${EXHIBIT})\\b`, "gi");
+
+/** A piece of the person's own words: plain text, a date they said, or an exhibit they named. */
+export type MarkedPart = string | { date: string } | { exhibit: string };
+
+/**
+ * Splits the person's words so their dates get the highlighter and their exhibit numbers the
+ * sticker. Display only: the scorer decides what counts. Only ever used on the person's own turns.
+ */
+export function markParts(text: string): MarkedPart[] {
+  const parts: MarkedPart[] = [];
+  let last = 0;
+  for (const m of text.matchAll(MARKS)) {
+    const at = m.index ?? 0;
+    if (at > last) parts.push(text.slice(last, at));
+    parts.push(m[1] ? { date: m[1] } : { exhibit: m[2]! });
+    last = at + m[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
+
+/** "1:08": when a turn started in the round, for the record's margin. */
+export function timecode(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }

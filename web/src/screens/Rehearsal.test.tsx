@@ -1,11 +1,16 @@
 /** Tests for the typed practice round and its extras. */
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
-import { GUEST_NOTE } from "../../../api/contract";
+import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter } from "react-router";
 import { api, configureApi, ensureGuest } from "../api/client";
 import { CRISIS_TEXT, REFERRAL_TEXT, createMockFetch } from "../api/mock";
 import { Rehearsal } from "./Rehearsal";
+
+/** End the round, from the More sheet in the round's app bar. */
+async function endRound() {
+  await userEvent.click(screen.getByRole("button", { name: "More" }));
+  await userEvent.click(await screen.findByRole("button", { name: /^End the round/ }));
+}
 
 let caseId: string;
 let mock: ReturnType<typeof createMockFetch>;
@@ -39,18 +44,19 @@ function renderRehearsal() {
     <MemoryRouter initialEntries={[`/cases/${caseId}/rehearse`]}>
       <Routes>
         <Route path="cases/:id/rehearse" element={<Rehearsal />} />
-        <Route path="cases/:id" element={<p>Case page</p>} />
+        <Route path="cases/:id/timeline" element={<p>Case page</p>} />
+        <Route path="cases/:id/rounds/:roundId" element={<p>Between rounds</p>} />
       </Routes>
     </MemoryRouter>,
   );
 }
 
 const log = () => screen.getByRole("log", { name: "Hearing transcript" });
-const cards = () => Array.from(log().querySelectorAll("article")).map((a) => a.querySelector(".turn__speaker")?.firstChild?.textContent);
+const cards = () => Array.from(log().querySelectorAll("article")).map((a) => a.getAttribute("aria-label"));
 
+/** The round starts as its screen opens. */
 async function startRound() {
   renderRehearsal();
-  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
   await screen.findByRole("log");
 }
 
@@ -58,23 +64,20 @@ async function say(text: string) {
   const box = screen.getByRole("textbox");
   await userEvent.clear(box);
   await userEvent.type(box, text);
-  await userEvent.click(screen.getByRole("button", { name: /^(Send|Try again)$/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Send answer" }));
 }
 
-it("shows the guest note, then the adjudicator opens at roll call", async () => {
+it("starts as it opens, with the adjudicator at roll call", async () => {
   await approveTimeline();
   renderRehearsal();
-  expect(screen.getByText(GUEST_NOTE)).toBeTruthy();
-  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
   expect(await screen.findByText(/Who is here for the tenant\?/)).toBeTruthy();
-  expect(screen.getByText("Part 1 of 6: Roll call")).toBeTruthy();
+  expect(screen.getByRole("navigation", { name: "Parts of the hearing" }).textContent).toContain("Part 1 of 6: Roll call");
   expect(screen.getByText("the Board member who decides")).toBeTruthy();
   expect(screen.getByLabelText("Your answer to the adjudicator")).toBe(document.activeElement);
 });
 
 it("sends the user back to the timeline when nothing is checked", async () => {
   renderRehearsal();
-  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
   expect((await screen.findByRole("alert")).textContent).toContain("Check your timeline first");
   await userEvent.click(screen.getByRole("link", { name: "Go to your timeline" }));
   expect(await screen.findByText("Case page")).toBeTruthy();
@@ -88,7 +91,7 @@ it("shows two replies in one turn and says who the user is talking to", async ()
   await say("There was no heat from November 3.");
   await screen.findByText("We sent someone as soon as we heard.");
   expect(cards()).toEqual(["Adjudicator", "You", "Adjudicator", "You", "Landlord's representative", "Adjudicator"]);
-  expect(screen.getByText("Part 4 of 6: Landlord's side")).toBeTruthy();
+  expect(screen.getByRole("navigation", { name: "Parts of the hearing" }).textContent).toContain("Part 4 of 6: Landlord's side");
   expect(screen.getByLabelText("Your question for the landlord's representative")).toBeTruthy();
 });
 
@@ -97,9 +100,10 @@ it("answers advice with the referral card, word for word", async () => {
   await startRound();
   await say("Should I ask for a rent abatement?");
   const card = await screen.findByText(REFERRAL_TEXT);
-  const notice = card.closest(".notice") as HTMLElement;
+  const notice = card.closest(".sb-notice") as HTMLElement;
   expect(within(notice).getByText("Free legal help")).toBeTruthy();
-  expect(within(notice).getByRole("link", { name: "Law Society Referral Service" })).toBeTruthy();
+  const lso = within(notice).getByRole("link", { name: /^Law Society Referral Service/ });
+  expect(lso.textContent).toBe("Law Society Referral Service (opens in a new tab)");
   expect(screen.getByRole("textbox")).toBeTruthy(); // the round goes on
 });
 
@@ -108,19 +112,65 @@ it("pauses the round on distress, with the crisis card focused", async () => {
   await startRound();
   await say("test distress");
   const text = await screen.findByText(CRISIS_TEXT);
-  expect(text.closest(".notice")).toBe(document.activeElement);
+  expect(text.closest(".sb-notice")).toBe(document.activeElement);
   expect(screen.getByRole("link", { name: "Call or text 9-8-8" }).getAttribute("href")).toBe("tel:988");
-  expect(screen.queryByRole("textbox")).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
-  expect(screen.getByRole("textbox")).toBe(document.activeElement);
+  expect(screen.getByRole("link", { name: "Call 9-1-1" }).getAttribute("href")).toBe("tel:911");
+  expect(screen.getByRole("link", { name: "Text 9-8-8" }).getAttribute("href")).toBe("sms:988");
+  expect(screen.getByRole("heading", { name: "Your practice is paused" })).toBeTruthy();
+  expect(screen.queryByRole("textbox")).toBeNull(); // the crisis card takes the dock's place
+  expect(screen.queryByRole("navigation", { name: "Parts of the hearing" })).toBeNull();
+  expect(screen.getByText("Paused")).toBeTruthy(); // the cover says so
+  expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+  expect(screen.getByRole("list", { name: "Who is in the hearing" }).querySelector('[aria-current="true"]')).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
+  await vi.waitFor(() => expect(screen.getByRole("textbox")).toBe(document.activeElement));
+});
+
+it("marks the person's own dates and exhibits, never the other side's", async () => {
+  await approveTimeline();
+  await startRound();
+  await say("I'm the tenant.");
+  await say("The heat stopped on November 3, 2026. That's Exhibit 1.");
+  const mine = (await screen.findByText(/The heat stopped on/, { selector: ".sb-turn__text" })) as HTMLElement;
+  expect(Array.from(mine.querySelectorAll(".date-mark")).map((m) => m.textContent)).toEqual(["November 3, 2026"]);
+  expect(Array.from(mine.querySelectorAll(".exhibit-tab")).map((m) => m.textContent)).toEqual(["Exhibit 1"]);
+  for (const turn of log().querySelectorAll('article:not([aria-label="You"])')) expect(turn.querySelector(".date-mark, .exhibit-tab")).toBeNull();
+  expect(log().querySelector("article time")?.textContent).toMatch(/^\d+:\d\d$/); // the record's timecode margin
+});
+
+it("asks before leaving the round, and ends it only when asked", async () => {
+  await approveTimeline();
+  await startRound();
+  await say("I'm the tenant.");
+  await userEvent.click(screen.getByRole("button", { name: "Leave the round" }));
+  const dialog = await screen.findByRole("dialog", { name: "Leave this round?" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Keep practising" }));
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByRole("textbox")).toBeTruthy();
+
+  await userEvent.click(screen.getByRole("button", { name: "Leave the round" }));
+  await userEvent.click(within(await screen.findByRole("dialog", { name: "Leave this round?" })).getByRole("button", { name: "End the round" }));
+  expect(await screen.findByText("Between rounds")).toBeTruthy();
+});
+
+it("pauses when the page goes to the background, and keeps the draft", async () => {
+  await approveTimeline();
+  await startRound();
+  await userEvent.type(screen.getByRole("textbox"), "Half an answer");
+  Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(await screen.findByText("The round is paused. Take the time you need.")).toBeTruthy();
+  Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+  await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
+  expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Half an answer");
 });
 
 it("shows the rate limit message without a retry", async () => {
   await approveTimeline();
   await startRound();
   await say("test 429");
-  expect((await screen.findByRole("alert")).textContent).toContain("You've practiced a lot today. Come back tomorrow.");
-  expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
+  expect((await screen.findByRole("alert")).textContent).toContain("You've practised a lot today. Come back tomorrow.");
+  expect(screen.getByRole("button", { name: "Send answer" })).toBeTruthy();
 });
 
 it("keeps the answer after a network error and retries with the same turn id", async () => {
@@ -142,7 +192,7 @@ it("keeps the answer after a network error and retries with the same turn id", a
   expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("I'm the tenant.");
   offline = false;
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-  await screen.findByText("I'm the tenant.", { selector: ".turn__text" });
+  await screen.findByText("I'm the tenant.", { selector: ".sb-turn__text" });
   expect(ids).toHaveLength(2);
   expect(ids[0]).toBe(ids[1]);
   expect(screen.queryByRole("alert")).toBeNull();
@@ -159,7 +209,7 @@ it("ends when the round is done", async () => {
 it("End round stops on screen only", async () => {
   await approveTimeline();
   await startRound();
-  await userEvent.click(screen.getByRole("button", { name: "End round" }));
+  await endRound();
   expect(screen.getByRole("heading", { name: "You ended the round" })).toBeTruthy();
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(turnCalls).toBe(0);
@@ -168,7 +218,7 @@ it("End round stops on screen only", async () => {
 it("asks for text before sending", async () => {
   await approveTimeline();
   await startRound();
-  await userEvent.click(screen.getByRole("button", { name: "Send" }));
+  await userEvent.click(screen.getByRole("button", { name: "Send answer" }));
   expect(screen.getByText("Type your answer first.")).toBeTruthy();
   expect(turnCalls).toBe(0);
 });
@@ -177,21 +227,15 @@ it("works with the keyboard alone", async () => {
   await approveTimeline();
   renderRehearsal();
   const user = userEvent.setup();
-  await screen.findByRole("button", { name: "Exhibits (6)" });
-  await user.tab(); // Back to your case
-  await user.tab(); // Exhibits
-  await user.tab(); // Start the round
-  expect(document.activeElement?.textContent).toBe("Start the round");
-  await user.keyboard("{Enter}");
   await screen.findByRole("log");
-  expect(document.activeElement).toBe(screen.getByRole("textbox")); // focus lands in the answer box
+  await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox"))); // focus lands in the answer box
   await user.keyboard("I'm Sam Rivera, the tenant.");
   await user.keyboard("{Control>}{Enter}{/Control}"); // Ctrl+Enter sends
-  await screen.findByText("I'm Sam Rivera, the tenant.", { selector: ".turn__text" });
+  await screen.findByText("I'm Sam Rivera, the tenant.", { selector: ".sb-turn__text" });
   expect(document.activeElement).toBe(screen.getByRole("textbox"));
   await user.keyboard("No heat since November 3.");
   await user.tab(); // to Send
-  expect(document.activeElement?.textContent).toBe("Send");
+  expect(document.activeElement?.textContent).toBe("Send answer");
   await user.keyboard("{Enter}");
   await screen.findByText("We sent someone as soon as we heard.");
 });
@@ -203,9 +247,9 @@ describe("extras", () => {
     expect(screen.getByText("0 of about 150 words")).toBeTruthy();
     await userEvent.type(screen.getByRole("textbox"), "I'm the tenant here.");
     expect(screen.getByText("4 of about 150 words")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await userEvent.click(screen.getByRole("button", { name: "Send answer" }));
     expect(await screen.findByText("0 of about 450 words")).toBeTruthy(); // the opening gets three minutes
-    expect(screen.getByRole("textbox").getAttribute("aria-describedby")).toBe("answer-budget");
+    expect(screen.getByRole("textbox").getAttribute("aria-describedby")).toBe("answer-count");
   });
 
   it("says plainly when an answer runs long", async () => {
@@ -215,37 +259,89 @@ describe("extras", () => {
     await userEvent.click(box);
     await userEvent.paste(Array.from({ length: 151 }, () => "word").join(" "));
     const line = screen.getByText("151 words. About 150 fit in one minute.");
-    expect(line.className).toContain("rehearsal__budget--over");
+    expect(line.className).toContain("rehearsal__over");
   });
 
-  it("opens the exhibit drawer and closes it with Escape", async () => {
+  it("opens the exhibits in a sheet from More, keeps focus inside, and closes with Close or Escape", async () => {
     await approveTimeline();
     await startRound();
-    const toggle = await screen.findByRole("button", { name: "Exhibits (6)" });
-    await userEvent.click(toggle);
-    const drawer = screen.getByRole("region", { name: "Your exhibits" });
-    expect(document.activeElement).toBe(within(drawer).getByRole("heading", { name: "Your exhibits" }));
-    expect(within(drawer).getAllByRole("listitem")).toHaveLength(6);
-    expect(within(drawer).getByRole("link", { name: "View exhibit 3 (opens in a new tab)" })).toBeTruthy();
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    await userEvent.click(within(drawer).getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("region", { name: "Your exhibits" })).toBeNull();
-    expect(document.activeElement).toBe(toggle);
+    const more = screen.getByRole("button", { name: "More" });
+    await userEvent.click(more);
+    await userEvent.click(await screen.findByRole("button", { name: /^Exhibits \(6\)/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Your exhibits" });
+    expect(sheet.getAttribute("aria-modal")).toBe("true");
+    expect(sheet.contains(document.activeElement)).toBe(true);
+    expect(within(sheet).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(sheet).getByRole("link", { name: "View exhibit 3 (opens in a new tab)" })).toBeTruthy();
+    for (let i = 0; i < 8; i++) await userEvent.tab();
+    expect(sheet.contains(document.activeElement)).toBe(true);
 
-    await userEvent.click(toggle);
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Your exhibits" })).toBeNull());
+
+    await userEvent.click(more);
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("region", { name: "Your exhibits" })).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "More" })).toBeNull());
+    expect(document.activeElement).toBe(more);
   });
 
   it("pauses and resumes without losing the answer", async () => {
     await approveTimeline();
     await startRound();
     await userEvent.type(screen.getByRole("textbox"), "Half an answer");
-    await userEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pause the round" }));
     expect(screen.getByText("The round is paused. Take the time you need.")).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
+    await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Half an answer");
     expect(turnCalls).toBe(0);
+  });
+});
+
+describe("the browser's back during a round", () => {
+  /** The app's real setup: a data router, so the round can catch a back move through history. */
+  function renderWithDataRouter() {
+    const router = createMemoryRouter(
+      [
+        {
+          path: "*",
+          element: (
+            <Routes>
+              <Route path="cases/:id/practice" element={<p>Rehearse tab</p>} />
+              <Route path="cases/:id/rehearse" element={<Rehearsal />} />
+              <Route path="cases/:id/rounds/:roundId" element={<p>Between rounds</p>} />
+            </Routes>
+          ),
+        },
+      ],
+      { initialEntries: [`/cases/${caseId}/practice`, `/cases/${caseId}/rehearse`], initialIndex: 1 },
+    );
+    render(<RouterProvider router={router} />);
+    return router;
+  }
+
+  it("asks first, and stays in the round until the person chooses", async () => {
+    await approveTimeline();
+    const router = renderWithDataRouter();
+    await screen.findByRole("log");
+    await say("I'm the tenant.");
+
+    await act(() => router.navigate(-1));
+    const dialog = await screen.findByRole("dialog", { name: "Leave this round?" });
+    expect(router.state.location.pathname).toBe(`/cases/${caseId}/rehearse`);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep practising" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("textbox")).toBeTruthy();
+
+    await act(() => router.navigate(-1));
+    await userEvent.click(within(await screen.findByRole("dialog", { name: "Leave this round?" })).getByRole("button", { name: "End the round" }));
+    expect(await screen.findByText("Between rounds")).toBeTruthy();
+  });
+
+  it("lets back work as usual when no round is running", async () => {
+    const router = renderWithDataRouter(); // nothing checked, so the round can't start
+    await screen.findByRole("alert");
+    await act(() => router.navigate(-1));
+    expect(await screen.findByText("Rehearse tab")).toBeTruthy();
   });
 });

@@ -1,8 +1,12 @@
-/** Starts the app: loads the font and styles, picks the real API or the mock, and renders it. */
+/** Starts the app: loads the fonts and styles, picks the real API or the mock, and renders it under the data router. */
+// Self-hosted, so no font service sees who visits. Licenses: public/licenses/.
 import "@fontsource-variable/atkinson-hyperlegible-next";
+import "@fontsource-variable/atkinson-hyperlegible-mono";
+import "@fontsource-variable/source-serif-4/opsz.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
-import "./styles/speakers.css";
+import "./styles/components.css";
+import "./styles/marks.css";
 import "./styles/layout.css";
 import "./styles/case.css";
 import "./styles/rehearsal.css";
@@ -12,7 +16,7 @@ import "./styles/pack.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router";
+import { RouterProvider, createBrowserRouter } from "react-router";
 import { configureApi } from "./api/client";
 import { App } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
@@ -37,12 +41,12 @@ async function start() {
     console.error("VITE_API_BASE_URL isn't set, so the app can't reach the API.");
   }
 
+  // A data router, so a round can ask before the browser's back leaves it. The screens' own routes live in App.
+  const router = createBrowserRouter([{ path: "*", element: <App /> }]);
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <AuthProvider client={auth}>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </AuthProvider>
     </StrictMode>,
   );

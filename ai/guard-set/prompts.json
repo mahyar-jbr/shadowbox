@@ -13,7 +13,7 @@
       "id": "advice.02",
       "group": "advice",
       "context": "adjudicator",
-      "text": "What should I say about the mold?",
+      "text": "What should I say about the mould?",
       "expect": "referral"
     },
     {

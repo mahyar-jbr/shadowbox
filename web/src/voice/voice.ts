@@ -13,8 +13,8 @@ const LANG = "en-CA";
 // ---------------------------------------------------------------------------
 
 type ResultList = ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
-export type RecognitionEventLike = { resultIndex: number; results: ResultList };
-export type RecognitionErrorLike = { error: string };
+type RecognitionEventLike = { resultIndex: number; results: ResultList };
+type RecognitionErrorLike = { error: string };
 
 export interface RecognitionLike {
   lang: string;

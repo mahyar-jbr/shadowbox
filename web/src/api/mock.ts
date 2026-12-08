@@ -35,7 +35,7 @@ import type { UploadFn } from "./client";
 import { CRISIS_LINE, LEGAL_HELP } from "../copy";
 
 export const REFERRAL_TEXT =
-  "I can't give legal advice. For free help, talk to Tenant Duty Counsel on your hearing day, a community legal clinic, or the Law Society Referral Service. Want to keep practicing?";
+  "I can't give legal advice. For free help, talk to Tenant Duty Counsel on your hearing day, a community legal clinic, or the Law Society Referral Service. Want to keep practising?";
 
 export const CRISIS_TEXT = CRISIS_LINE;
 
@@ -323,7 +323,7 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
     if (round.done) return fail(400, "invalid_input", "This round is over. Start a new one.");
 
     const text = req.text.toLowerCase();
-    if (text.includes("test 429")) return fail(429, "rate_limited", "You've practiced a lot today. Come back tomorrow.");
+    if (text.includes("test 429")) return fail(429, "rate_limited", "You've practised a lot today. Come back tomorrow.");
     if (text.includes("test error")) return fail(500, "server_error", "Something went wrong on our side. Try again in a minute.");
 
     round.seq++; // the user's own turn
@@ -433,9 +433,10 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
       return json(200, res);
     }
     if (route === "POST /feedback") {
-      const req = body as FeedbackReq;
-      if (!req.metricsId || !(req.morePrepared >= 1 && req.morePrepared <= 5)) return fail(400, "invalid_input", "Pick an answer for each question.");
-      feedback.push(req);
+      const { metricsId, morePrepared, feltLikeAdvice } = body as FeedbackReq;
+      if (!metricsId || !(morePrepared >= 1 && morePrepared <= 5)) return fail(400, "invalid_input", "Pick an answer for each question.");
+      // Only the structured answers are kept, as in the real table; anything else sent along is dropped.
+      feedback.push({ metricsId, morePrepared, feltLikeAdvice });
       return json(200, { saved: true });
     }
     return fail(404, "not_found", `The mock has no route for ${route}.`);

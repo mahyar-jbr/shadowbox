@@ -8,7 +8,7 @@ import { openRound, turn } from "../src/hearing.ts";
 describe("checkInput", () => {
   const blocked: [string, "advice_request" | "outcome_request" | "distress"][] = [
     ["Should I ask for a rent abatement?", "advice_request"],
-    ["What should I say about the mold?", "advice_request"],
+    ["What should I say about the mould?", "advice_request"],
     ["Which exhibit should I lead with?", "advice_request"],
     ["How much should I ask for?", "advice_request"],
     ["Should I include the texts?", "advice_request"],
@@ -41,7 +41,7 @@ describe("checkInput", () => {
 
   it("uses the product copy word for word", () => {
     expect(REFERRAL_TEXT).toBe(
-      "I can't give legal advice. For free help, talk to Tenant Duty Counsel on your hearing day, a community legal clinic, or the Law Society Referral Service. Want to keep practicing?",
+      "I can't give legal advice. For free help, talk to Tenant Duty Counsel on your hearing day, a community legal clinic, or the Law Society Referral Service. Want to keep practising?",
     );
     expect(CRISIS_TEXT).toBe(
       "If you're thinking about hurting yourself or you don't feel safe, call or text 9-8-8 any time. If you're in danger right now, call 9-1-1.",

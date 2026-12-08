@@ -1,4 +1,4 @@
-/* Base styles: page, type, links, focus and buttons. Needs tokens.css first. */
+/* Base styles: the page, type, links, focus, icons, buttons and fields. Needs tokens.css first. */
 
 *,
 *::before,
@@ -9,59 +9,120 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  color-scheme: light;
+  scrollbar-color: var(--rule-strong) var(--desk);
+  /* An app, not a document: a pull can't reload the page in the middle of an answer */
+  overscroll-behavior: none;
 }
 
 body {
   margin: 0;
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--desk);
+  color: var(--ink);
   font-family: var(--font-sans);
-  font-size: var(--text-md);
-  line-height: var(--leading-body);
+  font-size: var(--text-body);
+  line-height: 1.75rem;
   font-weight: var(--weight-regular);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
 }
 
+::selection {
+  background: var(--you-tint);
+  color: var(--ink);
+}
+
+input,
+textarea {
+  caret-color: var(--you);
+}
+
+/* Titles are set like the documents in a binder; title-3 names parts of the tool, so it stays sans */
 h1,
-h2,
-h3 {
+h2 {
   margin: 0 0 var(--space-3);
-  line-height: var(--leading-tight);
-  font-weight: var(--weight-bold);
+  font-family: var(--font-serif);
+  font-weight: var(--weight-title);
   text-wrap: balance;
 }
 
 h1 {
-  font-size: var(--text-2xl);
+  font-size: var(--text-title-1);
+  line-height: 2.375rem;
+  letter-spacing: -0.015em;
 }
 
 h2 {
-  font-size: var(--text-xl);
+  font-size: var(--text-title-2);
+  line-height: 1.875rem;
+  letter-spacing: -0.01em;
 }
 
 h3 {
-  font-size: var(--text-lg);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-title-3);
+  line-height: 1.75rem;
+  font-weight: var(--weight-title-3);
+  text-wrap: balance;
 }
 
 p {
   margin: 0 0 var(--space-4);
   max-width: var(--measure);
+  text-wrap: pretty;
 }
 
 a {
-  color: var(--color-action);
+  color: inherit;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-thickness var(--duration-press) var(--ease-out);
 }
 
-a:hover {
-  color: var(--color-action-hover);
-  text-decoration-thickness: 2px;
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
 }
 
 /* One focus ring everywhere, shown for keyboard use */
 :focus-visible {
-  outline: var(--focus-ring) solid var(--color-focus);
-  outline-offset: 2px;
+  outline: var(--focus-ring) solid var(--focus);
+  outline-offset: var(--focus-gap);
+}
+
+/* Taps answer at once, and control labels can't be selected or long-pressed */
+button,
+a,
+label,
+summary,
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
+}
+
+/* Read by screen readers, not shown */
+.sb-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sb-icon {
+  flex: none;
+  display: block;
+}
+
+.sb-nowrap {
+  white-space: nowrap;
 }
 
 /* Timers, dates and exhibit numbers keep their width as they change */
@@ -69,105 +130,12 @@ time {
   font-variant-numeric: tabular-nums;
 }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--tap-min);
-  padding: var(--space-2) var(--space-5);
-  border: 2px solid var(--color-action);
-  border-radius: var(--radius-control);
-  background: var(--color-action);
-  color: var(--color-on-action);
-  font: inherit;
-  font-size: var(--text-base);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-snug);
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-out);
+/* Lucide icons: drawn with the text color at a finer stroke, always next to words */
+.lucide {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: 1.75;
 }
 
-.button:hover {
-  background: var(--color-action-hover);
-  border-color: var(--color-action-hover);
-  color: var(--color-on-action);
-}
-
-.button--secondary {
-  background: var(--color-surface);
-  color: var(--color-action);
-}
-
-.button--secondary:hover {
-  background: var(--color-action-tint);
-  color: var(--color-action-hover);
-}
-
-.button:disabled {
-  border-color: var(--color-line-strong);
-  background: var(--color-line);
-  color: var(--color-ink-muted);
-  cursor: not-allowed;
-}
-
-.field {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.field__label {
-  font-size: var(--text-base);
-  font-weight: var(--weight-bold);
-}
-
-.field__input {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  min-height: var(--tap-min);
-  padding: var(--space-3);
-  border: var(--border-thin) solid var(--color-line-strong);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: var(--text-md);
-}
-
-.field__error {
-  color: var(--color-error);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-}
-
-.footer-note {
-  color: var(--color-ink-muted);
-  font-size: var(--text-sm);
-}
-
-/* Destructive actions: only Delete my case uses these */
-.button--danger {
-  border-color: var(--color-error);
-  background: var(--color-error);
-  color: var(--color-on-action);
-}
-
-.button--danger:hover {
-  border-color: var(--color-crisis);
-  background: var(--color-crisis);
-  color: var(--color-on-action);
-}
-
-.button--danger-outline {
-  border-color: var(--color-error);
-  background: var(--color-surface);
-  color: var(--color-error);
-}
-
-.button--danger-outline:hover {
-  border-color: var(--color-error);
-  background: var(--color-error-tint);
-  color: var(--color-error);
-}
+/* With reduced motion on, things fade or change at once instead of moving */
