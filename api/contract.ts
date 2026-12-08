@@ -9,8 +9,15 @@
  * Conventions
  * - JSON in and out. Times are ISO 8601 strings; dates are YYYY-MM-DD.
  * - IDs are UUIDs.
- * - Signed-in users send the Better Auth session cookie (same origin).
- *   Guests send the `X-Guest-Token` header and can reach only their own copy
+ * - The API has its own address (the Lambda's Function URL; the web app reads it
+ *   from VITE_API_BASE_URL), with CORS for the app's addresses only.
+ * - Signed-in users send their Better Auth token as `Authorization: Bearer <token>`
+ *   (a 15-minute token from the Gen 3 backend's /auth/token). The API reads the
+ *   Data API with that token, so row-level security checks every row. Writes go
+ *   only through the API's narrow, owner-checked operations, which send the same
+ *   token plus a proof only the server holds; the browser never writes to the
+ *   Data API directly (D77).
+ * - Guests send the `X-Guest-Token` header and can reach only their own copy
  *   of the sample case.
  * - Every error is an `ApiError` with a plain message that is safe to show.
  * - Routes marked "Phase 2" are typed now so their shapes don't change later.

@@ -211,10 +211,10 @@ Some folders are still planned; this list grows as each part lands.
 amplify.jsonc  Amplify Gen 3 app: how the web app builds, deep links, sign-in settings
 migrations/    Postgres tables, grants and row-level security, as SQL files
 web/           React app: screens, voice loop, upload, consent, sample case
-api/           the API contract and the pack's hearing-day checklist; the Hono API on Lambda lands with the API stack
+api/           the API contract, the pack's hearing-day checklist, and the Hono API on Lambda (routes land here)
 ai/            hearing logic, question bank, guard and its test set, Clarity scorer, evidence reader
 sample/        hand-checked seed for the fictional sample case
-infra/         AWS roles for CI and production deploys; the API stack lands here too
+infra/         the API stack (AWS SAM), and the AWS roles for CI and production deploys
 db/            shared sensitive-number masking; deletion lands with the data routes
 docs/          Agent Toolkit proof, design notes
 .github/       CI: lint, tests and the guard set on every pull request; production deploys from main
