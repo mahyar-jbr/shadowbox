@@ -57,9 +57,16 @@ Once, with the account's admin profile:
 aws cloudformation deploy --template-file infra/ci-role.yaml --stack-name shadowbox-ci-role --capabilities CAPABILITY_NAMED_IAM --region us-east-1
 aws cloudformation deploy --template-file infra/deploy-role.yaml --stack-name shadowbox-deploy-role --capabilities CAPABILITY_NAMED_IAM --region us-east-1
 
-# Each stack's RoleArn output becomes a repo variable; the jobs switch on when it exists.
-gh variable set AWS_GUARD_ROLE_ARN --body <ci-role RoleArn>
-gh variable set AWS_DEPLOY_ROLE_ARN --body <deploy-role RoleArn>
+# Each stack's RoleArn output becomes a secret, so the account ID never shows in the
+# repo's public Actions logs. Piping it in keeps it off the screen too.
+aws cloudformation describe-stacks --stack-name shadowbox-ci-role --region us-east-1 \
+  --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text | gh secret set AWS_GUARD_ROLE_ARN
+aws cloudformation describe-stacks --stack-name shadowbox-deploy-role --region us-east-1 \
+  --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text | gh secret set AWS_DEPLOY_ROLE_ARN --env production
+
+# A repo variable switches each job on, once its role and the AWS side are ready.
+gh variable set GUARD_LIVE --body on          # once Nova 2 Lite answers
+gh variable set DEPLOY_PRODUCTION --body on   # once the production app exists
 ```
 
-Also create a GitHub environment named `production` (repo Settings, Environments) for the deploy job.
+The deploy job runs in a GitHub environment named `production` (repo Settings, Environments), which holds its role's secret. Both jobs also mask the account ID in their logs.
