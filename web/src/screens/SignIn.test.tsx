@@ -54,7 +54,8 @@ it("lists a new case in My cases", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Create my case" }));
   expect(await screen.findByRole("heading", { level: 1, name: "No heat in winter" })).toBeTruthy();
 
-  await userEvent.click(within(account()).getByRole("link", { name: "My cases" }));
+  expect(screen.getByRole("tab", { name: "Evidence" }).getAttribute("aria-selected")).toBe("true"); // a new case opens on Evidence
+  await userEvent.click(screen.getByRole("link", { name: "Back to my cases" }));
   const item = (await screen.findByRole("link", { name: /^No heat in winter/ })).closest("li")!;
   expect(item.textContent).toContain("Hearing on Feb 10, 2027");
   expect(item.textContent).toContain("No rounds yet");
@@ -93,7 +94,8 @@ it("keeps the sample case open to anyone signed out", async () => {
   renderApp("/");
   await userEvent.click(await screen.findByRole("link", { name: "Try the sample case" }));
   expect(await screen.findByText(/^Sample case\./)).toBeTruthy();
-  expect(within(account()).getByRole("link", { name: "Sign in" })).toBeTruthy();
+  await userEvent.click(screen.getByRole("link", { name: "Back to the start" }));
+  expect(within(await screen.findByRole("navigation", { name: "Your account" })).getByRole("link", { name: "Sign in" })).toBeTruthy();
 });
 
 it("never sends someone off the site after sign-in", async () => {

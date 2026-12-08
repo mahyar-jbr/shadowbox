@@ -46,7 +46,7 @@ export function CaseData(props: { data: CaseRes; onChange: (update: Partial<Case
   }
 
   return (
-    <section className="case__section case-data" aria-labelledby="data-title">
+    <section className="case-data" aria-labelledby="data-title">
       <h2 id="data-title">Your case data</h2>
       <p>
         Everything in this case is deleted on <strong>{deleteDay(data.deleteAfter)}</strong>.

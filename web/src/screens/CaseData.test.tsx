@@ -1,4 +1,4 @@
-/** Tests for the case data section: delete date, extension and Delete my case. */
+/** Tests for Case settings: the delete date, the one-time extension, and Delete my case. */
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -23,6 +23,7 @@ async function makeCase(hearingDate?: string) {
   return c.id;
 }
 
+/** Opens your own case and its Case settings sheet. */
 async function renderCase(id: string) {
   const auth = createMockAuth();
   await auth.signUp("sam@example.test", "warm-home-2026");
@@ -31,11 +32,14 @@ async function renderCase(id: string) {
       <MemoryRouter initialEntries={[`/cases/${id}`]}>
         <Routes>
           <Route path="cases/:id" element={<CaseScreen />} />
+          <Route path="cases/:id/practice" element={<CaseScreen tab="practice" />} />
           <Route path="cases" element={<MyCases />} />
         </Routes>
       </MemoryRouter>
     </AuthProvider>,
   );
+  const settings = await screen.findByRole("button", { name: "Case settings" }, { timeout: 2000 }).catch(() => null);
+  if (settings) await userEvent.click(settings);
 }
 
 const section = () => screen.getByRole("region", { name: "Your case data" });
@@ -99,9 +103,19 @@ it("asks before deleting, then deletes and says so", async () => {
   await expect(api("GET /cases/:id", { params: { id } })).rejects.toMatchObject({ code: "not_found" });
 });
 
-it("has no delete button on the sample case, which goes by itself after 24 hours", async () => {
+it("has no settings or delete button on the sample case, which goes by itself after 24 hours", async () => {
   configureApi({ getAuthToken: async () => null });
-  renderCase((await ensureGuest()).sampleCaseId);
+  const sample = (await ensureGuest()).sampleCaseId;
+  render(
+    <AuthProvider client={createMockAuth()}>
+      <MemoryRouter initialEntries={[`/cases/${sample}/practice`]}>
+        <Routes>
+          <Route path="cases/:id/practice" element={<CaseScreen tab="practice" />} />
+        </Routes>
+      </MemoryRouter>
+    </AuthProvider>,
+  );
   expect(await screen.findByText("The sample case and your practice answers are deleted after 24 hours.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Delete my case" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Case settings" })).toBeNull();
 });

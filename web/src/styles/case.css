@@ -1,85 +1,25 @@
-/* The case page: timeline, evidence and practice. */
+/* The case's tabs (timeline, evidence and practice), the forms, and the case data. */
 
 .loading {
   color: var(--ink-soft);
 }
 
-.case__tag {
-  margin-bottom: var(--space-2);
-  color: var(--ink-soft);
-  font-size: var(--text-label);
+/* The Timeline tab */
+
+.timeline {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
 }
 
-.case__meta {
-  color: var(--ink-soft);
-  font-size: var(--text-label);
-}
-
-.case__section {
-  margin-top: var(--space-6);
-}
-
-/* Timeline */
-
-.timeline__list {
-  margin: 0 0 var(--space-4);
-  padding: 0;
-  list-style: none;
-  border-left: 2px solid var(--rule);
-}
-
-.timeline__item {
-  position: relative;
-  margin: 0 0 var(--space-3);
-  padding: 0 0 0 var(--space-4);
-}
-
-/* A dot on the line for each event */
-.timeline__list > .timeline__item::before {
-  content: "";
-  position: absolute;
-  left: -7px;
-  top: 0.5em;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--desk);
-  border-radius: 50%;
-  background: var(--ink);
-}
-
-.timeline__date {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
+.timeline > h2,
+.timeline > p {
   margin: 0;
-  font-weight: var(--weight-strong);
 }
 
-.timeline__what {
-  margin: var(--space-1) 0 0;
-}
-
-.timeline__actions,
-.timeline__confirm,
-.event-form__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-}
-
-.timeline__confirm {
-  margin-top: var(--space-2);
-}
-
-.timeline__confirm p {
-  margin: 0;
-  font-weight: var(--weight-strong);
-}
-
-.timeline__approve {
-  margin-top: var(--space-5);
+.timeline .sb-timeline,
+.timeline .sb-notice {
+  width: 100%;
 }
 
 .timeline__done {
@@ -99,10 +39,23 @@
   display: grid;
   min-width: 0;
   gap: var(--space-4);
-  padding: var(--space-4);
-  border: var(--border-hair) solid var(--rule-strong);
-  border-radius: var(--radius-card);
-  background: var(--paper);
+}
+
+.event-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.event-form__confirm {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.event-form__confirm p {
+  margin: 0;
+  font-weight: var(--weight-strong);
 }
 
 /* Evidence */
@@ -218,90 +171,67 @@
   padding-left: var(--space-5);
 }
 
-/* Evidence upload */
+/* The Evidence tab */
 
-.evidence__notes {
+.evidence {
   display: grid;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-4);
-  padding-left: var(--space-5);
-  color: var(--ink-soft);
-  font-size: var(--text-label);
+  gap: var(--space-4);
 }
 
-.dropzone {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  padding: var(--space-5) var(--space-4);
-  border: 2px dashed var(--rule-strong);
-  border-radius: var(--radius-card);
-  background: var(--paper);
-}
-
-.dropzone--over {
-  border-color: var(--ink);
-  background: var(--shade);
-}
-
-.dropzone__hint,
-.dropzone__room {
+.evidence p {
   margin: 0;
+}
+
+.evidence__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.evidence__count {
   color: var(--ink-soft);
   font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Phones can't drop files, so the hint only shows where a mouse can */
-@media (hover: none) {
-  .dropzone__hint {
-    display: none;
-  }
-}
-
-.upload-list {
-  margin: 0 0 var(--space-4);
-  padding: 0;
-  list-style: none;
-}
-
-.upload-list__item {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: var(--border-hair) solid var(--rule);
-}
-
-.upload-list__name {
-  overflow-wrap: anywhere;
+.evidence__full {
   font-weight: var(--weight-strong);
 }
 
-.upload-list__status {
-  grid-column: 1;
+.sb-file__bar {
+  width: 100%;
+  height: 6px;
+  margin-top: var(--space-1);
+  accent-color: var(--ink);
+}
+
+/* The Rehearse tab, until the round brief lands */
+
+.practice {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.practice section {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.practice h2,
+.practice p {
+  margin: 0;
+}
+
+.practice__status {
+  font-weight: var(--weight-strong);
+}
+
+.practice__note {
   color: var(--ink-soft);
   font-size: var(--text-label);
-}
-
-.upload-list__item--done .upload-list__status {
-  color: var(--ink);
-}
-
-.upload-list__item--failed .upload-list__status {
-  color: var(--alert);
-}
-
-.upload-list__bar {
-  grid-column: 1;
-  width: 100%;
-  height: 8px;
-  accent-color: var(--action);
-}
-
-.evidence__stuck h2 {
-  font-size: var(--text-title-3);
 }
 
 /* Your case data */

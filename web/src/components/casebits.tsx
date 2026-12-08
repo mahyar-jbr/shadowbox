@@ -85,3 +85,82 @@ export function CaseList(props: { children: ReactNode }) {
     </ul>
   );
 }
+
+/** A file drawn as what it is: a page of a PDF, or a photo. Decorative; the row's title names the file. */
+export function Doc(props: { kind: "pdf" | "photo" | "screenshot" }) {
+  return (
+    <span className={`sb-doc sb-doc--${props.kind}`} aria-hidden="true">
+      <span className="sb-doc__page">
+        <svg className="sb-doc__art" viewBox="0 0 40 52" focusable="false">
+          {props.kind === "pdf" && (
+            <>
+              <path className="sb-doc__ink" d="M7 9h17" />
+              <path className="sb-doc__line" d="M7 16h26M7 21h26M7 26h26M7 31h19M7 38h26M7 43h12" />
+            </>
+          )}
+          {props.kind === "screenshot" && (
+            <>
+              <rect className="sb-doc__bubble" x={6} y={10} width={20} height={8} rx={4} />
+              <rect className="sb-doc__bubble sb-doc__bubble--me" x={14} y={22} width={20} height={8} rx={4} />
+              <rect className="sb-doc__bubble" x={6} y={34} width={15} height={8} rx={4} />
+            </>
+          )}
+          {props.kind === "photo" && (
+            <>
+              <circle className="sb-doc__sun" cx={27} cy={17} r={4} />
+              <path className="sb-doc__hill" d="M4 42l11-14 8 9 5-5 8 10z" />
+            </>
+          )}
+        </svg>
+      </span>
+    </span>
+  );
+}
+
+/** What a file looks like from its name or link: a PDF, or an image drawn as a photo. */
+export function docKind(nameOrUrl: string | undefined): "pdf" | "photo" {
+  return /\.pdf(\?|$)/i.test(nameOrUrl ?? "") ? "pdf" : nameOrUrl && /\.(jpe?g|png|webp|heic|gif)(\?|$)/i.test(nameOrUrl) ? "photo" : "pdf";
+}
+
+/** One file in the evidence: the document, its sticker, its status in words, its title and details, and a fix when it failed. */
+export function ExhibitItem(props: {
+  number?: number;
+  kind: "pdf" | "photo" | "screenshot";
+  title: string;
+  meta?: ReactNode;
+  status: { tone: "neutral" | "working" | "done" | "alert"; text: string };
+  /** For a failed file: why, and the button that fixes it. */
+  failed?: { text: string; action: ReactNode };
+  children?: ReactNode;
+  fresh?: boolean;
+}) {
+  return (
+    <li className={["sb-file", props.failed && "sb-file--failed", props.fresh && "sb-file--fresh"].filter(Boolean).join(" ")}>
+      <Doc kind={props.kind} />
+      <div className="sb-file__body">
+        <div className="sb-file__top">
+          {props.number !== undefined && <span className="exhibit-tab">Exhibit {props.number}</span>}
+          <StatusChip tone={props.status.tone}>{props.status.text}</StatusChip>
+        </div>
+        <p className="sb-file__title">{props.title}</p>
+        {props.meta && <p className="sb-file__meta">{props.meta}</p>}
+        {props.children}
+        {props.failed && (
+          <div className="sb-file__actions">
+            <p className="sb-file__meta">{props.failed.text}</p>
+            {props.failed.action}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** The ruled card holding a case's files. */
+export function ExhibitList(props: { label?: string; children: ReactNode }) {
+  return (
+    <ul className="sb-files" aria-label={props.label ?? "Your evidence"}>
+      {props.children}
+    </ul>
+  );
+}

@@ -2,9 +2,11 @@
  * Overlays: a bottom sheet for a short task that belongs to the screen under it, a
  * dialog for the few things that can't be taken back, and the action list used in sheets.
  * Both move focus in, keep it in, close on Escape and give focus back to the opener.
- * Keep them mounted and set `open`; they play their exit, then leave the page.
+ * Keep them mounted and set `open`; they play their exit, then leave the page. They draw
+ * at the end of the page, so a dialog can open over a sheet, and only the top one listens.
  */
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import { X } from "lucide-react";
 import { IconButton } from "./Button";
@@ -51,6 +53,9 @@ function useModal(ref: RefObject<HTMLElement | null>, active: boolean, onEscape:
 
     function onKey(e: KeyboardEvent) {
       if (!node) return;
+      // Only the overlay on top answers the keyboard.
+      const layers = document.querySelectorAll('[aria-modal="true"]');
+      if (layers[layers.length - 1] !== node) return;
       if (e.key === "Escape") {
         if (escape.current) {
           e.preventDefault();
@@ -129,24 +134,25 @@ export function Sheet(props: { title: ReactNode; open: boolean; onClose: () => v
     }
   }
 
-  return (
+  return createPortal(
     <div className={presence.closing ? "sb-sheet-layer sb-sheet-layer--closing" : "sb-sheet-layer"}>
       <div className="sb-scrim" onClick={props.onClose} aria-hidden="true" />
       <section ref={sheetRef} className="sb-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="sb-sheet__drag" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <span className="sb-sheet__grabber" aria-hidden="true" />
-          <header className="sb-sheet__head">
+          <div className="sb-sheet__head">
             <h2 id={titleId} className="sb-sheet__title">
               {props.title}
             </h2>
             <IconButton label="Close" icon={<X className="sb-icon" />} onClick={props.onClose} />
-          </header>
+          </div>
         </div>
         <div className="sb-sheet__body" data-overlay-body>
           {props.children}
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -161,7 +167,7 @@ export function Dialog(props: { title: ReactNode; open: boolean; onClose: () => 
   const boxRef = useRef<HTMLElement>(null);
   useModal(boxRef, props.open && presence.mounted, props.onClose, "container");
   if (!presence.mounted) return null;
-  return (
+  return createPortal(
     <div className={presence.closing ? "sb-dialog-layer sb-dialog-layer--closing" : "sb-dialog-layer"}>
       <div className="sb-scrim" onClick={props.alert ? undefined : props.onClose} aria-hidden="true" />
       <section
@@ -181,7 +187,8 @@ export function Dialog(props: { title: ReactNode; open: boolean; onClose: () => 
         </div>
         <div className="sb-dialog__actions">{props.actions}</div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
