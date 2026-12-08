@@ -26,8 +26,8 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 | 🤖 AI | Mahyar | 7 | 6 | 4 of 7 |
 | 🎨 Front end | Mahyar | 10 | 5 | 9 of 10 |
 | 🗄️ Backend and data | Kasra | 9 | 6 | 1 of 9 |
-| 📣 Sample files and testers | Kasra | 2 | 0 | 0 of 2 |
-| **Total** | | **46** | **30** | **25 of 46** |
+| 📣 Sample files and testers | Kasra | 2 | 0 | 1 of 2 |
+| **Total** | | **46** | **30** | **26 of 46** |
 
 ## Who waits on whom
 
@@ -127,7 +127,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| 🔨 | SB-34 | Six sample evidence files | S | SB-4 | Dec 9 | Real images and PDFs for Sam Rivera's case, dated Nov 3 to Dec 2, 2026: two texts, a thermostat photo, an email, a city notice and a hydro bill with a fake account number; no real logos, agencies or company names; served by the web app as static files |
+| ✅ | SB-34 | Six sample evidence files | S | SB-4 | Real images and PDFs for Sam Rivera's case, dated Nov 3 to Dec 2, 2026: two texts, a thermostat photo, an email, a city notice and a hydro bill with a fake account number; no real logos, agencies or company names; served by the web app as static files |
 | ⬜ | SB-35 | Line up wave 1 testers | M | none | Dec 13 | Sign-up message approved by Mahyar; at least 4 people (12 rounds) booked for Dec 16 to 21 |
 
 ---
