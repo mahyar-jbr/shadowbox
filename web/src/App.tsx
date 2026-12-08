@@ -8,6 +8,7 @@ import { Landing } from "./screens/Landing";
 import { MyCases } from "./screens/MyCases";
 import { NewCase } from "./screens/NewCase";
 import { NotFound } from "./screens/NotFound";
+import { OpenSample } from "./screens/OpenSample";
 import { Pack } from "./screens/Pack";
 import { Rehearsal } from "./screens/Rehearsal";
 import { ScoreScreen } from "./screens/ScoreScreen";
@@ -21,6 +22,7 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Landing />} />
+        <Route path="sample" element={<OpenSample />} />
         <Route path="sign-in" element={<SignIn />} />
         <Route
           path="cases"

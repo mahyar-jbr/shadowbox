@@ -43,10 +43,12 @@ npm test             # unit and screen tests (Vitest), then the color contrast c
 npm run test:watch   # tests again on every save
 npm run typecheck    # TypeScript, strict
 npm run lint         # ESLint, including the React hooks rules
-npm run build        # production build in web/dist
+npm run build        # production build in web/dist, with the landing page written into index.html
 ```
 
 CI runs lint, tests and the build on every pull request and every push to `main`.
+
+**Without JavaScript.** Search bots and AI judges may not run scripts, so the build writes the landing page into `dist/index.html` as plain HTML, and React replaces it when the app starts. The build fails if the headline, the three rules or the `/sample` link go missing. To see what they see, run `npm run build && npx vite preview`, then `curl -s http://localhost:4173/`.
 
 What the tests cover:
 - Every screen's behavior, against the mock: the timeline, a typed and a spoken round, the guard's referral and crisis cards, scoring, upload, sign-in and deletion.
@@ -58,6 +60,7 @@ What the tests cover:
 ```
 src/
   main.tsx       starts the app: font, styles, real API or mock
+  prerender.tsx  the landing page as HTML, for the build step below
   App.tsx        routes, and which screens need sign-in
   copy.ts        wording that must stay word for word (footer, consent, crisis line, legal help links)
   api/           typed client for api/contract.ts, the mock backend, and the case loader hook
@@ -69,6 +72,7 @@ src/
   styles/        tokens.css (colors, type, spacing), then one file per area
 scripts/
   check-contrast.mjs
+  prerender.mjs  after the build, puts the landing page into dist/index.html
 ```
 
 Tests sit next to the code they test, as `*.test.ts(x)`. The design tokens and the reasons behind them are in [docs/design.md](../docs/design.md).

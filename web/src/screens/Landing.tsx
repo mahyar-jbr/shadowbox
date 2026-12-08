@@ -1,32 +1,17 @@
-/** The landing page: what Shadowbox is, the sample case, and Start my own. */
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { ApiRequestError, MESSAGES, api, ensureGuest } from "../api/client";
+/** The landing page: what Shadowbox is, the sample case, Start my own, and the three rules. */
+import { useEffect } from "react";
+import { Link } from "react-router";
+import { api } from "../api/client";
+import { NeverDo } from "../components/NeverDo";
 import { LINE_PRACTICE } from "../copy";
 
 export function Landing() {
-  const navigate = useNavigate();
-  const [opening, setOpening] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   // The backend sleeps when nobody uses it. Wake it now, so the first real call is quick.
   useEffect(() => {
     const controller = new AbortController();
     api("GET /health", { signal: controller.signal }).catch(() => {});
     return () => controller.abort();
   }, []);
-
-  async function openSample() {
-    setOpening(true);
-    setError(null);
-    try {
-      const guest = await ensureGuest();
-      navigate(`/cases/${guest.sampleCaseId}`);
-    } catch (e) {
-      setError(e instanceof ApiRequestError ? e.message : MESSAGES.server);
-      setOpening(false);
-    }
-  }
 
   return (
     <div className="landing">
@@ -37,17 +22,10 @@ export function Landing() {
       </p>
       <p className="landing__line">{LINE_PRACTICE}</p>
 
-      {error && (
-        <div className="notice notice--error" role="alert">
-          <p className="notice__title">The sample case didn't open</p>
-          <p>{error}</p>
-        </div>
-      )}
-
       <div className="landing__actions">
-        <button className="button" type="button" onClick={openSample} disabled={opening} aria-busy={opening}>
-          {opening ? "Opening the sample case" : "Try the sample case"}
-        </button>
+        <Link className="button" to="/sample">
+          Try the sample case
+        </Link>
         <p className="landing__hint">No account needed.</p>
         <Link className="button button--secondary" to="/cases">
           Start my own
@@ -68,6 +46,10 @@ export function Landing() {
         </div>
         <figcaption className="landing__caption">From the sample case. The people and places are made up.</figcaption>
       </figure>
+
+      <section className="landing__rules" aria-labelledby="never-do">
+        <NeverDo />
+      </section>
     </div>
   );
 }

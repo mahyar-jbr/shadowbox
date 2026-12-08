@@ -69,7 +69,7 @@ Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account
 
 | Component | What it does | Tech | Owner |
 |---|---|---|---|
-| Browser app | Every screen (phone first), voice loop, upload with photo shrinking, timeline review, Clarity card, pack view, consent, sample case | React, TypeScript and Vite: a static single-page app hosted by Gen 3, with a fallback to `index.html` for deep links; Web Speech API | Mahyar |
+| Browser app | Every screen (phone first), voice loop, upload with photo shrinking, timeline review, Clarity card, pack view, consent, sample case | React, TypeScript and Vite: a static single-page app hosted by Gen 3, with a fallback to `index.html` for deep links. The build writes the landing page into `index.html` as plain HTML, so readers that don't run JavaScript still see it; Web Speech API | Mahyar |
 | Better Auth | Email and password sign-in for your own cases; a guest token for the sample case only. No email verification; password reset uses Gen 3's built-in email | Gen 3 managed auth | Kasra |
 | Backend API | The routes in [section 8](#8-api); input checks; rate limits; loads, masks and saves | Hono on AWS Lambda behind a Function URL; reads and writes through the Data API as the user | Kasra |
 | AI module | The hearing logic (phase order, who speaks, the next question), the guard, and the Nova calls for the evidence reader, the other side, follow-ups and the scorer | TypeScript inside the API Lambda; Bedrock, Nova 2 Lite through the `us.` profile | Mahyar |

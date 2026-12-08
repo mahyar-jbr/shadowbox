@@ -73,6 +73,15 @@
   padding-block: var(--space-4) var(--space-7);
 }
 
+/* The landing page written into the built index.html. It lays out like the app, and React replaces it on start. */
+.prerender {
+  display: contents;
+}
+
+[data-deep-link] .prerender {
+  display: none;
+}
+
 .shell__main:focus {
   outline: none;
 }
@@ -104,6 +113,10 @@
 
 .landing__example {
   margin: var(--space-7) 0 0;
+}
+
+.landing__rules {
+  margin-top: var(--space-7);
 }
 
 .landing__caption {

@@ -144,13 +144,21 @@ export function clearGuest(): void {
   storage()?.removeItem(GUEST_KEY);
 }
 
-/** Reuses a saved guest, or asks for a new one. */
+let pendingGuest: Promise<StoredGuest> | null = null;
+
+/** Reuses a saved guest, or asks for a new one. Calls made at the same time share one request. */
 export async function ensureGuest(): Promise<StoredGuest> {
   const saved = loadGuest();
   if (saved) return saved;
-  const guest = await api("POST /guest", {});
-  saveGuest(guest);
-  return guest;
+  pendingGuest ??= api("POST /guest", {})
+    .then((guest) => {
+      saveGuest(guest);
+      return guest;
+    })
+    .finally(() => {
+      pendingGuest = null;
+    });
+  return pendingGuest;
 }
 
 // ---------------------------------------------------------------------------

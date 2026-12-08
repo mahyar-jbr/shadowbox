@@ -91,7 +91,7 @@ it("says plainly when the password is wrong or too short", async () => {
 
 it("keeps the sample case open to anyone signed out", async () => {
   renderApp("/");
-  await userEvent.click(await screen.findByRole("button", { name: "Try the sample case" }));
+  await userEvent.click(await screen.findByRole("link", { name: "Try the sample case" }));
   expect(await screen.findByText(/^Sample case\./)).toBeTruthy();
   expect(within(account()).getByRole("link", { name: "Sign in" })).toBeTruthy();
 });
