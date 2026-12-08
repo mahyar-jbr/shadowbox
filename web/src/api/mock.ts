@@ -35,7 +35,7 @@ import type { UploadFn } from "./client";
 import { CRISIS_LINE, LEGAL_HELP } from "../copy";
 
 export const REFERRAL_TEXT =
-  "I can't give legal advice. For free help, talk to Tenant Duty Counsel on your hearing day, a community legal clinic, or the Law Society Referral Service. Want to keep practicing?";
+  "I can't give legal advice. For free help, talk to Tenant Duty Counsel on your hearing day, a community legal clinic, or the Law Society Referral Service. Want to keep practising?";
 
 export const CRISIS_TEXT = CRISIS_LINE;
 
@@ -323,7 +323,7 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
     if (round.done) return fail(400, "invalid_input", "This round is over. Start a new one.");
 
     const text = req.text.toLowerCase();
-    if (text.includes("test 429")) return fail(429, "rate_limited", "You've practiced a lot today. Come back tomorrow.");
+    if (text.includes("test 429")) return fail(429, "rate_limited", "You've practised a lot today. Come back tomorrow.");
     if (text.includes("test error")) return fail(500, "server_error", "Something went wrong on our side. Try again in a minute.");
 
     round.seq++; // the user's own turn

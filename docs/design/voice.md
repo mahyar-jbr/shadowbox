@@ -35,7 +35,7 @@ Never in the product's own voice: win, lose, chances, odds, strong, weak, should
 **Errors** say what happened, then what to do. They don't apologize and they keep what the person typed.
 - "Your answer didn't send. Check your connection, then try again. Your answer is still here."
 - "This PDF has more than 10 pages. Upload only the pages you need."
-- "You've practiced a lot today. Come back tomorrow."
+- "You've practised a lot today. Come back tomorrow."
 
 **Empty states** invite the next step.
 - "No files yet. Add photos, screenshots or PDFs, up to 10." with **Add a file**
@@ -49,7 +49,7 @@ Never in the product's own voice: win, lose, chances, odds, strong, weak, should
 
 **The advice line.** When someone asks for advice, the adjudicator answers in role, then the help card appears.
 - Adjudicator: "I can't give advice in this hearing. Let's go back to the question."
-- Card: "I can't give legal advice. For free help, talk to Tenant Duty Counsel on your hearing day, a community legal clinic, or the Law Society Referral Service. Want to keep practicing?"
+- Card: "I can't give legal advice. For free help, talk to Tenant Duty Counsel on your hearing day, a community legal clinic, or the Law Society Referral Service. Want to keep practising?"
 
 **Fixed strings.** Use these exactly.
 - "How clearly you spoke, not how strong your case is."

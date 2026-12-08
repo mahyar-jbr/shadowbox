@@ -157,7 +157,7 @@ function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
     <div className="practice">
       {checked && (
         <p className="practice__status" role="status" tabIndex={-1} ref={statusRef}>
-          Timeline saved. You can start practicing.
+          Timeline saved. You can start practising.
         </p>
       )}
       {canPractice ? (
@@ -166,7 +166,7 @@ function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
         <section aria-labelledby="practice-title">
           <h2 id="practice-title">Practice</h2>
           <p>
-            Check your timeline first, then you can practice. <Link to={`/cases/${c.id}/timeline`}>Go to your timeline</Link>
+            Check your timeline first, then you can practise. <Link to={`/cases/${c.id}/timeline`}>Go to your timeline</Link>
           </p>
         </section>
       )}

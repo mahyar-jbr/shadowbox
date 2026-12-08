@@ -1,5 +1,5 @@
 /** Tests for the landing page. */
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuthProvider } from "../auth/AuthContext";
 import { createMockAuth } from "../auth/mockAuth";
@@ -49,10 +49,11 @@ beforeEach(() => {
   });
 });
 
-it("shows the line and the footer note", () => {
+it("shows the headline, the lines we hold and the footer note", () => {
   renderLanding();
   expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-  expect(screen.getByText("Practice, never legal advice.")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Rehearse your hearing out loud.");
+  expect(screen.getByRole("heading", { name: "Practice, never advice" })).toBeTruthy();
   expect(screen.getByText(FOOTER_NOTE)).toBeTruthy();
 });
 
@@ -63,7 +64,7 @@ it("wakes the backend as it loads", async () => {
 
 it("opens the sample case with no account, through a real link", async () => {
   renderLanding();
-  const link = screen.getByRole("link", { name: "Try the sample case" });
+  const link = screen.getAllByRole("link", { name: "Try the sample case" })[0]!;
   expect(link.getAttribute("href")).toBe("/sample");
   await userEvent.click(link);
   expect(await screen.findByText(/^Case 00000000-/)).toBeTruthy();
@@ -80,7 +81,7 @@ it("says plainly when the sample case can't open, and tries again", async () => 
     },
   });
   renderLanding();
-  await userEvent.click(screen.getByRole("link", { name: "Try the sample case" }));
+  await userEvent.click(screen.getAllByRole("link", { name: "Try the sample case" })[0]!);
   const alert = await screen.findByRole("alert");
   expect(alert.textContent).toContain("The sample case didn't open");
   expect(alert.textContent).toContain(MESSAGES.network);
@@ -91,12 +92,17 @@ it("says plainly when the sample case can't open, and tries again", async () => 
   expect(await screen.findByText(/^Case 00000000-/)).toBeTruthy();
 });
 
-it("shows the three rules", () => {
+it("shows the lines we hold, how it works, and where to find free legal help", () => {
   renderLanding();
-  const rules = screen.getByRole("region", { name: "What Shadowbox will never do" });
-  expect(rules.textContent).toContain("Give legal advice.");
-  expect(rules.textContent).toContain("Judge your case.");
-  expect(rules.textContent).toContain("Share your files.");
+  const lines = screen.getByRole("region", { name: "The lines we hold" });
+  expect(Array.from(lines.querySelectorAll("h3")).map((h) => h.textContent)).toEqual([
+    "Practice, never advice",
+    "Clarity, not case strength",
+    "Private by default",
+  ]);
+  expect(within(screen.getByRole("region", { name: "How it works" })).getAllByRole("listitem")).toHaveLength(4);
+  const help = screen.getByRole("region", { name: "Need advice about your case?" });
+  expect(within(help).getAllByRole("link")).toHaveLength(3);
 });
 
 it("sends Start my own to My cases", async () => {

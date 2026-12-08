@@ -179,6 +179,13 @@
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 0 6px var(--cover-raise), var(--shadow-pop);
 }
 
+.specimen__cover {
+  margin: calc(var(--space-4) * -1) calc(var(--space-3) * -1) 0;
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  border-radius: 24px 24px 0 0;
+  background: var(--cover);
+}
+
 .specimen__device .sb-turn {
   grid-template-columns: 2.75rem minmax(0, 1fr);
   padding-right: var(--space-3);
@@ -204,8 +211,129 @@
   letter-spacing: -0.015em;
 }
 
-.page-section .rules {
+/* How it works: four steps, each with a small object from the product */
+.landing-steps {
+  display: grid;
+  gap: var(--space-6);
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-steps li {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.landing-steps__art {
+  display: grid;
+  place-items: center;
+  height: 5rem;
+  border-radius: var(--radius-card);
+  background: var(--shade);
+}
+
+.landing-steps h3,
+.landing-lines h3 {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+  font-weight: var(--weight-title);
+  letter-spacing: -0.01em;
+}
+
+.landing-steps h3 span {
+  margin-right: 6px;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.landing-steps p,
+.landing-lines p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.landing-steps__docs {
+  position: relative;
+  width: 3.5rem;
+  height: 3.875rem;
+}
+
+.landing-steps__docs .sb-doc {
+  position: absolute;
+}
+
+.landing-steps__docs .sb-doc:first-child {
+  left: -6px;
+  top: 4px;
+  transform: rotate(-8deg);
+}
+
+.landing-steps__docs .sb-doc:last-child {
+  left: 14px;
+  top: 0;
+  transform: rotate(5deg);
+}
+
+.landing-steps__mic {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--you);
+  color: var(--on-you);
+  box-shadow: var(--shadow-control), 0 0 0 5px var(--you-tint);
+}
+
+.landing-steps__score {
+  display: grid;
+  justify-items: center;
+  font-size: var(--text-title-1);
+  line-height: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.landing-steps__score .sb-meter {
+  width: 52px;
+  margin-top: 6px;
+}
+
+.landing-lines {
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* The second cover: the founding line */
+.ring {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-7) max(var(--space-4), env(safe-area-inset-right)) var(--space-7) max(var(--space-4), env(safe-area-inset-left));
+}
+
+.ring__line {
+  margin: 0;
+  color: var(--on-cover);
+  font-family: var(--font-serif);
+  font-size: var(--text-title-1);
+  line-height: 2.5rem;
+  font-weight: var(--weight-title);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.ring__line span {
+  display: block;
+  margin-top: var(--space-3);
+  color: var(--cover-soft);
 }
 
 /* Moving between screens: forward slides in from the right, back from the left, both fade */

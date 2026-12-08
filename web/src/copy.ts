@@ -6,8 +6,6 @@
 /** On every screen. */
 export const FOOTER_NOTE = "Shadowbox is a practice tool. It is not legal advice and not a lawyer.";
 
-/** On the landing page. */
-export const LINE_PRACTICE = "Practice, never legal advice.";
 
 /** Shown with the crisis card and on the Free legal help page. */
 export const CRISIS_LINE =

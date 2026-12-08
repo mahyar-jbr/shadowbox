@@ -115,12 +115,14 @@ it("pauses the round on distress, with the crisis card focused", async () => {
   expect(text.closest(".sb-notice")).toBe(document.activeElement);
   expect(screen.getByRole("link", { name: "Call or text 9-8-8" }).getAttribute("href")).toBe("tel:988");
   expect(screen.getByRole("link", { name: "Call 9-1-1" }).getAttribute("href")).toBe("tel:911");
+  expect(screen.getByRole("link", { name: "Text 9-8-8" }).getAttribute("href")).toBe("sms:988");
+  expect(screen.getByRole("heading", { name: "Your practice is paused" })).toBeTruthy();
   expect(screen.queryByRole("textbox")).toBeNull(); // the crisis card takes the dock's place
   expect(screen.queryByRole("navigation", { name: "Parts of the hearing" })).toBeNull();
   expect(screen.getByText("Paused")).toBeTruthy(); // the cover says so
   expect(screen.queryByRole("button", { name: "More" })).toBeNull();
   expect(screen.getByRole("list", { name: "Who is in the hearing" }).querySelector('[aria-current="true"]')).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
+  await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
   await vi.waitFor(() => expect(screen.getByRole("textbox")).toBe(document.activeElement));
 });
 
@@ -142,7 +144,7 @@ it("asks before leaving the round, and ends it only when asked", async () => {
   await say("I'm the tenant.");
   await userEvent.click(screen.getByRole("button", { name: "Leave the round" }));
   const dialog = await screen.findByRole("dialog", { name: "Leave this round?" });
-  await userEvent.click(within(dialog).getByRole("button", { name: "Keep practicing" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Keep practising" }));
   await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.getByRole("textbox")).toBeTruthy();
 
@@ -159,7 +161,7 @@ it("pauses when the page goes to the background, and keeps the draft", async () 
   document.dispatchEvent(new Event("visibilitychange"));
   expect(await screen.findByText("The round is paused. Take the time you need.")).toBeTruthy();
   Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
-  await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
+  await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
   expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Half an answer");
 });
 
@@ -167,7 +169,7 @@ it("shows the rate limit message without a retry", async () => {
   await approveTimeline();
   await startRound();
   await say("test 429");
-  expect((await screen.findByRole("alert")).textContent).toContain("You've practiced a lot today. Come back tomorrow.");
+  expect((await screen.findByRole("alert")).textContent).toContain("You've practised a lot today. Come back tomorrow.");
   expect(screen.getByRole("button", { name: "Send answer" })).toBeTruthy();
 });
 
@@ -290,7 +292,7 @@ describe("extras", () => {
     await userEvent.click(screen.getByRole("button", { name: "Pause the round" }));
     expect(screen.getByText("The round is paused. Take the time you need.")).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
+    await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Half an answer");
     expect(turnCalls).toBe(0);
   });

@@ -101,7 +101,7 @@ export function Timeline(props: {
   async function approveAll() {
     const ok = await save(
       events.map((e) => ({ ...e, approved: true })),
-      "Timeline saved. You can start practicing.",
+      "Timeline saved. You can start practising.",
     );
     if (ok) props.onApproved?.();
   }

@@ -165,7 +165,7 @@ it("rehearsal: a round with the referral and crisis cards, and the score", async
   await userEvent.click(screen.getByRole("button", { name: "Leave the round" }));
   await screen.findByRole("dialog", { name: "Leave this round?" });
   await expectAccessible(document.body);
-  await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
+  await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
   await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   const say = async (text: string) => {
     await userEvent.type(screen.getByRole("textbox"), text);
@@ -176,9 +176,9 @@ it("rehearsal: a round with the referral and crisis cards, and the score", async
   await expectAccessible(c);
 
   await say("test distress");
-  await screen.findByRole("button", { name: "Keep practicing" });
+  await screen.findByRole("button", { name: "Keep practising" });
   await expectAccessible(c);
-  await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
+  await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
 
   await say("The heat stopped on November 3, Exhibit 1.");
   await endRound();

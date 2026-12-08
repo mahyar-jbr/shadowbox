@@ -8,7 +8,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, Turn } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { useCase } from "../api/useCase";
-import { Ellipsis, FileText, Pause, Phone, RotateCcw, Square } from "lucide-react";
+import { Ellipsis, FileText, MessageSquare, Pause, Phone, RotateCcw, Square } from "lucide-react";
 import { type AnswerMode, savedMode } from "../components/BeforeRound";
 import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Button";
 import { ExhibitItem, ExhibitList, docKind } from "../components/casebits";
@@ -519,7 +519,7 @@ export function Rehearsal() {
         {status === "paused" && !crisis && (
           <div className="rehearsal__paused" ref={endRef} tabIndex={-1}>
             <p>The round is paused. Take the time you need.</p>
-            <Button onClick={resume}>Keep practicing</Button>
+            <Button onClick={resume}>Keep practising</Button>
           </div>
         )}
 
@@ -637,7 +637,7 @@ export function Rehearsal() {
               End the round
             </Button>
             <Button variant="secondary" full onClick={() => setLeaveOpen(false)}>
-              Keep practicing
+              Keep practising
             </Button>
           </>
         }
@@ -667,6 +667,7 @@ function ReferralCard({ referral, ref, onResume }: { referral: Referral; ref?: R
   return (
     <Notice
       kind="crisis"
+      title={onResume ? "Your practice is paused" : undefined}
       role="note"
       ref={ref}
       focusable
@@ -678,16 +679,18 @@ function ReferralCard({ referral, ref, onResume }: { referral: Referral; ref?: R
               {link.label}
             </ButtonAnchor>
           ))}
+          <ButtonAnchor variant="secondary" full href="sms:988" icon={<MessageSquare className="sb-icon" />}>
+            Text 9-8-8
+          </ButtonAnchor>
           {onResume && (
             <Button variant="quiet" onClick={onResume}>
-              Keep practicing
+              Keep practising
             </Button>
           )}
         </>
       }
     >
       <p>{referral.text}</p>
-      {onResume && <p>The round is paused. Take the time you need.</p>}
     </Notice>
   );
 }

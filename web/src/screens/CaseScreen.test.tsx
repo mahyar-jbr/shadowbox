@@ -66,9 +66,9 @@ it("shows the sample timeline oldest first, with Toronto dates and exhibit numbe
 it("saves the timeline with Looks right, then opens Rehearse and offers practice", async () => {
   renderCase();
   await userEvent.click(await screen.findByRole("button", { name: "Looks right" }));
-  expect(await screen.findByText("Timeline saved. You can start practicing.")).toBeTruthy();
+  expect(await screen.findByText("Timeline saved. You can start practising.")).toBeTruthy();
   expect(screen.getByRole("tab", { name: "Rehearse" }).getAttribute("aria-selected")).toBe("true");
-  expect(document.activeElement?.textContent).toBe("Timeline saved. You can start practicing.");
+  expect(document.activeElement?.textContent).toBe("Timeline saved. You can start practising.");
   await userEvent.click(screen.getByRole("tab", { name: "Timeline" }));
   expect(await screen.findByText("Your timeline is checked.")).toBeTruthy();
   expect(screen.queryByText("To check")).toBeNull();

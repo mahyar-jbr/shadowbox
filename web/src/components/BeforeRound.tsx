@@ -7,7 +7,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { CircleCheck, Keyboard, Lock, Mic, RotateCcw } from "lucide-react";
 import { GUEST_NOTE, SCORE_CAPTION } from "../../../api/contract";
 import { VOICE_NOTICE } from "../copy";
-import { CLARITY_CHECKS } from "../lib/hearing";
 import { Listener, canListen, installOnDevice, listenProblem, onDeviceStatus, type OnDevice } from "../voice/voice";
 import { Button } from "./Button";
 import { Sheet } from "./overlays";
@@ -39,24 +38,36 @@ export function RoundBrief(props: { round: number; isGuest: boolean; onStart: ()
   const titleId = useId();
   const checks = (
     <dl className="sb-brief__list">
-      {CLARITY_CHECKS.map((c) => (
-        <div key={c.key} className="sb-brief__item">
-          <dt>{c.name}</dt>
-          <dd>
-            <span>{c.what}</span>
-            {c.key === "dates" && (
-              <span className="sb-brief__eg">
-                “I texted the property manager on <mark className="date-mark date-mark--fresh">November 3</mark>.”
-              </span>
-            )}
-            {c.key === "exhibits" && (
-              <span className="sb-brief__eg">
-                “That's <span className="exhibit-tab exhibit-tab--fresh">Exhibit 1</span>.”
-              </span>
-            )}
-          </dd>
-        </div>
-      ))}
+      <div className="sb-brief__item">
+        <dt>Dates</dt>
+        <dd>
+          <span>Say when it happened.</span>
+          <span className="sb-brief__eg">
+            “The heat stopped on <mark className="date-mark date-mark--fresh">November 3</mark>.”
+          </span>
+        </dd>
+      </div>
+      <div className="sb-brief__item">
+        <dt>Exhibits</dt>
+        <dd>
+          <span>Name the exhibit when you mention your evidence.</span>
+          <span className="sb-brief__eg">
+            “My text to him is <span className="exhibit-tab exhibit-tab--fresh">Exhibit 1</span>.”
+          </span>
+        </dd>
+      </div>
+      <div className="sb-brief__item">
+        <dt>Answers</dt>
+        <dd>
+          <span>Answer the question in your first sentence, then explain.</span>
+        </dd>
+      </div>
+      <div className="sb-brief__item">
+        <dt>Time</dt>
+        <dd>
+          <span>Keep your opening under 3 minutes and each answer under 1.</span>
+        </dd>
+      </div>
     </dl>
   );
   return (
@@ -72,10 +83,7 @@ export function RoundBrief(props: { round: number; isGuest: boolean; onStart: ()
         </details>
       ) : (
         <>
-          <p className="sb-brief__lead">
-            The adjudicator runs the hearing in the order the Landlord and Tenant Board uses. Speak or type your answers. You can end the
-            round at any time.
-          </p>
+          <p className="sb-brief__lead">The adjudicator runs your practice in the same order as a real LTB hearing. You can pause at any time.</p>
           <h3 className="sb-brief__sub">What your score listens for</h3>
           {checks}
         </>
@@ -175,6 +183,7 @@ export function MicSetup(props: { open: boolean; onClose: () => void; onDone: (m
         {state === "ask" && (
           <>
             <p className="sb-miccheck__text">{VOICE_NOTICE}</p>
+            <p className="sb-miccheck__text">Shadowbox only gets the words, never a recording.</p>
             {onDevice === "available" && <p className="sb-miccheck__fine">This browser turns your speech into text on this device.</p>}
             {(onDevice === "downloadable" || onDevice === "downloading") && (
               <Button variant="secondary" onClick={() => void keepOnDevice()}>

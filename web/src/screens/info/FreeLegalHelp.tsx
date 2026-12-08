@@ -1,5 +1,5 @@
 /** Free legal help: where to get advice Shadowbox can't give, and the crisis line. */
-import { ExternalLink, Phone } from "lucide-react";
+import { ExternalLink, MessageSquare, Phone } from "lucide-react";
 import { ButtonAnchor } from "../../components/Button";
 import { Notice } from "../../components/notices";
 import { CRISIS_LINE, LEGAL_HELP } from "../../copy";
@@ -29,6 +29,9 @@ export function FreeLegalHelp() {
           <>
             <ButtonAnchor variant="secondary" full href="tel:988" icon={<Phone className="sb-icon" />}>
               Call or text 9-8-8
+            </ButtonAnchor>
+            <ButtonAnchor variant="secondary" full href="sms:988" icon={<MessageSquare className="sb-icon" />}>
+              Text 9-8-8
             </ButtonAnchor>
             <ButtonAnchor variant="secondary" full href="tel:911" icon={<Phone className="sb-icon" />}>
               Call 9-1-1

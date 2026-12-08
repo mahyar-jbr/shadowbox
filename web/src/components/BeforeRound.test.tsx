@@ -24,6 +24,9 @@ it("says what the score listens for, with the caption, the guest note and Start 
   render(<RoundBrief round={1} isGuest onStart={() => started.push("voice")} onType={() => started.push("typed")} />);
   const brief = screen.getByRole("region", { name: "Before you start" });
   expect(within(brief).getAllByRole("term").map((t) => t.textContent)).toEqual(["Dates", "Exhibits", "Answers", "Time"]);
+  expect(brief.textContent).toContain("The adjudicator runs your practice in the same order as a real LTB hearing. You can pause at any time.");
+  expect(brief.textContent).toContain("Answer the question in your first sentence, then explain.");
+  expect(brief.textContent).not.toContain("15 minutes");
   expect(brief.textContent).toContain(SCORE_CAPTION);
   expect(brief.textContent).toContain(GUEST_NOTE);
   await userEvent.click(screen.getByRole("button", { name: "Start round 1" }));
@@ -47,6 +50,7 @@ it("explains first, then hears the person's own words before the round", async (
   render(<Setup onDone={(m) => done.push(m)} />);
   const sheet = screen.getByRole("dialog", { name: "Check your microphone" });
   expect(within(sheet).getByText(VOICE_NOTICE)).toBeTruthy();
+  expect(within(sheet).getByText("Shadowbox only gets the words, never a recording.")).toBeTruthy();
   expect(FakeRecognition.instances).toHaveLength(0); // no prompt before the explanation
 
   await userEvent.click(await within(sheet).findByRole("button", { name: "Keep my speech on this device" }));

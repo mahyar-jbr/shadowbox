@@ -16,7 +16,7 @@ export function HowItWorks() {
     <div className="info">
       <h1>How Shadowbox works</h1>
       <p>
-        Shadowbox helps you practice your Landlord and Tenant Board hearing before the real one. It is a practice tool,
+        Shadowbox helps you practise your Landlord and Tenant Board hearing before the real one. It is a practice tool,
         not legal advice.
       </p>
 
@@ -30,16 +30,15 @@ export function HowItWorks() {
           becomes a numbered exhibit, and its dates go on your timeline. You check and fix the timeline.
         </li>
         <li>
-          <strong>Practice the hearing.</strong> A practice adjudicator and the landlord's side take turns with you, in
-          the same order as a real hearing. Type your answers. Speaking out loud is coming soon.
+          <strong>Practise the hearing.</strong> A practice adjudicator and the landlord's side take turns with you, in
+          the same order as a real hearing. Speak or type your answers.
         </li>
         <li>
           <strong>See how clearly you spoke.</strong> Four checks: dates, exhibit numbers, answering the question, and
-          time. Coming soon.
+          time.
         </li>
         <li>
           <strong>Take your hearing pack.</strong> Your timeline, your exhibit list and free legal help links in one PDF.
-          Coming soon.
         </li>
       </ol>
 

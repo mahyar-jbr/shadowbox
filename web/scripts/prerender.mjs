@@ -14,7 +14,7 @@ import { createServer } from "vite";
 const webDir = fileURLToPath(new URL("..", import.meta.url));
 const pageFile = new URL("../dist/index.html", import.meta.url);
 const EMPTY_ROOT = '<div id="root"></div>';
-const MUST_HAVE = ["Practice your hearing out loud", 'href="/sample"', "What Shadowbox will never do"];
+const MUST_HAVE = ["Rehearse your hearing out loud.", 'href="/sample"', "The lines we hold", "Practice, never advice"];
 
 const vite = await createServer({
   root: webDir,

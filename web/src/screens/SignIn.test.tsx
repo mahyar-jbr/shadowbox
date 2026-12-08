@@ -67,7 +67,7 @@ it("signs out, and My cases asks for sign-in again", async () => {
   await createAccount();
   await screen.findByRole("heading", { name: "My cases" });
   await userEvent.click(within(account()).getByRole("button", { name: "Sign out" }));
-  expect(await screen.findByRole("heading", { level: 1, name: "Practice your hearing out loud" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { level: 1, name: "Rehearse your hearing out loud." })).toBeTruthy();
   expect(within(account()).getByRole("link", { name: "Sign in" })).toBeTruthy();
   await userEvent.click(screen.getByRole("link", { name: "Start my own" }));
   expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
@@ -92,7 +92,7 @@ it("says plainly when the password is wrong or too short", async () => {
 
 it("keeps the sample case open to anyone signed out", async () => {
   renderApp("/");
-  await userEvent.click(await screen.findByRole("link", { name: "Try the sample case" }));
+  await userEvent.click((await screen.findAllByRole("link", { name: "Try the sample case" }))[0]!);
   expect(await screen.findByText(/^Sample case\./)).toBeTruthy();
   await userEvent.click(screen.getByRole("link", { name: "Back to the start" }));
   expect(within(await screen.findByRole("navigation", { name: "Your account" })).getByRole("link", { name: "Sign in" })).toBeTruthy();
