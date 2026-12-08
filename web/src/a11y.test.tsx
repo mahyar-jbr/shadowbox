@@ -13,6 +13,12 @@ import { createMockFetch } from "./api/mock";
 import { AuthProvider } from "./auth/AuthContext";
 import { createMockAuth } from "./auth/mockAuth";
 
+/** End the round, from the More sheet in the round's app bar. */
+async function endRound() {
+  await userEvent.click(screen.getByRole("button", { name: "More" }));
+  await userEvent.click(await screen.findByRole("button", { name: /^End the round/ }));
+}
+
 async function expectAccessible(container: HTMLElement) {
   const result = await axe.run(container, {
     rules: { "color-contrast": { enabled: false } },
@@ -148,13 +154,22 @@ it("rehearsal: a round with the referral and crisis cards, and the score", async
   const c = await renderAt(`/cases/${id}/rehearse`);
   await screen.findByRole("log");
   await expectAccessible(c);
-  await userEvent.click(screen.getByRole("button", { name: /Exhibits/ }));
+  await userEvent.click(screen.getByRole("button", { name: "More" }));
+  await screen.findByRole("dialog", { name: "More" });
+  await expectAccessible(document.body);
+  await userEvent.click(screen.getByRole("button", { name: /^Exhibits/ }));
+  await screen.findByRole("dialog", { name: "Your exhibits" });
   await expectAccessible(document.body);
   await userEvent.keyboard("{Escape}");
   await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await userEvent.click(screen.getByRole("button", { name: "Leave the round" }));
+  await screen.findByRole("dialog", { name: "Leave this round?" });
+  await expectAccessible(document.body);
+  await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   const say = async (text: string) => {
-    await userEvent.type(screen.getByLabelText(/^Your (answer|opening|question)/), text);
-    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await userEvent.type(screen.getByRole("textbox"), text);
+    await userEvent.click(screen.getByRole("button", { name: "Send answer" }));
   };
   await say("Should I ask for an abatement?");
   await screen.findByText("Free legal help", { selector: ".sb-notice__title" });
@@ -166,7 +181,7 @@ it("rehearsal: a round with the referral and crisis cards, and the score", async
   await userEvent.click(screen.getByRole("button", { name: "Keep practicing" }));
 
   await say("The heat stopped on November 3, Exhibit 1.");
-  await userEvent.click(screen.getByRole("button", { name: "End round" }));
+  await endRound();
   await screen.findByRole("region", { name: "Clarity" });
   await expectAccessible(c);
 });

@@ -5,6 +5,7 @@ import { ButtonLink } from "../components/Button";
 import { AppBar, Masthead } from "../components/frame";
 import { AccountLinks, Brand } from "../components/Layout";
 import { NeverDo } from "../components/NeverDo";
+import { Turn as TurnEntry } from "../components/round";
 import { LINE_PRACTICE } from "../copy";
 
 export function Landing() {
@@ -40,17 +41,8 @@ export function Landing() {
       <div className="page page--under">
         <figure className="specimen sb-lift">
           <div className="specimen__device">
-            <div className="turn turn--adjudicator">
-              <p className="turn__speaker">Adjudicator</p>
-              <p className="turn__text">When did you first tell the landlord about the problem, and how?</p>
-            </div>
-            <div className="turn turn--user">
-              <p className="turn__speaker">You</p>
-              <p className="turn__text">
-                I texted the property manager on <span className="date-mark">November 3</span>. That's{" "}
-                <span className="exhibit-tab">Exhibit 1</span>.
-              </p>
-            </div>
+            <TurnEntry speaker="adjudicator" seconds={41} text="When did you first tell the landlord about the problem, and how?" />
+            <TurnEntry speaker="user" seconds={47} text="I texted the property manager on November 3. That's Exhibit 1." fresh />
           </div>
           <figcaption className="specimen__caption">From the sample case. The people and places are made up.</figcaption>
         </figure>

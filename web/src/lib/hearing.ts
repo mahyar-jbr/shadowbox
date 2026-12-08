@@ -60,3 +60,35 @@ export const CLARITY_CHECKS: { key: keyof ClarityChecks; name: string; what: str
   { key: "answers", name: "Answers", what: "Answered the question asked" },
   { key: "time", name: "Time", what: "Kept to time" },
 ];
+
+const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec";
+const DATE = `(?:${MONTHS})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?`;
+const NUMBER = "\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten";
+const EXHIBIT = `exhibit\\s+(?:number\\s+)?(?:${NUMBER})`;
+const MARKS = new RegExp(`\\b(${DATE})\\b|\\b(${EXHIBIT})\\b`, "gi");
+
+/** A piece of the person's own words: plain text, a date they said, or an exhibit they named. */
+export type MarkedPart = string | { date: string } | { exhibit: string };
+
+/**
+ * Splits the person's words so their dates get the highlighter and their exhibit numbers the
+ * sticker. Display only: the scorer decides what counts. Only ever used on the person's own turns.
+ */
+export function markParts(text: string): MarkedPart[] {
+  const parts: MarkedPart[] = [];
+  let last = 0;
+  for (const m of text.matchAll(MARKS)) {
+    const at = m.index ?? 0;
+    if (at > last) parts.push(text.slice(last, at));
+    parts.push(m[1] ? { date: m[1] } : { exhibit: m[2]! });
+    last = at + m[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
+
+/** "1:08": when a turn started in the round, for the record's margin. */
+export function timecode(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}

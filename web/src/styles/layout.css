@@ -1,4 +1,4 @@
-/* The app shell and the landing page. Needs tokens.css, base.css and speakers.css first. */
+/* The app shell and the landing page. Needs tokens.css, base.css, components.css and marks.css first. */
 
 .shell {
   display: flex;
@@ -179,8 +179,9 @@
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 0 6px var(--cover-raise), var(--shadow-pop);
 }
 
-.specimen__device .turn {
-  margin: 0;
+.specimen__device .sb-turn {
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  padding-right: var(--space-3);
 }
 
 .specimen__caption {

@@ -208,3 +208,33 @@ it("draws notices, chips and empty states with their roles, words and hidden ico
   for (const svg of container.querySelectorAll("svg")) expect(svg.getAttribute("aria-hidden")).toBe("true");
   await expectAccessible(container);
 });
+
+it("counts the answer time over the limit without stopping anyone, and names the mic for its state", async () => {
+  const { AnswerDock } = await import("./round");
+  const noop = () => {};
+  const dock = (state: "ready" | "listening", left: number) => (
+    <AnswerDock
+      state={state}
+      mode="voice"
+      answering="Your answer to the adjudicator"
+      timeLimitSec={60}
+      timeLeftSec={left}
+      budget={null}
+      canUseMic
+      value=""
+      onChange={noop}
+      onSend={noop}
+      onMic={noop}
+      onSkip={noop}
+      onToggleMode={noop}
+    />
+  );
+  const { rerender } = render(dock("ready", 60));
+  expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("1:00 left");
+  expect(screen.getByRole("button", { name: "Start answering" }).getAttribute("aria-pressed")).toBe("false");
+  rerender(dock("listening", -12));
+  expect(screen.getByRole("timer").textContent).toBe("+0:12over");
+  expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("0:12 over the 1:00 limit");
+  expect(screen.getByRole("button", { name: "Stop and send your answer" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByText("Listening. Tap again when you're done.")).toBeTruthy();
+});

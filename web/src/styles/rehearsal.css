@@ -1,45 +1,48 @@
-/* The rehearsal screen. The answer box stays docked at the bottom on phones. */
+/* The round: the record on the page, and the answer dock pinned to the bottom. */
 
-.rehearsal__back {
-  margin-bottom: var(--space-2);
-  font-size: var(--text-label);
+.round__page {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  padding: var(--space-4) 0 var(--space-6);
 }
 
-.rehearsal__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
+.round__page > .loading,
+.round__page > .sb-notice,
+.round__page > .rehearsal__paused,
+.round__page > .rehearsal__end {
+  margin-inline: max(var(--space-4), env(safe-area-inset-left));
 }
 
-.rehearsal__title {
-  margin-bottom: var(--space-1);
+/* New turns scroll into view above the pinned dock, never under it */
+.round__page .sb-transcript > * {
+  scroll-margin-bottom: 15rem;
 }
 
-.rehearsal__phase {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-label);
+/* Behind a crisis card, earlier turns recede so the person keeps their place */
+.round__receded {
+  opacity: 0.45;
+}
+
+/* One thing pins to the bottom at a time: the dock, padded for the home indicator */
+.round__dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-top: auto;
+}
+
+.round__dock .sb-dock {
+  margin: 0 auto;
+}
+
+.rehearsal__over {
+  color: var(--ink);
   font-weight: var(--weight-strong);
 }
 
-.rehearsal__note {
-  color: var(--ink-soft);
-  font-size: var(--text-label);
-}
-
-.rehearsal__log {
-  margin-bottom: var(--space-4);
-}
-
-/* Room for the docked answer box when a new message scrolls into view */
-.rehearsal__log > * {
-  scroll-margin-bottom: 16rem;
-}
-
-.rehearsal__waiting {
-  color: var(--ink-soft);
+.rehearsal__back {
+  margin-bottom: var(--space-2);
   font-size: var(--text-label);
 }
 
@@ -58,18 +61,6 @@
   gap: var(--space-3);
 }
 
-.rehearsal__dock {
-  position: sticky;
-  bottom: 0;
-  display: grid;
-  gap: var(--space-2);
-  margin: 0 calc(var(--space-4) * -1);
-  /* Clear of the iPhone home bar */
-  padding: var(--space-3) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
-  background: var(--desk);
-  box-shadow: var(--shadow-dock);
-}
-
 .rehearsal__answer {
   resize: vertical;
 }
@@ -78,84 +69,7 @@
   margin: 0;
 }
 
-.rehearsal__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: calc(var(--space-2) * -1) 0 var(--space-4);
-}
-
-.rehearsal__tools:empty {
-  display: none;
-}
-
 .rehearsal__paused:focus {
   outline: none;
 }
 
-/* Voice */
-
-.rehearsal__voice {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
-.rehearsal__actions {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  gap: var(--space-3);
-}
-
-.rehearsal__hint {
-  margin: calc(var(--space-2) * -1) 0 0;
-  color: var(--ink-soft);
-  font-size: var(--text-fine);
-}
-
-/* Listening: a solid ring and the words "Tap to stop", never color alone */
-.mic--on {
-  box-shadow: 0 0 0 3px var(--desk), 0 0 0 6px var(--you);
-}
-
-.rehearsal__clock {
-  font-size: var(--text-label);
-  font-weight: var(--weight-strong);
-  font-variant-numeric: tabular-nums;
-}
-
-.rehearsal__caption {
-  margin: 0;
-  padding: var(--space-3);
-  border-radius: var(--radius-control);
-  background: var(--you-tint);
-  min-height: 3em;
-}
-
-.rehearsal__guess {
-  color: var(--ink-soft);
-}
-
-.rehearsal__voice-problem {
-  margin: 0;
-  color: var(--alert);
-  font-size: var(--text-label);
-  font-weight: var(--weight-strong);
-}
-
-/* Short screens (a phone turned sideways): a docked answer box would cover most of the
-   conversation, so it sits after the transcript and scrolls with the page instead. */
-@media (max-height: 500px) {
-  .rehearsal__dock {
-    position: static;
-    margin-top: var(--space-4);
-    box-shadow: none;
-    border-top: var(--border-hair) solid var(--rule);
-  }
-
-  .rehearsal__log > * {
-    scroll-margin-bottom: var(--space-4);
-  }
-}

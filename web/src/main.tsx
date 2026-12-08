@@ -6,7 +6,7 @@ import "@fontsource-variable/source-serif-4/opsz.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
-import "./styles/speakers.css";
+import "./styles/marks.css";
 import "./styles/layout.css";
 import "./styles/case.css";
 import "./styles/rehearsal.css";

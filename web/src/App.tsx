@@ -41,11 +41,11 @@ export function App() {
         <Route path="cases/:id/evidence" element={<CaseScreen tab="evidence" />} />
         <Route path="cases/:id/timeline" element={<CaseScreen tab="timeline" />} />
         <Route path="cases/:id/practice" element={<CaseScreen tab="practice" />} />
+        <Route path="cases/:id/rehearse" element={<Rehearsal />} />
       </Route>
       <Route element={<Layout />}>
         <Route path="sample" element={<OpenSample />} />
         <Route path="sign-in" element={<SignIn />} />
-        <Route path="cases/:id/rehearse" element={<Rehearsal />} />
         <Route path="cases/:id/rounds/:roundId" element={<ScoreScreen />} />
         <Route path="cases/:id/pack" element={<Pack />} />
         <Route path="how-it-works" element={<HowItWorks />} />

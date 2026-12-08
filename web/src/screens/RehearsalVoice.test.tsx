@@ -18,8 +18,9 @@ let now: number;
 let turns: TurnReq[];
 let caseId: string;
 
-async function setup(opts: { manualSpeech?: boolean; recognition?: boolean; readAloud?: boolean } = {}) {
+async function setup(opts: { manualSpeech?: boolean; recognition?: boolean; readAloud?: boolean; typed?: boolean } = {}) {
   localStorage.clear();
+  if (opts.typed) localStorage.setItem("shadowbox.answerMode", "typed");
   if (opts.readAloud === false) localStorage.setItem("shadowbox.readAloud", "off");
   FakeRecognition.reset();
   now = 0;
@@ -69,21 +70,23 @@ it("reads replies in the adjudicator's voice, with a Speaking label and Skip; th
   expect(line.text).toMatch(/Who is here for the tenant\?/);
   expect(line.voice?.name).toBe("Clara");
   expect(screen.getByText("Speaking")).toBeTruthy();
-  expect((screen.getByRole("button", { name: "Tap to talk" }) as HTMLButtonElement).disabled).toBe(true);
-  expect((screen.getByRole("textbox") as HTMLTextAreaElement).readOnly).toBe(false); // typing still works
+  expect(screen.getByRole("list", { name: "Who is in the hearing" }).querySelector('[aria-current="true"]')?.textContent).toBe("Adjudicator");
+  expect((screen.getByRole("button", { name: "The mic is off while the reply plays" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "Type instead" }) as HTMLButtonElement).disabled).toBe(false); // typing still works
 
   await userEvent.click(screen.getByRole("button", { name: "Skip" }));
   expect(screen.queryByText("Speaking")).toBeNull();
-  expect((screen.getByRole("button", { name: "Tap to talk" }) as HTMLButtonElement).disabled).toBe(false);
+  expect((screen.getByRole("button", { name: "Start answering" }) as HTMLButtonElement).disabled).toBe(false);
 });
 
 it("gives the other side a different voice", async () => {
   const speech = await setup();
   await startRound();
+  await userEvent.click(screen.getByRole("button", { name: "Type instead" }));
   await userEvent.type(screen.getByRole("textbox"), "I'm the tenant.");
-  await userEvent.click(screen.getByRole("button", { name: "Send" }));
+  await userEvent.click(screen.getByRole("button", { name: "Send answer" }));
   await userEvent.type(await screen.findByLabelText("Your opening, to the adjudicator"), "No heat since November 3.");
-  await userEvent.click(screen.getByRole("button", { name: "Send" }));
+  await userEvent.click(screen.getByRole("button", { name: "Send answer" }));
   await screen.findByText("We sent someone as soon as we heard.");
   await vi.waitFor(() => expect(speech.spoken.some((u) => u.text === "We sent someone as soon as we heard.")).toBe(true));
   const otherSide = speech.spoken.find((u) => u.text === "We sent someone as soon as we heard.")!;
@@ -93,15 +96,15 @@ it("gives the other side a different voice", async () => {
 it("listens on a tap, shows live captions, and sends the answer with how long the mic was open", async () => {
   await setup();
   await startRound();
-  await userEvent.click(await screen.findByRole("button", { name: "Tap to talk" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Start answering" }));
   const rec = FakeRecognition.latest;
   expect(rec.started).toBe(true);
   rec.hear("I'm Sam Rivera,", "the ten");
   expect(await screen.findByText("the ten")).toBeTruthy();
   rec.hear("the tenant."); // no leading space: Safari sends pieces like this
   now = 6_500;
-  await userEvent.click(screen.getByRole("button", { name: "Tap to stop" }));
-  await screen.findByText("I'm Sam Rivera, the tenant.", { selector: ".turn__text" });
+  await userEvent.click(screen.getByRole("button", { name: "Stop and send your answer" }));
+  await screen.findByText("I'm Sam Rivera, the tenant.", { selector: ".sb-turn__text" });
   expect(turns).toHaveLength(1);
   expect(turns[0]).toMatchObject({ text: "I'm Sam Rivera, the tenant.", spokenMs: 6_500 });
 });
@@ -109,17 +112,18 @@ it("listens on a tap, shows live captions, and sends the answer with how long th
 it("sends typed answers with no spokenMs", async () => {
   await setup();
   await startRound();
+  await userEvent.click(screen.getByRole("button", { name: "Type instead" }));
   await userEvent.type(screen.getByRole("textbox"), "I'm the tenant.");
-  await userEvent.click(screen.getByRole("button", { name: "Send" }));
-  await screen.findByText("I'm the tenant.", { selector: ".turn__text" });
+  await userEvent.click(screen.getByRole("button", { name: "Send answer" }));
+  await screen.findByText("I'm the tenant.", { selector: ".sb-turn__text" });
   expect(turns[0]).not.toHaveProperty("spokenMs");
 });
 
 it("says so when nothing was heard", async () => {
   await setup();
   await startRound();
-  await userEvent.click(await screen.findByRole("button", { name: "Tap to talk" }));
-  await userEvent.click(screen.getByRole("button", { name: "Tap to stop" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Start answering" }));
+  await userEvent.click(screen.getByRole("button", { name: "Stop and send your answer" }));
   expect(await screen.findByText("We didn't catch that. Try again, or type your answer.")).toBeTruthy();
   expect(turns).toHaveLength(0);
 });
@@ -127,19 +131,20 @@ it("says so when nothing was heard", async () => {
 it("drops to typing when the mic is refused", async () => {
   await setup();
   await startRound();
-  await userEvent.click(await screen.findByRole("button", { name: "Tap to talk" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Start answering" }));
   FakeRecognition.latest.fail("not-allowed");
   expect(await screen.findByText("Your browser didn't allow the microphone. You can type your answer instead.")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /Tap to/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^(Start answering|Stop and send your answer)$/ })).toBeNull();
   await userEvent.type(screen.getByRole("textbox"), "Typing instead.");
-  await userEvent.click(screen.getByRole("button", { name: "Send" }));
-  await screen.findByText("Typing instead.", { selector: ".turn__text" });
+  await userEvent.click(screen.getByRole("button", { name: "Send answer" }));
+  await screen.findByText("Typing instead.", { selector: ".sb-turn__text" });
 });
 
 it("stays quiet with Read replies aloud off, and remembers it", async () => {
   const speech = await setup({ readAloud: false });
   await startRound();
-  expect((screen.getByRole("switch", { name: "Read replies aloud" }) as HTMLInputElement).checked).toBe(false);
+  await userEvent.click(screen.getByRole("button", { name: "More" }));
+  expect((await screen.findByRole("switch", { name: "Read replies aloud" }) as HTMLInputElement).checked).toBe(false);
   await new Promise((r) => setTimeout(r, 20));
   expect(speech.spoken.filter((u) => u.text)).toHaveLength(0);
   await userEvent.click(screen.getByRole("switch", { name: "Read replies aloud" }));
@@ -149,6 +154,15 @@ it("stays quiet with Read replies aloud off, and remembers it", async () => {
 it("works typed-only when the browser can't listen", async () => {
   await setup({ recognition: false });
   await startRound();
-  expect(screen.queryByRole("button", { name: /Tap to/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^(Start answering|Stop and send your answer)$/ })).toBeNull();
   expect(screen.getByRole("textbox")).toBeTruthy();
+});
+
+it("opens typed when typing was chosen, with Use the mic still there", async () => {
+  await setup({ typed: true });
+  await startRound();
+  expect(screen.getByRole("textbox")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Use the mic" }));
+  expect(screen.getByRole("button", { name: "Start answering" })).toBeTruthy();
+  expect(screen.queryByRole("textbox")).toBeNull();
 });

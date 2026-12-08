@@ -58,42 +58,6 @@
   font-weight: var(--weight-strong);
 }
 
-/* Evidence */
-
-.exhibit-list {
-  margin: 0 0 var(--space-4);
-  padding: 0;
-  list-style: none;
-}
-
-.exhibit-list__item {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: var(--border-hair) solid var(--rule);
-}
-
-.exhibit-list__title {
-  font-weight: var(--weight-strong);
-}
-
-.exhibit-list__date {
-  grid-column: 2;
-  color: var(--ink-soft);
-  font-size: var(--text-label);
-}
-
-.exhibit-list__open {
-  grid-column: 3;
-  grid-row: 1;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  font-size: var(--text-label);
-}
-
 /* Sign in */
 
 .case-form {

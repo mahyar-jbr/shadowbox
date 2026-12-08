@@ -1,75 +1,7 @@
 /*
-  Speaker cards and the two marks Clarity counts.
-  Speakers differ by name, ground and side, never by color alone, and never by a bar
-  down one side: the adjudicator rests on paper, the other side lies on shade, and
-  your turns sit in from the left on your blue band, in your blue.
+  The two marks Clarity counts, on the person's own words only: the highlighter on a date
+  they said, and the sticker on an exhibit they named. Never used for emphasis.
 */
-
-.turn {
-  --turn-accent: var(--ink);
-  margin: 0 0 var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--paper);
-}
-
-.turn__speaker {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-1);
-  color: var(--turn-accent);
-  font-size: var(--text-label);
-  font-weight: var(--weight-strong);
-  line-height: 1.375rem;
-}
-
-.turn__role {
-  color: var(--ink-soft);
-  font-size: var(--text-fine);
-  font-weight: var(--weight-regular);
-}
-
-.turn__text {
-  margin: 0;
-  max-width: var(--measure);
-  font-size: var(--text-body);
-  line-height: 1.75rem;
-}
-
-.turn--adjudicator {
-  --turn-accent: var(--speaker-adjudicator);
-  box-shadow: var(--shadow-paper);
-}
-
-.turn--other-side {
-  --turn-accent: var(--speaker-other);
-  background: var(--shade);
-}
-
-.turn--user {
-  --turn-accent: var(--you);
-  margin-left: var(--space-6);
-  background: var(--you-tint);
-}
-
-.turn--user .turn__text {
-  color: var(--you);
-}
-
-/* The reply being read aloud: a filled "Speaking" label, so it doesn't rely on color or motion */
-.turn__status {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-chip);
-  background: var(--turn-accent);
-  color: var(--paper);
-  font-size: var(--text-fine);
-  font-weight: var(--weight-strong);
-}
-
-.turn--user .turn__status {
-  color: var(--on-you);
-}
 
 /* A date the person said: a chisel-tip highlighter stroke, with ink pooled along its bottom edge */
 .date-mark {
@@ -109,7 +41,6 @@
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-
 
 /* The one authored moment: a date draws its highlighter the moment it's heard, and an exhibit's sticker presses on */
 .date-mark--fresh {

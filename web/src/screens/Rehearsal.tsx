@@ -1,19 +1,26 @@
-/** The practice round: speaker cards, typing or voice, the guard's cards, and the score at the end. */
-import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
-import { Link, useLocation, useParams } from "react-router";
+/**
+ * The practice round: the hearing table and the part track on the cover, the record on the page,
+ * and the answer dock (voice or typed). The guard's help and crisis cards arrive in the record,
+ * and the score at the end.
+ */
+import { useEffect, useRef, useState, type Ref } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, ScoreRes, Turn } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { useCase } from "../api/useCase";
-import { Mic, Pause, SkipForward, Square } from "lucide-react";
+import { Ellipsis, FileText, Pause, Phone, RotateCcw, Square } from "lucide-react";
 import { type AnswerMode, savedMode } from "../components/BeforeRound";
-import { Button, ButtonLink } from "../components/Button";
+import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Button";
+import { ExhibitItem, ExhibitList, docKind } from "../components/casebits";
+import { AppBar, Masthead } from "../components/frame";
+import { AnswerDock, HearingTable, PhaseTrack, Transcript, Turn as TurnEntry } from "../components/round";
 import { ClarityCard } from "../components/ClarityCard";
-import { Checkbox, TextField } from "../components/fields";
+import { Checkbox } from "../components/fields";
 import { Notice } from "../components/notices";
-import { Sheet } from "../components/overlays";
+import { ActionList, Dialog, Sheet } from "../components/overlays";
 import { Survey } from "../components/Survey";
 import { formatDay } from "../lib/dates";
-import { answerLabel, budgetLine, phaseLine, speakerName, wordBudget, wordCount } from "../lib/hearing";
+import { answerLabel, budgetLine, wordBudget, wordCount } from "../lib/hearing";
 import {
   Listener,
   canListen,
@@ -32,9 +39,9 @@ import {
 const READ_ALOUD_KEY = "shadowbox.readAloud";
 /** The time now. Only event handlers and timers call it, never render. */
 const nowMs = () => Date.now();
-const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
 
-type Item = { key: string; turn: Turn } | { key: string; referral: Referral };
+/** Each entry in the record, with when it started in the round. */
+type Item = ({ key: string; turn: Turn } | { key: string; referral: Referral }) & { at?: number };
 type Status = "failed" | "starting" | "active" | "sending" | "paused" | "ended" | "done";
 type Problem = { message: string; canRetry: boolean };
 
@@ -43,6 +50,7 @@ const errorMessage = (e: unknown) => (e instanceof ApiRequestError ? e.message :
 export function Rehearsal() {
   const { id: caseId = "" } = useParams();
   const chosen = (useLocation().state as { mode?: AnswerMode } | null)?.mode;
+  const navigate = useNavigate();
 
   const [status, setStatus] = useState<Status>("starting");
   const [roundId, setRoundId] = useState<string | null>(null);
@@ -54,7 +62,6 @@ export function Rehearsal() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [startProblem, setStartProblem] = useState<{ message: string; timelineFirst: boolean } | null>(null);
   const [emptyError, setEmptyError] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const { state: caseState, reload: reloadCase } = useCase(caseId);
   const [score, setScore] = useState<
     { status: "idle" | "loading" | "none" } | { status: "ready"; data: ScoreRes } | { status: "error"; message: string }
@@ -78,8 +85,9 @@ export function Rehearsal() {
   // ---- Voice ----------------------------------------------------------------
   const voiceIn = canListen();
   const voiceOut = canSpeak();
-  // Typing was chosen before the round (or the mic check said no): the mic stays off until asked for.
-  const [micBlocked, setMicBlocked] = useState(() => (chosen ?? savedMode()) === "typed");
+  // The mic is blocked only when it failed (refused, missing). Choosing to type keeps "Use the mic" there.
+  const [micBlocked, setMicBlocked] = useState(false);
+  const [typing, setTyping] = useState(() => (chosen ?? savedMode()) === "typed");
   const [listening, setListening] = useState(false);
   const [caption, setCaption] = useState({ settled: "", guessing: "" });
   const [listenSince, setListenSince] = useState(0);
@@ -179,6 +187,7 @@ export function Rehearsal() {
     }
     listenerRef.current = listener;
     const now = nowMs();
+    answerStart.current = now;
     setListenSince(now);
     setClockNow(now);
     setListening(true);
@@ -207,6 +216,58 @@ export function Rehearsal() {
 
   // ---------------------------------------------------------------------------
 
+  const roundStart = useRef(0);
+  const [startedAt, setStartedAt] = useState(0);
+  const answerStart = useRef(0);
+  const [slow, setSlow] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [exhibitsOpen, setExhibitsOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [crisisOpen, setCrisisOpen] = useState(false);
+  const captionRef = useRef("");
+  useEffect(() => {
+    captionRef.current = caption.settled;
+  }, [caption.settled]);
+
+  // A reply that's slow says so after 10 seconds. Nothing is lost by waiting.
+  useEffect(() => {
+    if (status !== "sending") return;
+    const timer = setTimeout(() => setSlow(true), 10_000);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  // When the page goes to the background (a call, the app switcher, the screen locking), the round pauses.
+  const pauseRef = useRef(pause);
+  useEffect(() => {
+    pauseRef.current = pause;
+  });
+  useEffect(() => {
+    if (status !== "active" && status !== "sending") return;
+    const onHide = () => {
+      if (document.visibilityState === "hidden") pauseRef.current();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [status]);
+
+  // The screen stays on for the length of a round, so it doesn't lock in the middle of an answer.
+  useEffect(() => {
+    if (status !== "active" && status !== "sending") return;
+    let lock: WakeLockSentinel | null = null;
+    let live = true;
+    void navigator.wakeLock
+      ?.request("screen")
+      .then((l) => {
+        if (live) lock = l;
+        else void l.release();
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+      void lock?.release();
+    };
+  }, [status]);
+
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const crisisRef = useRef<HTMLElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -227,14 +288,17 @@ export function Rehearsal() {
 
   function addStep(step: RoundStepRes, userTurn?: Item) {
     const added: Item[] = [];
+    const at = (nowMs() - roundStart.current) / 1000;
     if (userTurn) added.push(userTurn);
-    for (const reply of step.replies) added.push({ key: `t${reply.seq}`, turn: reply });
+    for (const reply of step.replies) added.push({ key: `t${reply.seq}`, turn: reply, at });
     if (step.referral) added.push({ key: crypto.randomUUID(), referral: step.referral });
+    setSlow(false);
     setItems((prev) => [...prev, ...added]);
     void speakReplies(added.filter((it): it is { key: string; turn: Turn } => "turn" in it && it.turn.speaker !== "user"));
     setPhase(step.phase);
     setNext(step.next);
     if (step.referral?.kind === "crisis") {
+      setCrisisOpen(true);
       setStatus("paused");
       setFocusTarget("crisis");
     } else if (step.roundDone || !step.next) {
@@ -250,7 +314,9 @@ export function Rehearsal() {
   /** Starts the round. The tap that opened this screen unlocked speech on iPhone. */
   async function begin() {
     try {
-      const step = await api("POST /rounds", { body: { caseId, mode: micOn ? "voice" : "typed" } });
+      const step = await api("POST /rounds", { body: { caseId, mode: micOn && !typing ? "voice" : "typed" } });
+      roundStart.current = nowMs();
+      setStartedAt(roundStart.current);
       setRoundId(step.roundId);
       setItems([]);
       addStep(step);
@@ -294,27 +360,26 @@ export function Rehearsal() {
     const clientTurnId = same?.clientTurnId ?? crypto.randomUUID();
     const spokenMs = spoken?.spokenMs ?? same?.spokenMs;
     setPending({ clientTurnId, text, ...(spokenMs != null ? { spokenMs } : {}) });
+    const answeredAt = (answerStart.current || nowMs()) - roundStart.current;
+    answerStart.current = 0;
+    setSlow(false);
     setStatus("sending");
     try {
       const step = await api("POST /turn", { body: { roundId, clientTurnId, text, ...(spokenMs != null ? { spokenMs } : {}) } });
       setDraft("");
       setPending(null);
-      addStep(step, { key: clientTurnId, turn: { seq: -1, speaker: "user", text, ...(spokenMs != null ? { spokenMs } : {}) } });
+      addStep(step, { key: clientTurnId, turn: { seq: -1, speaker: "user", text, ...(spokenMs != null ? { spokenMs } : {}) }, at: answeredAt / 1000 });
     } catch (e) {
       const canRetry = !(e instanceof ApiRequestError && (e.code === "rate_limited" || e.code === "invalid_input"));
       setProblem({ message: errorMessage(e), canRetry });
+      setSlow(false);
       setStatus("active");
     }
   }
 
-  function onAnswerKey(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault();
-      void send();
-    }
-  }
-
   function endRound() {
+    setMoreOpen(false);
+    setLeaveOpen(false);
     stopVoice();
     setStatus("ended");
     setProblem(null);
@@ -324,12 +389,15 @@ export function Rehearsal() {
   }
 
   function pause() {
+    // Words already heard stay as a draft for when the round goes on.
+    if (listenerRef.current) setDraft((d) => d || captionRef.current);
     stopVoice();
     setStatus("paused");
     setFocusTarget("end");
   }
 
   function resume() {
+    setCrisisOpen(false);
     setStatus("active");
     setFocusTarget("answer");
   }
@@ -348,271 +416,323 @@ export function Rehearsal() {
     return scored.length >= 2 && first && first.id !== current ? (first.clarity ?? null) : null;
   }
   const firstAdjudicatorKey = items.find((it) => "turn" in it && it.turn.speaker === "adjudicator")?.key;
+  const lastUserItem = [...items].reverse().find((it) => "turn" in it && it.turn.speaker === "user");
+  const lastCrisisItem = [...items].reverse().find((it) => "referral" in it && it.referral.kind === "crisis");
+
+  const crisis = status === "paused" && crisisOpen;
+  const mode = micOn && !typing ? "voice" : "typed";
+  const speakingTurn = items.find((it) => it.key === speakingKey);
+  const lit = crisis ? null : listening ? "user" : speakingTurn && "turn" in speakingTurn ? speakingTurn.turn.speaker : null;
+  const dockState = status === "sending" ? "waiting" : listening ? "listening" : speakingKey ? "speaking" : "ready";
+  const roundNumber = caseState.status === "ready" ? caseState.data.rounds.filter((r) => r.id !== roundId).length + 1 : 1;
+  const caseTitle = caseState.status === "ready" ? caseState.data.title : "";
+  const back = () => {
+    if (inRound) setLeaveOpen(true);
+    else navigate(`/cases/${caseId}/practice`);
+  };
 
   return (
-    <div className="rehearsal">
-      <p className="rehearsal__back">
-        <Link to={`/cases/${caseId}`}>Back to your case</Link>
-      </p>
-      <div className="rehearsal__header">
-        <div>
-          <h1 className="rehearsal__title">Practice round</h1>
-          {status !== "failed" && status !== "starting" && <p className="rehearsal__phase">{phaseLine(phase)}</p>}
-        </div>
-      </div>
-
-      <div className="rehearsal__tools">
-        {exhibits.length > 0 && (
-          <Button variant="secondary" aria-haspopup="dialog" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
-            Exhibits ({exhibits.length})
-          </Button>
-        )}
-        {(status === "active" || status === "sending") && (
-          <Button variant="secondary" icon={<Pause className="sb-icon" />} onClick={pause} disabled={status === "sending"}>
-            Pause
-          </Button>
-        )}
-        {inRound && (
-          <Button variant="secondary" onClick={endRound}>
-            End round
-          </Button>
-        )}
-        {speakingKey && (
-          <Button variant="secondary" icon={<SkipForward className="sb-icon" />} onClick={skipSpeech}>
-            Skip
-          </Button>
-        )}
-        {voiceOut && (
-          <Checkbox
-            className="rehearsal__switch"
-            role="switch"
-            label="Read replies aloud"
-            checked={readAloud}
-            onChange={(e) => toggleReadAloud(e.target.checked)}
+    <div className="round">
+      <Masthead
+        bar={
+          <AppBar
+            back={{ label: "Leave the round", onClick: back }}
+            title={`Round ${roundNumber}`}
+            subtitle={status === "paused" ? "Paused" : caseTitle}
+            actions={
+              (status === "active" || status === "sending") && (
+                <>
+                  <IconButton label="Pause the round" icon={<Pause className="sb-icon" />} onClick={pause} disabled={status === "sending"} />
+                  <IconButton label="More" icon={<Ellipsis className="sb-icon" />} aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
+                </>
+              )
+            }
           />
+        }
+      >
+        <HearingTable speaking={lit} listening={listening} />
+        {status !== "starting" && status !== "failed" && !crisis && <PhaseTrack phase={phase} />}
+      </Masthead>
+
+      <div className="round__page">
+        <h1 className="sb-visually-hidden">{`Round ${roundNumber}`}</h1>
+        {status === "starting" && items.length === 0 && (
+          <p className="loading" role="status">
+            Starting the round…
+          </p>
+        )}
+        {status === "failed" && startProblem && (
+          <Notice
+            kind="error"
+            title="The round didn't start"
+            actions={
+              <Button variant="secondary" onClick={retry}>
+                Try again
+              </Button>
+            }
+          >
+            <p>{startProblem.message}</p>
+            {startProblem.timelineFirst && (
+              <p>
+                <Link to={`/cases/${caseId}/timeline`}>Go to your timeline</Link>
+              </p>
+            )}
+          </Notice>
+        )}
+
+        {items.length > 0 && (
+          <Transcript ref={logRef}>
+            {items.map((item) => {
+              if ("referral" in item)
+                return (
+                  <ReferralCard
+                    key={item.key}
+                    referral={item.referral}
+                    ref={item.referral.kind === "crisis" ? crisisRef : undefined}
+                    onResume={crisis && item === lastCrisisItem ? resume : undefined}
+                  />
+                );
+              const { turn } = item;
+              return (
+                <div key={item.key} className={crisis ? "round__receded" : undefined}>
+                  <TurnEntry
+                    speaker={turn.speaker}
+                    seconds={item.at}
+                    text={turn.text}
+                    role={item.key === firstAdjudicatorKey ? "the Board member who decides" : undefined}
+                    status={speakingKey === item.key ? "speaking" : undefined}
+                    fresh={turn.speaker === "user" && item === lastUserItem}
+                  />
+                </div>
+              );
+            })}
+            {listening && (
+              <TurnEntry
+                speaker="user"
+                seconds={(listenSince - startedAt) / 1000}
+                text={caption.settled}
+                interim={caption.guessing}
+                status="listening"
+                fresh
+              />
+            )}
+            {problem && (
+              <Notice
+                kind="error"
+                title="Your answer wasn't sent"
+                actions={
+                  problem.canRetry && (
+                    <Button variant="secondary" icon={<RotateCcw className="sb-icon" />} onClick={() => void send()}>
+                      Try again
+                    </Button>
+                  )
+                }
+              >
+                <p>{problem.message}</p>
+                {problem.canRetry && <p className="rehearsal__retry-hint">Your answer is still in the box.</p>}
+              </Notice>
+            )}
+          </Transcript>
+        )}
+
+        {status === "paused" && !crisis && (
+          <div className="rehearsal__paused" ref={endRef} tabIndex={-1}>
+            <p>The round is paused. Take the time you need.</p>
+            <Button onClick={resume}>Keep practicing</Button>
+          </div>
+        )}
+
+        {(status === "done" || status === "ended") && (
+          <div className="rehearsal__end" ref={endRef} tabIndex={-1}>
+            <h2>{status === "done" ? "The round is over" : "You ended the round"}</h2>
+            {score.status === "loading" && (
+              <p className="loading" role="status">
+                Checking how clearly you spoke
+              </p>
+            )}
+            {score.status === "none" && <p>You ended the round before answering, so there's nothing to score yet.</p>}
+            {score.status === "error" && (
+              <Notice
+                kind="error"
+                title="Your score didn't load"
+                level={3}
+                actions={
+                  <Button variant="secondary" onClick={() => void scoreRound(roundId, true)}>
+                    Try again
+                  </Button>
+                }
+              >
+                <p>{score.message}</p>
+              </Notice>
+            )}
+            {score.status === "ready" && (
+              <>
+                <ClarityCard score={score.data} firstRound={firstRound(roundId)} />
+                <Survey metricsId={score.data.metricsId} />
+              </>
+            )}
+            <div className="rehearsal__end-actions">
+              <Button
+                onClick={() => {
+                  setItems([]);
+                  setRoundId(null);
+                  setScore({ status: "idle" });
+                  retry();
+                }}
+              >
+                Start a new round
+              </Button>
+              <ButtonLink variant="secondary" to={`/cases/${caseId}/practice`}>
+                Back to your case
+              </ButtonLink>
+            </div>
+          </div>
         )}
       </div>
-
-      <Sheet title="Your exhibits" open={drawerOpen} onClose={() => setDrawerOpen(false)}>
-        <ul className="exhibit-list">
-          {exhibits.map((x) => (
-            <li key={x.id} className="exhibit-list__item">
-              <span className="exhibit-tab">Exhibit {x.number}</span>
-              <span className="exhibit-list__title">{x.title}</span>
-              {x.date && (
-                <time className="exhibit-list__date" dateTime={x.date}>
-                  {formatDay(x.date)}
-                </time>
-              )}
-              {x.fileUrl && (
-                <a
-                  className="exhibit-list__open"
-                  href={x.fileUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`View exhibit ${x.number} (opens in a new tab)`}
-                >
-                  View
-                </a>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Sheet>
-
-      {status === "starting" && items.length === 0 && (
-        <p className="loading" role="status">
-          Starting the round…
-        </p>
-      )}
-      {status === "failed" && startProblem && (
-        <Notice
-          kind="error"
-          title="The round didn't start"
-          actions={
-            <Button variant="secondary" onClick={retry}>
-              Try again
-            </Button>
-          }
-        >
-          <p>{startProblem.message}</p>
-          {startProblem.timelineFirst && (
-            <p>
-              <Link to={`/cases/${caseId}/timeline`}>Go to your timeline</Link>
-            </p>
-          )}
-        </Notice>
-      )}
-
-      {items.length > 0 && (
-        <div className="rehearsal__log" role="log" aria-label="Hearing transcript" ref={logRef}>
-          {items.map((item) => {
-            if ("referral" in item)
-              return <ReferralCard key={item.key} referral={item.referral} ref={item.referral.kind === "crisis" ? crisisRef : undefined} />;
-            const { turn } = item;
-            const modifier = turn.speaker === "other_side" ? "other-side" : turn.speaker;
-            const showRole = item.key === firstAdjudicatorKey;
-            return (
-              <article key={item.key} className={`turn turn--${modifier}`}>
-                <p className="turn__speaker">
-                  {speakerName(turn.speaker)}
-                  {showRole && <span className="turn__role">the Board member who decides</span>}
-                  {speakingKey === item.key && <span className="turn__status">Speaking</span>}
-                </p>
-                <p className="turn__text">{turn.text}</p>
-              </article>
-            );
-          })}
-          {status === "sending" && (
-            <p className="rehearsal__waiting" role="status">
-              Waiting for the reply
-            </p>
-          )}
-        </div>
-      )}
-
-      {status === "paused" && (
-        <div className="rehearsal__paused" ref={endRef} tabIndex={-1}>
-          <p>The round is paused. Take the time you need.</p>
-          <Button onClick={resume}>Keep practicing</Button>
-        </div>
-      )}
-
-      {(status === "done" || status === "ended") && (
-        <div className="rehearsal__end" ref={endRef} tabIndex={-1}>
-          <h2>{status === "done" ? "The round is over" : "You ended the round"}</h2>
-          {score.status === "loading" && (
-            <p className="loading" role="status">
-              Checking how clearly you spoke
-            </p>
-          )}
-          {score.status === "none" && <p>You ended the round before answering, so there's nothing to score yet.</p>}
-          {score.status === "error" && (
-            <Notice
-              kind="error"
-              title="Your score didn't load"
-              level={3}
-              actions={
-                <Button variant="secondary" onClick={() => void scoreRound(roundId, true)}>
-                  Try again
-                </Button>
-              }
-            >
-              <p>{score.message}</p>
-            </Notice>
-          )}
-          {score.status === "ready" && (
-            <>
-              <ClarityCard score={score.data} firstRound={firstRound(roundId)} />
-              <Survey metricsId={score.data.metricsId} />
-            </>
-          )}
-          <div className="rehearsal__end-actions">
-            <Button
-              onClick={() => {
-                setItems([]);
-                setRoundId(null);
-                setScore({ status: "idle" });
-                retry();
-              }}
-            >
-              Start a new round
-            </Button>
-            <ButtonLink variant="secondary" to={`/cases/${caseId}`}>
-              Back to your case
-            </ButtonLink>
-          </div>
-        </div>
-      )}
 
       {(status === "active" || status === "sending") && next && (
         <form
-          className="rehearsal__dock"
+          className="round__dock"
           onSubmit={(e) => {
             e.preventDefault();
             void send();
           }}
           noValidate
         >
-          {problem && (
-            <Notice kind="error" title="Your answer wasn't sent">
-              <p>{problem.message}</p>
-              {problem.canRetry && <p className="rehearsal__retry-hint">Your answer is still in the box. Tap Send to try again.</p>}
-            </Notice>
-          )}
-          {voiceProblem && (
-            <p className="rehearsal__voice-problem" role="alert">
-              {voiceProblem}
-            </p>
-          )}
-          {listening && (
-            <p className="rehearsal__caption" aria-label="What we heard so far">
-              <span className="rehearsal__clock" aria-hidden="true">
-                {clock(elapsed)} of {clock(next.timeLimitSec)}
-              </span>{" "}
-              {caption.settled} <span className="rehearsal__guess">{caption.guessing}</span>
-            </p>
-          )}
-          <TextField
-            multiline
-            id="answer"
-            ref={answerRef}
-            className="rehearsal__answer"
-            label={answerLabel(next.turn)}
-            rows={2}
+          <AnswerDock
+            state={dockState}
+            mode={mode}
+            answering={answerLabel(next.turn)}
+            timeLimitSec={next.timeLimitSec}
+            timeLeftSec={listening ? next.timeLimitSec - elapsed : next.timeLimitSec}
+            budget={<span className={words > wordBudget(next) ? "rehearsal__over" : undefined}>{budgetLine(words, next)}</span>}
+            hint={voiceProblem ?? (status === "sending" && slow ? "Getting the reply… Still working on it." : null)}
+            canUseMic={micOn}
             value={draft}
-            readOnly={listening}
-            enterKeyHint="send"
-            autoCapitalize="sentences"
-            onChange={(e) => {
-              setDraft(e.target.value);
+            onChange={(value) => {
+              setDraft(value);
               if (emptyError) setEmptyError(false);
             }}
-            onKeyDown={onAnswerKey}
-            count={<span className={words > wordBudget(next) ? "rehearsal__over" : undefined}>{budgetLine(words, next)}</span>}
-            error={emptyError ? "Type your answer first." : undefined}
+            onSend={() => void send()}
+            onMic={() => void (listening ? stopListening() : startListening())}
+            onSkip={skipSpeech}
+            onToggleMode={() => {
+              if (listening) stopVoice();
+              setTyping((t) => !t);
+              setFocusTarget("answer");
+            }}
+            emptyError={emptyError}
+            answerRef={answerRef}
           />
-          <div className="rehearsal__actions">
-            {micOn && (
-              <Button
-                className={listening ? "mic mic--on" : "mic"}
-                icon={listening ? <Square className="sb-icon" /> : <Mic className="sb-icon" />}
-                onClick={() => void (listening ? stopListening() : startListening())}
-                disabled={status === "sending" || speakingKey !== null}
-                aria-pressed={listening}
-                aria-describedby={speakingKey && !listening ? "mic-wait" : undefined}
-              >
-                {listening ? "Tap to stop" : "Tap to talk"}
-              </Button>
-            )}
-            <Button variant={micOn ? "secondary" : "primary"} type="submit" loading={status === "sending"} disabled={listening}>
-              {status === "sending" ? "Sending…" : problem?.canRetry ? "Try again" : "Send"}
-            </Button>
-          </div>
-          {micOn && speakingKey && !listening && (
-            <p className="rehearsal__hint" id="mic-wait">
-              The mic turns on after the reply, or tap Skip.
-            </p>
-          )}
         </form>
       )}
+
+      <Sheet title="More" open={moreOpen} onClose={() => setMoreOpen(false)}>
+        <ActionList
+          items={[
+            { icon: <Square className="sb-icon" />, label: "End the round", description: "See how clearly you spoke", onClick: endRound },
+            ...(exhibits.length > 0
+              ? [
+                  {
+                    icon: <FileText className="sb-icon" />,
+                    label: `Exhibits (${exhibits.length})`,
+                    description: "Your numbered evidence",
+                    onClick: () => {
+                      setMoreOpen(false);
+                      setExhibitsOpen(true);
+                    },
+                  },
+                ]
+              : []),
+          ]}
+        />
+        {voiceOut && (
+          <Checkbox role="switch" label="Read replies aloud" checked={readAloud} onChange={(e) => toggleReadAloud(e.target.checked)} />
+        )}
+      </Sheet>
+
+      <Sheet title="Your exhibits" open={exhibitsOpen} onClose={() => setExhibitsOpen(false)}>
+        <ExhibitList label="Your exhibits">
+          {exhibits.map((x) => (
+            <ExhibitItem
+              key={x.id}
+              number={x.number}
+              kind={docKind(x.fileUrl ?? x.title)}
+              title={x.title}
+              meta={x.date ? formatDay(x.date) : undefined}
+              status={{ tone: x.status === "read" ? "done" : "neutral", text: x.status === "read" ? "Read" : "Uploaded" }}
+            >
+              {x.fileUrl && (
+                <a href={x.fileUrl} target="_blank" rel="noreferrer" aria-label={`View exhibit ${x.number} (opens in a new tab)`}>
+                  View
+                </a>
+              )}
+            </ExhibitItem>
+          ))}
+        </ExhibitList>
+      </Sheet>
+
+      <Dialog
+        title="Leave this round?"
+        open={leaveOpen}
+        onClose={() => setLeaveOpen(false)}
+        actions={
+          <>
+            <Button full onClick={endRound}>
+              End the round
+            </Button>
+            <Button variant="secondary" full onClick={() => setLeaveOpen(false)}>
+              Keep practicing
+            </Button>
+          </>
+        }
+      >
+        <p>What you said so far is scored when the round ends.</p>
+      </Dialog>
     </div>
   );
 }
 
-function ReferralCard({ referral, ref }: { referral: Referral; ref?: Ref<HTMLElement> }) {
+/** The free legal help card, or the crisis card that pauses the round. The guard's copy, word for word. */
+function ReferralCard({ referral, ref, onResume }: { referral: Referral; ref?: Ref<HTMLElement>; onResume?: () => void }) {
   const crisis = referral.kind === "crisis";
+  if (!crisis) {
+    return (
+      <Notice
+        kind="help"
+        title="Free legal help"
+        role="note"
+        fresh
+        links={referral.links.map((link) => ({ label: link.label, href: link.url, external: link.url.startsWith("http") }))}
+      >
+        <p>{referral.text}</p>
+      </Notice>
+    );
+  }
   return (
     <Notice
-      kind={crisis ? "crisis" : "help"}
-      title={crisis ? undefined : "Free legal help"}
+      kind="crisis"
       role="note"
-      ref={crisis ? ref : undefined}
-      focusable={crisis}
+      ref={ref}
+      focusable
       fresh
-      links={referral.links.map((link) => ({ label: link.label, href: link.url, external: link.url.startsWith("http") }))}
+      actions={
+        <>
+          {referral.links.map((link) => (
+            <ButtonAnchor key={link.url} variant="secondary" full href={link.url} icon={<Phone className="sb-icon" />}>
+              {link.label}
+            </ButtonAnchor>
+          ))}
+          {onResume && (
+            <Button variant="quiet" onClick={onResume}>
+              Keep practicing
+            </Button>
+          )}
+        </>
+      }
     >
       <p>{referral.text}</p>
+      {onResume && <p>The round is paused. Take the time you need.</p>}
     </Notice>
   );
 }
