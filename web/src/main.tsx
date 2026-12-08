@@ -1,4 +1,4 @@
-/** Starts the app: loads the fonts and styles, picks the real API or the mock, and renders it. */
+/** Starts the app: loads the fonts and styles, picks the real API or the mock, and renders it under the data router. */
 // Self-hosted, so no font service sees who visits. Licenses: public/licenses/.
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "@fontsource-variable/atkinson-hyperlegible-mono";

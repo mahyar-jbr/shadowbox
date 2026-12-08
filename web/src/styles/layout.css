@@ -145,12 +145,6 @@
   color: var(--cover-soft);
 }
 
-.hero__line {
-  margin: 0;
-  color: var(--on-cover);
-  font-weight: var(--weight-strong);
-}
-
 .hero__ctas {
   display: grid;
   gap: var(--space-2);

@@ -1,4 +1,7 @@
-/** Words for the practice hearing: phase names, speaker names, answer labels and the typed word budget. */
+/**
+ * The practice hearing in words: its parts in order, the answer box's label, the typed word
+ * budget, the four Clarity checks, the date and exhibit marks in the person's words, and timecodes.
+ */
 import type { CaseType, ClarityChecks, NextTurn, NextTurnInfo, Phase, Speaker } from "../../../api/contract";
 import { TYPED_WORDS_PER_MINUTE } from "../../../api/contract";
 
@@ -12,15 +15,8 @@ export const PHASES: { id: Phase; label: string }[] = [
   { id: "closing", label: "Closing" },
 ];
 
-/** "Part 3 of 6: Tenant's side" */
-export function phaseLine(phase: Phase): string {
-  const index = PHASES.findIndex((p) => p.id === phase);
-  const label = PHASES[index]?.label ?? "";
-  return `Part ${index + 1} of ${PHASES.length}: ${label}`;
-}
-
 /** What each speaker is called on screen, for each kind of hearing. */
-export function speakerName(speaker: Speaker, caseType: CaseType = "LTB_T6"): string {
+function speakerName(speaker: Speaker, caseType: CaseType = "LTB_T6"): string {
   if (speaker === "user") return "You";
   if (speaker === "adjudicator") return caseType === "SMALL_CLAIMS" ? "Deputy judge" : "Adjudicator";
   return caseType === "SMALL_CLAIMS" ? "The other side" : "Landlord's representative";

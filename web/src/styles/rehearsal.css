@@ -41,11 +41,6 @@
   font-weight: var(--weight-strong);
 }
 
-.rehearsal__back {
-  margin-bottom: var(--space-2);
-  font-size: var(--text-label);
-}
-
 .rehearsal__paused,
 .rehearsal__end {
   margin-top: var(--space-4);

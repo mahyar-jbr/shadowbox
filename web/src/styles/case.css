@@ -171,7 +171,7 @@
   accent-color: var(--ink);
 }
 
-/* The Rehearse tab, until the round brief lands */
+/* The Rehearse tab: the round brief, the rounds so far and the hearing pack */
 
 .practice {
   display: grid;

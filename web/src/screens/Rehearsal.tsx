@@ -1,7 +1,7 @@
 /**
  * The practice round: the hearing table and the part track on the cover, the record on the page,
- * and the answer dock (voice or typed). The guard's help and crisis cards arrive in the record,
- * and the score at the end.
+ * and the answer dock (voice or typed). The guard's help and crisis cards arrive in the record.
+ * A round that ends goes to Between rounds, which scores it.
  */
 import { useEffect, useRef, useState, type Ref } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";

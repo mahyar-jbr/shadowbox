@@ -1,7 +1,8 @@
 /*
   Shared components: buttons, fields, checkboxes, choices, notices, chips, empty states,
   the app bar, the cover (masthead), binder tabs, the action bar, sheets, dialogs and the
-  footer. Ported from the Shadowbox design system (docs/design/README.md); each React
+  footer; the case's header, exhibits, timeline and rows; and the round's table, part
+  track, record, answer dock, brief, mic check, Clarity card and rounds so far. Ported from the Shadowbox design system (docs/design/README.md); each React
   component in src/components/ renders this markup. Needs tokens.css and base.css first.
 */
 /* ---------- Spinner ---------- */
@@ -393,7 +394,6 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 /* ---------- Sheet, dialog and scrim ---------- */
 
 .sb-sheet-layer, .sb-dialog-layer { position: fixed; inset: 0; z-index: 20; display: grid; }
-.sb-sheet-layer--contained { position: absolute; }
 .sb-sheet-layer { align-items: end; }
 .sb-dialog-layer { align-items: center; justify-items: center; padding: var(--space-4); }
 .sb-scrim { position: absolute; inset: 0; background: var(--scrim); animation: sb-fade 260ms ease backwards; transition: opacity 240ms ease; }
@@ -1064,12 +1064,6 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   animation: sb-breathe 1.8s var(--ease-in-out, ease-in-out) infinite;
 }
 @keyframes sb-breathe { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.07); opacity: 0.2; } }
-.sb-mic--level[data-state="listening"]::after {
-  animation: none;
-  opacity: calc(0.3 + var(--sb-level, 0) * 0.6);
-  transform: scale(calc(1 + var(--sb-level, 0) * 0.14));
-  transition: transform 90ms linear, opacity 90ms linear;
-}
 .sb-mic:disabled { background-color: var(--shade); background-image: none; color: var(--ink-soft); box-shadow: 0 0 0 7px var(--shade), 0 0 0 8px var(--rule); cursor: default; }
 
 
@@ -1085,8 +1079,6 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-brief__item dt { font-size: 1.125rem; line-height: 1.75rem; font-weight: 680; }
 .sb-brief__item dd { display: grid; gap: var(--space-2); margin: 0; font-size: 1.125rem; line-height: 1.75rem; }
 .sb-brief__eg { color: var(--you); }
-.sb-brief__eg .sb-date { color: var(--on-highlight); }
-.sb-brief__eg .sb-exhibit { color: var(--on-sticker); }
 .sb-brief__note { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
 .sb-brief__note .sb-icon { width: var(--icon-sm); height: var(--icon-sm); margin-top: 2px; color: var(--ink); }
 .sb-brief__actions { display: grid; justify-items: center; gap: var(--space-2); margin-top: var(--space-2); }
@@ -1104,23 +1096,6 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   border-radius: var(--radius-card);
   background: var(--you-tint);
 }
-.sb-miccheck__meter {
-  display: grid;
-  grid-template-columns: repeat(16, 1fr);
-  align-items: center;
-  gap: 0.25rem;
-  height: 2.75rem;
-  padding: 0 var(--space-2);
-}
-.sb-miccheck__bar {
-  height: var(--h);
-  border-radius: 999px;
-  background: var(--you);
-  opacity: 0.22;
-  transform: scaleY(0.7);
-  transition: opacity 90ms linear, transform 140ms var(--ease-out, ease-out);
-}
-.sb-miccheck__bar--on { opacity: 1; transform: scaleY(1); }
 .sb-miccheck__words { margin: 0; min-height: 3.5rem; font-size: 1.3125rem; line-height: 1.75rem; font-weight: 640; color: var(--you); text-wrap: pretty; overflow-wrap: anywhere; }
 .sb-miccheck__words--empty { font-weight: 400; color: var(--ink-soft); }
 .sb-miccheck__interim { color: var(--ink-soft); font-weight: 400; }
@@ -1159,7 +1134,6 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-crow__name { font-size: 1.125rem; line-height: 1.625rem; font-weight: 680; }
 .sb-crow__pts { font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sb-crow__pts strong { color: var(--ink); font-weight: 700; }
-.sb-crow__note { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
 /* Five cells of five points each: the meter is the number, drawn */
 .sb-meter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
 .sb-meter__cell { position: relative; height: 8px; overflow: hidden; border-radius: 1px; background: var(--shade); box-shadow: inset 0 0 0 1px var(--rule); }
@@ -1213,28 +1187,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-ruler__scale span:last-child { transform: translateX(-100%); }
 
 
-/* ---------- Scorecard: every round, check by check ---------- */
+/* ---------- Rounds so far ---------- */
 
-.sb-scorecard { max-width: var(--page-max); padding: var(--space-4) 0 var(--space-2); border-radius: var(--radius-card); background: var(--paper); box-shadow: var(--shadow-paper); }
-.sb-scorecard__title { margin: 0 0 var(--space-2); padding: 0 var(--space-4); font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.625rem; font-weight: 600; }
-.sb-scorecard__scroll { overflow-x: auto; }
-.sb-scorecard__table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.sb-scorecard__table th,
-.sb-scorecard__table td { padding: 0.625rem var(--space-3); text-align: right; white-space: nowrap; box-shadow: inset 0 1px 0 var(--rule); }
-.sb-scorecard__table th:first-child { padding-left: var(--space-4); text-align: left; }
-.sb-scorecard__table th:last-child, .sb-scorecard__table td:last-child { padding-right: var(--space-4); }
-.sb-scorecard__table thead th { box-shadow: none; vertical-align: bottom; padding-top: 0; padding-bottom: var(--space-2); }
-.sb-scorecard__round { display: block; font-size: 1rem; line-height: 1.375rem; font-weight: 640; }
-.sb-scorecard__date { display: block; font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1rem; font-weight: 400; color: var(--ink-soft); }
-.sb-scorecard__max { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.sb-scorecard__table tbody th { font-size: 1rem; line-height: 1.375rem; font-weight: 640; }
-.sb-scorecard__table td { font-family: var(--font-mono); font-size: 1rem; line-height: 1.375rem; color: var(--ink-soft); }
-.sb-scorecard__table td.is-current { color: var(--ink); font-weight: 700; background: var(--shade); }
-.sb-scorecard__table thead th.is-current { color: var(--ink); background: var(--shade); border-radius: 8px 8px 0 0; padding-top: var(--space-2); }
-.sb-scorecard__table tfoot th, .sb-scorecard__table tfoot td { box-shadow: inset 0 1.5px 0 var(--ink); font-size: 1.125rem; line-height: 1.625rem; font-weight: 700; color: var(--ink); }
-.sb-scorecard__table tfoot td.is-current { border-radius: 0 0 8px 8px; }
-
-/* The simple list, for rounds without a breakdown */
 .sb-rounds { max-width: var(--page-max); }
 .sb-rounds__title { margin: 0 0 var(--space-2); font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.625rem; font-weight: 600; }
 .sb-rounds__list { margin: 0; padding: 0; list-style: none; }
@@ -1262,39 +1216,24 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 /* ---------- Motion preferences ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .sb-btn, .sb-check__input, .sb-icon-btn, .sb-choice__label { transition-property: background-color, border-color, color, opacity; }
   .sb-check__input:active, .sb-icon-btn:active, .sb-choice__label:active { transform: none; }
   .sb-check__mark path { transition: none; }
-  .sb-icon--draw > * { animation: none; stroke-dashoffset: 0; }
-  .sb-btn__label--swap, .sb-tabpanel, .sb-notice--fresh { animation: sb-fade 160ms ease both; }
-  .sb-btn:active:not(:disabled){ transform: none; }
   .sb-spinner { animation: sb-fade-loop 1.6s ease-in-out infinite; border-right-color: currentColor; }
   .sb-sheet { animation: sb-fade 160ms ease backwards; transition: opacity 160ms ease; }
   .sb-sheet-layer--closing .sb-sheet { transform: none; opacity: 0; }
   .sb-dialog { animation: sb-fade 160ms ease backwards; transition: opacity 150ms ease; }
   .sb-dialog-layer--closing .sb-dialog { transform: none; }
   .sb-action, .sb-choice__label, .sb-tab { transition: none; }
-}
-@keyframes sb-fade { from { opacity: 0; } }
-@keyframes sb-fade-loop { 50% { opacity: 0.35; } }
-
-
-@media (prefers-reduced-motion: reduce) {
   .sb-btn, .sb-mic, .sb-dock__tool, .sb-check__input, .sb-icon-btn, .sb-choice__label { transition-property: background-color, border-color, color, opacity; }
   .sb-btn__label--swap, .sb-dock__body, .sb-tabpanel, .sb-file--fresh, .sb-notice--fresh { animation: sb-fade 160ms ease both; }
-  .sb-miccheck__bar, .sb-miccheck__bar--on { transform: none; transition: opacity 90ms linear; }
   .sb-btn:active:not(:disabled), .sb-mic:active:not(:disabled), .sb-dock__tool:active:not(:disabled) { transform: none; }
-  .sb-date--fresh { animation: sb-fade 160ms ease both; }
-  .sb-exhibit--fresh { animation: sb-fade 160ms ease both; }
   .sb-mic[data-state="listening"]::after { animation: none; opacity: 0.45; }
   .sb-eq span, .sb-seat--on .sb-seat__voice span { animation: none; transform: scaleY(0.7); }
   .sb-seat::after, .sb-seat__card, .sb-seat__card::before { transition: none; }
   .sb-turn__caret { animation: none; }
   .sb-turn--fresh { animation: sb-fade 160ms ease both; }
-  .sb-mic--level[data-state="listening"]::after { transform: none; transition: opacity 90ms linear; }
-}
-
-@media (prefers-reduced-motion: reduce) {
   .sb-clarity--reveal .sb-clarity__figure, .sb-clarity--reveal .sb-clarity__caption { animation: sb-fade 160ms ease both; }
   .sb-clarity--reveal .sb-meter__fill, .sb-clarity--reveal .sb-ruler__mark { animation: none; }
 }
+@keyframes sb-fade { from { opacity: 0; } }
+@keyframes sb-fade-loop { 50% { opacity: 0.35; } }

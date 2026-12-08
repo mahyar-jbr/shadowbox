@@ -16,7 +16,7 @@ type Prepared = { blob: Blob; name: string; type: UploadType };
 /** A problem with one file, with a message that is safe to show. */
 export class FileProblem extends Error {}
 
-export type Decoded = { width: number; height: number; source: CanvasImageSource; close: () => void };
+type Decoded = { width: number; height: number; source: CanvasImageSource; close: () => void };
 
 export type PhotoTools = {
   decode: (file: Blob) => Promise<Decoded>;
