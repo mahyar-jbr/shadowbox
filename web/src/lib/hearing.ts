@@ -1,5 +1,5 @@
 /** Words for the practice hearing: phase names, speaker names, answer labels and the typed word budget. */
-import type { CaseType, NextTurn, NextTurnInfo, Phase, Speaker } from "../../../api/contract";
+import type { CaseType, ClarityChecks, NextTurn, NextTurnInfo, Phase, Speaker } from "../../../api/contract";
 import { TYPED_WORDS_PER_MINUTE } from "../../../api/contract";
 
 /** The LTB's public order, as the user sees it. */
@@ -52,3 +52,11 @@ export function budgetLine(count: number, next: NextTurnInfo): string {
   const span = minutes === 1 ? "one minute" : minutes === 3 ? "three minutes" : `${minutes} minutes`;
   return `${count} words. About ${budget} fit in ${span}.`;
 }
+
+/** The four things Clarity counts, in the order they're named everywhere: the brief, the card, the pack. */
+export const CLARITY_CHECKS: { key: keyof ClarityChecks; name: string; what: string }[] = [
+  { key: "dates", name: "Dates", what: "Said real dates" },
+  { key: "exhibits", name: "Exhibits", what: "Named evidence by its number" },
+  { key: "answers", name: "Answers", what: "Answered the question asked" },
+  { key: "time", name: "Time", what: "Kept to time" },
+];

@@ -1,11 +1,11 @@
 /** The practice round: speaker cards, typing or voice, the guard's cards, and the score at the end. */
 import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, ScoreRes, Turn } from "../../../api/contract";
-import { GUEST_NOTE } from "../../../api/contract";
-import { ApiRequestError, MESSAGES, api, loadGuest } from "../api/client";
+import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { useCase } from "../api/useCase";
 import { Mic, Pause, SkipForward, Square } from "lucide-react";
+import { type AnswerMode, savedMode } from "../components/BeforeRound";
 import { Button, ButtonLink } from "../components/Button";
 import { ClarityCard } from "../components/ClarityCard";
 import { Checkbox, TextField } from "../components/fields";
@@ -14,12 +14,10 @@ import { Sheet } from "../components/overlays";
 import { Survey } from "../components/Survey";
 import { formatDay } from "../lib/dates";
 import { answerLabel, budgetLine, phaseLine, speakerName, wordBudget, wordCount } from "../lib/hearing";
-import { VOICE_NOTICE } from "../copy";
 import {
   Listener,
   canListen,
   canSpeak,
-  installOnDevice,
   listenProblem,
   loadVoices,
   onDeviceStatus,
@@ -37,16 +35,16 @@ const nowMs = () => Date.now();
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
 
 type Item = { key: string; turn: Turn } | { key: string; referral: Referral };
-type Status = "intro" | "starting" | "active" | "sending" | "paused" | "ended" | "done";
+type Status = "failed" | "starting" | "active" | "sending" | "paused" | "ended" | "done";
 type Problem = { message: string; canRetry: boolean };
 
 const errorMessage = (e: unknown) => (e instanceof ApiRequestError ? e.message : MESSAGES.server);
 
 export function Rehearsal() {
   const { id: caseId = "" } = useParams();
-  const isGuest = loadGuest()?.sampleCaseId === caseId;
+  const chosen = (useLocation().state as { mode?: AnswerMode } | null)?.mode;
 
-  const [status, setStatus] = useState<Status>("intro");
+  const [status, setStatus] = useState<Status>("starting");
   const [roundId, setRoundId] = useState<string | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [phase, setPhase] = useState<Phase>("roll_call");
@@ -80,7 +78,8 @@ export function Rehearsal() {
   // ---- Voice ----------------------------------------------------------------
   const voiceIn = canListen();
   const voiceOut = canSpeak();
-  const [micBlocked, setMicBlocked] = useState(false);
+  // Typing was chosen before the round (or the mic check said no): the mic stays off until asked for.
+  const [micBlocked, setMicBlocked] = useState(() => (chosen ?? savedMode()) === "typed");
   const [listening, setListening] = useState(false);
   const [caption, setCaption] = useState({ settled: "", guessing: "" });
   const [listenSince, setListenSince] = useState(0);
@@ -206,10 +205,6 @@ export function Rehearsal() {
     skipSpeech();
   }
 
-  async function keepSpeechOnDevice() {
-    await installOnDevice();
-    setOnDevice(await onDeviceStatus());
-  }
   // ---------------------------------------------------------------------------
 
   const answerRef = useRef<HTMLTextAreaElement>(null);
@@ -252,10 +247,8 @@ export function Rehearsal() {
     }
   }
 
-  async function start() {
-    if (voiceOut && readAloudRef.current) unlockSpeech(); // iOS speaks only after a tap
-    setStatus("starting");
-    setStartProblem(null);
+  /** Starts the round. The tap that opened this screen unlocked speech on iPhone. */
+  async function begin() {
     try {
       const step = await api("POST /rounds", { body: { caseId, mode: micOn ? "voice" : "typed" } });
       setRoundId(step.roundId);
@@ -264,9 +257,25 @@ export function Rehearsal() {
     } catch (e) {
       const message = errorMessage(e);
       setStartProblem({ message, timelineFirst: e instanceof ApiRequestError && e.code === "invalid_input" });
-      setStatus("intro");
+      setStatus("failed");
     }
   }
+
+  function retry() {
+    if (voiceOut && readAloudRef.current) unlockSpeech(); // iOS speaks only after a tap
+    setStatus("starting");
+    setStartProblem(null);
+    void begin();
+  }
+
+  // The round starts as the screen opens, once.
+  const begun = useRef(false);
+  useEffect(() => {
+    if (begun.current) return;
+    begun.current = true;
+    void begin();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
 
   async function send(spoken?: { text: string; spokenMs: number }) {
     const text = (spoken?.text ?? draft).trim();
@@ -348,7 +357,7 @@ export function Rehearsal() {
       <div className="rehearsal__header">
         <div>
           <h1 className="rehearsal__title">Practice round</h1>
-          {status !== "intro" && status !== "starting" && <p className="rehearsal__phase">{phaseLine(phase)}</p>}
+          {status !== "failed" && status !== "starting" && <p className="rehearsal__phase">{phaseLine(phase)}</p>}
         </div>
       </div>
 
@@ -411,38 +420,28 @@ export function Rehearsal() {
         </ul>
       </Sheet>
 
-      {(status === "intro" || status === "starting") && (
-        <div className="rehearsal__intro">
-          <p>
-            The adjudicator runs the hearing in the order the Landlord and Tenant Board uses.{" "}
-            {micOn ? "Speak or type your answers." : "Type your answers."} You can end the round at any time.
-          </p>
-          {isGuest && <p className="rehearsal__note">{GUEST_NOTE}</p>}
-          {micOn && (
-            <div className="rehearsal__voice">
-              <p className="rehearsal__note">{VOICE_NOTICE}</p>
-              {onDevice === "available" && <p className="rehearsal__note">This browser turns your speech into text on this device.</p>}
-              {(onDevice === "downloadable" || onDevice === "downloading") && (
-                <Button variant="secondary" onClick={() => void keepSpeechOnDevice()}>
-                  Keep my speech on this device
-                </Button>
-              )}
-            </div>
+      {status === "starting" && items.length === 0 && (
+        <p className="loading" role="status">
+          Starting the round…
+        </p>
+      )}
+      {status === "failed" && startProblem && (
+        <Notice
+          kind="error"
+          title="The round didn't start"
+          actions={
+            <Button variant="secondary" onClick={retry}>
+              Try again
+            </Button>
+          }
+        >
+          <p>{startProblem.message}</p>
+          {startProblem.timelineFirst && (
+            <p>
+              <Link to={`/cases/${caseId}/timeline`}>Go to your timeline</Link>
+            </p>
           )}
-          {startProblem && (
-            <Notice kind="error" title="The round didn't start">
-              <p>{startProblem.message}</p>
-              {startProblem.timelineFirst && (
-                <p>
-                  <Link to={`/cases/${caseId}`}>Go to your timeline</Link>
-                </p>
-              )}
-            </Notice>
-          )}
-          <Button onClick={start} loading={status === "starting"}>
-            {status === "starting" ? "Starting the round…" : "Start the round"}
-          </Button>
-        </div>
+        </Notice>
       )}
 
       {items.length > 0 && (
@@ -514,7 +513,7 @@ export function Rehearsal() {
                 setItems([]);
                 setRoundId(null);
                 setScore({ status: "idle" });
-                setStatus("intro");
+                retry();
               }}
             >
               Start a new round

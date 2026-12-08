@@ -1,12 +1,6 @@
 /** The Clarity score card. It shows delivery only, never case strength. */
-import type { ClarityChecks, ScoreRes } from "../../../api/contract";
-
-const CHECKS: { key: keyof ClarityChecks; name: string; what: string }[] = [
-  { key: "dates", name: "Dates", what: "Said real dates" },
-  { key: "exhibits", name: "Exhibits", what: "Named evidence by its number" },
-  { key: "answers", name: "Answers", what: "Answered the question asked" },
-  { key: "time", name: "Time", what: "Kept to time" },
-];
+import type { ScoreRes } from "../../../api/contract";
+import { CLARITY_CHECKS as CHECKS } from "../lib/hearing";
 
 /**
  * The score card. Delivery only: never strength, odds, readiness or an outcome.

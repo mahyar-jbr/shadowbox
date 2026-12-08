@@ -133,14 +133,21 @@ it("your own case: the cover and tabs, Case settings, the delete confirm and add
   await expectAccessible(document.body);
 });
 
-it("rehearsal: intro, a round with the referral and crisis cards, and the score", async () => {
+it("before a round: the brief on the Rehearse tab, and the microphone check", async () => {
+  const id = await sampleId(true);
+  const c = await renderAt(`/cases/${id}/practice`);
+  await screen.findByRole("region", { name: "Before you start" });
+  await expectAccessible(c);
+  await userEvent.click(screen.getByRole("button", { name: "Start round 1" }));
+  await screen.findByRole("dialog", { name: "Check your microphone" });
+  await expectAccessible(document.body);
+});
+
+it("rehearsal: a round with the referral and crisis cards, and the score", async () => {
   const id = await sampleId(true);
   const c = await renderAt(`/cases/${id}/rehearse`);
-  await screen.findByRole("button", { name: "Start the round" });
-  await expectAccessible(c);
-
-  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
   await screen.findByRole("log");
+  await expectAccessible(c);
   await userEvent.click(screen.getByRole("button", { name: /Exhibits/ }));
   await expectAccessible(document.body);
   await userEvent.keyboard("{Escape}");

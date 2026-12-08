@@ -53,8 +53,7 @@ async function say(text: string) {
 }
 
 async function playRound(answers: string[]) {
-  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
-  await screen.findByRole("log");
+  await screen.findByRole("log"); // the round starts as its screen opens
   for (const answer of answers) await say(answer);
 }
 
@@ -92,8 +91,7 @@ it("scores a round the user ends early, and says when there's nothing to score",
   expect(await screen.findByRole("region", { name: "Clarity" })).toBeTruthy();
 
   await userEvent.click(screen.getByRole("button", { name: "Start a new round" }));
-  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
-  await screen.findByRole("log");
+  await screen.findByRole("log"); // the round starts as its screen opens
   await userEvent.click(screen.getByRole("button", { name: "End round" }));
   expect(screen.getByText("You ended the round before answering, so there's nothing to score yet.")).toBeTruthy();
 });

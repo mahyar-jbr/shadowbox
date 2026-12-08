@@ -7,6 +7,7 @@ import { loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";
 import { Button, ButtonLink, IconButton } from "../components/Button";
 import { CaseData } from "../components/CaseData";
+import { type AnswerMode, MicSetup, RoundBrief, savedMode } from "../components/BeforeRound";
 import { CaseHeader } from "../components/casebits";
 import { EvidencePanel } from "../components/EvidencePanel";
 import { AppBar, Masthead, TabPanel, Tabs } from "../components/frame";
@@ -14,6 +15,8 @@ import { Notice } from "../components/notices";
 import { Sheet } from "../components/overlays";
 import { Timeline } from "../components/Timeline";
 import { todayInToronto } from "../lib/dates";
+import { markMove } from "../lib/nav";
+import { canSpeak, unlockSpeech } from "../voice/voice";
 
 export type CaseTab = "evidence" | "timeline" | "practice";
 
@@ -121,11 +124,13 @@ export function CaseScreen(props: { tab?: CaseTab }) {
   );
 }
 
-/** The Rehearse tab: start a round, the rounds so far, and the hearing pack. */
+/** The Rehearse tab: the brief and Start round N, the rounds so far, and the hearing pack. */
 function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
   const { c, isSample } = props;
+  const navigate = useNavigate();
   const checked = (useLocation().state as { checked?: boolean } | null)?.checked === true;
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const [micSetup, setMicSetup] = useState(false);
   const canPractice = c.timeline.some((e) => e.approved);
   const rounds = [...c.rounds].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
 
@@ -134,6 +139,20 @@ function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
     if (checked) statusRef.current?.focus();
   }, [checked]);
 
+  function go(mode: AnswerMode) {
+    setMicSetup(false);
+    markMove("forward");
+    navigate(`/cases/${c.id}/rehearse`, { state: { mode }, viewTransition: true });
+  }
+
+  /** iPhone reads replies aloud only after a tap, so the tap that starts the round unlocks it. */
+  function start() {
+    if (canSpeak()) unlockSpeech();
+    const mode = savedMode();
+    if (mode) go(mode);
+    else setMicSetup(true);
+  }
+
   return (
     <div className="practice">
       {checked && (
@@ -141,34 +160,32 @@ function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
           Timeline saved. You can start practicing.
         </p>
       )}
-      <section aria-labelledby="practice-title">
-        <h2 id="practice-title">Practice</h2>
-        {canPractice ? (
-          <ButtonLink to={`/cases/${c.id}/rehearse`} viewTransition>
-            Start a practice round
-          </ButtonLink>
-        ) : (
+      {canPractice ? (
+        <RoundBrief round={rounds.length + 1} isGuest={isSample} compact={rounds.length > 0} onStart={start} onType={() => go("typed")} />
+      ) : (
+        <section aria-labelledby="practice-title">
+          <h2 id="practice-title">Practice</h2>
           <p>
             Check your timeline first, then you can practice. <Link to={`/cases/${c.id}/timeline`}>Go to your timeline</Link>
           </p>
-        )}
-        {rounds.length > 0 && (
-          <ol className="round-list" aria-label="Your practice rounds">
-            {rounds.map((r, i) => (
-              <li key={r.id} className="round-list__item">
-                <span>Round {i + 1}</span>
-                {r.clarity != null ? (
-                  <Link to={`/cases/${c.id}/rounds/${r.id}`} aria-label={`Round ${i + 1}: Clarity ${r.clarity}. See the score`}>
-                    Clarity {r.clarity}
-                  </Link>
-                ) : (
-                  <span className="round-list__none">Not scored</span>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+        </section>
+      )}
+      {rounds.length > 0 && (
+        <ol className="round-list" aria-label="Your practice rounds">
+          {rounds.map((r, i) => (
+            <li key={r.id} className="round-list__item">
+              <span>Round {i + 1}</span>
+              {r.clarity != null ? (
+                <Link to={`/cases/${c.id}/rounds/${r.id}`} aria-label={`Round ${i + 1}: Clarity ${r.clarity}. See the score`}>
+                  Clarity {r.clarity}
+                </Link>
+              ) : (
+                <span className="round-list__none">Not scored</span>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
       <section aria-labelledby="pack-title">
         <h2 id="pack-title">Hearing pack</h2>
         <p>Your timeline, exhibit list and notes on one page, to print or keep on your phone.</p>
@@ -177,6 +194,7 @@ function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
         </ButtonLink>
       </section>
       {isSample && <p className="practice__note">The sample case and your practice answers are deleted after 24 hours.</p>}
+      <MicSetup key={String(micSetup)} open={micSetup} onClose={() => setMicSetup(false)} onDone={go} />
     </div>
   );
 }

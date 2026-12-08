@@ -74,7 +74,8 @@ it("saves the timeline with Looks right, then opens Rehearse and offers practice
   expect(screen.queryByText("To check")).toBeNull();
   expect(screen.queryByRole("button", { name: "Looks right" })).toBeNull();
   await userEvent.click(screen.getByRole("tab", { name: "Rehearse" }));
-  await userEvent.click(await screen.findByRole("link", { name: "Start a practice round" }));
+  expect(await screen.findByRole("button", { name: "Start round 1" })).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Type my answers instead" }));
   expect(await screen.findByText("Rehearsal")).toBeTruthy();
 });
 

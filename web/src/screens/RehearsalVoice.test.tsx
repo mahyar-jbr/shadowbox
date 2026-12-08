@@ -5,7 +5,6 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import type { TurnReq } from "../../../api/contract";
 import { api, configureApi, ensureGuest } from "../api/client";
 import { createMockFetch } from "../api/mock";
-import { VOICE_NOTICE } from "../copy";
 import { FakeRecognition, fakeRecognitionCtor, fakeSynth } from "../voice/fakes";
 import { configureVoice } from "../voice/voice";
 import { Rehearsal } from "./Rehearsal";
@@ -19,8 +18,9 @@ let now: number;
 let turns: TurnReq[];
 let caseId: string;
 
-async function setup(opts: { manualSpeech?: boolean; recognition?: boolean } = {}) {
+async function setup(opts: { manualSpeech?: boolean; recognition?: boolean; readAloud?: boolean } = {}) {
   localStorage.clear();
+  if (opts.readAloud === false) localStorage.setItem("shadowbox.readAloud", "off");
   FakeRecognition.reset();
   now = 0;
   turns = [];
@@ -56,24 +56,14 @@ async function setup(opts: { manualSpeech?: boolean; recognition?: boolean } = {
   return speech;
 }
 
+/** The round starts as its screen opens. */
 async function startRound() {
-  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
   await screen.findByRole("log");
 }
-
-it("shows the voice notice word for word, and offers to keep speech on the device", async () => {
-  await setup();
-  expect(screen.getByText(VOICE_NOTICE)).toBeTruthy();
-  expect(screen.getByText(/Speak or type your answers\./)).toBeTruthy();
-  await userEvent.click(await screen.findByRole("button", { name: "Keep my speech on this device" }));
-  expect(await screen.findByText("This browser turns your speech into text on this device.")).toBeTruthy();
-  expect(FakeRecognition.installs).toBe(1);
-});
 
 it("reads replies in the adjudicator's voice, with a Speaking label and Skip; the mic waits", async () => {
   const speech = await setup({ manualSpeech: true });
   await startRound();
-  expect(speech.spoken[0]?.text).toBe(""); // the silent unlock, from the tap
   await vi.waitFor(() => expect(speech.isSpeaking()).toBe(true));
   const line = speech.spoken.at(-1)!;
   expect(line.text).toMatch(/Who is here for the tenant\?/);
@@ -147,18 +137,17 @@ it("drops to typing when the mic is refused", async () => {
 });
 
 it("stays quiet with Read replies aloud off, and remembers it", async () => {
-  const speech = await setup();
-  await userEvent.click(screen.getByRole("switch", { name: "Read replies aloud" }));
-  expect(localStorage.getItem("shadowbox.readAloud")).toBe("off");
+  const speech = await setup({ readAloud: false });
   await startRound();
+  expect((screen.getByRole("switch", { name: "Read replies aloud" }) as HTMLInputElement).checked).toBe(false);
   await new Promise((r) => setTimeout(r, 20));
   expect(speech.spoken.filter((u) => u.text)).toHaveLength(0);
+  await userEvent.click(screen.getByRole("switch", { name: "Read replies aloud" }));
+  expect(localStorage.getItem("shadowbox.readAloud")).toBe("on");
 });
 
 it("works typed-only when the browser can't listen", async () => {
   await setup({ recognition: false });
-  expect(screen.queryByText(VOICE_NOTICE)).toBeNull();
-  expect(screen.getByText(/Type your answers\./)).toBeTruthy();
   await startRound();
   expect(screen.queryByRole("button", { name: /Tap to/ })).toBeNull();
   expect(screen.getByRole("textbox")).toBeTruthy();

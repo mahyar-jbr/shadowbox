@@ -2,7 +2,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { GUEST_NOTE } from "../../../api/contract";
 import { api, configureApi, ensureGuest } from "../api/client";
 import { CRISIS_TEXT, REFERRAL_TEXT, createMockFetch } from "../api/mock";
 import { Rehearsal } from "./Rehearsal";
@@ -39,7 +38,7 @@ function renderRehearsal() {
     <MemoryRouter initialEntries={[`/cases/${caseId}/rehearse`]}>
       <Routes>
         <Route path="cases/:id/rehearse" element={<Rehearsal />} />
-        <Route path="cases/:id" element={<p>Case page</p>} />
+        <Route path="cases/:id/timeline" element={<p>Case page</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -48,9 +47,9 @@ function renderRehearsal() {
 const log = () => screen.getByRole("log", { name: "Hearing transcript" });
 const cards = () => Array.from(log().querySelectorAll("article")).map((a) => a.querySelector(".turn__speaker")?.firstChild?.textContent);
 
+/** The round starts as its screen opens. */
 async function startRound() {
   renderRehearsal();
-  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
   await screen.findByRole("log");
 }
 
@@ -61,11 +60,9 @@ async function say(text: string) {
   await userEvent.click(screen.getByRole("button", { name: /^(Send|Try again)$/ }));
 }
 
-it("shows the guest note, then the adjudicator opens at roll call", async () => {
+it("starts as it opens, with the adjudicator at roll call", async () => {
   await approveTimeline();
   renderRehearsal();
-  expect(screen.getByText(GUEST_NOTE)).toBeTruthy();
-  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
   expect(await screen.findByText(/Who is here for the tenant\?/)).toBeTruthy();
   expect(screen.getByText("Part 1 of 6: Roll call")).toBeTruthy();
   expect(screen.getByText("the Board member who decides")).toBeTruthy();
@@ -74,7 +71,6 @@ it("shows the guest note, then the adjudicator opens at roll call", async () => 
 
 it("sends the user back to the timeline when nothing is checked", async () => {
   renderRehearsal();
-  await userEvent.click(screen.getByRole("button", { name: "Start the round" }));
   expect((await screen.findByRole("alert")).textContent).toContain("Check your timeline first");
   await userEvent.click(screen.getByRole("link", { name: "Go to your timeline" }));
   expect(await screen.findByText("Case page")).toBeTruthy();
@@ -178,14 +174,8 @@ it("works with the keyboard alone", async () => {
   await approveTimeline();
   renderRehearsal();
   const user = userEvent.setup();
-  await screen.findByRole("button", { name: "Exhibits (6)" });
-  await user.tab(); // Back to your case
-  await user.tab(); // Exhibits
-  await user.tab(); // Start the round
-  expect(document.activeElement?.textContent).toBe("Start the round");
-  await user.keyboard("{Enter}");
   await screen.findByRole("log");
-  expect(document.activeElement).toBe(screen.getByRole("textbox")); // focus lands in the answer box
+  await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox"))); // focus lands in the answer box
   await user.keyboard("I'm Sam Rivera, the tenant.");
   await user.keyboard("{Control>}{Enter}{/Control}"); // Ctrl+Enter sends
   await screen.findByText("I'm Sam Rivera, the tenant.", { selector: ".turn__text" });
