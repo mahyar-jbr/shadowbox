@@ -1,4 +1,5 @@
-# sam deploy --config-file infra/samconfig.toml --config-env <dev|prod> --parameter-overrides ...
+# Run from infra/: cd infra && sam deploy --config-env <dev|prod> --parameter-overrides ...
+# (SAM looks for template.yaml beside this file only when run from here.)
 # The per-app values (backend URL, publishable key, branch ARN, purge secret, alert
 # email, allowed origins) are passed at deploy time; see infra/README.md.
 version = 0.1

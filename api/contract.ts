@@ -289,12 +289,11 @@ export type ScoreRes = {
 };
 
 // POST /feedback (session or guest). Phase 2.
-/** `comment` is masked like every stored text field and kept with the anonymous metrics row. */
+/** Structured answers only: no free text, so nothing a person types reaches the anonymous metrics row. */
 export type FeedbackReq = {
   metricsId: string;
   morePrepared: 1 | 2 | 3 | 4 | 5;
   feltLikeAdvice: boolean;
-  comment?: string;
 };
 export type FeedbackRes = { saved: true };
 

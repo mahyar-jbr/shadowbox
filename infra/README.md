@@ -20,7 +20,7 @@ The API may call Nova 2 Lite only through the `us.` inference profile, so prompt
 
 ### Deploy
 
-Needs the AWS CLI, the AWS SAM CLI and Shadowbox's AWS account. Run from the repo root. If SAM can't read your `aws login` session, run `eval "$(aws configure export-credentials --profile shadowbox --format env)"` first.
+Needs the AWS CLI, the AWS SAM CLI and Shadowbox's AWS account. Bundle from the repo root, then deploy from `infra/`, where SAM finds `template.yaml` and `samconfig.toml`. If SAM can't read your `aws login` session, run `eval "$(aws configure export-credentials --profile shadowbox --format env)"` first.
 
 ```bash
 # 1. Bundle the Lambda code into api/dist
@@ -29,13 +29,15 @@ npm ci --prefix api && npm run bundle --prefix api
 # 2. Read the backend's URL and publishable key for the app
 aws amplifygen3 backend info -e production --app shadowbox --output json
 
-# 3. Deploy (dev: --config-env dev, and the dev app's values)
-sam deploy --config-file infra/samconfig.toml --config-env prod --parameter-overrides \
+# 3. Deploy (dev: --config-env dev, and the dev app's values). SAM shows the change set
+#    and asks before it changes anything.
+cd infra
+sam deploy --config-env prod --parameter-overrides \
   AppName=shadowbox \
   AllowedOrigins=https://<the production web address> \
   BackendUrl=<BackendUrl> PublishableKey=<PublishableKey> \
   PurgeSecret=<32+ random characters> WriteProof=<64 hex characters> \
-  AlertEmail=<alert address> AppVersion=$(git rev-parse --short HEAD)
+  AlertEmail=<alert address> AppVersion=$(git -C .. rev-parse --short HEAD) DeployId=$(date +%s)
 ```
 
 Make each stack's `WriteProof` with `openssl rand -hex 32`, a different one per app, and keep it only in the stack (it is hidden) and the team's password manager. Then store its SHA-256 hash, never the proof itself, in that app's database, once after the backend's first deploy:
@@ -67,9 +69,16 @@ Once, with the account's admin profile:
 aws cloudformation deploy --template-file infra/ci-role.yaml --stack-name shadowbox-ci-role --capabilities CAPABILITY_NAMED_IAM --region us-east-1
 aws cloudformation deploy --template-file infra/deploy-role.yaml --stack-name shadowbox-deploy-role --capabilities CAPABILITY_NAMED_IAM --region us-east-1
 
-# Each stack's RoleArn output becomes a repo variable; the jobs switch on when it exists.
-gh variable set AWS_GUARD_ROLE_ARN --body <ci-role RoleArn>
-gh variable set AWS_DEPLOY_ROLE_ARN --body <deploy-role RoleArn>
+# Each stack's RoleArn output becomes a secret, so the account ID never shows in the
+# repo's public Actions logs. Piping it in keeps it off the screen too.
+aws cloudformation describe-stacks --stack-name shadowbox-ci-role --region us-east-1 \
+  --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text | gh secret set AWS_GUARD_ROLE_ARN
+aws cloudformation describe-stacks --stack-name shadowbox-deploy-role --region us-east-1 \
+  --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text | gh secret set AWS_DEPLOY_ROLE_ARN --env production
+
+# A repo variable switches each job on, once its role and the AWS side are ready.
+gh variable set GUARD_LIVE --body on          # once Nova 2 Lite answers
+gh variable set DEPLOY_PRODUCTION --body on   # once the production app exists
 ```
 
-Also create a GitHub environment named `production` (repo Settings, Environments) for the deploy job.
+The deploy job runs in a GitHub environment named `production` (repo Settings, Environments), which holds its role's secret. Both jobs also mask the account ID in their logs.

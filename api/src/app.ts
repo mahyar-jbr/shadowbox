@@ -20,13 +20,16 @@ export type AppEnv = {
   fetch?: typeof fetch;
 };
 
-/** Reachable means the backend answered at all, within 3 seconds. A real query comes with the tables. */
+/**
+ * Reachable means the backend answered at all, within 10 seconds: a backend asleep after
+ * 5 idle minutes takes a few seconds to wake. A real query comes with the tables.
+ */
 async function checkBackend(env: AppEnv): Promise<HealthRes["db"]> {
   if (!env.backendUrl) return "down";
   try {
     const res = await (env.fetch ?? fetch)(`${env.backendUrl.replace(/\/$/, "")}/rest/`, {
       headers: env.publishableKey ? { apikey: env.publishableKey } : {},
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(10_000),
     });
     return res.status < 500 ? "ok" : "down";
   } catch {

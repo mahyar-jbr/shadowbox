@@ -79,9 +79,10 @@ jobs:
     name: Guard set against Nova 2 Lite
     needs: ai
     runs-on: ubuntu-latest
-    # Runs once the OIDC role exists and its ARN is saved as the AWS_GUARD_ROLE_ARN
-    # repo variable. The role may only call Nova 2 Lite (infra/ci-role.yaml).
-    if: vars.AWS_GUARD_ROLE_ARN != ''
+    # Runs once the GUARD_LIVE repo variable is "on". The role's ARN is a secret, so
+    # the account ID never shows in these public logs. The role may only call
+    # Nova 2 Lite (infra/ci-role.yaml).
+    if: vars.GUARD_LIVE == 'on'
     permissions:
       contents: read
       id-token: write
@@ -97,8 +98,9 @@ jobs:
           cache-dependency-path: ai/package-lock.json
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_GUARD_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_GUARD_ROLE_ARN }}
           aws-region: us-east-1
+          mask-aws-account-id: true
       - run: npm ci
       - run: npm run guard:live
 
@@ -111,10 +113,10 @@ jobs:
     if: >-
       !cancelled() &&
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      vars.AWS_DEPLOY_ROLE_ARN != '' &&
+      vars.DEPLOY_PRODUCTION == 'on' &&
       needs.web.result == 'success' && needs.ai.result == 'success' &&
       needs.api.result == 'success' && needs.sample.result == 'success' &&
-      (needs.guard-live.result == 'success' || vars.AWS_GUARD_ROLE_ARN == '')
+      (needs.guard-live.result == 'success' || vars.GUARD_LIVE != 'on')
     runs-on: ubuntu-latest
     environment: production
     concurrency:
@@ -136,7 +138,8 @@ jobs:
           aws --version
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
+          mask-aws-account-id: true
       - name: Deploy the web app and migrations to production
         run: aws amplifygen3 deploy -e production --app shadowbox
