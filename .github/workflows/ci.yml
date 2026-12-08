@@ -6,6 +6,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # "Run workflow" on main always deploys production, for example after `var set`.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -107,13 +109,59 @@ jobs:
   # Production deploys only from here: a push to main, after every check above passes
   # (and the live guard set, once it's switched on). Amplify's own deploy-on-push stays
   # off for production, so a red commit never reaches judges.
+  # Every build uses the account's 5 vCPU-hours a month, so production deploys only when
+  # something the site or the database uses changed since the last successful deploy:
+  # anything but Markdown, docs, infra, CI, the AI module and the API Lambda's own code.
+  # It compares with GitHub's record of the last successful production deployment, not
+  # the previous push, so changes from a cancelled run still deploy later.
+  deploy-check:
+    name: Does production need a deploy?
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          last=""
+          for d in $(gh api "repos/$REPO/deployments?environment=production&per_page=30" --jq '.[] | "\(.id):\(.sha)"'); do
+            state=$(gh api "repos/$REPO/deployments/${d%%:*}/statuses?per_page=1" --jq '.[0].state // ""')
+            if [ "$state" = "success" ]; then last=${d#*:}; break; fi
+          done
+          if [ "$EVENT" = "workflow_dispatch" ] || [ -z "$last" ] || ! git cat-file -e "$last^{commit}" 2>/dev/null; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "Deploying: started by hand, or no earlier successful deploy to compare with."
+            exit 0
+          fi
+          site=$(git diff --name-only "$last" HEAD | grep -v -E '^(.*\.md|docs/.*|infra/.*|\.github/.*|ai/.*|api/(src|test|scripts)/.*|api/(package\.json|package-lock\.json|tsconfig\.json|\.gitignore))$' || true)
+          if [ -n "$site" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "Deploying: these changed since the last deploy ($last):"
+            echo "$site"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "No deploy: nothing the site or the database uses changed since $last."
+          fi
+
   deploy-production:
     name: Deploy production
-    needs: [web, ai, api, sample, guard-live]
+    needs: [web, ai, api, sample, guard-live, deploy-check]
     if: >-
       !cancelled() &&
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.ref == 'refs/heads/main' &&
       vars.DEPLOY_PRODUCTION == 'on' &&
+      needs.deploy-check.outputs.deploy == 'true' &&
       needs.web.result == 'success' && needs.ai.result == 'success' &&
       needs.api.result == 'success' && needs.sample.result == 'success' &&
       (needs.guard-live.result == 'success' || vars.GUARD_LIVE != 'on')
