@@ -20,13 +20,13 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 | Lane | Owner | Tickets | 🎯 | Done |
 |---|---|---|---|---|
 | 🧭 Setup and coordination | Mahyar | 8 | 6 | 6 of 8 |
-| 📋 Accounts and admin | Mahyar | 3 | 1 | 1 of 3 |
+| 📋 Accounts and admin | Mahyar | 3 | 1 | 2 of 3 |
 | ☁️ Hosting | Mahyar | 7 | 6 | 3 of 7 |
 | 🤖 AI | Mahyar | 7 | 6 | 4 of 7 |
 | 🎨 Front end | Mahyar | 10 | 5 | 9 of 10 |
 | 🗄️ Backend and data | Kasra | 9 | 6 | 0 of 9 |
 | 📣 Sample files and testers | Kasra | 2 | 0 | 0 of 2 |
-| **Total** | | **46** | **30** | **23 of 46** |
+| **Total** | | **46** | **30** | **24 of 46** |
 
 ## Who waits on whom
 
@@ -65,7 +65,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-8 | Read the hackathon Rules page | S | none | Dec 7 | We know Canada can enter and how teams work; noted in ROADMAP |
+| ✅ | SB-8 | Read the hackathon Rules page | S | none | Dec 7 | We know Canada can enter and how teams work; noted in ROADMAP |
 | ⏳ | SB-9 | Add Kasra to the Builder Center team | S | Kasra shows in team search | Dec 10 | Kasra is listed on our team |
 | ✅ | SB-45 | 🎯 Create a separate AWS account for Shadowbox | S | none | Dec 7 | The account exists, with MFA on the root user and a CLI login for daily work |
 
@@ -215,6 +215,17 @@ The front end finished Phases 1 and 2 early, so these move up from Phase 3 (Dec 
 |---|---|---|---|---|---|---|
 | ✅ | SB-62 | Accessibility and phone check | M | SB-50 | Dec 12 | Every screen passes a keyboard-only run and a VoiceOver run on an iPhone; focus order, labels, captions and contrast checked; tested at 320, 390 and 430 px wide and in landscape; iOS Safari issues fixed (input zoom, safe areas, viewport height) |
 | ✅ | SB-63 | README screenshots | S | SB-50 | Dec 12 | Three phone screenshots of the fictional sample case (rehearsal, Clarity card, hearing pack) in `docs/screenshots/`, shown in the README's Screenshots table; retaken on the live app by Jan 10 |
+
+---
+
+## From the hackathon Terms (Dec 7)
+
+The official Terms ask for two things the plan didn't cover yet.
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| ⬜ | SB-66 | 🤖 Proof that the Amplify skill was used to build the app | S | SB-13 (capture it as it happens) | Dec 14 | The Terms ask us to install the Amplify skill "and use it to build the application". `docs/proof/` adds a screenshot or log of the skill guiding a real step of the build, such as creating the Gen 3 apps, and its README lists the steps that used the skill; the main README's Agent Toolkit lines say installed and used; no account IDs, keys or agent names show |
+| ⬜ | SB-67 | 🎨 Landing page readable without JavaScript | S | none | Dec 15 | The Terms' ship gate says the app must be "accessible to both the AI scoring system and human judges". Fetching the page without running scripts (locally now, on the live URL once SB-13 lands) returns the landing page's headline, what Shadowbox does, the three rules and a link to the sample case, plus a page title and description; nothing blocks bots; the app works as before once scripts run |
 
 ---
 

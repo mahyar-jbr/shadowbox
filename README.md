@@ -169,10 +169,10 @@ That is about 3.5 cents of AI per 15-minute practice round, plus about 1.5 cents
 
 | Criterion | Where to see it |
 |---|---|
-| Impact | [The problem](#the-problem), [Results](#results) from real testers, [Free legal help](#free-legal-help) |
-| Technical execution | [How it's built](#how-its-built), [Built on AWS](#built-on-aws), [ARCHITECTURE.md](ARCHITECTURE.md): the guard and its tests, privacy, staying within the free plan |
-| Communication quality | The demo video, the article and this page |
-| Originality | [Try it in a minute](#try-it-in-a-minute): a real tribunal's hearing, rehearsed out loud from your own files, scored on clarity instead of case strength |
+| Technical innovation and originality | [Try it in a minute](#try-it-in-a-minute): a real tribunal's hearing, rehearsed out loud from your own files, scored on clarity instead of case strength |
+| Craft and execution | [How it's built](#how-its-built), [Built on AWS](#built-on-aws), [ARCHITECTURE.md](ARCHITECTURE.md): the guard and its tests, privacy, staying within the free plan |
+| Usefulness and impact | [The problem](#the-problem), [Results](#results) from real testers, [Free legal help](#free-legal-help) |
+| Creativity and storytelling | The demo video, the article and this page |
 
 ## Run it yourself
 
