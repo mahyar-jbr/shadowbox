@@ -34,6 +34,13 @@ Parameters:
     Type: String
     Default: dev
     Description: The commit being deployed, shown by /health.
+  DeployId:
+    Type: String
+    AllowedPattern: "^[0-9A-Za-z-]{1,40}$"
+    Description: >-
+      Different on every deploy, such as the time. Settings come from parameters, which
+      SAM can't see, so without this a deploy that changes only settings publishes no new
+      version and the live alias keeps the old ones.
 
 Conditions:
   HasBranchArn: !Not [!Equals [!Ref BackendBranchArn, ""]]
@@ -57,6 +64,9 @@ Resources:
       Handler: lambda.handler
       Timeout: 30
       AutoPublishAlias: live
+      # Every deploy publishes a new version, so the alias gets new settings too and a
+      # rollback goes back exactly one deploy.
+      AutoPublishCodeSha256: !Sub "${AppVersion}-${DeployId}"
       FunctionUrlConfig:
         AuthType: NONE
         Cors:
