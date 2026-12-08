@@ -2,12 +2,15 @@
 // This module is deliberately pure: it has no dependencies, side effects or logging.
 
 const HIDDEN = "[hidden]";
-const FORMATTED_NUMBER = /\d(?:[ -]?\d)*/g;
+const FORMATTED_NUMBER = /\+?(?:(?:1[ \t-])?\(\d{3}\)[ \t]*)?\d(?:[ \t-]?\d)*/g;
+const NUMBER_GROUP = /\+?(?:(?:1[ \t-])?\(\d{3}\)[ \t]*\d{3}[ -]?\d{4}|\d+(?:-\d+)*)/g;
+const FORMATTED_SIN = /^\d{3}(?:[ \t-]\d{3}){2}$/;
 
 const BANK_LABEL_BEFORE =
-  /\b(?:account|acct\.?|a\/c|transit|routing|institution|branch)(?:\s*(?:number|no\.?|#))?\s*(?::|-)?\s*$/iu;
+  /\b(?:account|acct\.?|a\/c|transit|routing|institution|branch)(?:\s*(?:number\b|no\.?|#))?(?:\s+(?:is|was)\b)?\s*[:=-]?\s*$/iu;
 const BANK_LABEL_AFTER =
-  /^\s*(?:is\s+(?:the\s+)?)?(?:account|acct\.?|a\/c|transit|routing|institution|branch)(?:\s*(?:number|no\.?|#))?\b/iu;
+  /^[ \t]+(?:(is|was)[ \t]+(?:(?:the|my|our)[ \t]+)?)?(?:bank[ \t]+)?(?:account|acct|a\/c|transit|routing|institution|branch)\b(?:[ \t]+(?:number|no\b))?/iu;
+const CARD_LABEL_BEFORE = /\bcard(?:\s+number)?(?:\s+(?:is|was))?\s*[:#]?\s*$/iu;
 
 const EXHIBIT_LABEL_BEFORE = /\b(?:exhibit|exh?\.?)(?:\s*(?:number|no\.?|#))?\s*:?[\s]*$/iu;
 const EXHIBIT_LABEL_AFTER =
@@ -71,29 +74,29 @@ function isDateLike(candidate: string): boolean {
   return ["-", " ", " - "].some((separator) => dates.join(separator) === candidate);
 }
 
-/** Protects North American phone formatting and a possible extension. */
-function isPhoneLike(candidate: string, hasInternationalPrefix: boolean): boolean {
-  if (hasInternationalPrefix && /^\d(?:[ -]?\d){6,14}$/.test(candidate)) return true;
-  return /^(?:1[ -])?\d{3}[ -]\d{3}[ -]\d{4}(?:[ -]\d{1,6})?$/.test(candidate);
+/** Recognizes common North American formats and numbers with an international prefix. */
+function isPhoneLike(candidate: string): boolean {
+  if (/^\+\d(?:[ \t-]?\d){6,14}$/.test(candidate)) return true;
+  return /^\+?(?:1[ \t-])?(?:\(\d{3}\)[ \t]*|\d{3}[ \t-])\d{3}[ \t-]?\d{4}$/.test(candidate);
 }
 
-function hasBankLabel(before: string, after: string): boolean {
-  return BANK_LABEL_BEFORE.test(before) || BANK_LABEL_AFTER.test(after);
+function isBankLength(length: number): boolean {
+  return length >= 5 && length <= 12;
 }
 
-function hasProtectedContext(source: string, candidate: string, start: number, end: number): boolean {
-  const beforeCharacter = source[start - 1] ?? "";
-  const afterCharacter = source[end] ?? "";
+function isCardLength(length: number): boolean {
+  return length >= 13 && length <= 19;
+}
 
-  // A numeric run inside a word or identifier is not a standalone sensitive number.
-  if (/^[\p{L}_]$/u.test(beforeCharacter) || /^[\p{L}_]$/u.test(afterCharacter)) return true;
+function hasBankLabelAfter(after: string): boolean {
+  const match = BANK_LABEL_AFTER.exec(after);
+  // A bare label at the end can describe this value. A following field's
+  // label ("account number is …") belongs to that field instead.
+  return !!match && (!!match[1] || /^[ \t]*(?:[.,;!?)]|$)/.test(after.slice(match[0].length)));
+}
 
-  const before = source.slice(Math.max(0, start - 64), start);
-  const after = source.slice(end, end + 64);
-
+function hasProtectedContext(before: string, after: string): boolean {
   return (
-    isDateLike(candidate) ||
-    isPhoneLike(candidate, beforeCharacter === "+") ||
     PHONE_LABEL_BEFORE.test(before) ||
     PHONE_LABEL_AFTER.test(after) ||
     EXHIBIT_LABEL_BEFORE.test(before) ||
@@ -105,23 +108,107 @@ function hasProtectedContext(source: string, candidate: string, start: number, e
   );
 }
 
+function maskCandidate(candidate: string, before: string, after: string): string {
+  const digits = candidate.replace(/\D/g, "");
+  // A run inside a word or identifier is not a standalone sensitive number.
+  if (/[\p{L}_]$/u.test(before) || /^[\p{L}_]/u.test(after)) return candidate;
+  const bankLength = isBankLength(digits.length);
+  if (bankLength && BANK_LABEL_BEFORE.test(before) && !MONEY_AFTER.test(after) && !/^\.\d/.test(after)) {
+    return HIDDEN;
+  }
+  if (hasProtectedContext(before, after)) return candidate;
+  if (bankLength && hasBankLabelAfter(after)) return HIDDEN;
+  if (isDateLike(candidate) || isPhoneLike(candidate)) return candidate;
+  if (digits.length === 9 || (isCardLength(digits.length) && passesLuhn(digits))) return HIDDEN;
+  return candidate;
+}
+
+type NumberGroup = { start: number; end: number; digits: number; standalone: boolean };
+
+/** Finds one complete value without absorbing a neighbouring standalone group. */
+function candidateEnd(run: string, groups: NumberGroup[], index: number, before: string, after: string): number {
+  const first = groups[index];
+  const bankLabel = BANK_LABEL_BEFORE.test(before);
+  const cardLabel = CARD_LABEL_BEFORE.test(before);
+  let limit = index;
+  let digitCount = first.digits;
+  const span = (end: number) => run.slice(first.start, groups[end].end);
+  while (limit + 1 < groups.length) {
+    const next = groups[limit + 1];
+    const combined = digitCount + next.digits;
+    if (combined > 19) break;
+
+    // A label can confirm an unusual grouping, for example a two-digit bank
+    // group before a longer one, or a card whose first group has nine digits.
+    const labelledBankGroup = bankLabel && digitCount < 5 && combined <= 12 &&
+      /^\d+$/.test(run.slice(next.start, next.end));
+    const labelledCardGroup = cardLabel && first.digits < 13 && next.digits < 13 &&
+      isCardLength(combined) && passesLuhn(span(limit + 1).replace(/\D/g, ""));
+    if (next.standalone && !labelledBankGroup && !labelledCardGroup) break;
+    if (first.standalone && !labelledCardGroup && (!bankLabel || combined > 12 || isDateLike(span(index)))) break;
+    if (bankLabel && isBankLength(digitCount)) {
+      if (next.digits >= 7 && combined > 12) break;
+      if (run.length - next.start <= 20) {
+        const tail = run.slice(next.start);
+        if (FORMATTED_SIN.test(tail) || isPhoneLike(tail)) break;
+      }
+    }
+    digitCount += next.digits;
+    limit++;
+  }
+  if (limit === index) return index;
+
+  const whole = span(limit);
+
+  // A complete phone or 3-3-3 SIN can be followed by another formatted value.
+  let formattedEnd: number | undefined;
+  let cardEnd: number | undefined;
+  for (let end = index + 1; end <= limit; end++) {
+    const candidate = span(end);
+    if (isPhoneLike(candidate) || FORMATTED_SIN.test(candidate)) formattedEnd ??= end;
+    const digits = candidate.replace(/\D/g, "");
+    if (isCardLength(digits.length) && passesLuhn(digits)) cardEnd = end;
+  }
+  if (cardLabel && cardEnd !== undefined) return cardEnd;
+  if (cardLabel && limit === groups.length - 1 && isCardLength(digitCount)) return limit;
+  if (formattedEnd !== undefined) return formattedEnd;
+  if (isBankLength(digitCount) && (bankLabel || (limit === groups.length - 1 && hasBankLabelAfter(after)))) {
+    return limit;
+  }
+  return cardEnd ?? (digitCount === 9 || isDateLike(whole) ? limit : index);
+}
+
+function maskRun(run: string, offset: number, source: string): string {
+  const groups = Array.from(run.matchAll(NUMBER_GROUP), (match) => {
+    const value = match[0];
+    const digits = value.replace(/\D/g, "").length;
+    return {
+      start: match.index,
+      end: match.index + value.length,
+      digits,
+      standalone: digits >= 13 || digits === 9 || isDateLike(value) || isPhoneLike(value),
+    };
+  });
+  const afterRun = source.slice(offset + run.length, offset + run.length + 64);
+  let masked = "";
+  let cursor = 0;
+  for (let index = 0; index < groups.length;) {
+    const start = groups[index].start;
+    const before = source.slice(Math.max(0, offset + start - 64), offset + start);
+    const last = candidateEnd(run, groups, index, before, afterRun);
+    const end = groups[last].end;
+    const after = source.slice(offset + end, offset + end + 64);
+    masked += run.slice(cursor, start) + maskCandidate(run.slice(start, end), before, after);
+    cursor = end;
+    index = last + 1;
+  }
+  return masked + run.slice(cursor);
+}
+
 /**
  * Replaces SIN-like, Luhn-valid card-like and labelled bank-account-like numbers
  * with `[hidden]`, without logging or otherwise exposing the input.
  */
 export function maskNumbers(text: string): string {
-  if (!text) return text;
-
-  return text.replace(FORMATTED_NUMBER, (candidate, offset: number, source: string) => {
-    const digits = candidate.replace(/\D/g, "");
-    const end = offset + candidate.length;
-    const before = source.slice(Math.max(0, offset - 64), offset);
-    const after = source.slice(end, end + 64);
-
-    if (hasProtectedContext(source, candidate, offset, end)) return candidate;
-    if (digits.length === 9) return HIDDEN;
-    if (digits.length >= 13 && digits.length <= 19 && passesLuhn(digits)) return HIDDEN;
-    if (digits.length >= 5 && digits.length <= 12 && hasBankLabel(before, after)) return HIDDEN;
-    return candidate;
-  });
+  return text.replace(FORMATTED_NUMBER, maskRun);
 }
