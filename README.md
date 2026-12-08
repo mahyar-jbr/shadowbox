@@ -215,7 +215,7 @@ api/           the API contract and the pack's hearing-day checklist; the Hono A
 ai/            hearing logic, question bank, guard and its test set, Clarity scorer, evidence reader
 sample/        hand-checked seed for the fictional sample case
 infra/         AWS roles for CI and production deploys; the API stack lands here too
-db/            masking and deletion (planned)
+db/            shared sensitive-number masking; deletion lands with the data routes
 docs/          Agent Toolkit proof, design notes
 .github/       CI: lint, tests and the guard set on every pull request; production deploys from main
 ```
