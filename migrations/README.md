@@ -28,15 +28,35 @@ Check a deployed environment with `aws amplifygen3 migration list --env producti
 - A case owns exhibits, events and rounds. Rounds own turns. Case and round deletion cascade. Removing an exhibit detaches its events, and the composite foreign key rejects exhibit references across cases. A private trigger atomically allocates exhibit numbers on the case row. Import sample exhibits in seed order and use the returned IDs and numbers for events.
 - The database sets `delete_after` to 24 hours for guests and 30 days for signed-in cases. An eligible signed-in case can set `retention_extended = true` once. The trigger keeps it through the day after the hearing in Toronto, capped at 60 days after creation. Changing the hearing date later leaves the awarded deadline in place. RLS hides expired signed-in cases and their children while purge catches up.
 - `turns.client_turn_id` is required on the user row and unique within its round. `turns.step_result` can hold the original masked API response. A future turn route saves the user row, reply rows and response snapshot in one transaction, and reads the stored response for retries. The responsibility for masking user and evidence text remains with the API.
-- The five case-facing tables grant authenticated CRUD with column restrictions. Child policies look up their parent through RLS. Owner IDs, guest digests, primary and parent keys, numbering and deadlines are protected from direct writes. `anon` gets no access. The service role can perform guest operations and purge, and its credentials stay on the server.
+- The five case-facing tables grant authenticated reads only. Child policies look up their parent through RLS. `anon` gets no access. The server-only service role retains its existing guest and purge scope.
 
 See the [Amplify Data API role documentation](https://docs.aws.amazon.com/amplify/latest/userguide/backend-keys.html) and [RLS guidance](https://docs.aws.amazon.com/amplify/latest/userguide/backend-rls.html).
 
-### Score and feedback design for agreement
+### Direct Data API review
 
-The draft uses a private, unique `rounds.metrics_id` foreign key to a random metric UUID. The metric contains no user, case or round ID. The first completed score and link are fixed. Deleting the round or case removes the link, and the anonymous metric survives. Browser roles have no direct metrics privileges and cannot set the round's score link.
+The browser and Hono both use the user's JWT, which the Data API maps to `authenticated`. RLS can determine who owns a row, but it cannot prove the request passed through Hono.
 
-Before wiring SB-55, agree on the one-way link and the owner-checked score and feedback transactions. In the proposed flow, a score writer locks the authorized round, returns its existing score if present, or inserts one metric and saves the completed score and link in the same transaction. A feedback writer resolves the supplied `metricsId` through an owned, unexpired round before updating survey fields. For signed-in users these operations need a narrowly granted SQL function that checks `auth.uid()`, or an equivalent agreed mechanism. Guest writes need the same link and an explicit matching guest digest and case expiry check. A metric UUID alone grants no access. The draft adds no score or feedback RPC, and keeps the API contract and architecture document as they are.
+| Table | What a direct write could bypass |
+|---|---|
+| `cases` | Consent, masking and case validation. Direct deletion also cascades through SQL without removing the S3 folder. |
+| `exhibits` | Upload validation, masking, and control of file keys and read status. Direct deletion can remove the file's database record without cleaning up S3. |
+| `events` | Masking and the timeline replacement workflow, including approval of input for practice. |
+| `rounds` | Start and close validation, approved-timeline checks, round limits and the transcript used for scoring. |
+| `turns` | Masking, hearing guards, saved reply integrity and replay protection. Deleting a user row also frees its retry ID. |
+
+The follow-up migration keeps owner-scoped reads and revokes authenticated write grants and policies on these tables. This also blocks a Hono writer using the same JWT until a trusted write path is agreed. There is no new service-role grant or signed-in service-role fallback.
+
+### S3 key boundary
+
+An exhibit key, when present, must exactly match `cases/<ownerId>/<caseId>/exhibits/<exhibitId>.<ext>`. The trigger checks the actual parent owner and both row IDs, admits only a safe single-segment owner and supported extensions, rejects keys on guest exhibits, and prevents rebinding a populated key. For a trusted upload, allocate the exhibit first and use the returned ID to bind the key. Existing rows with noncanonical keys stop the migration for investigation.
+
+When wiring uploads, downloads, reads and deletion, Hono must authorize the case and derive the key from validated, trusted IDs. Reject any stored key that differs and never use a request-supplied key, bucket, URL or prefix as S3 authority. For deletion, derive the exact case prefix, including its trailing slash, and verify successful storage cleanup before deleting the database case. These HTTP and S3 checks belong to the respective routes and remain unimplemented here.
+
+### Decisions for Mahyar's agreement before integration
+
+- **Trusted signed-in writes.** Preserve user JWTs and RLS for reads. Review narrowly scoped mutation functions with owner and expiry checks against `auth.uid()` plus a server-only proof that binds the authorized operation and inputs to Hono. A function callable with the browser JWT alone could be invoked directly. Agree on the trust mechanism and grants before enabling any signed-in mutation path. The draft ships no mutation RPC and leaves the shared contract and architecture document unchanged.
+- **Score and feedback.** Keep the unique `metrics_id` on the private round. It is an association while the round exists. Deleting the round or case removes the link and leaves a metric with no user, case or round ID. An authorized scoring transaction should lock the round and either return the existing score or save one metric and its immutable score link together. An authorized feedback transaction should resolve the supplied ID through its owned, unexpired round and update only structured answers. Guest operations must also check the case's token digest. A metric UUID is an identifier, not a credential.
+- **Survey text.** Number masking does not remove names, addresses or identifying narratives. Indefinite retention should apply only to structured survey metrics. The draft blocks writes of non-null `metrics.comment` and leaves the contract untouched pending agreement. Agree either to stop collecting the optional comment and update the contract, or to keep comments in separate private storage with a bounded lifetime and case deletion. Never include them in the indefinitely retained metrics.
 
 ### Standalone PostgreSQL verification
 
