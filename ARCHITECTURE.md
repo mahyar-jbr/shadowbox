@@ -380,7 +380,6 @@ erDiagram
         int clarity
         int more_prepared
         bool felt_like_advice
-        text comment
     }
 ```
 *Everything hangs off a case, so deleting a case deletes everything. Metrics have no user or case ID on purpose.*

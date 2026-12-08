@@ -118,7 +118,7 @@ it("compares round 1 with the latest round", async () => {
   expect(await within(card).findByText(`Round 1: ${first}. This round: ${latest}.`)).toBeTruthy();
 });
 
-it("sends the two survey answers with the round's metrics id, or skips", async () => {
+it("sends only the two survey answers, with the round's metrics id", async () => {
   renderAt(`/cases/${caseId}/rehearse`);
   await playRound(["I'm the tenant."]);
   await endRound();
@@ -128,12 +128,11 @@ it("sends the two survey answers with the round's metrics id, or skips", async (
   expect(screen.getByRole("alert").textContent).toBe("Pick an answer for both questions, or tap Skip.");
   await userEvent.click(screen.getByRole("radio", { name: "4" }));
   await userEvent.click(screen.getByRole("radio", { name: "No" }));
-  await userEvent.type(screen.getByLabelText("Anything else? (optional)"), "Helpful");
+  // No free text: the survey has nowhere to type, so nothing personal reaches the metrics row.
+  expect(within(screen.getByRole("form", { name: "Two quick questions" })).queryByRole("textbox")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
   expect(await screen.findByText("Thanks. Your answers are saved with no name or case attached.")).toBeTruthy();
-  expect(mock.feedback).toHaveLength(1);
-  expect(mock.feedback[0]).toMatchObject({ morePrepared: 4, feltLikeAdvice: false, comment: "Helpful" });
-  expect(mock.feedback[0]!.metricsId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(mock.feedback).toEqual([{ metricsId: expect.stringMatching(/^[0-9a-f-]{36}$/), morePrepared: 4, feltLikeAdvice: false }]);
 });
 
 it("offers Try again when the score doesn't load", async () => {

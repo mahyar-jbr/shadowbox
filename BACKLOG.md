@@ -246,7 +246,7 @@ The front end moves to the Shadowbox design system: its tokens, the Atkinson Hyp
 | ✅ | SB-75 | 🎨 Ask before the back gesture leaves a round | S | SB-71 | Dec 15 | The browser's back button, the back gesture and Android's Back during a round open "Leave this round?", as the app bar's back does |
 | ✅ | SB-76 | 🎨 Front-end quality pass after the move | S | SB-74, SB-75 | Dec 15 | As SB-64, over all of `web/` after the design move: no dead code, a consistent layout, short notes where they help |
 | ✅ | SB-77 | 🤖 Canadian spelling in the AI module | S | none | Dec 9 | The guard's copy, the question bank and every other line the AI module says use "practise" as a verb ("Want to keep practising"); the guard tests pass |
-| 🔨 | SB-78 | 🎨 Drop the optional survey comment | S | none | Dec 9 | The tester questions no longer ask "Anything else? (optional)"; the mock keeps only the structured answers; `comment` is gone from `FeedbackReq` in `api/contract.ts`, as Kasra agreed; tests pass |
+| ✅ | SB-78 | 🎨 Drop the optional survey comment | S | none | Dec 9 | The tester questions no longer ask "Anything else? (optional)"; the mock keeps only the structured answers; `comment` is gone from `FeedbackReq` in `api/contract.ts`, as Kasra agreed; tests pass |
 
 ---
 

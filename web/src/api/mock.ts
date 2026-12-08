@@ -433,9 +433,10 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
       return json(200, res);
     }
     if (route === "POST /feedback") {
-      const req = body as FeedbackReq;
-      if (!req.metricsId || !(req.morePrepared >= 1 && req.morePrepared <= 5)) return fail(400, "invalid_input", "Pick an answer for each question.");
-      feedback.push(req);
+      const { metricsId, morePrepared, feltLikeAdvice } = body as FeedbackReq;
+      if (!metricsId || !(morePrepared >= 1 && morePrepared <= 5)) return fail(400, "invalid_input", "Pick an answer for each question.");
+      // Only the structured answers are kept, as in the real table; anything else sent along is dropped.
+      feedback.push({ metricsId, morePrepared, feltLikeAdvice });
       return json(200, { saved: true });
     }
     return fail(404, "not_found", `The mock has no route for ${route}.`);

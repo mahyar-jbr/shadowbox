@@ -2,7 +2,7 @@
 import { useId, useState, type SubmitEvent } from "react";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { Button } from "./Button";
-import { Choice, TextField } from "./fields";
+import { Choice } from "./fields";
 import { Notice } from "./notices";
 
 // The ends' words are shown under the scale and read with its first and last options.
@@ -23,7 +23,6 @@ export function Survey(props: { metricsId: string }) {
   const id = useId();
   const [prepared, setPrepared] = useState<(typeof SCALE)[number]["value"] | null>(null);
   const [advice, setAdvice] = useState<"yes" | "no" | null>(null);
-  const [comment, setComment] = useState("");
   const [state, setState] = useState<"open" | "sending" | "sent" | "skipped">("open");
   const [error, setError] = useState<string | null>(null);
 
@@ -44,7 +43,6 @@ export function Survey(props: { metricsId: string }) {
           metricsId: props.metricsId,
           morePrepared: Number(prepared) as 1 | 2 | 3 | 4 | 5,
           feltLikeAdvice: advice === "yes",
-          ...(comment.trim() ? { comment: comment.trim() } : {}),
         },
       });
       setState("sent");
@@ -66,7 +64,6 @@ export function Survey(props: { metricsId: string }) {
         onChange={setPrepared}
       />
       <Choice legend="Did anything feel like legal advice?" layout="scale" options={YES_NO} value={advice} onChange={setAdvice} />
-      <TextField multiline label="Anything else? (optional)" rows={2} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
       {error && (
         <Notice kind="error" level={3}>
           <p>{error}</p>
