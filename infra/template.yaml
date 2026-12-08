@@ -183,6 +183,8 @@ Resources:
         Nightly:
           Type: ScheduleV2
           Properties:
+            # Schedule names are unique in the account, so each app's stack names its own.
+            Name: !Sub ${AppName}-nightly
             ScheduleExpression: cron(0 3 * * ? *)
             ScheduleExpressionTimezone: America/Toronto
 
