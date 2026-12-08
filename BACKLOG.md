@@ -14,6 +14,7 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 - Develop locally. Deploy to the preview only for a final check, because preview and production share the free plan's 100 backend hours a month.
 - Screens are phone first, work with a keyboard, have labels and pass contrast checks.
 - Anything that touches prompts, scoring or copy keeps our three rules: practice, never advice; clarity, not case strength; private by default.
+- Product text uses Canadian spelling: "practise" as a verb, "practice" as a noun.
 
 ## Phase 1 at a glance
 
@@ -192,7 +193,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practiced a lot today. Come back tomorrow." |
+| ⬜ | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practised a lot today. Come back tomorrow." |
 | ⬜ | SB-55 | 🎯 Score and feedback routes | M | SB-31, SB-51 | Dec 15 | `POST /score` ends an open round, calls `ai.score`, saves Clarity on the round and an anonymous metrics row, and returns `metricsId`; a repeat call returns the saved score; `POST /feedback` saves the survey answers and a masked comment on that row |
 | ⬜ | SB-56 | Delete, extend and purge | M | SB-40, SB-46 | Dec 18 | `DELETE /cases/:id` removes the S3 folder, then the rows, at once; `PATCH /cases/:id` handles the one-time extension; `POST /purge` (shared secret) deletes cases past their date and guest rows over 24 hours, and the nightly Lambda calls it; `POST /guest` also deletes up to 20 expired cases |
 | ⬜ | SB-57 | Hearing pack PDF | M | SB-61 | Dec 20 | `GET /pack/:caseId` builds the PDF (timeline, exhibit list, notes, the approved checklist from `api/checklist.ts` for LTB T6 cases, free legal help links) into S3 and returns a 5-minute link |
@@ -241,6 +242,10 @@ The front end moves to the Shadowbox design system: its tokens, the Atkinson Hyp
 | ✅ | SB-71 | 🎨 Rehearse | L | SB-69 | Dec 13 | Before the round, mic setup and the round follow the design: the hearing table with the speaker lit and announced, the part track, the answer dock in voice and typed modes with the word budget, live date and exhibit marks, the timer that counts over without stopping anyone, the leave-round dialog, and a pause when the page goes to the background. The advice and distress screens use the guard's fixed copy word for word |
 | ✅ | SB-72 | 🎨 Between rounds and the pack | M | SB-71 | Dec 14 | Between rounds (the Clarity card, round history, the tester questions, Start round N+1 and Get the hearing pack) and the hearing pack on the phone follow the design; the notes for next time are the scorer's highlights only; the caption shows word for word |
 | ⬜ | SB-73 | 🎨 Night theme | S | SB-72 | Jan 3 | The theme switch and the night tokens; every screen passes contrast in both themes; the app follows the device setting until the person picks one |
+| ⬜ | SB-74 | 🎨 Approved copy from the design | S | SB-72 | Dec 9 | The landing uses the design's text (headline "Rehearse your hearing out loud.", the 4 steps, "The lines we hold", the closing line and the free help card), and its build-time HTML, title and description match; the round brief adds the design's intro and 4 delivery tips, without the round length or "Only you can see your practice"; the mic check adds "Shadowbox only gets the words, never a recording." under the voice notice; the crisis card gets the title "Your practice is paused" and a "Text 9-8-8" button, with the guard's text word for word; "Coming soon" is gone from How it works; the app's text uses Canadian spelling |
+| ⬜ | SB-75 | 🎨 Ask before the back gesture leaves a round | S | SB-71 | Dec 15 | The browser's back button, the back gesture and Android's Back during a round open "Leave this round?", as the app bar's back does |
+| ⬜ | SB-76 | 🎨 Front-end quality pass after the move | S | SB-74, SB-75 | Dec 15 | As SB-64, over all of `web/` after the design move: no dead code, a consistent layout, short notes where they help |
+| ⬜ | SB-77 | 🤖 Canadian spelling in the AI module | S | none | Dec 9 | The guard's copy, the question bank and every other line the AI module says use "practise" as a verb ("Want to keep practising"); the guard tests pass |
 
 ---
 
