@@ -1,5 +1,5 @@
 // Runs the API stubs in the existing CI suite while the Hono package is pending.
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import seed from "../../sample/seed.json" with { type: "json" };
 import { LIMITS, SCORE_CAPTION } from "../../api/contract.ts";
 import type {
@@ -24,8 +24,10 @@ let handle: ReturnType<typeof createScriptedApi>;
 
 beforeEach(() => {
   time = Date.parse("2026-12-08T00:00:00Z");
-  handle = createScriptedApi({ now: () => time, fixtureUser: user, purgeSecret: "fixture-purge" });
+  handle = createScriptedApi({ mode: "local-scripted", now: () => time, fixtureUser: user, purgeSecret: "fixture-purge" });
 });
+
+afterEach(() => vi.unstubAllEnvs());
 
 function request(path: string, options: { method?: string; body?: unknown; headers?: HeadersInit } = {}) {
   const headers = new Headers(options.headers);
@@ -78,6 +80,24 @@ async function openingGuest() {
   const opening = await start(guest.sampleCaseId, headers);
   return { guest, headers, opening, id: opening.roundId };
 }
+
+describe("scripted API startup", () => {
+  it("requires explicit local mode at runtime", () => {
+    // An untyped caller can omit the required option.
+    // @ts-expect-error Missing the explicit local mode.
+    expect(() => createScriptedApi()).toThrow("only in explicit local mode");
+  });
+
+  it.each([
+    ["NODE_ENV", "production"],
+    ["AWS_LAMBDA_FUNCTION_NAME", "fixture-function"],
+    ["AWS_LAMBDA_RUNTIME_API", "127.0.0.1:9001"],
+  ])("refuses to start in a deployment with %s set, even when opted in", (name, value) => {
+    vi.stubEnv(name, value);
+    expect(() => createScriptedApi({ mode: "local-scripted", fixtureUser: user, purgeSecret: "fixture-purge" }))
+      .toThrow("only in explicit local mode");
+  });
+});
 
 describe("scripted routes", () => {
   it("returns JSON health and safe errors for unknown routes, missing auth and bad JSON", async () => {

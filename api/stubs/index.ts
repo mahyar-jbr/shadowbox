@@ -38,6 +38,7 @@ type RouteTable = {
 };
 
 export type StubOptions = {
+  mode: "local-scripted";
   now?: () => number;
   /** Fixture identity lookup for signed-in paths. By default those paths are disabled. */
   fixtureUser?: (headers: Headers) => string | undefined;
@@ -163,8 +164,13 @@ function fixturePack(): string {
 
 const PACK = fixturePack();
 
-/** Creates a standalone Fetch handler. This module has no production imports or startup side effects. */
-export function createScriptedApi({ now = Date.now, fixtureUser, purgeSecret }: StubOptions = {}) {
+/** Creates a Fetch handler only for an explicitly requested local fixture. */
+export function createScriptedApi(options: StubOptions) {
+  if (options?.mode !== "local-scripted" || process.env.NODE_ENV === "production" ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME !== undefined || process.env.AWS_LAMBDA_RUNTIME_API !== undefined) {
+    throw new Error("The scripted API is available only in explicit local mode.");
+  }
+  const { now = Date.now, fixtureUser, purgeSecret } = options;
   const guests = new Map<string, Guest>();
   const users = new Map<string, Cases>();
 
