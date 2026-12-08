@@ -37,7 +37,7 @@ sam deploy --config-env prod --parameter-overrides \
   AllowedOrigins=https://<the production web address> \
   BackendUrl=<BackendUrl> PublishableKey=<PublishableKey> \
   PurgeSecret=<32+ random characters> AlertEmail=<alert address> \
-  AppVersion=$(git -C .. rev-parse --short HEAD) DeployId=$(date +%Y%m%d%H%M%S)
+  AppVersion=$(git -C .. rev-parse --short HEAD) DeployId=$(date +%s)
 ```
 
 Then confirm the SNS subscription email, and check the stack's `ApiUrl` output: `curl <ApiUrl>health` answers `{"ok":true,...}`. The web app's `VITE_API_BASE_URL` is that `ApiUrl` without its trailing slash.
