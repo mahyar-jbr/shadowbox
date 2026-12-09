@@ -3,7 +3,7 @@
  * and the answer dock (voice or typed). The guard's help and crisis cards arrive in the record.
  * A round that ends goes to Between rounds, which scores it.
  */
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, Turn } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
@@ -260,15 +260,37 @@ export function Rehearsal() {
     };
   }, [status]);
 
+  const wide = useWide();
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const crisisRef = useRef<HTMLElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLFormElement>(null);
   const [focusTarget, setFocusTarget] = useState<"answer" | "crisis" | "end" | null>(null);
 
-  // Keep the newest message in view, above the docked answer box.
+  // On a laptop the round fills the window, so it opens at the top whatever the last screen's scroll was.
+  useLayoutEffect(() => {
+    if (wide) document.documentElement.scrollTop = 0;
+  }, [wide]);
+
+  // Keep the newest message in view, above the docked answer box. On a laptop the record scrolls
+  // inside its own page, so only that page moves and the window stays where it is.
   useEffect(() => {
-    logRef.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" });
+    const log = logRef.current;
+    const page = log?.closest<HTMLElement>(".round__page");
+    if (page && page.scrollHeight > page.clientHeight && getComputedStyle(page).overflowY === "auto") {
+      page.scrollTop = page.scrollHeight;
+      return;
+    }
+    const last = log?.lastElementChild;
+    last?.scrollIntoView?.({ block: "nearest" });
+    // The pinned dock can be taller than the scroll margin (a two-line label, the typing box): move
+    // the rest of the way so it never covers the newest line.
+    const dock = dockRef.current?.getBoundingClientRect();
+    if (last && dock && dock.height > 0) {
+      const covered = last.getBoundingClientRect().bottom - dock.top + 12;
+      if (covered > 0) window.scrollBy(0, covered);
+    }
   }, [items.length, status]);
 
   useEffect(() => {
@@ -400,7 +422,6 @@ export function Rehearsal() {
 
   const firstAdjudicatorKey = items.find((it) => "turn" in it && it.turn.speaker === "adjudicator")?.key;
   const lastUserItem = [...items].reverse().find((it) => "turn" in it && it.turn.speaker === "user");
-  const wide = useWide();
   // The line now being answered: the newest reply from the adjudicator or the other side.
   const lastReply = [...items].reverse().find((it): it is Item & { turn: Turn } => "turn" in it && it.turn.speaker !== "user");
   const lastCrisisItem = [...items].reverse().find((it) => "referral" in it && it.referral.kind === "crisis");
@@ -558,6 +579,7 @@ export function Rehearsal() {
 
           {(status === "active" || status === "sending") && next && (
             <form
+              ref={dockRef}
               className="round__dock"
               onSubmit={(e) => {
                 e.preventDefault();

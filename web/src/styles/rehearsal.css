@@ -96,6 +96,7 @@
 @media (min-width: 960px) {
   .round {
     display: grid;
+    flex: none; /* the shell's flex basis would override the height */
     grid-template-rows: auto minmax(0, 1fr);
     height: 100vh;
     height: 100dvh;
@@ -104,6 +105,10 @@
 
   .round > .sb-masthead {
     box-shadow: none;
+  }
+
+  .round > .sb-masthead > .sb-appbar {
+    padding-inline: max(var(--gutter-wide), (100% - var(--wide-max)) / 2);
   }
 
   .round__spread {
@@ -146,8 +151,18 @@
   .round .sb-now {
     display: grid;
     grid-area: now;
-    padding: var(--space-5) var(--space-6) var(--space-4);
+    padding: var(--space-4) var(--space-6) var(--space-3);
     box-shadow: inset 0 -1px 0 var(--rule);
+  }
+
+  /* The page is wide, so three lines of answer box are plenty and the record keeps its room. */
+  .round__dock textarea.sb-field__input {
+    min-height: 5.75rem;
+    height: 5.75rem;
+  }
+
+  .round__dock .sb-field {
+    max-width: none;
   }
 
   .round__page {
