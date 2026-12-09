@@ -1,6 +1,12 @@
-// The API Lambda's entry point, behind its Function URL.
+// The API Lambda's entry point. Function URL requests go to the Hono app. A direct
+// invoke with {"selfTest": ...} runs a live check on the dev stack (selftest.ts); the
+// public Function URL can't send one, because its events always carry requestContext.
 import { handle } from "hono/aws-lambda";
 import { createApp, envFromProcess } from "./app.ts";
+import { isSelfTest, runSelfTest } from "./selftest.ts";
 
-/** Lambda's handler for Function URL requests. */
-export const handler = handle(createApp(envFromProcess()));
+const http = handle(createApp(envFromProcess()));
+
+/** Lambda's handler: Function URL requests, or a self-test from a direct invoke. */
+export const handler = async (event: unknown, context: unknown) =>
+  isSelfTest(event) ? runSelfTest(event) : http(event as never, context as never);
