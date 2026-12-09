@@ -176,9 +176,29 @@ Resources:
         Variables:
           API_URL: !GetAtt ApiFunctionUrl.FunctionUrl
           ALERT_TOPIC_ARN: !Ref AlertTopic
+          APP_NAME: !Ref AppName
+          STATE_BUCKET: !Ref EvidenceBucket
       Policies:
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AlertTopic.TopicName
+        - Statement:
+            # Read this app's free-plan usage: backend hours, database sizes, deploys.
+            - Effect: Allow
+              Action:
+                - amplifygen3:GetApp
+                - amplifygen3:ListEnvironments
+                - amplifygen3:ListBranches
+                - amplifygen3:GetBranch
+                - amplifygen3:ListDeploymentsForApp
+              Resource:
+                - !Sub arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${AppName}
+                - !Sub arn:${AWS::Partition}:amplifygen3:${AWS::Region}:${AWS::AccountId}:app/${AppName}/*
+            # Remember which usage alerts went out this month, in the bucket's ops/ folder only.
+            - Effect: Allow
+              Action:
+                - s3:GetObject
+                - s3:PutObject
+              Resource: !Sub ${EvidenceBucket.Arn}/ops/*
       Events:
         Nightly:
           Type: ScheduleV2

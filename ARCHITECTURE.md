@@ -538,7 +538,7 @@ flowchart LR
 | Guard flags | Names, addresses or masked numbers |
 | Errors, without user text | Secrets or session tokens |
 
-`/health` returns the version and a database check. Every night the Lambda also reads backend hours, build compute and database size, and emails us at 50% and 80% of a limit. A small internal page or script shows today's rounds, errors and spend.
+`/health` returns the version and a database check. Every night the Lambda also reads, from Gen 3, its app's backend hours this month and each backend branch's database size, and emails us the first time each passes 50% and 80% of its limit in a month (it remembers what it sent in the evidence bucket's `ops/` folder). Gen 3 doesn't report build compute, so the nightly log records the month's deploys and their minutes instead, and CI deploys only when the site or the database changed. A small internal page or script shows today's rounds, errors and spend.
 
 ## 13. Design decisions
 
@@ -564,7 +564,7 @@ flowchart LR
 
 ## 14. To verify
 
-Every Gen 3 and Nova fact this design depends on, checked against the official docs on Dec 7, 2026: the AWS Amplify user guide and the Agent Toolkit's Amplify skill, the Amazon Nova 2 user guide, the Amazon Bedrock user guide and pricing page, the AWS Agent Toolkit guide, and MDN for browser speech. Four still need a real deploy or a device to settle, and say "to measure" or "to test".
+Every Gen 3 and Nova fact this design depends on, checked against the official docs on Dec 7, 2026: the AWS Amplify user guide and the Agent Toolkit's Amplify skill, the Amazon Nova 2 user guide, the Amazon Bedrock user guide and pricing page, the AWS Agent Toolkit guide, and MDN for browser speech. Five still need a real deploy or a device to settle, and say "to measure" or "to test".
 
 | Fact | Status | Source |
 |---|---|---|
@@ -573,6 +573,7 @@ Every Gen 3 and Nova fact this design depends on, checked against the official d
 | The backend sleeps after 5 minutes without traffic and wakes on the next request in seconds | Confirmed Dec 7 | Amplify guide: Backend capacity |
 | A Basic backend pauses after 7 days without use; a request doesn't wake it, only `aws amplifygen3 backend resume` | Confirmed Dec 7 | Amplify guide: Backend capacity |
 | Whether web traffic counts as "use" for the 7-day pause | To measure: the docs don't say. `aws amplifygen3 app get` shows "Last used", and we check it after a quiet day | Amplify guide: Backend capacity |
+| How much of the account's 5 vCPU-hours one build uses | To measure: Gen 3 reports no build usage. Compare Cost Explorer's Amplify usage with the deploy minutes in the nightly log (a production deploy builds for about 8 seconds and takes about 35 seconds in all) | Amplify guide: Pricing and spend limits |
 | How many backend hours our backend uses per awake hour | To measure: at most 1, since Basic caps a backend at 1 BCU | Amplify guide: Backend capacity |
 | Builds and server rendering share 5 vCPU-hours and 400 GB-hours a month across the AWS account; when they run out, builds stop and server code pauses until the reset | Confirmed Dec 7 | Amplify guide: Pricing and spend limits |
 | 2 environments per app; 2 backends per account | Confirmed Dec 7 | Amplify guide: Pricing and spend limits |
