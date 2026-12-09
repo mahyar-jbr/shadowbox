@@ -12,7 +12,7 @@ import { type AnswerMode, MicSetup, RoundBrief, savedMode } from "../components/
 import { CaseHeader, ExhibitItem, ExhibitList, exhibitLook } from "../components/casebits";
 import { EvidencePanel } from "../components/EvidencePanel";
 import { AppBar, Masthead, TabPanel, Tabs } from "../components/frame";
-import { Notice, StatusChip } from "../components/notices";
+import { Loading, Notice, StatusChip } from "../components/notices";
 import { Sheet } from "../components/overlays";
 import { Timeline } from "../components/Timeline";
 import { useWide } from "../components/useWide";
@@ -44,9 +44,24 @@ export function CaseScreen(props: { tab?: CaseTab }) {
         <AppBar back={back} />
         <div className="page">
           {state.status === "loading" ? (
-            <p className="loading" aria-busy="true">
-              Loading your case
-            </p>
+            <>
+              <Loading>Loading your case</Loading>
+              {/* The shape of what's coming, so the page doesn't jump when it arrives */}
+              <div className="case-skeleton" aria-hidden="true">
+                <span className="sb-skel" style={{ width: "60%" }} />
+                <span className="sb-skel" />
+                <span className="sb-skel" style={{ width: "85%" }} />
+                <div className="case-skeleton__docs">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="case-skeleton__doc">
+                      <span className="case-skeleton__sheet" />
+                      <span className="sb-skel" style={{ width: "80%" }} />
+                      <span className="sb-skel" style={{ width: "50%" }} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
           ) : (
             <Notice
               kind="error"
@@ -202,7 +217,7 @@ function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
   const { c, isSample } = props;
   const navigate = useNavigate();
   const checked = (useLocation().state as { checked?: boolean } | null)?.checked === true;
-  const statusRef = useRef<HTMLParagraphElement>(null);
+  const statusRef = useRef<HTMLElement>(null);
   const [micSetup, setMicSetup] = useState(false);
   const canPractice = c.timeline.some((e) => e.approved);
   const rounds = [...c.rounds].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
@@ -229,9 +244,9 @@ function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
   return (
     <div className="practice">
       {checked && (
-        <p className="practice__status" role="status" tabIndex={-1} ref={statusRef}>
-          Timeline saved. You can start practising.
-        </p>
+        <Notice kind="done" className="practice__status" focusable ref={statusRef}>
+          <p>Timeline saved. You can start practising.</p>
+        </Notice>
       )}
       {canPractice ? (
         <RoundBrief round={rounds.length + 1} isGuest={isSample} compact={rounds.length > 0} onStart={start} onType={() => go("typed")} />

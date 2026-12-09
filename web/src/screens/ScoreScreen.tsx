@@ -15,7 +15,7 @@ import { savedMode } from "../components/BeforeRound";
 import { Button, ButtonLink } from "../components/Button";
 import { ClarityCard, ClarityChecks, ClarityNotes } from "../components/ClarityCard";
 import { ActionBar, AppBar, Masthead } from "../components/frame";
-import { Notice } from "../components/notices";
+import { Loading, Notice } from "../components/notices";
 import { Survey } from "../components/Survey";
 import { useWide } from "../components/useWide";
 import { shortDay, todayInToronto } from "../lib/dates";
@@ -120,9 +120,7 @@ export function ScoreScreen() {
         {/* A sheet from the binder: on a laptop, its left page */}
         <div className="sb-lift between__sheet">
           {score.status === "loading" && (
-            <p className="loading between__loading" role="status">
-              Checking how clearly you spoke
-            </p>
+            <Loading className="between__loading">Checking how clearly you spoke</Loading>
           )}
           {score.status === "error" && (
             <Notice

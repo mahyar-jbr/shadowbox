@@ -23,6 +23,11 @@
 }
 
 /* The app bar spans the page and sticks to the top; its contents line up with the column */
+.shell > .sb-offline {
+  padding-inline: max(calc(var(--space-4) + env(safe-area-inset-left)), calc((100% - var(--page-max)) / 2 + var(--space-4)))
+    max(calc(var(--space-4) + env(safe-area-inset-right)), calc((100% - var(--page-max)) / 2 + var(--space-4)));
+}
+
 .shell > .sb-appbar {
   position: sticky;
   top: 0;
@@ -133,9 +138,12 @@
 
   .shell > .sb-footer,
   .shell > .sb-appbar,
+  .shell > .sb-offline,
   .shell__main:not(.shell__main--flush),
   .shell__main--flush > * > .sb-appbar,
+  .shell__main--flush > * > .sb-offline,
   .shell__main--flush > * > .sb-masthead > .sb-appbar,
+  .shell__main--flush > * > .sb-masthead > .sb-offline,
   .shell__main--flush > * > .sb-masthead > .sb-masthead__body,
   .shell__main--flush > * > .sb-masthead > .sb-tabs,
   .shell__main--flush > * > .page,
@@ -148,9 +156,12 @@
 @media (min-width: 960px) {
   .shell > .sb-footer,
   .shell > .sb-appbar,
+  .shell > .sb-offline,
   .shell__main:not(.shell__main--flush),
   .shell__main--flush > * > .sb-appbar,
+  .shell__main--flush > * > .sb-offline,
   .shell__main--flush > * > .sb-masthead > .sb-appbar,
+  .shell__main--flush > * > .sb-masthead > .sb-offline,
   .shell__main--flush > * > .sb-masthead > .sb-masthead__body,
   .shell__main--flush > * > .sb-masthead > .sb-tabs,
   .shell__main--flush > * > .page,

@@ -93,7 +93,9 @@ it("uploads and reads each file, two at a time, then offers the timeline", async
   expect(maxAtOnce).toBe(2);
   expect(mock.uploads.map((u) => u.fields["Content-Type"])).toEqual(["image/jpeg", "application/pdf", "image/jpeg"]);
   expect(await screen.findByText("3 of 10 files")).toBeTruthy();
-  expect(screen.getByRole("status").textContent).toContain("added as Exhibit");
+  // The panel's own status, not the app bar's offline line (empty while online)
+  const said = screen.getAllByRole("status").map((s) => s.textContent ?? "");
+  expect(said.some((t) => t.includes("added as Exhibit"))).toBe(true);
 });
 
 it("checks the 10-file limit before asking for any upload link", async () => {

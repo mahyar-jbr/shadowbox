@@ -12,7 +12,7 @@ import { Button } from "../components/Button";
 import { Stub } from "../components/casebits";
 import { ActionBar, AppBar, Masthead } from "../components/frame";
 import { TextField } from "../components/fields";
-import { Notice } from "../components/notices";
+import { Loading, Notice } from "../components/notices";
 
 const MAX_NOTES = 2000;
 
@@ -30,7 +30,7 @@ export function Pack() {
     },
   );
 
-  if (state.status === "loading") return <p className="loading">Loading your case</p>;
+  if (state.status === "loading") return <Loading>Loading your case</Loading>;
   if (state.status === "error") {
     return (
       <Notice

@@ -166,7 +166,9 @@ Three faces, each with one job. All are open-licensed and self-hosted from npm (
 - **Hover** (pointer devices): primary goes to `action-hover`; secondary, quiet and toolbar buttons get a `shade` ground.
 - **Pressed:** `scale(0.97)`.
 - **Disabled:** `shade` with `ink-soft` text. Say why nearby; a grey button alone explains nothing.
-- **Loading:** a spinner inside the control and a word ending in an ellipsis character: "Reading…", "Saving…", "Getting the reply…". Keep content in place; mark the row that is working, never cover the page.
+- **Loading:** a spinner inside the control and a word ending in an ellipsis character: "Reading…", "Saving…", "Getting the reply…". Keep content in place; mark the row that is working, never cover the page. A page that's loading says what it's loading ("Loading your case") beside a page that turns over its left edge like a book's, never a bare spinner, over soft bars in the shape of what's coming; after 10 seconds it adds "Still working on it." Under reduced motion the page and the shimmer hold still.
+- **Done:** a notice in ink on paper with a drawn check, read out politely: "Timeline saved. You can start practising." Notices come in five kinds, each with one job: done; info, on the shade with no colour; error, on the alert tint; free legal help, the only teal; and care, an ink edge, never red.
+- **Offline:** a quiet line on the shade under every app bar, "You're offline. Your case is safe; practice needs a connection.", read out as it appears and gone when the connection is back.
 - **Error:** what happened and how to fix it, next to the thing that failed, in `alert`. Keep what the person typed.
 - **Empty:** an invitation to the next step, such as "Add your first file" or "Try the sample case". Never "Nothing here".
 

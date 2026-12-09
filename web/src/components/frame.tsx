@@ -7,6 +7,7 @@ import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { FOOTER_NOTE } from "../copy";
 import { markMove } from "../lib/nav";
+import { OfflineLine } from "./notices";
 
 type Back = { label: string; to: string } | { label: string; onClick: () => void };
 
@@ -17,34 +18,38 @@ type Back = { label: string; to: string } | { label: string; onClick: () => void
 export function AppBar(props: { back?: Back; brand?: ReactNode; title?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; className?: string }) {
   const { back } = props;
   return (
-    <header className={["sb-appbar", props.className].filter(Boolean).join(" ")}>
-      {back ? (
-        "to" in back ? (
-          <Link className="sb-icon-btn sb-appbar__back" to={back.to} aria-label={back.label} viewTransition onClick={() => markMove("back")}>
-            <ArrowLeft className="sb-icon" />
-          </Link>
+    <>
+      <header className={["sb-appbar", props.className].filter(Boolean).join(" ")}>
+        {back ? (
+          "to" in back ? (
+            <Link className="sb-icon-btn sb-appbar__back" to={back.to} aria-label={back.label} viewTransition onClick={() => markMove("back")}>
+              <ArrowLeft className="sb-icon" />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="sb-icon-btn sb-appbar__back"
+              aria-label={back.label}
+              onClick={() => {
+                markMove("back");
+                back.onClick();
+              }}
+            >
+              <ArrowLeft className="sb-icon" />
+            </button>
+          )
         ) : (
-          <button
-            type="button"
-            className="sb-icon-btn sb-appbar__back"
-            aria-label={back.label}
-            onClick={() => {
-              markMove("back");
-              back.onClick();
-            }}
-          >
-            <ArrowLeft className="sb-icon" />
-          </button>
-        )
-      ) : (
-        (props.brand ?? <span aria-hidden="true" />)
-      )}
-      <div className="sb-appbar__titles">
-        {props.title && <p className="sb-appbar__title">{props.title}</p>}
-        {props.subtitle && <p className="sb-appbar__subtitle">{props.subtitle}</p>}
-      </div>
-      <div className="sb-appbar__actions">{props.actions}</div>
-    </header>
+          (props.brand ?? <span aria-hidden="true" />)
+        )}
+        <div className="sb-appbar__titles">
+          {props.title && <p className="sb-appbar__title">{props.title}</p>}
+          {props.subtitle && <p className="sb-appbar__subtitle">{props.subtitle}</p>}
+        </div>
+        <div className="sb-appbar__actions">{props.actions}</div>
+      </header>
+      {/* Under the app bar on every screen, so being offline is never a surprise */}
+      <OfflineLine />
+    </>
   );
 }
 

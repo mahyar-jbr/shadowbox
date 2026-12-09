@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { Navigate, useLocation } from "react-router";
 import { configureApi } from "../api/client";
 import type { AuthClient, User } from "./authClient";
+import { Loading } from "../components/notices";
 
 type AuthState = {
   status: "loading" | "signed-in" | "signed-out";
@@ -73,7 +74,7 @@ export function useAuth(): AuthState {
 export function RequireAuth(props: { children: ReactNode }) {
   const { status } = useAuth();
   const location = useLocation();
-  if (status === "loading") return <p className="loading">Checking your sign-in</p>;
+  if (status === "loading") return <Loading>Checking your sign-in</Loading>;
   if (status === "signed-out") return <Navigate to={`/sign-in?next=${encodeURIComponent(location.pathname)}`} replace />;
   return <>{props.children}</>;
 }

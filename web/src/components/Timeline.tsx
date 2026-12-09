@@ -71,7 +71,7 @@ export function Timeline(props: {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
-  const statusRef = useRef<HTMLParagraphElement>(null);
+  const statusRef = useRef<HTMLElement>(null);
   const [saves, setSaves] = useState(0);
 
   // After each save, move focus to the message so screen readers hear what happened.
@@ -156,9 +156,11 @@ export function Timeline(props: {
       )}
 
       {allChecked && <p className="timeline__done">Your timeline is checked.</p>}
-      <p className="timeline__status" role="status" tabIndex={-1} ref={statusRef}>
-        {status}
-      </p>
+      {status && (
+        <Notice kind="done" className="timeline__status" focusable ref={statusRef}>
+          <p>{status}</p>
+        </Notice>
+      )}
 
       {!allChecked && events.length > 0 && (
         <ActionBar note="Rehearsal opens once your timeline looks right.">

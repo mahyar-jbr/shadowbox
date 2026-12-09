@@ -8,7 +8,7 @@ import { Button, ButtonLink } from "../components/Button";
 import { CaseList, CaseRow } from "../components/casebits";
 import { ActionBar, AppBar, Masthead } from "../components/frame";
 import { AccountLinks, Brand } from "../components/Layout";
-import { EmptyState, Notice } from "../components/notices";
+import { EmptyState, Loading, Notice } from "../components/notices";
 import { DELETE_EXTENSION, DELETE_RULE } from "../copy";
 import { daysBetween, todayInToronto } from "../lib/dates";
 
@@ -65,11 +65,11 @@ export function MyCases() {
 
       <div className={cases.length > 0 ? "page page--under" : "page"}>
         {deleted && (
-          <p className="my-cases__deleted" role="status">
-            "{deleted}" was deleted, with its files, timeline and practice rounds.
-          </p>
+          <Notice kind="done" className="my-cases__deleted">
+            <p>"{deleted}" was deleted, with its files, timeline and practice rounds.</p>
+          </Notice>
         )}
-        {state.status === "loading" && <p className="loading">Loading your cases</p>}
+        {state.status === "loading" && <Loading>Loading your cases</Loading>}
         {state.status === "error" && (
           <Notice
             kind="error"

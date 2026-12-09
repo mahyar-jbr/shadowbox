@@ -17,7 +17,7 @@ import { AppBar, Masthead } from "../components/frame";
 import { AnswerDock, CasePage, HearingRoom, PhaseTrack, Transcript, Turn as TurnEntry } from "../components/round";
 import { useWide } from "../components/useWide";
 import { Checkbox } from "../components/fields";
-import { Notice } from "../components/notices";
+import { Loading, Notice } from "../components/notices";
 import { ActionList, Dialog, Sheet } from "../components/overlays";
 import { formatDay, todayInToronto } from "../lib/dates";
 import { answerLabel, budgetLine, wordBudget, wordCount } from "../lib/hearing";
@@ -509,9 +509,7 @@ export function Rehearsal() {
           >
             <h1 id={roundTitle} className="sb-visually-hidden">{`Round ${roundNumber}`}</h1>
             {status === "starting" && items.length === 0 && (
-              <p className="loading" role="status">
-                Starting the round…
-              </p>
+              <Loading>Starting the round…</Loading>
             )}
             {status === "failed" && startProblem && (
               <Notice

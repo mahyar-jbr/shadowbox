@@ -1,21 +1,23 @@
 /**
- * Notices (free legal help, the crisis card, errors and calm info notes), status chips,
- * and empty states. Help and crisis cards always carry the guard's fixed copy.
+ * Notices (something done, calm info notes, errors, free legal help and the care card), the
+ * loading line, the offline line, status chips and empty states. Help and care cards always carry
+ * the guard's fixed copy.
  */
-import { useId, type ReactNode, type Ref } from "react";
-import { Check, CircleAlert, ExternalLink, HandHelping, Info, LifeBuoy } from "lucide-react";
+import { useEffect, useId, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
+import { Check, CircleAlert, ExternalLink, HandHelping, Info, LifeBuoy, WifiOff } from "lucide-react";
 import { Spinner } from "./Button";
 
-const NOTICE_ICON = { help: HandHelping, crisis: LifeBuoy, error: CircleAlert, info: Info };
+const NOTICE_ICON = { done: Check, info: Info, error: CircleAlert, help: HandHelping, crisis: LifeBuoy };
 
 export type NoticeLink = { label: string; href: string; /** False for links inside Shadowbox and phone numbers. */ external?: boolean };
 
 /**
- * A card for the moments the hearing steps aside. Crisis and error notices are alerts;
- * help and info are labelled by their title. External links open in a new tab and say so.
+ * A card for the moments the hearing steps aside. Crisis and error notices are alerts; something
+ * done is a polite status, its check drawn in ink; help and info are labelled by their title.
+ * External links open in a new tab and say so.
  */
 export function Notice(props: {
-  kind: "help" | "crisis" | "error" | "info";
+  kind: "done" | "info" | "error" | "help" | "crisis";
   title?: ReactNode;
   /** The title's heading level, so it fits the page's outline. Defaults to 2. */
   level?: 2 | 3;
@@ -41,7 +43,7 @@ export function Notice(props: {
       ref={ref}
       className={["sb-notice", `sb-notice--${props.kind}`, props.fresh && "sb-notice--fresh", props.className].filter(Boolean).join(" ")}
       aria-labelledby={props.title ? titleId : undefined}
-      role={props.role ?? (urgent ? "alert" : undefined)}
+      role={props.role ?? (urgent ? "alert" : props.kind === "done" ? "status" : undefined)}
       tabIndex={props.focusable ? -1 : undefined}
     >
       <Icon className="sb-icon" />
@@ -75,6 +77,59 @@ export function Notice(props: {
         {props.actions && <div className="sb-notice__actions">{props.actions}</div>}
       </div>
     </section>
+  );
+}
+
+/**
+ * What's loading, in words, beside a page that turns: never a bare spinner. After 10 seconds it
+ * says it's still working, so a slow connection doesn't look stuck.
+ */
+export function Loading(props: { children: ReactNode; className?: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 10_000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p className={["sb-loading", props.className].filter(Boolean).join(" ")} role="status">
+      <span className="sb-pageturn" aria-hidden="true" />
+      <span>
+        {props.children}
+        {slow && " Still working on it."}
+      </span>
+    </p>
+  );
+}
+
+const onlineQuery = (onChange: () => void) => {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+};
+
+/** Whether the device says it has a connection. Follows it as it changes. */
+function useOnline(): boolean {
+  return useSyncExternalStore(onlineQuery, () => navigator.onLine, () => true);
+}
+
+/**
+ * The quiet line under the app bar when the device goes offline. The live region is always there,
+ * empty while online, so the line is read out as it appears.
+ */
+export function OfflineLine() {
+  const online = useOnline();
+  return (
+    <div className="sb-offline" role="status" data-offline={online ? undefined : ""}>
+      {!online && (
+        <>
+          <WifiOff className="sb-icon" aria-hidden="true" />
+          <span>You're offline. Your case is safe; practice needs a connection.</span>
+        </>
+      )}
+    </div>
   );
 }
 

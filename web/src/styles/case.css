@@ -1,7 +1,28 @@
 /* The case's tabs (timeline, evidence and practice), the forms, and the case data. */
 
-.loading {
-  color: var(--ink-soft);
+/* While a case loads: the shape of its first lines and files, held still under reduced motion */
+.case-skeleton {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.case-skeleton__docs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.case-skeleton__doc {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.case-skeleton__sheet {
+  aspect-ratio: 4 / 3;
+  border-radius: 3px;
+  background: var(--shade);
 }
 
 /* The Timeline tab */
@@ -27,13 +48,8 @@
   font-weight: var(--weight-strong);
 }
 
-.timeline__status:empty {
-  display: none;
-}
-
 .timeline__status {
-  margin-top: var(--space-3);
-  font-weight: var(--weight-strong);
+  margin: var(--space-3) 0 0;
 }
 
 .event-form {
@@ -235,7 +251,7 @@
 }
 
 .practice__status {
-  font-weight: var(--weight-strong);
+  margin: 0;
 }
 
 .practice__note {
@@ -420,5 +436,4 @@
 
 .my-cases__deleted {
   margin: 0;
-  font-weight: var(--weight-strong);
 }
