@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { SCORE_CAPTION } from "../../../api/contract";
 import { api, configureApi, ensureGuest } from "../api/client";
 import { createMockFetch, mockScore } from "../api/mock";
-import { ClarityCard } from "../components/ClarityCard";
+import { ClarityCard, ClarityChecks, ClarityNotes } from "../components/ClarityCard";
 import { Rehearsal } from "./Rehearsal";
 import { ScoreScreen } from "./ScoreScreen";
 
@@ -78,18 +78,40 @@ it("scores the round when it ends, with the caption word for word", async () => 
   const expected = mockScore(FIVE, "x");
   expect(card.querySelector(".sb-clarity__num")?.textContent).toBe(String(expected.clarity));
   expect(within(card).getByText(SCORE_CAPTION)).toBeTruthy();
-  const checks = Array.from(card.querySelectorAll(".sb-crow")).map((row) => row.textContent);
+  // The four checks sit beside the card (the right page on a laptop), labelled by its title
+  const checks = within(screen.getByRole("list", { name: "Clarity" }))
+    .getAllByRole("listitem")
+    .map((row) => row.textContent);
   expect(checks.map((t) => t?.split(/(?=Said|Named|Answered|Kept)/)[0])).toEqual(["Dates", "Exhibits", "Answers", "Time"]);
   expect(checks[1]).toContain(`${expected.checks.exhibits} of 25`);
-  expect(within(card).getByRole("heading", { name: "For round 2" })).toBeTruthy();
-  expect(within(card).getByText("This mentions evidence without its exhibit number.")).toBeTruthy();
+  const notes = screen.getByRole("region", { name: "For round 2" });
+  expect(within(notes).getByText("This mentions evidence without its exhibit number.")).toBeTruthy();
 });
 
 it("never says anything about winning, odds or being ready", async () => {
   const score = mockScore(FIVE, "x");
-  const { container } = render(<ClarityCard score={score} firstRound={40} />);
+  const { container } = render(
+    <>
+      <ClarityCard score={score} firstRound={40} previous={40} round={2} />
+      <ClarityChecks score={score} />
+      <ClarityNotes score={score} round={2} />
+    </>,
+  );
   const text = (container.textContent ?? "").replace(SCORE_CAPTION, "");
   expect(text).not.toMatch(/\b(win|won|lose|chance|odds|likely|ready|strong|weak|verdict|outcome)\b/i);
+});
+
+it("draws a ruler with this round's pointer and a hollow one where the last round landed", () => {
+  const score = { ...mockScore(FIVE, "x"), clarity: 76 };
+  render(<ClarityCard score={score} round={2} previous={62} reveal />);
+  const ruler = screen.getByRole("img", { name: "76 out of 100, up 14 from round 1" });
+  expect(ruler.style.getPropertyValue("--sb-v")).toBe("76");
+  // On arrival the pointer and the ink bar travel from the last round's place
+  expect(ruler.style.getPropertyValue("--sb-from")).toBe("62");
+  expect(within(ruler).getByText("Round 1")).toBeTruthy();
+  expect(ruler.querySelectorAll(".sb-ruler__tick")).toHaveLength(51); // every second point
+  expect(ruler.querySelectorAll(".sb-ruler__tick--major")).toHaveLength(11); // every tenth
+  expect(screen.getByRole("region", { name: "Clarity" }).className).toContain("sb-clarity--reveal");
 });
 
 it("scores a round the user ends early, and says when there's nothing to score", async () => {
@@ -116,6 +138,24 @@ it("compares round 1 with the latest round", async () => {
   const card = await screen.findByRole("region", { name: "Clarity" });
   const latest = card.querySelector(".sb-clarity__num")?.textContent;
   expect(await within(card).findByText(`Round 1: ${first}. This round: ${latest}.`)).toBeTruthy();
+});
+
+it("on a laptop, opens the binder: the card and your rounds on the left page, the buttons at the foot of the right", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+  try {
+    renderAt(`/cases/${caseId}/rehearse`);
+    await playRound(["I'm the tenant."]);
+    await endRound();
+    const card = await screen.findByRole("region", { name: "Clarity" });
+    const left = card.closest<HTMLElement>(".between__sheet")!;
+    expect(within(left).getByRole("heading", { name: "Your rounds" })).toBeTruthy();
+    const right = document.querySelector<HTMLElement>(".between__side")!;
+    expect(within(right).getByRole("list", { name: "Clarity" })).toBeTruthy();
+    expect(within(right).getByRole("button", { name: "Start round 2" })).toBeTruthy();
+    expect(document.querySelector(".sb-actionbar")).toBeNull(); // no bar pinned to the window
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 it("sends only the two survey answers, with the round's metrics id", async () => {

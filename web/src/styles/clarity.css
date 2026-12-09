@@ -4,21 +4,31 @@
 .sb-crow__what {
   display: block;
   color: var(--ink-soft);
-  font-size: var(--text-label);
-  line-height: 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.35;
   font-weight: var(--weight-regular);
 }
 
-/* Between rounds: the card lifts onto the cover's edge */
-.between__card {
+/* The Clarity card is a sheet from the binder, its three punched holes down the left. On a phone
+   it rises onto the cover's edge; on a laptop it's the open binder's left page. */
+.between__sheet {
   display: grid;
-}
-
-.between__loading {
-  padding: var(--space-5) var(--space-4);
-  border-radius: var(--radius-card);
+  align-content: start;
+  padding: var(--space-5) var(--space-4) var(--space-5) 36px;
+  border-radius: 6px;
   background: var(--paper);
-  box-shadow: var(--shadow-paper);
+  box-shadow: var(--shadow-pop);
+}
+.between__sheet::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 12px;
+  width: 14px;
+  background: radial-gradient(circle at 7px 50%, var(--rule) 5px, rgba(22, 23, 27, 0.18) 5.5px, transparent 6.5px) 0 0 / 14px 33.333% repeat-y;
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 .between__note {
@@ -26,9 +36,22 @@
   color: var(--ink-soft);
 }
 
-/* Phones: the right page's things sit in the page's own column. */
+.between__guest {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+/* Phones: the right page's things sit in the page's own column, as wide as the rest of it. */
 .between__side {
   display: contents;
+}
+
+.between__sheet,
+.between .sb-checks,
+.between .sb-notes {
+  max-width: var(--page-max);
 }
 
 /* Tablet: the cover spans the window over a readable column. */
@@ -40,8 +63,9 @@
   }
 }
 
-/* Laptop: the binder lies open on its cloth. The Clarity card is the left page; your rounds, the
-   tester questions and the next steps are the right page, with the buttons on its bottom edge. */
+/* Laptop: the binder lies open on the desk, its pages rising onto the cover's edge, rings on the
+   spine. The Clarity card and your rounds are the left page; the checks, the notes for next time,
+   the tester questions and the next steps are the right page, with the buttons at its foot. */
 @media (min-width: 960px) {
   .between {
     display: grid;
@@ -51,70 +75,88 @@
       [left-start] minmax(0, calc(var(--wide-max) / 2))
       [left-end right-start] minmax(0, calc(var(--wide-max) / 2))
       [right-end] minmax(var(--gutter-wide), 1fr) [full-end];
-    grid-template-rows: auto auto 1fr auto;
-    padding-bottom: var(--gutter-wide);
-    background: var(--cover);
+    grid-template-rows: auto 1fr;
+    padding-bottom: var(--space-8);
+    background: var(--shade);
   }
 
   .between > .sb-masthead {
     grid-column: full;
     grid-row: 1;
-    box-shadow: none;
   }
 
   .between > .sb-masthead > .sb-masthead__body {
-    padding-bottom: var(--space-5);
+    padding-bottom: calc(var(--space-6) + 30px);
   }
 
   .between > .page {
     display: contents;
   }
 
-  .between__card {
+  .between__sheet {
+    --sb-num: 10.5rem;
+    max-width: none;
     grid-column: left;
-    grid-row: 2 / span 3;
-    margin: 0;
-    padding: var(--space-6);
-    border-radius: 6px 0 0 6px;
-    background: var(--desk);
-    box-shadow: inset -14px 0 18px -14px rgba(22, 23, 27, 0.28);
+    grid-row: 2;
+    align-self: stretch;
+    margin: -30px 0 0;
+    padding: 30px 34px 30px 58px;
+    border-radius: 8px 0 0 8px;
   }
 
-  .between__card .sb-clarity {
-    padding: 0;
-    background: none;
-    box-shadow: none;
+  .between__sheet::before {
+    left: 22px;
+  }
+
+  .between__sheet .sb-clarity__of {
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+  }
+
+  .between__sheet .sb-clarity__caption {
+    font-size: 1.25rem;
+  }
+
+  .between__sheet .sb-rounds {
+    max-width: none;
+    margin-top: 34px;
+  }
+
+  /* The rings stand on the spine, over the top of both pages */
+  .between__rings {
+    top: 20px;
+    bottom: auto;
+    left: auto;
+    right: -14px;
+    width: 28px;
+    height: min(440px, calc(100% - 40px));
   }
 
   .between__side {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-column: right;
-    grid-row: 2 / span 2;
+    grid-row: 2;
     align-content: start;
     gap: var(--space-5);
-    padding: var(--space-6);
-    border-radius: 0 6px 0 0;
-    background: var(--desk);
-    box-shadow: inset 14px 0 18px -14px rgba(22, 23, 27, 0.22);
+    margin-top: -30px;
+    padding: 34px 38px;
+    border-radius: 0 8px 8px 0;
+    background: var(--paper);
+    box-shadow: var(--shadow-pop);
   }
 
-  .between > .sb-actionbar {
-    grid-column: right;
-    grid-row: 4;
-    position: static;
-    max-width: none;
-    margin: 0;
-    padding: var(--space-4) var(--space-6) var(--space-6);
-    border-radius: 0 0 6px 0;
-    background: var(--desk);
-    box-shadow: inset 14px 0 18px -14px rgba(22, 23, 27, 0.22);
+  .between__side .sb-notes {
+    margin-top: var(--space-2);
   }
 
-  .between > .sb-actionbar .sb-actionbar__buttons {
-    grid-template-columns: auto auto;
-    justify-content: start;
+  .between__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: var(--space-2);
   }
-
 }
 
 .survey {

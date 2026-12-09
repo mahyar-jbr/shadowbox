@@ -382,6 +382,13 @@
 .landing-steps__score .sb-meter {
   width: 52px;
   margin-top: 6px;
+  gap: 3px;
+}
+
+/* At this size rounded cells read as dots: keep them square */
+.landing-steps__score .sb-meter__cell,
+.landing-steps__score .sb-meter__fill {
+  border-radius: 1px;
 }
 
 .landing-lines {

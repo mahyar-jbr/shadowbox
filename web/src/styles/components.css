@@ -1295,79 +1295,89 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 
 /* ---------- Clarity card and its ruler ---------- */
 
-.sb-clarity {
-  max-width: var(--page-max);
-  padding: var(--space-5) var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--paper);
-  box-shadow: var(--shadow-paper);
-}
-.sb-clarity__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-2); }
-.sb-clarity__title { margin: 0; font-family: var(--font-serif); font-size: 1.5rem; line-height: 1.875rem; font-weight: 600; letter-spacing: -0.01em; }
-.sb-clarity__round { margin: 0; font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-soft); }
-.sb-clarity__score { display: grid; gap: var(--space-2); padding-bottom: var(--space-5); box-shadow: inset 0 -1px 0 var(--rule); }
-.sb-clarity__figure { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; }
-.sb-clarity__num { font-size: 4.5rem; line-height: 4.5rem; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.sb-clarity__of { font-size: 1.125rem; line-height: 1.75rem; color: var(--ink-soft); }
-.sb-clarity__caption { margin: 0; font-size: 1.125rem; line-height: 1.75rem; font-weight: 640; text-wrap: balance; }
-.sb-clarity__trend { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
-.sb-clarity__checks { display: grid; gap: var(--space-4); margin: var(--space-5) 0 0; padding: 0; list-style: none; }
-.sb-crow { display: grid; gap: var(--space-2); }
-.sb-crow__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
-.sb-crow__name { font-size: 1.125rem; line-height: 1.625rem; font-weight: 680; }
-.sb-crow__pts { font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sb-crow__pts strong { color: var(--ink); font-weight: 700; }
-/* Five cells of five points each: the meter is the number, drawn */
-.sb-meter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
-.sb-meter__cell { position: relative; height: 8px; overflow: hidden; border-radius: 1px; background: var(--shade); box-shadow: inset 0 0 0 1px var(--rule); }
-.sb-meter__cell:first-child { border-radius: var(--radius-round) 1px 1px var(--radius-round); }
-.sb-meter__cell:last-child { border-radius: 1px var(--radius-round) var(--radius-round) 1px; }
-.sb-meter__fill { position: absolute; inset: 0 auto 0 0; background: var(--ink); }
-.sb-clarity--reveal .sb-clarity__figure { animation: sb-arrive 320ms var(--ease-out, ease-out) both; }
-.sb-clarity--reveal .sb-clarity__caption { animation: sb-arrive 320ms var(--ease-out, ease-out) 80ms both; }
-.sb-clarity--reveal .sb-meter__fill { transform-origin: left center; animation: sb-fill 420ms var(--ease-out, ease-out) both; animation-delay: calc(260ms + var(--sb-i, 0) * 110ms + var(--sb-c, 0) * 60ms); }
-.sb-clarity--reveal .sb-ruler__mark { animation: sb-slide-in 700ms var(--ease-out, ease-out) 120ms both; }
-@keyframes sb-fill { from { transform: scaleX(0); } }
-@keyframes sb-slide-in { from { left: 0; opacity: 0; } }
-.sb-clarity__quotes { display: grid; gap: var(--space-4); margin-top: var(--space-5); padding-top: var(--space-5); box-shadow: inset 0 1px 0 var(--rule); }
-.sb-clarity__quotes-title { margin: 0; font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.625rem; font-weight: 600; }
-.sb-quote { margin: 0; display: grid; gap: var(--space-1); }
-.sb-quote blockquote { margin: 0; font-size: 1.125rem; line-height: 1.75rem; color: var(--you); text-indent: -0.45em; padding-left: 0.45em; }
-.sb-quote figcaption { font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
+/* The card's own parts; the sheet it's printed on is the screen's (.between__sheet) */
+.sb-clarity { display: grid; gap: 14px; }
+.sb-clarity__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.sb-clarity__title { margin: 0; font-family: var(--font-serif); font-size: 1.625rem; line-height: 2rem; font-weight: 600; letter-spacing: -0.01em; }
+.sb-clarity__round { margin: 0; font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.25rem; color: var(--ink-soft); }
+.sb-clarity__figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; margin: 0; font-variant-numeric: tabular-nums; }
+/* The number is the card's one big thing: 104px on a phone, 168px on a laptop */
+.sb-clarity__num { font-size: var(--sb-num, 6.5rem); line-height: 0.86; font-weight: 800; letter-spacing: -0.04em; }
+.sb-clarity__of { font-size: 1.1875rem; line-height: 1.5rem; font-weight: 500; color: var(--ink-soft); }
+.sb-clarity__caption { margin: 0; font-size: 1.125rem; line-height: 1.4; font-weight: 640; text-wrap: balance; }
+.sb-clarity__trend { margin: 0; font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.4; color: var(--ink-soft); }
 
-/* The ruler: 0 to 100 in ticks, inked up to this round's score; a hollow mark where the last round landed */
-.sb-ruler { margin-top: var(--space-2); }
-.sb-ruler__track { position: relative; height: 2.25rem; }
-.sb-ruler__ticks { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 0.875rem; overflow: visible; }
+/* A real ruler from 0 to 100. Ticks hang from its top edge, every second point and a long one every
+   tenth; an ink bar runs along its bottom to this round's score. Over it, a solid pointer for this
+   round and a hollow one where the last round landed. --sb-v is the score, --sb-p a pointer's place. */
+.sb-ruler { position: relative; margin: 26px 0 8px; padding-top: 2px; }
+.sb-ruler__body {
+  position: relative;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--paper), var(--shade));
+  box-shadow: inset 0 0 0 1.5px var(--rule-strong), 0 1px 2px rgba(22, 23, 27, 0.08);
+}
+.sb-ruler__ticks { position: absolute; top: 0; left: 12px; width: calc(100% - 24px); height: 18px; overflow: visible; }
 .sb-ruler__tick { stroke: var(--rule-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.sb-ruler__tick--major { stroke-width: 1.5; }
-.sb-ruler__tick--on { stroke: var(--ink); }
+.sb-ruler__tick--major { stroke: var(--ink); stroke-width: 1.5; }
+.sb-ruler__ink { position: absolute; left: 12px; bottom: 9px; width: calc((100% - 24px) * var(--sb-v) / 100); height: 5px; border-radius: 3px; background: var(--ink); }
 .sb-ruler__mark,
 .sb-ruler__ghost {
   position: absolute;
-  bottom: 1.0625rem;
-  width: 0; height: 0;
+  top: -14px;
+  left: calc(12px + (100% - 24px) * var(--sb-p) / 100);
+  width: 16px;
+  height: 14px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform: translateX(-50%);
-  border-left: 7px solid transparent;
-  border-right: 7px solid transparent;
-  border-top: 9px solid var(--ink);
 }
-.sb-ruler__ghost { border-top-color: var(--rule-strong); }
+.sb-ruler__ghost::after { content: ""; position: absolute; inset: 2px 3px 4px; background: var(--paper); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .sb-ruler__ghost-label {
   position: absolute;
-  bottom: 11px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: -36px;
+  left: calc(12px + (100% - 24px) * var(--sb-p) / 100);
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   line-height: 1rem;
   color: var(--ink-soft);
   white-space: nowrap;
+  transform: translateX(-50%);
 }
-.sb-ruler__scale { position: relative; height: 1.25rem; margin-top: 4px; font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.25rem; color: var(--ink-soft); }
+.sb-ruler__scale { position: relative; height: 18px; margin: 6px 12px 0; font-family: var(--font-mono); font-size: 0.8125rem; line-height: 18px; color: var(--ink-soft); }
 .sb-ruler__scale span { position: absolute; transform: translateX(-50%); }
-.sb-ruler__scale span:first-child { transform: none; }
-.sb-ruler__scale span:last-child { transform: translateX(-100%); }
+
+/* The four checks, each out of 25 in five cells */
+.sb-checks { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.sb-crow { display: grid; gap: var(--space-2); padding-bottom: 14px; box-shadow: inset 0 -1px 0 var(--rule); }
+.sb-crow__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.sb-crow__name { font-size: 1.1875rem; line-height: 1.5rem; font-weight: 680; }
+.sb-crow__pts { font-family: var(--font-mono); font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sb-crow__pts strong { color: var(--ink); font-size: 1.0625rem; font-weight: 700; }
+/* Five cells of five points; an empty cell is a groove in the paper */
+.sb-meter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.sb-meter__cell { position: relative; height: 8px; overflow: hidden; border-radius: 3px; background: var(--rule); }
+.sb-meter__fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--ink); }
+
+/* The arrival, once, when a round has just ended: the number lands, the pointer and the ink bar
+   travel from the last round's place, then the cells fill one by one. */
+.sb-clarity--reveal .sb-clarity__num { animation: sb-arrive 320ms var(--ease-out, ease-out) both; }
+.sb-clarity--reveal .sb-ruler__ink { animation: sb-ruler-ink 700ms var(--ease-out, ease-out) 200ms both; }
+.sb-clarity--reveal .sb-ruler__mark { animation: sb-ruler-mark 700ms var(--ease-out, ease-out) 200ms both; }
+.sb-checks--reveal .sb-meter__fill { animation: sb-meter-fill 420ms var(--ease-out, ease-out) both; animation-delay: calc(900ms + var(--sb-i, 0) * 120ms); }
+@keyframes sb-ruler-ink { from { width: calc((100% - 24px) * var(--sb-from) / 100); } }
+@keyframes sb-ruler-mark { from { left: calc(12px + (100% - 24px) * var(--sb-from) / 100); } }
+@keyframes sb-meter-fill { from { width: 0; } }
+@keyframes sb-fill { from { transform: scaleX(0); } }
+
+/* The notes for next time: the person's own words on a blue tint, and what to change */
+.sb-notes { display: grid; gap: 12px; }
+.sb-notes__title { margin: 0 0 2px; font-family: var(--font-serif); font-size: 1.375rem; line-height: 1.75rem; font-weight: 600; }
+.sb-quote { display: grid; gap: 6px; margin: 0; padding: 12px 14px; border-radius: 6px; background: var(--you-tint); }
+.sb-quote blockquote { margin: 0; padding-left: 0.45em; font-size: 1.0625rem; line-height: 1.5; color: var(--you); text-indent: -0.45em; }
+.sb-quote figcaption { font-size: 0.9375rem; line-height: 1.4; color: var(--ink); }
 
 
 /* ---------- Rounds so far ---------- */
@@ -1415,8 +1425,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   .sb-room__seat, .sb-room__light, .sb-room__placard { transition-duration: 150ms; }
   .sb-turn__caret { animation: none; }
   .sb-turn--fresh { animation: sb-fade 160ms ease both; }
-  .sb-clarity--reveal .sb-clarity__figure, .sb-clarity--reveal .sb-clarity__caption { animation: sb-fade 160ms ease both; }
-  .sb-clarity--reveal .sb-meter__fill, .sb-clarity--reveal .sb-ruler__mark { animation: none; }
+  .sb-clarity--reveal .sb-clarity__num { animation: sb-fade 200ms ease both; }
+  .sb-clarity--reveal .sb-ruler__ink, .sb-clarity--reveal .sb-ruler__mark, .sb-checks--reveal .sb-meter__fill { animation: none; }
 }
 @keyframes sb-fade { from { opacity: 0; } }
 @keyframes sb-fade-loop { 50% { opacity: 0.35; } }

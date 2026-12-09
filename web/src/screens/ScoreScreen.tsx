@@ -1,8 +1,10 @@
 /**
- * Between rounds: how clearly the person spoke, the scorer's notes for next time, the rounds
- * so far, the two tester questions, and Start round N+1 or Get the hearing pack.
+ * Between rounds: how clearly the person spoke, the four checks, the scorer's notes for next time,
+ * the rounds so far, the two tester questions, and Start round N+1 or Get the hearing pack. On a
+ * laptop the binder lies open: the Clarity card and your rounds on the left page, the rest on the
+ * right.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { Download, Mic } from "lucide-react";
 import type { Phase, ScoreRes } from "../../../api/contract";
@@ -11,10 +13,11 @@ import { ApiRequestError, MESSAGES, api, loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";
 import { savedMode } from "../components/BeforeRound";
 import { Button, ButtonLink } from "../components/Button";
-import { ClarityCard } from "../components/ClarityCard";
+import { ClarityCard, ClarityChecks, ClarityNotes } from "../components/ClarityCard";
 import { ActionBar, AppBar, Masthead } from "../components/frame";
 import { Notice } from "../components/notices";
 import { Survey } from "../components/Survey";
+import { useWide } from "../components/useWide";
 import { shortDay, todayInToronto } from "../lib/dates";
 import { PHASES } from "../lib/hearing";
 import { markMove } from "../lib/nav";
@@ -31,6 +34,8 @@ export function ScoreScreen() {
     status: "loading",
   });
   const [attempt, setAttempt] = useState(0);
+  const wide = useWide();
+  const titleId = useId();
 
   useEffect(() => {
     let live = true;
@@ -62,6 +67,40 @@ export function ScoreScreen() {
     navigate(`/cases/${caseId}/rehearse`, { state: { mode: savedMode() ?? "voice" }, viewTransition: true });
   }
 
+  const ready = score.status === "ready" ? score.data : null;
+  const reveal = ended.fresh === true;
+
+  const roundList = rounds.length > 0 && (
+    <section className="sb-rounds" aria-labelledby="rounds-title">
+      <h2 id="rounds-title" className="sb-rounds__title">
+        Your rounds
+      </h2>
+      <ol className="sb-rounds__list">
+        {rounds.map((r, i) => {
+          const current = r.id === roundId;
+          return (
+            <li key={r.id} className={current ? "sb-round sb-round--current" : "sb-round"} aria-current={current ? "true" : undefined}>
+              <span className="sb-round__name">{`Round ${i + 1}`}</span>
+              <span className="sb-round__date">{shortDay(todayInToronto(new Date(r.startedAt)))}</span>
+              <span className="sb-round__score">{r.clarity != null ? r.clarity : "–"}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+
+  const actions = (
+    <>
+      <Button size="lg" full={!wide} icon={<Mic className="sb-icon" />} onClick={nextRound}>
+        {`Start round ${rounds.length + (index >= 0 ? 1 : 2)}`}
+      </Button>
+      <ButtonLink variant="secondary" full={!wide} icon={<Download className="sb-icon" />} to={`/cases/${caseId}/pack`} viewTransition>
+        Get the hearing pack
+      </ButtonLink>
+    </>
+  );
+
   return (
     <div className="between">
       <Masthead
@@ -78,7 +117,8 @@ export function ScoreScreen() {
       </Masthead>
 
       <div className="page page--under">
-        <div className="sb-lift between__card">
+        {/* A sheet from the binder: on a laptop, its left page */}
+        <div className="sb-lift between__sheet">
           {score.status === "loading" && (
             <p className="loading between__loading" role="status">
               Checking how clearly you spoke
@@ -97,53 +137,30 @@ export function ScoreScreen() {
               <p>{score.message}</p>
             </Notice>
           )}
-          {score.status === "ready" && (
-            <ClarityCard score={score.data} round={round} previous={previous} firstRound={firstRound} reveal={ended.fresh === true} />
+          {ready && <ClarityCard score={ready} titleId={titleId} round={round} previous={previous} firstRound={firstRound} reveal={reveal} />}
+          {wide && roundList}
+          {wide && (
+            <span className="sb-rings between__rings" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
           )}
         </div>
 
-        {/* On a laptop this is the open binder's right page; on a phone it adds no box. */}
+        {/* On a laptop this is the right page; on a phone it adds no box. */}
         <div className="between__side">
+          {ready && <ClarityChecks score={ready} titleId={titleId} reveal={reveal} />}
+          {ready && <ClarityNotes score={ready} round={round} />}
           {notReached.length > 0 && <p className="between__note">Not reached this round: {notReached.map((p) => p.label).join(", ")}.</p>}
-
-          {rounds.length > 0 && (
-            <section className="sb-rounds" aria-labelledby="rounds-title">
-              <h2 id="rounds-title" className="sb-rounds__title">
-                Your rounds
-              </h2>
-              <ol className="sb-rounds__list">
-                {rounds.map((r, i) => {
-                  const current = r.id === roundId;
-                  return (
-                    <li key={r.id} className={current ? "sb-round sb-round--current" : "sb-round"} aria-current={current ? "true" : undefined}>
-                      <span className="sb-round__name">{`Round ${i + 1}`}</span>
-                      <span className="sb-round__date">{shortDay(todayInToronto(new Date(r.startedAt)))}</span>
-                      <span className="sb-round__score">{r.clarity != null ? r.clarity : "–"}</span>
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          )}
-
-          {score.status === "ready" && <Survey metricsId={score.data.metricsId} />}
-
-          {isGuest && (
-            <Notice kind="info" level={2}>
-              <p>{GUEST_NOTE}</p>
-            </Notice>
-          )}
+          {!wide && roundList}
+          {ready && <Survey metricsId={ready.metricsId} />}
+          {wide && <div className="between__actions">{actions}</div>}
+          {isGuest && <p className="between__guest">{GUEST_NOTE}</p>}
         </div>
       </div>
 
-      <ActionBar>
-        <Button size="lg" full icon={<Mic className="sb-icon" />} onClick={nextRound}>
-          {`Start round ${rounds.length + (index >= 0 ? 1 : 2)}`}
-        </Button>
-        <ButtonLink variant="secondary" full icon={<Download className="sb-icon" />} to={`/cases/${caseId}/pack`} viewTransition>
-          Get the hearing pack
-        </ButtonLink>
-      </ActionBar>
+      {!wide && <ActionBar>{actions}</ActionBar>}
     </div>
   );
 }
