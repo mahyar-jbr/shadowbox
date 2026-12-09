@@ -209,3 +209,55 @@ describe("helpers", () => {
     expect(fillLine(item, bare, [])).toBe("We acted once we were told about the problem.");
   });
 });
+
+describe("filled lines keep their punctuation", () => {
+  const bank = getBank("LTB_T6");
+  const item = (id: string) => bank.items.find((i) => i.id === id)!;
+  const withDetails = (details: CaseFacts["details"]): CaseFacts => ({ ...sample, details: { ...sample.details, ...details } });
+
+  it("doesn't add a second period after a name that ends in one", () => {
+    expect(fillLine(item("t6.roll_call.landlord_present"), sample, []))
+      .toBe("Good morning. I'm the representative for Example Property Management Ltd.");
+  });
+
+  it("doesn't add a second period after an address that ends in one", () => {
+    const facts = withDetails({ unitAddress: "Unit 2, 14 Example St." });
+    expect(fillLine(item("t6.roll_call.open"), facts, []))
+      .toBe("Good morning. This is file SAMPLE-T6-0001, a tenant application about maintenance for Unit 2, 14 Example St. Who is here for the tenant?");
+  });
+
+  it("keeps the period after a value that doesn't end a sentence", () => {
+    expect(fillLine(item("t6.roll_call.landlord_present"), withDetails({ landlordName: "Example Rentals Inc" }), []))
+      .toBe("Good morning. I'm the representative for Example Rentals Inc.");
+    expect(fillLine(item("t6.other.fixed_on"), sample, [])).toBe("The problem was fixed on December 14, 2026.");
+  });
+
+  it("lets a value's own ! or ? end the sentence", () => {
+    expect(fillLine(item("t6.roll_call.landlord_present"), withDetails({ landlordName: "Yahoo!" }), []))
+      .toBe("Good morning. I'm the representative for Yahoo!");
+  });
+
+  it("keeps a comma or question mark that follows the value", () => {
+    const line = fillLine({ ...item("t6.roll_call.landlord_present"), text: "For {landlordName}, is that right? Or {landlordName}?" }, sample, []);
+    expect(line).toBe("For Example Property Management Ltd., is that right? Or Example Property Management Ltd.?");
+  });
+
+  it("inserts a value with $ in it as written", () => {
+    expect(fillLine(item("t6.roll_call.landlord_present"), withDetails({ landlordName: "$& $1 Rentals" }), []))
+      .toBe("Good morning. I'm the representative for $& $1 Rentals.");
+  });
+
+  it("leaves no doubled or stray punctuation in any line of the bank", () => {
+    const turns: Turn[] = [{ seq: 1, speaker: "user", text: "Exhibit 1 is my text to the property manager." }];
+    const facts = [
+      sample,
+      withDetails({ unitAddress: "Unit 2, 14 Example St.", tenantName: "Sam Rivera Jr.", landlordName: "Example Co." }),
+    ];
+    for (const f of facts) {
+      for (const i of bank.items) {
+        const line = fillLine(i, f, turns);
+        expect(line, i.id).not.toMatch(/\.\.|[.!?][.!?]|\s[.,!?]|\{[A-Za-z]+\}/);
+      }
+    }
+  });
+});

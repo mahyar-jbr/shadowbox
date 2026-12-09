@@ -92,7 +92,12 @@ export function fillLine(item: BankItem, facts: CaseFacts, turns: Turn[]): strin
   for (const [name, field] of Object.entries(item.slots)) {
     const value = slotValue(field, facts, turns);
     if (value === undefined) return item.fallback ?? item.text.replace(/\{[A-Za-z]+\}/g, "").trim();
-    text = text.replaceAll(`{${name}}`, value);
+    // A value that already ends a sentence ("Example Property Management Ltd.") takes the
+    // place of the template's own period, so a line never reads "Ltd..". A comma or a
+    // question mark after it stays, as in "Ltd.," or "Ltd.?". A replacer function also
+    // keeps "$" in a value from being read as a replacement pattern.
+    const slot = new RegExp(`\\{${name.replace(/[^A-Za-z0-9_]/g, "")}\\}(\\.?)`, "g");
+    text = text.replace(slot, (_match, period: string) => value + (period && /[.!?]$/.test(value) ? "" : period));
   }
   return text;
 }
