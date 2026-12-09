@@ -37,8 +37,8 @@ sam deploy --config-env prod --parameter-overrides \
   AppName=shadowbox \
   AllowedOrigins=https://<the production web address> \
   BackendUrl=<BackendUrl> PublishableKey=<PublishableKey> \
-  PurgeSecret=<32+ random characters> AlertEmail=<alert address> \
-  AppVersion=$(git -C .. rev-parse --short HEAD) DeployId=$(date +%s)
+  PurgeSecret=<32+ random characters> WriteProof=<64 hex characters> \
+  AlertEmail=<alert address> AppVersion=$(git -C .. rev-parse --short HEAD) DeployId=$(date +%s)
 ```
 
 Then confirm the SNS subscription email, and check the stack's `ApiUrl` output: `curl <ApiUrl>health` answers `{"ok":true,...}`. The web app's `VITE_API_BASE_URL` is that `ApiUrl` without its trailing slash: `aws amplifygen3 var set VITE_API_BASE_URL <ApiUrl without the slash> -e production --app shadowbox` (dev: `-e preview --app shadowbox-dev`), then the app's next deploy builds it in.
@@ -54,6 +54,17 @@ PURGE=$(aws lambda get-function-configuration --function-name "$FN" \
 ```
 
 To keep a copy in a password manager, copy it straight to the clipboard, paste it, then copy something else. It never shows on screen and never goes in an email or a file: `aws lambda get-function-configuration --function-name "$FN" --query Environment.Variables.PURGE_SECRET --output text | pbcopy`.
+
+**The write proof** (D77). Make each stack's `WriteProof` with `openssl rand -hex 32` for its first deploy, a different one per app; on later deploys pass the one the stack already has (`--query Environment.Variables.WRITE_PROOF`, as for the purge secret). Then store its SHA-256 hash, never the proof itself, in that app's database, once after the backend's first deploy with SB-28's migrations:
+
+```bash
+HASH=$(aws lambda get-function-configuration --function-name "$FN" \
+  --query Environment.Variables.WRITE_PROOF --output text | tr -d '\n' | shasum -a 256 | cut -d' ' -f1)
+aws amplifygen3 db query --app shadowbox --env production \
+  "insert into private.write_proof (hash) values (decode('$HASH', 'hex'))"
+```
+
+For the dev app, use `--app shadowbox-dev --env preview`. Until that row exists, every write answers `403`. To change the proof, insert the new hash, deploy the stack with the new proof, then delete the old row.
 
 ### New code from CI
 
