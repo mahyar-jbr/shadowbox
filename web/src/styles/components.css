@@ -950,7 +950,9 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-ribbon { position: relative; width: 100%; overflow-x: auto; padding: 0 0 6px; }
 .sb-ribbon__track { display: flex; align-items: flex-start; min-width: max-content; padding: 80px 4px 0 34px; }
 .sb-ribbon--narrow .sb-ribbon__track { padding-left: 12px; }
-.sb-ribbon--narrow .sb-ribbon__track + .sb-ribbon__track { padding-top: 84px; }
+/* Stacked, each row's top padding fits its own pins (set inline) */
+.sb-ribbon--narrow .sb-ribbon__track + .sb-ribbon__track { margin-top: 6px; }
+.sb-ribbon--narrow .sb-ribbon__days { align-items: flex-end; }
 .sb-ribbon__month { display: flex; flex-direction: column; gap: 28px; padding-right: 8px; }
 .sb-ribbon__days { display: flex; gap: 1px; }
 .sb-ribbon__name { padding-left: 2px; font-size: 0.875rem; line-height: 1; font-weight: 640; color: var(--ink-soft); }
@@ -967,6 +969,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 /* The span from the first event to the last gets a highlighter edge: yellow marks dates */
 .sb-ribbon__day--span { box-shadow: inset 0 -4px 0 var(--highlight), inset 0 0 0 1px var(--rule); }
 .sb-ribbon__day--event.sb-ribbon__day--span { box-shadow: inset 0 -4px 0 var(--highlight); }
+/* The hearing day, when its month's row ends with it */
+.sb-ribbon__day--hearing { background: var(--paper); box-shadow: inset 0 0 0 2.5px var(--ink); }
 .sb-ribbon__pin {
   position: absolute;
   left: 50%;
@@ -988,6 +992,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-ribbon__pin--1::after { height: 28px; }
 .sb-ribbon__pin--2 { bottom: calc(100% + 50px); }
 .sb-ribbon__pin--2::after { height: 50px; }
+.sb-ribbon__pin--lean { transform: translateX(-10px) rotate(-4deg); }
+.sb-ribbon__pin--lean::after { left: 10px; }
 .sb-ribbon__num {
   position: absolute;
   top: calc(100% + 7px);
@@ -1008,6 +1014,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   background: repeating-linear-gradient(90deg, var(--rule-strong) 0 2px, transparent 2px 7px) center / 100% 2px no-repeat;
 }
 .sb-ribbon__track > .sb-stub { margin: -10px 0 0 4px; transform: rotate(2deg); }
+.sb-ribbon__days > .sb-stub { flex: none; margin: 0 0 -8px 10px; transform: rotate(2deg); }
 .sb-ribbon__end { display: flex; align-items: center; gap: 4px; padding: 14px 0 6px 12px; }
 .sb-ribbon__end .sb-ribbon__gap { align-self: center; height: 2px; margin: 0; }
 
