@@ -88,7 +88,8 @@ it("uploads and reads each file, two at a time, then offers the timeline", async
 
   expect(await screen.findByRole("link", { name: "Check your timeline" }, { timeout: 3000 })).toBeTruthy();
   const rows = evidence().getAllByRole("listitem").map((li) => li.textContent);
-  expect(rows).toEqual(["Exhibit 1ReadThermostat", "Exhibit 2ReadHydro bill", "Exhibit 3ReadText to manager"]);
+  // Each card: its sticker, title, kind and status; then the empty sleeve for the next file
+  expect(rows).toEqual(["Exhibit 1ThermostatPhotoRead", "Exhibit 2Hydro billPDFRead", "Exhibit 3Text to managerPhotoRead", "Add a file"]);
   expect(maxAtOnce).toBe(2);
   expect(mock.uploads.map((u) => u.fields["Content-Type"])).toEqual(["image/jpeg", "application/pdf", "image/jpeg"]);
   expect(await screen.findByText("3 of 10 files")).toBeTruthy();

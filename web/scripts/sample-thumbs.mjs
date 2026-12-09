@@ -13,8 +13,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** The longest side of a thumbnail in pixels: sharp at three times the 48px document on screen. */
-const LONGEST = 400;
+/** The longest side of a thumbnail in pixels: sharp at twice the widest document card on screen. */
+const LONGEST = 640;
 const SAMPLE_FILE = /^exhibit-\d+\.(png|jpe?g|pdf)$/i;
 
 const sampleDir = fileURLToPath(new URL("../public/sample/", import.meta.url));

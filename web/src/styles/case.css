@@ -243,6 +243,13 @@
   font-size: var(--text-label);
 }
 
+/* Tablet: the evidence tab's documents three to a row */
+@media (min-width: 600px) {
+  .evidence .sb-files {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* Laptop: the case uses the width. Evidence lies out as documents in a grid, each its own sheet;
    the timeline has the exhibits beside it, to check each exhibit number against its file; and the
    Rehearse tab puts the brief beside the rounds so far and the hearing pack. */
@@ -253,19 +260,7 @@
   }
 
   .evidence .sb-files {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-    max-width: none;
-    background: none;
-    box-shadow: none;
-  }
-
-  .evidence .sb-file,
-  .evidence .sb-file + .sb-file {
-    border-radius: var(--radius-card);
-    background: var(--paper);
-    box-shadow: var(--shadow-paper);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .case-timeline {

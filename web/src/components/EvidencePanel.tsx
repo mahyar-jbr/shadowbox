@@ -4,7 +4,7 @@
  * time, and each is read into the timeline. A file that fails says why and how to fix it.
  */
 import { useRef, useState, type ChangeEvent } from "react";
-import { Camera, EyeOff, FileText, Image, Info, Lock, RotateCcw, Upload } from "lucide-react";
+import { Camera, EyeOff, FileText, Image, Info, Lock, Plus, RotateCcw, Upload } from "lucide-react";
 import type { CaseRes, Exhibit } from "../../../api/contract";
 import { LIMITS, UPLOAD_TYPES } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api, uploadFile } from "../api/client";
@@ -216,7 +216,6 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
           <p className="evidence__count">
             {used} of {LIMITS.filesPerCase} files
           </p>
-          {!isSample && room > 0 && addButton}
         </div>
       )}
       {!isSample && room <= 0 && <p className="evidence__full">You've added 10 files, the most a case can hold.</p>}
@@ -235,6 +234,15 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
         <ExhibitList>
           {exhibits.map(exhibitRow)}
           {unlisted.map((it) => itemRow(it))}
+          {/* An empty sleeve waits for the next file */}
+          {!isSample && room > 0 && (
+            <li className="sb-file sb-file--add">
+              <button type="button" className="sb-file__sleeve" onClick={() => setAdding(true)} aria-haspopup="dialog">
+                <Plus className="sb-icon" />
+                Add a file
+              </button>
+            </li>
+          )}
         </ExhibitList>
       )}
 

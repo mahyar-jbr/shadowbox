@@ -15,7 +15,7 @@ import { Notice } from "../components/notices";
 import { Sheet } from "../components/overlays";
 import { Timeline } from "../components/Timeline";
 import { useWide } from "../components/useWide";
-import { todayInToronto } from "../lib/dates";
+import { shortDay, todayInToronto } from "../lib/dates";
 import { markMove } from "../lib/nav";
 import { canSpeak, unlockSpeech } from "../voice/voice";
 
@@ -125,6 +125,7 @@ export function CaseScreen(props: { tab?: CaseTab }) {
                       number={x.number}
                       {...exhibitLook(x)}
                       title={x.title}
+                      meta={x.date ? shortDay(x.date) : undefined}
                       status={{ tone: x.status === "read" ? "done" : "neutral", text: x.status === "read" ? "Read" : "Uploaded" }}
                     />
                   ))}

@@ -87,50 +87,72 @@ export function CaseList(props: { children: ReactNode }) {
   );
 }
 
-/**
- * A file drawn as what it is: a page of a PDF, or a photo. With `src`, the file's own picture; if
- * that doesn't load, the drawing. Decorative either way: the row's title names the file.
- */
-export function Doc(props: { kind: "pdf" | "photo" | "screenshot"; src?: string }) {
-  const [broken, setBroken] = useState(false);
-  const picture = props.src && !broken;
+type DocKind = "pdf" | "photo" | "screenshot";
+
+/** The line drawing of a kind of file: a page of text, message bubbles, or a photo of hills. */
+function DocArt(props: { kind: DocKind }) {
   return (
-    <span className={`sb-doc sb-doc--${props.kind}${picture ? " sb-doc--picture" : ""}`} aria-hidden="true">
+    <svg className="sb-doc__art" viewBox="0 0 40 52" focusable="false">
+      {props.kind === "pdf" && (
+        <>
+          <path className="sb-doc__ink" d="M7 9h17" />
+          <path className="sb-doc__line" d="M7 16h26M7 21h26M7 26h26M7 31h19M7 38h26M7 43h12" />
+        </>
+      )}
+      {props.kind === "screenshot" && (
+        <>
+          <rect className="sb-doc__bubble" x={6} y={10} width={20} height={8} rx={4} />
+          <rect className="sb-doc__bubble sb-doc__bubble--me" x={14} y={22} width={20} height={8} rx={4} />
+          <rect className="sb-doc__bubble" x={6} y={34} width={15} height={8} rx={4} />
+        </>
+      )}
+      {props.kind === "photo" && (
+        <>
+          <circle className="sb-doc__sun" cx={27} cy={17} r={4} />
+          <path className="sb-doc__hill" d="M4 42l11-14 8 9 5-5 8 10z" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** A small drawing of a kind of file, as on the landing page's steps. Decorative. */
+export function Doc(props: { kind: DocKind }) {
+  return (
+    <span className={`sb-doc sb-doc--${props.kind}`} aria-hidden="true">
       <span className="sb-doc__page">
-        {picture ? (
-          <img src={props.src} alt="" decoding="async" loading="lazy" onError={() => setBroken(true)} />
-        ) : (
-        <svg className="sb-doc__art" viewBox="0 0 40 52" focusable="false">
-          {props.kind === "pdf" && (
-            <>
-              <path className="sb-doc__ink" d="M7 9h17" />
-              <path className="sb-doc__line" d="M7 16h26M7 21h26M7 26h26M7 31h19M7 38h26M7 43h12" />
-            </>
-          )}
-          {props.kind === "screenshot" && (
-            <>
-              <rect className="sb-doc__bubble" x={6} y={10} width={20} height={8} rx={4} />
-              <rect className="sb-doc__bubble sb-doc__bubble--me" x={14} y={22} width={20} height={8} rx={4} />
-              <rect className="sb-doc__bubble" x={6} y={34} width={15} height={8} rx={4} />
-            </>
-          )}
-          {props.kind === "photo" && (
-            <>
-              <circle className="sb-doc__sun" cx={27} cy={17} r={4} />
-              <path className="sb-doc__hill" d="M4 42l11-14 8 9 5-5 8 10z" />
-            </>
-          )}
-        </svg>
-        )}
+        <DocArt kind={props.kind} />
       </span>
     </span>
   );
 }
 
-/** What a file looks like from its name or link: a PDF, or an image drawn as a photo. */
-export function docKind(nameOrUrl: string | undefined): "pdf" | "photo" {
-  return /\.pdf(\?|$)/i.test(nameOrUrl ?? "") ? "pdf" : nameOrUrl && /\.(jpe?g|png|webp|heic|gif)(\?|$)/i.test(nameOrUrl) ? "photo" : "pdf";
+/**
+ * The file on its sheet, drawn as the thing it is: a screenshot in a phone's frame, a photo as a
+ * print with a white border, a PDF as its first page with a folded corner and a sheet behind.
+ * With `src`, the file's own picture; if that doesn't load, the drawing. Decorative either way:
+ * the card's title names the file.
+ */
+function DocSheet(props: { kind: DocKind; src?: string }) {
+  const [broken, setBroken] = useState(false);
+  const picture = props.src && !broken;
+  return (
+    <span className={`sb-docsheet sb-docsheet--${props.kind}`} aria-hidden="true">
+      <span className="sb-docsheet__file">
+        {picture ? <img src={props.src} alt="" decoding="async" loading="lazy" onError={() => setBroken(true)} /> : <DocArt kind={props.kind} />}
+      </span>
+    </span>
+  );
 }
+
+/** What a file looks like from its name or link: a PDF, a screenshot (PNG), or a photo. */
+export function docKind(nameOrUrl: string | undefined): DocKind {
+  const name = nameOrUrl ?? "";
+  if (/\.png(\?|$)/i.test(name)) return "screenshot";
+  return /\.(jpe?g|webp|heic|gif)(\?|$)/i.test(name) ? "photo" : "pdf";
+}
+
+const KIND_WORDS: Record<DocKind, string> = { pdf: "PDF", photo: "Photo", screenshot: "Screenshot" };
 
 /**
  * The sample case's files ship with a thumbnail each (scripts/sample-thumbs.mjs): the picture for a
@@ -146,13 +168,17 @@ export function exhibitLook(x: Pick<Exhibit, "fileUrl" | "title">) {
   return { kind: docKind(x.fileUrl ?? x.title), thumb: sampleThumb(x.fileUrl) };
 }
 
-/** One file in the evidence: the document, its sticker, its status in words, its title and details, and a fix when it failed. */
+/**
+ * One file in the evidence, as a document card: the file on its sheet wearing its exhibit sticker,
+ * then its title, its kind and date, its status in words, and a fix when it failed.
+ */
 export function ExhibitItem(props: {
   number?: number;
-  kind: "pdf" | "photo" | "screenshot";
+  kind: DocKind;
   /** The file's own picture, if it has one. */
   thumb?: string;
   title: string;
+  /** The document's date, or other details, after its kind. */
   meta?: ReactNode;
   status: { tone: "neutral" | "working" | "done" | "alert"; text: string };
   /** For a failed file: why, and the button that fixes it. */
@@ -162,22 +188,21 @@ export function ExhibitItem(props: {
 }) {
   return (
     <li className={["sb-file", props.failed && "sb-file--failed", props.fresh && "sb-file--fresh"].filter(Boolean).join(" ")}>
-      <Doc kind={props.kind} src={props.thumb} />
-      <div className="sb-file__body">
-        <div className="sb-file__top">
-          {props.number !== undefined && <span className="exhibit-tab">Exhibit {props.number}</span>}
-          <StatusChip tone={props.status.tone}>{props.status.text}</StatusChip>
+      <DocSheet kind={props.kind} src={props.thumb} />
+      {props.number !== undefined && <span className="exhibit-tab sb-file__sticker">Exhibit {props.number}</span>}
+      <p className="sb-file__title">{props.title}</p>
+      <p className="sb-file__meta">
+        {KIND_WORDS[props.kind]}
+        {props.meta && <>, {props.meta}</>}
+      </p>
+      <StatusChip tone={props.status.tone}>{props.status.text}</StatusChip>
+      {props.children}
+      {props.failed && (
+        <div className="sb-file__actions">
+          <p className="sb-file__meta">{props.failed.text}</p>
+          {props.failed.action}
         </div>
-        <p className="sb-file__title">{props.title}</p>
-        {props.meta && <p className="sb-file__meta">{props.meta}</p>}
-        {props.children}
-        {props.failed && (
-          <div className="sb-file__actions">
-            <p className="sb-file__meta">{props.failed.text}</p>
-            {props.failed.action}
-          </div>
-        )}
-      </div>
+      )}
     </li>
   );
 }

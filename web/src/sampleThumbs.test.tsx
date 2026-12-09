@@ -41,7 +41,7 @@ it("shows the file's picture as decoration beside its title, and the drawing if 
     </ul>,
   );
   expect(getByText("Photo of the thermostat")).toBeTruthy();
-  const doc = container.querySelector(".sb-doc")!;
+  const doc = container.querySelector(".sb-docsheet")!;
   expect(doc.getAttribute("aria-hidden")).toBe("true"); // the title beside it already names the file
   const img = doc.querySelector("img")!;
   expect(img.getAttribute("src")).toBe("/sample/thumbs/exhibit-3.webp");

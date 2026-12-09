@@ -625,23 +625,106 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-stub--blank { height: 3rem; background: var(--shade); box-shadow: inset 0 0 0 1px var(--rule); }
 
 
-/* ---------- Exhibits: each file drawn as a document ---------- */
+/* ---------- Exhibits: each file drawn as the document it is, wearing its sticker ---------- */
 
-.sb-files { margin: 0; padding: 0; list-style: none; max-width: var(--page-max); background: var(--paper); border-radius: var(--radius-card); box-shadow: var(--shadow-paper); }
-.sb-file {
+/* Document cards, two to a row; the evidence tab fits more as the page widens */
+.sb-files {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-  padding: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-4);
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  list-style: none;
 }
-.sb-file + .sb-file { box-shadow: inset 0 1px 0 var(--rule); }
+.sb-file { position: relative; display: grid; align-content: start; justify-items: start; gap: 2px; min-width: 0; }
 .sb-file--fresh { animation: sb-arrive 260ms var(--ease-out, ease-out) both; }
-.sb-file__body { min-width: 0; display: grid; gap: 2px; }
-.sb-file__top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-bottom: 4px; }
-.sb-file__title { margin: 0; font-size: 1.125rem; line-height: 1.625rem; font-weight: 640; overflow-wrap: anywhere; }
-.sb-file__meta { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
+.sb-file > .sb-docsheet { justify-self: stretch; margin-bottom: var(--space-2); }
+/* The exhibit sticker presses onto the sheet's top right corner, always "Exhibit 3" in full */
+.sb-file__sticker {
+  position: absolute;
+  top: -10px;
+  right: -6px;
+  z-index: 4;
+  display: inline-block;
+  font-size: 0.875rem;
+  transform: rotate(-3deg);
+  box-shadow:
+    inset 0 0 0 1.5px var(--sticker-edge),
+    inset 0 0 0 3px var(--sticker),
+    inset 0 0 0 3.75px var(--sticker-edge),
+    0 2px 4px rgba(22, 23, 27, 0.18);
+}
+.sb-file__title { margin: 0; font-size: 1rem; line-height: 1.375rem; font-weight: 640; overflow-wrap: anywhere; }
+.sb-file__meta { margin: 0; font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-soft); }
+.sb-file > .sb-chip { margin-top: var(--space-1); }
 .sb-file__actions { display: grid; justify-items: start; gap: var(--space-2); margin-top: var(--space-1); }
+/* An empty sleeve waits for the next file */
+.sb-file__sleeve {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: var(--space-3);
+  border: 2px dashed var(--rule-strong);
+  border-radius: var(--radius-mark);
+  background: var(--shade);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 640;
+  cursor: pointer;
+}
+.sb-file__sleeve .sb-icon { width: 28px; height: 28px; }
+
+/* The file on its sheet: a 4:3 place on the page, holding a screenshot, a photo or a PDF's first page */
+.sb-docsheet { position: relative; display: block; aspect-ratio: 4 / 3; }
+.sb-docsheet__file {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-mark);
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--rule), var(--shadow-lift);
+}
+.sb-docsheet__file img { width: 100%; height: 100%; object-fit: cover; }
+.sb-docsheet__file .sb-doc__art { width: auto; height: 82%; }
+/* A screenshot sits in a phone's frame */
+.sb-docsheet--screenshot .sb-docsheet__file { padding: 6px; border-radius: 10px; background: var(--rule); }
+.sb-docsheet--screenshot .sb-docsheet__file img { object-fit: contain; border-radius: 6px; }
+/* A photo is a print with a white border, turned a little */
+.sb-docsheet--photo .sb-docsheet__file { padding: 7px 7px 18px; transform: rotate(-1.2deg); }
+.sb-docsheet--photo .sb-docsheet__file img { border-radius: 1px; }
+/* A PDF is its first page, with a folded corner and a second sheet behind it */
+.sb-docsheet--pdf::before {
+  content: "";
+  position: absolute;
+  inset: 4px 16% -4px 20%;
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
+  transform: rotate(2deg);
+}
+.sb-docsheet--pdf .sb-docsheet__file {
+  inset: 0 18%;
+  place-items: start center;
+  border-radius: 0;
+  clip-path: polygon(0 0, 84% 0, 100% 12%, 100% 100%, 0 100%);
+}
+.sb-docsheet--pdf .sb-docsheet__file img { height: auto; }
+.sb-docsheet--pdf .sb-docsheet__file .sb-doc__art { align-self: center; height: 82%; }
+.sb-docsheet--pdf::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 18%;
+  z-index: 2;
+  width: 10.24%; /* 16% of the page, which is 64% of the sheet */
+  height: 12%;
+  background: linear-gradient(to bottom left, transparent 50%, var(--rule) 50%);
+}
 
 .sb-doc { position: relative; display: block; width: 3rem; height: 3.875rem; margin-top: 2px; }
 .sb-doc__page {
@@ -668,8 +751,6 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-doc--stack::after { transform: translate(2.5px, 2px) rotate(2deg); }
 .sb-doc--screenshot .sb-doc__page { border-radius: 8px; box-shadow: 0 0 0 1.5px var(--ink-soft), var(--shadow-lift); }
 .sb-doc--photo .sb-doc__page { background: var(--shade); }
-.sb-doc--picture .sb-doc__page { background: var(--shade); }
-.sb-doc__page img { width: 100%; height: 100%; object-fit: cover; }
 .sb-doc__art { width: 100%; height: 100%; display: block; }
 .sb-doc__ink { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
 .sb-doc__line { stroke: var(--rule-strong); stroke-width: 2; stroke-linecap: round; opacity: 0.6; }
@@ -763,6 +844,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room__art > img,
 .sb-room__light { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sb-room__seat { transition: opacity 300ms var(--ease-out); }
+/* The landlord's rep sits a little in from the room's edge, so her desk isn't cut off */
+.sb-room__seat--other { transform: translateX(3%); }
 .sb-room__face--speaking { opacity: 0; }
 /* The speaker shows their speaking face at full strength; everyone else dims a little. */
 .sb-room[data-speaking="adjudicator"] .sb-room__seat--adjudicator,
@@ -783,7 +866,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   transition: opacity 300ms var(--ease-out);
 }
 .sb-room[data-speaking="adjudicator"] .sb-room__light { --sb-light-x: 50%; --sb-light-y: 36%; opacity: 1; }
-.sb-room[data-speaking="other"] .sb-room__light { --sb-light-x: 16%; --sb-light-y: 48%; --sb-light-w: 22%; --sb-light-h: 36%; opacity: 1; }
+.sb-room[data-speaking="other"] .sb-room__light { --sb-light-x: 19%; --sb-light-y: 48%; --sb-light-w: 22%; --sb-light-h: 36%; opacity: 1; }
 .sb-room[data-speaking="you"] .sb-room__light { --sb-light-x: 84%; --sb-light-y: 82%; --sb-light-w: 34%; --sb-light-h: 40%; opacity: 1; }
 /* Placards are text laid over the drawing: solid ink, outlined, solid blue, as the nameplates are */
 .sb-room__placard,
@@ -797,7 +880,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   transition: opacity 300ms var(--ease-out);
 }
 .sb-room__placard--adjudicator { left: 50%; top: 49%; background: var(--ink); color: var(--paper); }
-.sb-room__placard--other { left: 16.3%; top: 60.6%; background: var(--ink-soft); color: var(--ink-soft); }
+.sb-room__placard--other { left: 19.3%; top: 60.6%; background: var(--ink-soft); color: var(--ink-soft); }
 .sb-room__placard--other::before {
   content: "";
   position: absolute;
@@ -819,7 +902,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room__voice span:nth-child(3) { animation-delay: -600ms; }
 .sb-room__voice span:nth-child(4) { animation-delay: -150ms; }
 .sb-room[data-speaking="adjudicator"] .sb-room__voice { display: flex; left: 50%; top: 49%; color: var(--ink); }
-.sb-room[data-speaking="other"] .sb-room__voice { display: flex; left: 16.3%; top: 60.6%; color: var(--ink-soft); }
+.sb-room[data-speaking="other"] .sb-room__voice { display: flex; left: 19.3%; top: 60.6%; color: var(--ink-soft); }
 .sb-room[data-speaking="you"] .sb-room__voice { display: flex; left: 45.6%; top: 86%; color: var(--you); }
 
 
