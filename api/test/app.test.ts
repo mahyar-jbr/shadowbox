@@ -1,36 +1,44 @@
-// Tests for the API app: /health against a reachable, failing or missing backend, and unknown paths.
+// Tests for the API app's database health probe and error responses.
 import { describe, expect, it } from "vitest";
 import { createApp, envFromProcess } from "../src/app.ts";
 
-const reply = (status: number) => (async () => new Response("{}", { status })) as unknown as typeof fetch;
+const reply = (status: number, body: string | null) => (async () => new Response(body, { status })) as typeof fetch;
 
 describe("GET /health", () => {
-  it("is ok when the backend answers", async () => {
-    let seen: { url: string; key?: string } | undefined;
+  it("runs the read-only database probe using the publishable key", async () => {
+    let seen: { url: string; headers: Headers; signal?: AbortSignal | null } | undefined;
     const fakeFetch = (async (url: string, init?: RequestInit) => {
-      seen = { url, key: (init?.headers as Record<string, string>)?.apikey };
-      return new Response("{}", { status: 200 });
+      seen = { url, headers: new Headers(init?.headers), signal: init?.signal };
+      return new Response("true", { status: 200 });
     }) as unknown as typeof fetch;
     const app = createApp({ backendUrl: "https://backend.example/", publishableKey: "pk", version: "abc123", fetch: fakeFetch });
     const res = await app.request("/health");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, version: "abc123", db: "ok" });
-    expect(seen).toEqual({ url: "https://backend.example/rest/", key: "pk" });
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(seen?.url).toBe("https://backend.example/rest/rpc/database_health");
+    expect(seen?.headers.get("apikey")).toBe("pk");
+    expect(seen?.headers.has("authorization")).toBe(false);
+    expect(seen?.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it("counts a 4xx from the backend as reachable", async () => {
-    const app = createApp({ backendUrl: "https://b.example", version: "v", fetch: reply(401) });
-    expect((await (await app.request("/health")).json()).db).toBe("ok");
+  it.each([
+    [401, '{"message":"bad key"}'], [403, '{"message":"permission denied"}'],
+    [404, '{"code":"PGRST202"}'], [500, '{"code":"42P01"}'], [503, null],
+    [204, null], [200, "false"], [200, '"true"'], [200, '{"ok":true}'], [200, "invalid JSON"],
+  ])("returns safe 503 for an unsuccessful database probe (%s, %s)", async (status, body) => {
+    const app = createApp({ backendUrl: "https://b.example", publishableKey: "pk", version: "v", fetch: reply(status, body) });
+    const res = await app.request("/health");
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, version: "v", db: "down" });
   });
 
-  it("answers 503 when the backend is down, unreachable or not set", async () => {
-    const thrower = (async () => {
-      throw new Error("ECONNREFUSED");
-    }) as unknown as typeof fetch;
+  it("answers 503 when the backend is unreachable or configuration is incomplete", async () => {
+    const reject = (async () => { throw new Error("ECONNREFUSED"); }) as typeof fetch;
     for (const env of [
-      { backendUrl: "https://b.example", version: "v", fetch: reply(503) },
-      { backendUrl: "https://b.example", version: "v", fetch: thrower },
-      { version: "v" },
+      { backendUrl: "https://b.example", publishableKey: "pk", version: "v", fetch: reject },
+      { backendUrl: "https://b.example", version: "v", fetch: reply(200, "true") },
+      { publishableKey: "pk", version: "v", fetch: reply(200, "true") },
     ]) {
       const res = await createApp(env).request("/health");
       expect(res.status).toBe(503);
@@ -40,10 +48,14 @@ describe("GET /health", () => {
 
   it("never returns the write proof", async () => {
     const proof = "a".repeat(64);
-    const app = createApp({ backendUrl: "https://b.example", version: "v", writeProof: proof, fetch: reply(200) });
-    for (const path of ["/health", "/nope"]) {
-      expect(await (await app.request(path)).text()).not.toContain(proof);
-    }
+    const env = { backendUrl: "https://b.example", publishableKey: "pk", version: "v", writeProof: proof };
+    const app = createApp({ ...env, fetch: reply(200, "true") });
+    const health = await app.request("/health");
+    expect(health.status).toBe(200);
+    expect(await health.text()).not.toContain(proof);
+    expect(await (await app.request("/nope")).text()).not.toContain(proof);
+    const failedProbe = createApp({ ...env, fetch: reply(403, JSON.stringify({ message: proof })) });
+    expect(await (await failedProbe.request("/health")).text()).not.toContain(proof);
   });
 
   it("answers an unexpected error with the web app's message, word for word", async () => {
