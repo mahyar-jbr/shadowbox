@@ -108,13 +108,14 @@ async function monthsDeploys(client: Pick<AmplifyGen3Client, "send">, app: strin
   let token: string | undefined;
   let pages = 0;
   do {
-    const page = await client.send(new ListDeploymentsForAppCommand({ AppName: app, MaxResults: 100, NextToken: token }));
+    // Gen 3 returns at most 50 deployments a page.
+    const page = await client.send(new ListDeploymentsForAppCommand({ AppName: app, MaxResults: 50, NextToken: token }));
     for (const d of page.Deployments ?? []) {
       if (!d.CreatedAt || d.CreatedAt.getTime() < start) continue;
       count++;
       if (d.StartedAt && d.EndedAt) ms += d.EndedAt.getTime() - d.StartedAt.getTime();
     }
     token = page.NextToken;
-  } while (token && ++pages < 10);
+  } while (token && ++pages < 20);
   return { count, minutes: Math.round(ms / 6000) / 10 };
 }

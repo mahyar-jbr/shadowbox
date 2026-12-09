@@ -81,7 +81,9 @@ describe("readUsage", () => {
         if (cmd instanceof ListBranchesCommand)
           return { Branches: cmd.input.EnvironmentName === "production" ? [{ BranchName: "production" }] : [] };
         if (cmd instanceof GetBranchCommand) return { Backend: { DatabaseUsage: { StorageBytes: 8_700_000 } } };
-        if (cmd instanceof ListDeploymentsForAppCommand)
+        if (cmd instanceof ListDeploymentsForAppCommand) {
+          // Gen 3 refuses more than 50 a page (ValidationException).
+          if ((cmd.input.MaxResults ?? 0) > 50) throw Object.assign(new Error("maxResults"), { name: "ValidationException" });
           return {
             Deployments: [
               { CreatedAt: new Date("2026-12-08T23:26:00Z"), StartedAt: new Date("2026-12-08T23:26:18Z"), EndedAt: new Date("2026-12-08T23:26:54Z") },
@@ -89,6 +91,7 @@ describe("readUsage", () => {
               { CreatedAt: new Date("2026-11-30T12:00:00Z"), StartedAt: new Date("2026-11-30T12:00:00Z"), EndedAt: new Date("2026-11-30T12:30:00Z") },
             ],
           };
+        }
         throw new Error("unexpected command");
       },
     };
