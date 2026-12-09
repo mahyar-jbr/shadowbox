@@ -6,16 +6,17 @@ import type { CaseRes } from "../../../api/contract";
 import { loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";
 import { Button, ButtonLink, IconButton } from "../components/Button";
+import { CalendarRibbon } from "../components/CalendarRibbon";
 import { CaseData } from "../components/CaseData";
 import { type AnswerMode, MicSetup, RoundBrief, savedMode } from "../components/BeforeRound";
 import { CaseHeader, ExhibitItem, ExhibitList, exhibitLook } from "../components/casebits";
 import { EvidencePanel } from "../components/EvidencePanel";
 import { AppBar, Masthead, TabPanel, Tabs } from "../components/frame";
-import { Notice } from "../components/notices";
+import { Notice, StatusChip } from "../components/notices";
 import { Sheet } from "../components/overlays";
 import { Timeline } from "../components/Timeline";
 import { useWide } from "../components/useWide";
-import { shortDay, todayInToronto } from "../lib/dates";
+import { byDay, mediumDay, shortDay, todayInToronto } from "../lib/dates";
 import { markMove } from "../lib/nav";
 import { canSpeak, unlockSpeech } from "../voice/voice";
 
@@ -104,11 +105,29 @@ export function CaseScreen(props: { tab?: CaseTab }) {
       </Masthead>
 
       <TabPanel id={tab}>
-        {tab === "evidence" && <EvidencePanel data={c} reload={reload} isSample={isSample} />}
+        {tab === "evidence" &&
+          (wide ? (
+            // On a laptop the binder lies open: your exhibits on the left page, your timeline on the right.
+            <div className="evidence-spread">
+              <section className="evidence-spread__page" aria-labelledby="evidence-exhibits-title">
+                <h2 id="evidence-exhibits-title">Your exhibits</h2>
+                <EvidencePanel data={c} reload={reload} isSample={isSample} />
+              </section>
+              <TimelinePage c={c} />
+              <span className="sb-rings" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+          ) : (
+            <EvidencePanel data={c} reload={reload} isSample={isSample} />
+          ))}
         {tab === "timeline" && (
           <div className="case-timeline">
             <Timeline
               caseId={c.id}
+              hearingDate={c.hearingDate}
               events={c.timeline}
               exhibits={exhibits}
               onSaved={(timeline) => replace((data) => ({ ...data, timeline }))}
@@ -143,6 +162,38 @@ export function CaseScreen(props: { tab?: CaseTab }) {
         </Sheet>
       )}
     </div>
+  );
+}
+
+/**
+ * A laptop's right page on the evidence tab: the calendar ribbon over the events, each with its
+ * exhibit's sticker. Events still to check say so; the ribbon shows only the checked ones.
+ */
+function TimelinePage(props: { c: CaseRes }) {
+  const events = byDay(props.c.timeline);
+  return (
+    <section className="evidence-spread__page" aria-labelledby="evidence-timeline-title">
+      <h2 id="evidence-timeline-title">Your timeline</h2>
+      {events.length === 0 ? (
+        <p className="evidence-spread__empty">Your timeline fills in as your files are read.</p>
+      ) : (
+        <>
+          {events.some((e) => e.approved) && <CalendarRibbon events={events} hearingDate={props.c.hearingDate} />}
+          <ol className="sb-events">
+            {events.map((e) => (
+              <li key={e.id}>
+                <time dateTime={e.date}>{mediumDay(e.date)}</time>
+                <div>
+                  <p>{e.what}</p>
+                  {!e.approved && <StatusChip>To check</StatusChip>}
+                </div>
+                {e.exhibitNumber !== undefined && <span className="exhibit-tab">Exhibit {e.exhibitNumber}</span>}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
   );
 }
 

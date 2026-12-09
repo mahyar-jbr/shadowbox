@@ -12,6 +12,7 @@ import { TextField } from "./fields";
 import { ActionBar } from "./frame";
 import { Notice, StatusChip } from "./notices";
 import { Sheet } from "./overlays";
+import { CalendarRibbon } from "./CalendarRibbon";
 
 type Draft = { date: string; what: string; exhibitNumber: string };
 type NewEvent = Omit<TimelineEvent, "id">;
@@ -57,6 +58,7 @@ function EventRow(props: { event: TimelineEvent; onEdit: () => void; disabled: b
 
 export function Timeline(props: {
   caseId: string;
+  hearingDate?: string;
   events: TimelineEvent[];
   exhibits: Exhibit[];
   onSaved: (timeline: TimelineEvent[]) => void;
@@ -132,6 +134,8 @@ export function Timeline(props: {
       ) : (
         <p>Check each date and exhibit number. Practice uses only a checked timeline.</p>
       )}
+
+      {events.some((e) => e.approved) && <CalendarRibbon events={events} hearingDate={props.hearingDate} />}
 
       {events.length > 0 && (
         <ol className="sb-timeline" aria-label="Timeline">
