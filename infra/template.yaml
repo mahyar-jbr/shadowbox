@@ -41,6 +41,14 @@ Parameters:
     Type: String
     Default: dev
     Description: The commit being deployed, shown by /health.
+  NovaRegion:
+    Type: String
+    Default: us-east-1
+    AllowedValues: [us-east-1, us-east-2, us-west-2]
+    Description: >-
+      The US Region the API calls Nova 2 Lite from, through the us. profile, so prompts
+      stay in US Regions wherever it is called from. us-east-1 unless the account has Nova
+      access and quotas in another US Region first.
   DeployId:
     Type: String
     AllowedPattern: "^[0-9]{10}$"
@@ -90,6 +98,7 @@ Resources:
           AMPLIFY_BACKEND_PUBLISHABLE_KEY: !Ref PublishableKey
           EVIDENCE_BUCKET: !Ref EvidenceBucket
           PURGE_SECRET: !Ref PurgeSecret
+          NOVA_REGION: !Ref NovaRegion
           WRITE_PROOF: !Ref WriteProof
           NODE_OPTIONS: --enable-source-maps
       Policies:
@@ -102,7 +111,9 @@ Resources:
                 - bedrock:InvokeModel
                 - bedrock:InvokeModelWithResponseStream
               Resource:
-                - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/us.amazon.nova-2-lite-v1:0
+                - !Sub arn:${AWS::Partition}:bedrock:us-east-1:${AWS::AccountId}:inference-profile/us.amazon.nova-2-lite-v1:0
+                - !Sub arn:${AWS::Partition}:bedrock:us-east-2:${AWS::AccountId}:inference-profile/us.amazon.nova-2-lite-v1:0
+                - !Sub arn:${AWS::Partition}:bedrock:us-west-2:${AWS::AccountId}:inference-profile/us.amazon.nova-2-lite-v1:0
                 - !Sub arn:${AWS::Partition}:bedrock:us-east-1::foundation-model/amazon.nova-2-lite-v1:0
                 - !Sub arn:${AWS::Partition}:bedrock:us-east-2::foundation-model/amazon.nova-2-lite-v1:0
                 - !Sub arn:${AWS::Partition}:bedrock:us-west-2::foundation-model/amazon.nova-2-lite-v1:0
