@@ -1,0 +1,54 @@
+# The live smoke test (web/smoke/): one new guest walks the sample case on a real site, from the
+# timeline through a typed round to the Clarity card and the hearing pack. It never makes an
+# account. CI calls it after each production deploy of the site or the API, where a failure is
+# reported without failing the run for now; "Run workflow" here runs it by hand, and fails red.
+name: Live smoke test
+
+on:
+  workflow_call:
+    inputs:
+      base_url:
+        type: string
+        default: https://shadowbox.amplify.app
+      report_only:
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: The site to test
+        type: string
+        default: https://shadowbox.amplify.app
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Sample case, end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: ${{ inputs.report_only == true }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Walk the sample case on ${{ inputs.base_url }}
+        run: npm run smoke
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+      - name: Keep the failure's screenshot and trace
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-results
+          path: web/test-results/
+          retention-days: 14

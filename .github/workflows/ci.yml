@@ -291,3 +291,13 @@ jobs:
           mask-aws-account-id: true
       - name: Put the new code on the dev API, then production
         run: infra/deploy-api-code.sh "$RUNNER_TEMP/api.zip" shadowbox-dev-api shadowbox-api
+
+  # After a production deploy of the site or the API, one guest walks the sample case on the
+  # live site (.github/workflows/smoke.yml). For now it reports a failure without failing the run.
+  smoke:
+    name: Live smoke test
+    needs: [deploy-production, deploy-api]
+    if: >-
+      !cancelled() &&
+      (needs.deploy-production.result == 'success' || needs.deploy-api.result == 'success')
+    uses: ./.github/workflows/smoke.yml
