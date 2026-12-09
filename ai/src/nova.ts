@@ -1,5 +1,7 @@
 // The one way the AI module asks Nova 2 Lite for JSON: build the Converse request,
-// validate the answer, retry once, fall back safely, and log counts only.
+// validate the answer, retry once, fall back safely, and log counts only. While Nova
+// answers with a throttle or an access error, calls skip it for a few minutes and fall
+// back at once, so a turn answers from code instead of waiting on retries.
 import {
   BedrockRuntimeClient,
   ConverseCommand,
@@ -15,8 +17,12 @@ import { consoleLogger, type AiJob, type Logger } from "./log.ts";
 /** One Converse call. Tests pass a fake; the API passes `bedrockConverse()`. */
 export type ConverseFn = (input: ConverseCommandInput) => Promise<ConverseCommandOutput>;
 
-/** The real Converse call, through the Bedrock client in the US profile's Region. */
-export function bedrockConverse(client = new BedrockRuntimeClient({ region: NOVA_REGION })): ConverseFn {
+/**
+ * The real Converse call, through the Bedrock client in the US profile's Region. The SDK
+ * doesn't retry: callNovaJson retries once itself, and a hidden SDK retry on a throttle
+ * only adds seconds before the fallback.
+ */
+export function bedrockConverse(client = new BedrockRuntimeClient({ region: NOVA_REGION, maxAttempts: 1 })): ConverseFn {
   return (input) => client.send(new ConverseCommand(input));
 }
 
@@ -42,6 +48,22 @@ export type JsonCallOptions<T> = {
 };
 
 export type JsonCallResult<T> = { value: T; ok: boolean; attempts: number };
+
+/** How long every call skips Nova after it answers with a throttle or an access error. */
+export const NOVA_PAUSE_MS = 5 * 60_000;
+let pausedUntil = 0;
+
+/** Errors that mean Nova can't serve us right now, rather than one bad answer. */
+function stopsNova(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  if (["ThrottlingException", "ServiceQuotaExceededException", "AccessDeniedException"].includes(err.name)) return true;
+  return err.name === "ValidationException" && /operation not allowed/i.test(err.message);
+}
+
+/** Ends a pause at once. For tests. */
+export function resetNovaPause(): void {
+  pausedUntil = 0;
+}
 
 const RETRY_NOTE = "Your last reply did not match the required format. Reply again, using only the required format.";
 
@@ -116,7 +138,14 @@ export async function callNovaJson<T>(o: JsonCallOptions<T>): Promise<JsonCallRe
   let outputTokens = 0;
   let errorName: string | undefined;
 
+  if (started < pausedUntil) {
+    log({ job: o.job, model: NOVA_MODEL_ID, inputTokens, outputTokens, latencyMs: 0, attempts: 0, outcome: "fallback", errorName: "NovaPaused" });
+    return { value: o.fallback, ok: false, attempts: 0 };
+  }
+
+  let attempts = 0;
   for (let attempt = 1; attempt <= 2; attempt++) {
+    attempts = attempt;
     try {
       const res = await o.converse(buildConverseInput(o, attempt > 1));
       inputTokens += res.usage?.inputTokens ?? 0;
@@ -128,6 +157,12 @@ export async function callNovaJson<T>(o: JsonCallOptions<T>): Promise<JsonCallRe
       }
     } catch (err) {
       errorName = err instanceof Error ? err.name : "UnknownError";
+      if (stopsNova(err)) {
+        pausedUntil = now() + NOVA_PAUSE_MS;
+        // One line per trip, so CloudWatch shows when and why Nova was skipped.
+        console.log(JSON.stringify({ type: "nova_paused", job: o.job, errorName, pausedForMs: NOVA_PAUSE_MS }));
+        break;
+      }
     }
   }
 
@@ -137,9 +172,9 @@ export async function callNovaJson<T>(o: JsonCallOptions<T>): Promise<JsonCallRe
     inputTokens,
     outputTokens,
     latencyMs: now() - started,
-    attempts: 2,
+    attempts,
     outcome: "fallback",
     ...(errorName ? { errorName } : {}),
   });
-  return { value: o.fallback, ok: false, attempts: 2 };
+  return { value: o.fallback, ok: false, attempts };
 }
