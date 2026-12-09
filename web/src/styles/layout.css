@@ -549,15 +549,21 @@
     padding-inline: var(--gutter-wide);
   }
 
+  /* How it works starts right under the cover, beside the round that hangs over its edge: the
+     heading and the caption take the left five columns, and the steps begin below the round. */
   .landing > .page--under {
-    padding-top: calc(6.5rem + var(--space-6));
+    padding-top: var(--space-6);
+  }
+
+  .landing-how {
+    padding-top: 0;
+    box-shadow: none;
   }
 
   .landing-how__head {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    column-gap: var(--space-7);
-    align-items: start;
-    margin-bottom: var(--space-3);
+    width: calc((100% - var(--space-7)) * 5 / 12);
+    min-height: 6.5rem;
+    margin-bottom: var(--space-5);
   }
 
   .landing-steps {
@@ -590,8 +596,37 @@
     line-height: 1.2;
   }
 
-  .landing > .page:last-child {
-    justify-items: center;
+  /* Free legal help gets the grid too: what it is on the left five columns, the three services on the right seven. */
+  .landing > .page:last-child .sb-notice {
+    max-width: none;
+    padding: var(--space-6);
+  }
+
+  .landing > .page:last-child .sb-notice__body {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas:
+      "title links"
+      "text links";
+    grid-template-rows: auto 1fr;
+    align-content: start;
+    column-gap: var(--space-7);
+  }
+
+  .landing > .page:last-child .sb-notice__title {
+    grid-area: title;
+    font-family: var(--font-serif);
+    font-size: var(--text-title-2);
+    line-height: 2rem;
+    font-weight: var(--weight-title);
+  }
+
+  .landing > .page:last-child .sb-notice__text {
+    grid-area: text;
+  }
+
+  .landing > .page:last-child .sb-notice__links {
+    grid-area: links;
+    align-self: start;
   }
 }
 
