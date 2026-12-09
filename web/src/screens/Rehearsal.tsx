@@ -12,7 +12,7 @@ import { Ellipsis, FileText, MessageSquare, Pause, Phone, RotateCcw, Square } fr
 import { BackGuard } from "../components/BackGuard";
 import { type AnswerMode, savedMode } from "../components/BeforeRound";
 import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Button";
-import { ExhibitItem, ExhibitList, docKind } from "../components/casebits";
+import { ExhibitItem, ExhibitList, exhibitLook } from "../components/casebits";
 import { AppBar, Masthead } from "../components/frame";
 import { AnswerDock, CasePage, CurrentLine, HearingTable, PhaseTrack, Transcript, Turn as TurnEntry } from "../components/round";
 import { useWide } from "../components/useWide";
@@ -657,7 +657,7 @@ export function Rehearsal() {
             <ExhibitItem
               key={x.id}
               number={x.number}
-              kind={docKind(x.fileUrl ?? x.title)}
+              {...exhibitLook(x)}
               title={x.title}
               meta={x.date ? formatDay(x.date) : undefined}
               status={{ tone: x.status === "read" ? "done" : "neutral", text: x.status === "read" ? "Read" : "Uploaded" }}

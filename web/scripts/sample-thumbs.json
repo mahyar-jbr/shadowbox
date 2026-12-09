@@ -1,0 +1,26 @@
+{
+  "exhibit-1.png": {
+    "sha256": "60ac0ffba9853e2e63ef1b243a6dd2a407653768b19b2c4201c21f762140ecb1",
+    "thumb": "thumbs/exhibit-1.webp"
+  },
+  "exhibit-2.png": {
+    "sha256": "c247d8594bfc13303221031dd3aeee4730eaf72648f7b1c2530c92d8a5e44d55",
+    "thumb": "thumbs/exhibit-2.webp"
+  },
+  "exhibit-3.jpg": {
+    "sha256": "1ab8e7c4ecd8b5ab78e5db9110ac502ec524bd2d95254deae9b936045aebd8f7",
+    "thumb": "thumbs/exhibit-3.webp"
+  },
+  "exhibit-4.pdf": {
+    "sha256": "42dab68d98a2052bbb67d3dd5976a9b2627c698f0e77460cbe36bdf12e1a8a15",
+    "thumb": "thumbs/exhibit-4.webp"
+  },
+  "exhibit-5.pdf": {
+    "sha256": "44373efa79e7a4c99d4582a22bf6007db7a7a571508f166bd8b204298af1f0b8",
+    "thumb": "thumbs/exhibit-5.webp"
+  },
+  "exhibit-6.pdf": {
+    "sha256": "dffa59200d25031139caa3ca7fd096133e9da93c7d1ea2238a97605b66c1117a",
+    "thumb": "thumbs/exhibit-6.webp"
+  }
+}

@@ -8,7 +8,7 @@ import { useCase } from "../api/useCase";
 import { Button, ButtonLink, IconButton } from "../components/Button";
 import { CaseData } from "../components/CaseData";
 import { type AnswerMode, MicSetup, RoundBrief, savedMode } from "../components/BeforeRound";
-import { CaseHeader, ExhibitItem, ExhibitList, docKind } from "../components/casebits";
+import { CaseHeader, ExhibitItem, ExhibitList, exhibitLook } from "../components/casebits";
 import { EvidencePanel } from "../components/EvidencePanel";
 import { AppBar, Masthead, TabPanel, Tabs } from "../components/frame";
 import { Notice } from "../components/notices";
@@ -123,7 +123,7 @@ export function CaseScreen(props: { tab?: CaseTab }) {
                     <ExhibitItem
                       key={x.id}
                       number={x.number}
-                      kind={docKind(x.fileUrl ?? x.title)}
+                      {...exhibitLook(x)}
                       title={x.title}
                       status={{ tone: x.status === "read" ? "done" : "neutral", text: x.status === "read" ? "Read" : "Uploaded" }}
                     />

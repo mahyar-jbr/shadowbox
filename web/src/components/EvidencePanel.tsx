@@ -11,7 +11,7 @@ import { ApiRequestError, MESSAGES, api, uploadFile } from "../api/client";
 import { mediumDay } from "../lib/dates";
 import { FileProblem, prepareFile } from "../lib/photos";
 import { Button, ButtonLink } from "./Button";
-import { ExhibitItem, ExhibitList, docKind } from "./casebits";
+import { ExhibitItem, ExhibitList, docKind, exhibitLook } from "./casebits";
 import { EmptyState, Notice } from "./notices";
 import { ActionList, Sheet } from "./overlays";
 
@@ -165,12 +165,12 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
     if (it && it.step !== "done") return itemRow(it, x.number);
     const busy = stuckBusy[x.id];
     if (x.status === "read")
-      return <ExhibitItem key={x.id} number={x.number} kind={docKind(x.fileUrl ?? x.title)} title={x.title} meta={meta} status={{ tone: "done", text: "Read" }} />;
+      return <ExhibitItem key={x.id} number={x.number} {...exhibitLook(x)} title={x.title} meta={meta} status={{ tone: "done", text: "Read" }} />;
     return (
       <ExhibitItem
         key={x.id}
         number={x.number}
-        kind={docKind(x.fileUrl ?? x.title)}
+        {...exhibitLook(x)}
         title={x.title}
         meta={meta}
         status={busy === "Reading" ? { tone: "working", text: "Reading…" } : x.status === "failed" ? { tone: "alert", text: "Couldn't read" } : { tone: "neutral", text: "Uploaded" }}
