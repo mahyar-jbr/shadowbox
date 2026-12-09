@@ -18,18 +18,17 @@ export type AppEnv = {
   fetch?: typeof fetch;
 };
 
-/**
- * Reachable means the backend answered at all, within 10 seconds: a backend asleep after
- * 5 idle minutes takes a few seconds to wake. A real query comes with the tables.
- */
+/** Check the database through the Data API, allowing time for the backend to wake. */
 async function checkBackend(env: AppEnv): Promise<HealthRes["db"]> {
-  if (!env.backendUrl) return "down";
+  if (!env.backendUrl || !env.publishableKey) return "down";
   try {
-    const res = await (env.fetch ?? fetch)(`${env.backendUrl.replace(/\/$/, "")}/rest/`, {
-      headers: env.publishableKey ? { apikey: env.publishableKey } : {},
+    const res = await (env.fetch ?? fetch)(`${env.backendUrl.replace(/\/$/, "")}/rest/rpc/database_health`, {
+      headers: { apikey: env.publishableKey, accept: "application/json" },
+      cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(10_000),
     });
-    return res.status < 500 ? "ok" : "down";
+    return res.ok && await res.json() === true ? "ok" : "down";
   } catch {
     return "down";
   }
@@ -44,6 +43,7 @@ export function createApp(env: AppEnv, registerLocalRoutes?: (app: Hono) => void
     app.get("/health", async (c) => {
       const db = await checkBackend(env);
       const body: HealthRes = { ok: db === "ok", version: env.version, db };
+      c.header("Cache-Control", "no-store");
       return c.json(body, db === "ok" ? 200 : 503);
     });
   }

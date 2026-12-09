@@ -147,6 +147,7 @@
   .round .sb-now {
     display: grid;
     grid-area: now;
+    max-width: none; /* its rule runs the page's full width; the text keeps its own measure */
     padding: var(--space-4) var(--space-6) var(--space-3);
     box-shadow: inset 0 -1px 0 var(--rule);
   }
@@ -161,22 +162,41 @@
     max-width: none;
   }
 
+  /* A line scrolled up under the line being answered fades out instead of being cut in half.
+     The top padding is as tall as the fade, so nothing fades while the record is at its top. */
   .round__page {
     grid-area: page;
     min-height: 0;
     max-width: none;
     overflow: auto;
-    padding: var(--space-3) var(--space-5) var(--space-5);
+    padding: var(--space-5);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--space-5));
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--space-5));
   }
 
   .round__page .sb-transcript {
     max-width: none;
   }
 
-  /* The pages scroll inside the binder, so their focus ring is drawn inside them where nothing clips it. */
-  .round__page:focus-visible,
+  /* The case page scrolls inside the binder, so its focus ring is drawn inside it where nothing clips it. */
   .round .sb-casepage:focus-visible {
     outline-offset: calc(-1 * var(--focus-ring));
+  }
+
+  /* The record fades at its top edge, and the fade would take its focus ring with it, so the
+     page it sits on draws the ring over it instead. */
+  .round__main:has(> .round__page:focus-visible)::after {
+    content: "";
+    z-index: 1;
+    grid-area: page;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 var(--focus-ring) var(--focus);
+  }
+
+  @supports selector(:has(*)) {
+    .round__page:focus-visible {
+      outline: none;
+    }
   }
 
   .round__page .sb-turn__main {
