@@ -26,6 +26,8 @@ SB31_PG_SOCKET="$sb31_scratch/socket" \
 
 For HTTP verification, apply the checked-out schema to a fresh Finch-backed Amplify Gen 3 database. Start Hono with that loopback backend and a fictional D77 proof with its hash registered locally. Use fictional signed-in accounts and guest sessions to verify both routes and the saved transcript.
 
+The twelve-migration Finch run completed guest and signed-in hearings through real HTTP. In Chrome, **Looks right** saved the timeline and opened Rehearse. A second submission advanced the round while the browser's answer was in flight. The browser received HTTP 409, blocked that answer, and opened a fresh round with an empty answer box. The database kept one turn, and retrying its ID returned the original saved response.
+
 ## Rollout and hosted smoke checks
 
 Keep PR #81 in draft until Mahyar confirms `DEPLOY_API` is off, earlier promotions have finished and the dev ledger shows `20261208204001_create_hearing_functions.sql` applied. Keep API promotion paused until the production deployment records the same migration as applied. After promotion, record both stacks' build versions and `/health` results, then test the hearing routes.
