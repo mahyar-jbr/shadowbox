@@ -271,7 +271,7 @@ Mahyar approved the A+ direction ("Ink and paper") and made the design tab the d
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-85 | 🎨 Build design wave 1: every remaining screen and state | L | SB-82 | Dec 15 | Sign-in, My cases, New case, every Evidence and Timeline state, the brief, mic check, every round state (advice line, crisis pause, leave dialog), Between rounds, the pack on the phone and in print, info pages, errors, offline and loading match the studio's wave 1; favicon, app icon and share image ship; before and after shots at 390 and 1440 in each PR |
+| 🔨 | SB-85 | 🎨 Build design wave 1: every remaining screen and state | L | SB-82 | Dec 15 | Sign-in, My cases, New case, every Evidence and Timeline state, the brief, mic check, every round state (advice line, crisis pause, leave dialog), Between rounds, the pack on the phone and in print, info pages, errors, offline and loading match the studio's wave 1; favicon, app icon and share image ship; before and after shots at 390 and 1440 in each PR |
 | ⬜ | SB-86 | 🎨 Build design wave 2: cast, character moments, submission visuals | M | SB-85 | Dec 18 | The recurring cast, character moments per hearing part, the illustrated part track and micro-interactions from wave 2 are live; the Builder Center card, article art and video cards are saved in docs/design/submission/ |
 
 ---
