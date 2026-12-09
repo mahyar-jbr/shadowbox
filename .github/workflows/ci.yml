@@ -191,3 +191,95 @@ jobs:
           mask-aws-account-id: true
       - name: Deploy the web app and migrations to production
         run: aws amplifygen3 deploy -e production --app shadowbox
+
+  # The API Lambdas get new code from main when anything bundled into them changed since
+  # the last successful API deploy: anything but Markdown, docs, web/, infra/, .github/,
+  # migrations, amplify.jsonc and tests. Same idea as deploy-check, with its own record.
+  deploy-api-check:
+    name: Does the API need a deploy?
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      deploy: ${{ steps.check.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          last=""
+          for d in $(gh api "repos/$REPO/deployments?environment=api-production&per_page=30" --jq '.[] | "\(.id):\(.sha)"'); do
+            state=$(gh api "repos/$REPO/deployments/${d%%:*}/statuses?per_page=1" --jq '.[0].state // ""')
+            if [ "$state" = "success" ]; then last=${d#*:}; break; fi
+          done
+          if [ "$EVENT" = "workflow_dispatch" ] || [ -z "$last" ] || ! git cat-file -e "$last^{commit}" 2>/dev/null; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "Deploying: started by hand, or no earlier successful API deploy to compare with."
+            exit 0
+          fi
+          code=$(git diff --name-only "$last" HEAD | grep -v -E '^(.*\.md|docs/.*|web/.*|infra/.*|\.github/.*|migrations/.*|amplify\.jsonc|.*/test/.*|.*\.test\.ts|ai/guard-set/.*|ai/scripts/.*)$' || true)
+          if [ -n "$code" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "Deploying: these changed since the last API deploy ($last):"
+            echo "$code"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "No deploy: nothing bundled into the API changed since $last."
+          fi
+
+  # New code on both API stacks, dev first, after every check above passes. The role can
+  # only update the four functions' code, publish a version and move the live alias
+  # (infra/api-deploy-role.yaml); template and setting changes still go through a
+  # reviewed `sam deploy`. If /health fails, the alias goes back and production is left
+  # alone.
+  deploy-api:
+    name: Deploy the API (dev, then production)
+    needs: [web, ai, api, sample, guard-live, deploy-api-check]
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.ref == 'refs/heads/main' &&
+      vars.DEPLOY_API == 'on' &&
+      needs.deploy-api-check.outputs.deploy == 'true' &&
+      needs.web.result == 'success' && needs.ai.result == 'success' &&
+      needs.api.result == 'success' && needs.sample.result == 'success' &&
+      (needs.guard-live.result == 'success' || vars.GUARD_LIVE != 'on')
+    runs-on: ubuntu-latest
+    environment: api-production
+    concurrency:
+      group: deploy-api
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            ai/package-lock.json
+      - name: Bundle the API
+        env:
+          BUILD_VERSION: ${{ github.sha }}
+        run: |
+          npm ci --prefix ai
+          npm ci --prefix api
+          npm run bundle --prefix api
+          (cd api/dist && zip -qr "$RUNNER_TEMP/api.zip" .)
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_API_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - name: Put the new code on the dev API, then production
+        run: infra/deploy-api-code.sh "$RUNNER_TEMP/api.zip" shadowbox-dev-api shadowbox-api

@@ -1,0 +1,63 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  The role the CI "Deploy the API" job assumes, through GitHub's OIDC, to put new code
+  on the API stacks' Lambdas (shadowbox-dev-api and shadowbox-api): update the code,
+  publish a version and move the live alias. It can't change a stack's template,
+  settings, roles, bucket or anything else; those still go through a reviewed
+  `sam deploy`. Only this repository's `api-production` environment can assume it.
+  Deploy infra/ci-role.yaml first: it creates the OIDC provider.
+
+Parameters:
+  Repository:
+    Type: String
+    Default: mahyar-jbr@107087318/shadowbox@1487377772
+    Description: >-
+      The repository part of GitHub's OIDC subject, in GitHub's immutable form (the
+      owner's and the repository's IDs), as in ci-role.yaml.
+
+Resources:
+  ApiDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: shadowbox-ci-deploy-api
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${Repository}:environment:api-production
+      Policies:
+        - PolicyName: api-code-only
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # Find each stack's two functions and its API address.
+              - Effect: Allow
+                Action:
+                  - cloudformation:DescribeStackResource
+                  - cloudformation:DescribeStacks
+                Resource:
+                  - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/shadowbox-api/*
+                  - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/shadowbox-dev-api/*
+              # New code, a new version, the live alias; nothing else on these functions.
+              - Effect: Allow
+                Action:
+                  - lambda:UpdateFunctionCode
+                  - lambda:PublishVersion
+                  - lambda:GetFunctionConfiguration
+                  - lambda:GetAlias
+                  - lambda:UpdateAlias
+                Resource:
+                  - !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:shadowbox-api-*
+                  - !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:shadowbox-dev-api-*
+
+Outputs:
+  RoleArn:
+    Description: Save as the AWS_API_DEPLOY_ROLE_ARN secret of the api-production environment.
+    Value: !GetAtt ApiDeployRole.Arn
