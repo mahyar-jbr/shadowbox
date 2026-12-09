@@ -66,6 +66,10 @@ aws amplifygen3 db query --app shadowbox --env production \
 
 For the dev app, use `--app shadowbox-dev --env preview`. Until that row exists, every write answers `403`. To change the proof, insert the new hash, deploy the stack with the new proof, then delete the old row.
 
+### Nova's Region
+
+The API calls Nova 2 Lite through the `us.` profile, which keeps prompts in US Regions wherever it's called from. It calls from us-east-1 unless the stack's `NovaRegion` says otherwise (`us-east-1`, `us-east-2` or `us-west-2`, set as `NOVA_REGION` on the Lambda). A new account can get Nova access and quotas in one US Region before another (check with `aws bedrock get-foundation-model-availability --region <r> --model-id amazon.nova-2-lite-v1:0` and the Bedrock quotas in Service Quotas). To switch, add `NovaRegion=<r>` to the `sam deploy` above, update the CI role stack (`ci-role.yaml`, which already allows all three), and set the repo variable for the live guard set: `gh variable set NOVA_REGION --body <r>`.
+
 ### New code from CI
 
 After every check passes on `main`, CI's "Deploy the API" job bundles `api/` and runs `infra/deploy-api-code.sh` on `shadowbox-dev-api`, then `shadowbox-api`. It runs only when something bundled into the API changed since the last successful API deploy, or when "Run workflow" starts it. For each stack it:

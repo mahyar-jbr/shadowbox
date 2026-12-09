@@ -144,3 +144,14 @@ describe("extractJson", () => {
     expect(extractJson(textReply("plain"), "tool")).toBeUndefined();
   });
 });
+
+describe("novaRegion", () => {
+  it("uses a US Region from the setting, and us-east-1 for anything else", async () => {
+    const { novaRegion } = await import("../src/config.ts");
+    expect(novaRegion("us-west-2")).toBe("us-west-2");
+    expect(novaRegion("us-east-2")).toBe("us-east-2");
+    expect(novaRegion(undefined)).toBe("us-east-1");
+    expect(novaRegion("eu-west-1")).toBe("us-east-1");
+    expect(novaRegion("")).toBe("us-east-1");
+  });
+});

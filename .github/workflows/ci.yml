@@ -108,7 +108,10 @@ jobs:
           aws-region: us-east-1
           mask-aws-account-id: true
       - run: npm ci
+      # Which US Region to call Nova from (ai/src/config.ts); us-east-1 when unset.
       - run: npm run guard:live
+        env:
+          NOVA_REGION: ${{ vars.NOVA_REGION }}
 
   # Production deploys only from here: a push to main, after every check above passes
   # (and the live guard set, once it's switched on). Amplify's own deploy-on-push stays
