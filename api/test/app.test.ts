@@ -46,6 +46,18 @@ describe("GET /health", () => {
     }
   });
 
+  it("answers an unexpected error with the web app's message, word for word", async () => {
+    const app = createApp({ version: "v" });
+    app.get("/explode", () => {
+      throw new Error("boom");
+    });
+    const res = await app.request("/explode");
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({
+      error: { code: "server_error", message: "Something went wrong on our side. Try again in a minute." },
+    });
+  });
+
   it("answers unknown paths with the contract's error shape", async () => {
     const res = await createApp({ version: "v" }).request("/nope");
     expect(res.status).toBe(404);

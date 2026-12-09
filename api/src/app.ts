@@ -50,7 +50,7 @@ export function createApp(env: AppEnv, registerLocalRoutes?: (app: Hono) => void
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "That page doesn't exist." } }, 404));
   app.onError((_err, c) =>
-    c.json({ error: { code: "server_error", message: "Something went wrong on our side. Please try again." } }, 500),
+    c.json({ error: { code: "server_error", message: "Something went wrong on our side. Try again in a minute." } }, 500),
   );
   return app;
 }
