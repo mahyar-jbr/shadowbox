@@ -60,7 +60,7 @@ const exhibits: Exhibit[] = [
   { id: "ex-1", number: 1, title: "Text to the property manager", date: "2026-11-03", status: "read", fileUrl: "/sample/exhibit-1.png" },
   { id: "ex-2", number: 2, title: "Reply from the property manager", date: "2026-11-10", status: "read", fileUrl: "/sample/exhibit-2.png" },
   { id: "ex-3", number: 3, title: "Photo of the thermostat", date: "2026-11-12", status: "read", fileUrl: "/sample/exhibit-3.jpg" },
-  { id: "ex-4", number: 4, title: "Follow-up email", date: "2026-11-17", status: "read", fileUrl: "/sample/exhibit-4.png" },
+  { id: "ex-4", number: 4, title: "Follow-up email", date: "2026-11-17", status: "read", fileUrl: "/sample/exhibit-4.pdf" },
   { id: "ex-5", number: 5, title: "City inspection notice", date: "2026-11-24", status: "read", fileUrl: "/sample/exhibit-5.pdf" },
   { id: "ex-6", number: 6, title: "Hydro bill", date: "2026-12-02", status: "read", fileUrl: "/sample/exhibit-6.pdf" },
 ];

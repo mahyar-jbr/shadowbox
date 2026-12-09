@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run && node scripts/check-contrast.mjs",
     "test:watch": "vitest",
+    "thumbs": "node scripts/sample-thumbs.mjs",
     "lint": "eslint ."
   },
   "dependencies": {

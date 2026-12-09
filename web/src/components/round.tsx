@@ -10,7 +10,7 @@ import type { Exhibit, Phase, Speaker, TimelineEvent } from "../../../api/contra
 import { byDay, hearingLine, shortDay } from "../lib/dates";
 import { PHASES, markParts, timecode } from "../lib/hearing";
 import { Button, Spinner } from "./Button";
-import { ExhibitItem, ExhibitList, Stub, docKind } from "./casebits";
+import { ExhibitItem, ExhibitList, Stub, exhibitLook } from "./casebits";
 import { TextField } from "./fields";
 
 const SEATS: Speaker[] = ["other_side", "adjudicator", "user"];
@@ -359,7 +359,7 @@ export function CasePage(props: { hearingDate?: string; today: string; events: T
               <ExhibitItem
                 key={x.id}
                 number={x.number}
-                kind={docKind(x.fileUrl ?? x.title)}
+                {...exhibitLook(x)}
                 title={x.title}
                 meta={x.date ? shortDay(x.date) : undefined}
                 status={{ tone: x.status === "read" ? "done" : "neutral", text: x.status === "read" ? "Read" : "Uploaded" }}

@@ -62,9 +62,12 @@ npm run test:watch   # tests again on every save
 npm run typecheck    # TypeScript, strict
 npm run lint         # ESLint, including the React hooks rules
 npm run build        # production build in web/dist, with the landing page written into index.html
+npm run thumbs       # remakes the sample case's thumbnails; needs pdftoppm and cwebp (brew install poppler webp)
 ```
 
 CI runs lint, tests and the build on every pull request and every push to `main`.
+
+**Sample thumbnails.** Each file in `public/sample/` has a small WebP in `public/sample/thumbs/`: an image scaled down, or a PDF's first page. They are made ahead of time by `npm run thumbs` and committed, so the build needs no PDF tools. A test fails if a sample file changes without them; run `npm run thumbs` and commit what it writes.
 
 **Without JavaScript.** Search bots and AI judges may not run scripts, so the build writes the landing page into `dist/index.html` as plain HTML, and React replaces it when the app starts. The build fails if the headline, "The lines we hold" or the `/sample` link go missing. To see what they see, run `npm run build && npx vite preview`, then `curl -s http://localhost:4173/`.
 

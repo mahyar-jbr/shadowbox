@@ -2,8 +2,9 @@
  * The case's own pieces: the calendar leaf for the hearing day, the case header on a
  * case's cover, and the rows on My cases.
  */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import type { Exhibit } from "../../../api/contract";
 import { ChevronRight } from "lucide-react";
 import { hearingLine, leafParts } from "../lib/dates";
 import { markMove } from "../lib/nav";
@@ -86,11 +87,19 @@ export function CaseList(props: { children: ReactNode }) {
   );
 }
 
-/** A file drawn as what it is: a page of a PDF, or a photo. Decorative; the row's title names the file. */
-export function Doc(props: { kind: "pdf" | "photo" | "screenshot" }) {
+/**
+ * A file drawn as what it is: a page of a PDF, or a photo. With `src`, the file's own picture; if
+ * that doesn't load, the drawing. Decorative either way: the row's title names the file.
+ */
+export function Doc(props: { kind: "pdf" | "photo" | "screenshot"; src?: string }) {
+  const [broken, setBroken] = useState(false);
+  const picture = props.src && !broken;
   return (
-    <span className={`sb-doc sb-doc--${props.kind}`} aria-hidden="true">
+    <span className={`sb-doc sb-doc--${props.kind}${picture ? " sb-doc--picture" : ""}`} aria-hidden="true">
       <span className="sb-doc__page">
+        {picture ? (
+          <img src={props.src} alt="" decoding="async" loading="lazy" onError={() => setBroken(true)} />
+        ) : (
         <svg className="sb-doc__art" viewBox="0 0 40 52" focusable="false">
           {props.kind === "pdf" && (
             <>
@@ -112,6 +121,7 @@ export function Doc(props: { kind: "pdf" | "photo" | "screenshot" }) {
             </>
           )}
         </svg>
+        )}
       </span>
     </span>
   );
@@ -122,10 +132,26 @@ export function docKind(nameOrUrl: string | undefined): "pdf" | "photo" {
   return /\.pdf(\?|$)/i.test(nameOrUrl ?? "") ? "pdf" : nameOrUrl && /\.(jpe?g|png|webp|heic|gif)(\?|$)/i.test(nameOrUrl) ? "photo" : "pdf";
 }
 
+/**
+ * The sample case's files ship with a thumbnail each (scripts/sample-thumbs.mjs): the picture for a
+ * file at `/sample/...`. Files people upload have signed links and keep the drawing.
+ */
+export function sampleThumb(fileUrl: string | undefined): string | undefined {
+  const name = /^\/sample\/(exhibit-\d+)\.(png|jpe?g|pdf)$/i.exec(fileUrl ?? "")?.[1];
+  return name ? `/sample/thumbs/${name}.webp` : undefined;
+}
+
+/** How an exhibit is drawn: its kind, and its own picture when it has one. */
+export function exhibitLook(x: Pick<Exhibit, "fileUrl" | "title">) {
+  return { kind: docKind(x.fileUrl ?? x.title), thumb: sampleThumb(x.fileUrl) };
+}
+
 /** One file in the evidence: the document, its sticker, its status in words, its title and details, and a fix when it failed. */
 export function ExhibitItem(props: {
   number?: number;
   kind: "pdf" | "photo" | "screenshot";
+  /** The file's own picture, if it has one. */
+  thumb?: string;
   title: string;
   meta?: ReactNode;
   status: { tone: "neutral" | "working" | "done" | "alert"; text: string };
@@ -136,7 +162,7 @@ export function ExhibitItem(props: {
 }) {
   return (
     <li className={["sb-file", props.failed && "sb-file--failed", props.fresh && "sb-file--fresh"].filter(Boolean).join(" ")}>
-      <Doc kind={props.kind} />
+      <Doc kind={props.kind} src={props.thumb} />
       <div className="sb-file__body">
         <div className="sb-file__top">
           {props.number !== undefined && <span className="exhibit-tab">Exhibit {props.number}</span>}
