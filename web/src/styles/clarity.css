@@ -37,6 +37,11 @@
     max-width: none;
   }
 
+  /* The footer under Between rounds keeps to the same column. */
+  .shell:has(> .shell__main--flush > .between) > .sb-footer {
+    max-width: 46rem;
+  }
+
   .between > .sb-masthead .sb-masthead__body,
   .between > .page,
   .between > .sb-actionbar {
@@ -70,6 +75,11 @@
 
   .between > .sb-masthead > .sb-appbar,
   .between > .sb-masthead > .sb-masthead__body {
+    max-width: none;
+    padding-inline: max(var(--gutter-wide), (100% - var(--wide-max)) / 2);
+  }
+
+  .shell:has(> .shell__main--flush > .between) > .sb-footer {
     max-width: none;
     padding-inline: max(var(--gutter-wide), (100% - var(--wide-max)) / 2);
   }

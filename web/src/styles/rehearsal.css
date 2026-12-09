@@ -81,6 +81,11 @@
     max-width: none;
   }
 
+  /* The footer under the round keeps to the same column. */
+  .shell:has(> .shell__main--flush > .round) > .sb-footer {
+    max-width: 46rem;
+  }
+
   .round > .sb-masthead .sb-masthead__body,
   .round__page {
     width: 100%;
@@ -108,6 +113,11 @@
   }
 
   .round > .sb-masthead > .sb-appbar {
+    padding-inline: max(var(--gutter-wide), (100% - var(--wide-max)) / 2);
+  }
+
+  .shell:has(> .shell__main--flush > .round) > .sb-footer {
+    max-width: none;
     padding-inline: max(var(--gutter-wide), (100% - var(--wide-max)) / 2);
   }
 
@@ -151,6 +161,7 @@
   .round .sb-now {
     display: grid;
     grid-area: now;
+    max-width: none; /* its rule runs the page's full width; the text keeps its own measure */
     padding: var(--space-4) var(--space-6) var(--space-3);
     box-shadow: inset 0 -1px 0 var(--rule);
   }
@@ -165,12 +176,16 @@
     max-width: none;
   }
 
+  /* A line scrolled up under the line being answered fades out instead of being cut in half.
+     The top padding is as tall as the fade, so nothing fades while the record is at its top. */
   .round__page {
     grid-area: page;
     min-height: 0;
     max-width: none;
     overflow: auto;
-    padding: var(--space-3) var(--space-5) var(--space-5);
+    padding: var(--space-5);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--space-5));
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--space-5));
   }
 
   .round__page .sb-transcript {
