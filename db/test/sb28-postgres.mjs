@@ -130,8 +130,7 @@ before(async () => {
     grant execute on function auth.uid() to anon, authenticated, service_role, sb28_migration_owner;
   `);
   const migrations = (await readdir(schemaDir)).filter((name) => /^\d{14}_\w+\.sql$/.test(name)).sort();
-  assert.equal(migrations.length, 9);
-  const [proofMigration, healthMigration] = migrations.splice(7);
+  const [proofMigration, healthMigration, ...laterMigrations] = migrations.splice(7);
   const reviewMigration = migrations.pop();
   assert.equal(migrations.length, 6);
   assert.match(proofMigration, /_authorize_server_writes\.sql$/);
@@ -163,7 +162,7 @@ before(async () => {
     await tx.query(hardening);
   }), { code: "23514", constraint: "metrics_no_retained_comment" });
   await as("sb28_migration_owner", undefined, (conn) => conn.query(hardening));
-  for (const name of [proofMigration, healthMigration]) {
+  for (const name of [proofMigration, healthMigration, ...laterMigrations]) {
     const sql = await readFile(new URL(name, schemaDir), "utf8");
     await as("sb28_migration_owner", undefined, (conn) => conn.query(sql));
   }

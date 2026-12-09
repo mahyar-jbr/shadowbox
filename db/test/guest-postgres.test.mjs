@@ -1,9 +1,8 @@
 // Run only against a fresh, disposable PostgreSQL 17 cluster. The Amplify
 // roles are local fixtures. Every guest RPC call below runs as service_role.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import { after, before, test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -12,16 +11,14 @@ import seed from "../../sample/seed.json" with { type: "json" };
 
 const socket = process.env.SB29_PG_SOCKET;
 const driver = process.env.SB29_PG_DRIVER;
-const schemaRef = process.env.SB29_SCHEMA_REF;
 if (!socket || !isAbsolute(socket) || !/\/shadowbox-sb29\.[\w]+\/socket$/.test(socket) ||
-  !driver || !isAbsolute(driver) || !schemaRef || !/^[a-f0-9]{40}$/.test(schemaRef)) {
-  throw new Error("Set the disposable PostgreSQL socket, pg driver and SB-28 commit SHA. See db/README.md.");
+  !driver || !isAbsolute(driver)) {
+  throw new Error("Set the disposable PostgreSQL socket and pg driver paths. See db/README.md.");
 }
 const { default: { Pool } } = await import(pathToFileURL(driver));
 const pool = new Pool({ host: socket, database: "postgres", user: "sb29_test_admin", port: 5432, max: 8 });
 const roles = new Set(["anon", "authenticated", "service_role", "sb29_migration_owner"]);
-const repo = new URL("../../", import.meta.url);
-const git = (...args) => execFileSync("git", args, { cwd: repo, encoding: "utf8" });
+const schemaDir = new URL("../../migrations/", import.meta.url);
 const digest = (token) => createHash("sha256").update(token).digest();
 
 async function as(role, sql, params) {
@@ -69,13 +66,10 @@ before(async () => {
     grant usage on schema auth to anon, authenticated, service_role, sb29_migration_owner;
   `);
 
-  const files = git("ls-tree", "-r", "--name-only", schemaRef, "migrations/")
-    .split("\n").filter((path) => /^migrations\/\d{14}_\w+\.sql$/.test(path)).sort();
-  assert.equal(files.length, 9);
-  assert.match(files.at(-1), /_check_database_health\.sql$/);
-  for (const path of files) await as("sb29_migration_owner", git("show", `${schemaRef}:${path}`));
-  const guestMigration = new URL("migrations/20261208203001_create_sample_guest_functions.sql", repo);
-  await as("sb29_migration_owner", await readFile(guestMigration, "utf8"));
+  const files = (await readdir(schemaDir)).filter((name) => /^\d{14}_\w+\.sql$/.test(name)).sort();
+  for (const name of files) {
+    await as("sb29_migration_owner", await readFile(new URL(name, schemaDir), "utf8"));
+  }
 });
 
 after(async () => pool.end());

@@ -16,11 +16,53 @@ The unit tests live in `ai/test/mask.test.ts` so they run in the repository's ex
 
 The real Hono app calls the guest RPCs through the Amplify Data API. Its transport signs each request with SigV4 using the Lambda execution role's credentials and the backend's AWS Region. The route returns the newly generated token with `Cache-Control: no-store`, including on errors. It keeps tokens, digests and Data API error details out of logs. Local scripted mode continues to use its fixture service.
 
-Deploy the verified SB-28 schema before merging SB-29. Coordinate deployment so the SB-29 guest RPC migration is applied on each backend before its Lambda promotes the guest route. The existing Lambda stack grants `amplifygen3:Connect` when its `BackendBranchArn` is configured. Verify that grant for the target backend before checking the deployed guest route. Expired guest credentials fail authorization immediately. Physical cleanup is tracked in SB-56. [SB-28 draft PR](https://github.com/mahyar-jbr/shadowbox/pull/55)
+Expired guest credentials fail authorization immediately. Physical cleanup is tracked in SB-56.
+
+### Deploy the guest route
+
+1. Confirm the SB-28 schema and database-backed API health on dev and production. [SB-28 rollout](https://github.com/mahyar-jbr/shadowbox/actions/runs/48208418811)
+2. Before merging, have Mahyar set `DEPLOY_API=off` and confirm any earlier API promotion has finished. Keep `DEPLOY_PRODUCTION=on`. Confirm the API role on each stack has `amplifygen3:Connect` scoped to its own `BackendBranchArn`.
+3. Apply `20261208203001_create_sample_guest_functions.sql` on `shadowbox-dev` / `preview` through the approved preview deploy. After the approved merge, let production CI apply it on `shadowbox` / `production`. Verify both migration ledgers list the guest migration as applied before either Lambda is promoted.
+4. Have Mahyar re-enable API deployment and run the API workflow for the approved code. Verify the reported build and database health, then run the hosted guest smoke test on both API Function URLs. If the guest smoke fails, have Mahyar stop the rollout or restore the previous live alias.
+
+Set `SB29_API_URL` to the approved stack's `ApiUrl` output and `SB29_BUILD_SHA` to the promoted commit. This smoke test creates one fictional guest case per invocation and prints only status. The smoke test also checks that the returned expiry is within a minute of 24 hours.
+
+```sh
+node --input-type=module - "$SB29_API_URL" "$SB29_BUILD_SHA" <<'JS'
+const [base, build] = process.argv.slice(2);
+if (!/^[0-9a-f]{7,40}$/.test(build) || new URL(base).protocol !== "https:") {
+  throw new Error("Set the hosted API URL and build SHA.");
+}
+const request = (path, method) => fetch(new URL(path, base), {
+  method, redirect: "error", signal: AbortSignal.timeout(20_000),
+});
+const health = await request("/health", "GET");
+if (health.status !== 200) throw new Error("Health check failed.");
+const status = await health.json();
+if (status.ok !== true || status.db !== "ok" || status.version !== build.slice(0, 7)) {
+  throw new Error("The expected build is not healthy.");
+}
+const response = await request("/guest", "POST");
+if (response.status !== 200 || response.headers.get("cache-control") !== "no-store") {
+  throw new Error("POST /guest failed its status or cache check.");
+}
+const guest = await response.json();
+const remainingMs = Date.parse(guest?.expiresAt) - Date.now();
+if (!guest || Object.keys(guest).sort().join(",") !== "expiresAt,guestToken,sampleCaseId" ||
+    typeof guest.guestToken !== "string" || typeof guest.sampleCaseId !== "string" ||
+    typeof guest.expiresAt !== "string" ||
+    !/^[A-Za-z0-9_-]{43}$/.test(guest.guestToken) ||
+    !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(guest.sampleCaseId) ||
+    !Number.isFinite(remainingMs) || Math.abs(remainingMs - 86_400_000) > 60_000) {
+  throw new Error("POST /guest returned an unexpected response.");
+}
+console.log("Hosted POST /guest passed (HTTP 200, no-store, guest contract and 24-hour expiry).");
+JS
+```
 
 ### Verification
 
-Run `node --test db/test/guest.test.ts` for the service tests. The native suite uses PostgreSQL 17, the `pg` Node driver installed outside the repo, and the nine SB-28 SQL files read directly from the verified Git commit. Fetch the SB-28 branch first so the commit is available. The suite creates fixture roles in a fresh cluster and needs no AWS credentials.
+Run `node --test db/test/guest.test.ts` for the service tests. The native suite uses PostgreSQL 17, the `pg` Node driver installed outside the repo, and the checked-out migrations, applied in filename order. The suite creates fixture roles in a fresh cluster and needs no AWS credentials.
 
 ```sh
 sb29_scratch=$(mktemp -d /tmp/shadowbox-sb29.XXXXXX)
@@ -31,11 +73,10 @@ pg_ctl -D "$sb29_scratch/data" -l "$sb29_scratch/postgres.log" \
 trap 'pg_ctl -D "$sb29_scratch/data" -m fast -w stop' EXIT
 SB29_PG_SOCKET="$sb29_scratch/socket" \
   SB29_PG_DRIVER=/absolute/path/to/node_modules/pg/lib/index.js \
-  SB29_SCHEMA_REF=99ff14b78ad9657f695d544d5c5ed2d4793d0458 \
   node --test db/test/guest-postgres.test.mjs
 ```
 
-To exercise the real HTTP route, start a disposable Amplify Gen 3 backend using Finch. Give the disposable project all nine migrations from the verified SB-28 commit and the SB-29 guest migration. Keep those dependency copies outside the working tree. Use the loopback endpoint from the project's `amplify.local.json`. The local emulator accepts fictitious signing credentials.
+To exercise the real HTTP route, start a disposable Amplify Gen 3 backend using Finch with the checked-out migration set. Use the loopback endpoint from the project's `amplify.local.json`. The local emulator accepts fictitious signing credentials.
 
 ```sh
 cd api
