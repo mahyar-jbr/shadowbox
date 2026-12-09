@@ -2,7 +2,7 @@
 
 Every ticket for the current phase: who owns it, what it needs first, and where it stands. For phases and gates, see [ROADMAP.md](ROADMAP.md). For how the parts fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Next gate:** Dec 14, a typed round of the sample case works end to end on the live URL. **On track, with three risks:** the new account's Amplify and Bedrock limits (both at zero until AWS Support enables them; requested Dec 7), the API on Lambda (SB-46), and the backend routes the gate round needs (SB-27 to SB-31).
+> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Gate 1 passed on Dec 9**, five days early: a typed round of the sample case runs on the live URL from the timeline to the replies. **Next:** the before-testers check on Dec 15. **On track, with three risks:** Nova access (our new account's Nova limits are still zero; a smaller request is with AWS, and the app answers from code until then), the score and feedback routes before testers (SB-55), and the design build load (SB-85, SB-86).
 
 **State:** ⬜ To do · 🔨 Doing · 👀 In review · ✅ Done · ⏳ Waiting · 🚫 Blocked
 **🎯 Gate 1 path:** do these first. Everything else can slip into next week without missing the gate.
@@ -59,7 +59,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ✅ | SB-4 | 🎯 Invite Kasra to the repo | S | SB-2 | Dec 7 | Kasra has accepted and can push a `kasra/` branch |
 | ✅ | SB-5 | 🎯 API contract in `api/contract.ts` | M | SB-2, SB-4 | Dec 8 | Version 1 is on `main`: every route, the AI module's exports and `sample/seed.json`, type-checked. Done when Kasra signs off; any change he asks for lands as a pull request |
 | ✅ | SB-6 | Phase 2 backlog | S | none | Dec 12 | Phase 2 tickets here, in the same format. Merged by Dec 15: the Nova guard check, the full guard test set, CI on every pull request, rate limits, the scorer and the Clarity card. No tester session starts until the guard set passes on production |
-| ⬜ | SB-7 | 🎯 Gate 1 check | S | all 🎯 | Dec 14 | A typed round of the sample case runs on the production URL, from timeline to replies; the result is in the ROADMAP status line; a miss is flagged the same day with its cut |
+| ✅ | SB-7 | 🎯 Gate 1 check | S | all 🎯 | Dec 14 | A typed round of the sample case runs on the production URL, from timeline to replies; the result is in the ROADMAP status line; a miss is flagged the same day with its cut |
 | ✅ | SB-36 | Fold the engineer reviews into the backlog and docs | S | SB-2 | Dec 7 | The front-end and AI review changes are in BACKLOG, ARCHITECTURE, ROADMAP and README; the doc checks pass; every diagram renders on GitHub |
 
 ## 📋 Mahyar · Accounts and admin
@@ -107,7 +107,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ✅ | SB-25 | Sign-in and My cases | S | SB-20, SB-32, SB-40 | Dec 13 | Email and password sign-in and sign-out; after sign-in, My cases lists your cases; signed-out users can still open the sample case |
 | ✅ | SB-37 | Info pages | S | SB-20 | Dec 13 | How it works, Free legal help and Privacy pages; copy approved by Mahyar; every legal help link checked |
 | ✅ | SB-38 | Rehearsal extras | S | SB-22 | Dec 13 | Exhibit drawer; in typed mode, a word budget (about 150 words for an answer, 450 for the opening) instead of a clock; pause |
-| ⏳ | SB-39 | 🎯 Wire the front end to the real routes | S | SB-22, SB-29, SB-30, SB-31 | Dec 13 | The sample case runs a typed round on the preview with no stubs, from timeline to replies |
+| ✅ | SB-39 | 🎯 Wire the front end to the real routes | S | SB-22, SB-29, SB-30, SB-31 | Dec 13 | The sample case runs a typed round on the preview with no stubs, from timeline to replies |
 
 ## 🗄️ Kasra · Backend and data
 
@@ -259,7 +259,7 @@ Mahyar's review of the live site: it looks like a phone app on a laptop, and the
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | ✅ | SB-81 | 🎨 A real desktop and tablet layout | L | SB-80 | Dec 12 | From 960 px up, no screen is a phone column in empty space. The landing puts the hearing table beside the headline; the case and the round use the width (for example the timeline or exhibits beside the transcript); forms and info pages sit in a designed layout, not a bare column. Tablet sits in between. Phone stays as it is. Checked at 768, 1024, 1440 and 1920 px |
-| 🔨 | SB-82 | 🎨 Make every screen feel designed | L | SB-81 | Dec 15 | Every screen, not just the landing, uses the design system's covers, illustrations, cards, spacing and motion. How it works, Privacy and Free legal help become visual pages (steps as illustrated cards, the hearing order as a track); sign-in gets a brand panel on desktop; empty states get illustrations. Motion respects reduced motion; contrast and axe stay clean |
+| ✅ | SB-82 | 🎨 Make every screen feel designed | L | SB-81 | Dec 15 | Every screen, not just the landing, uses the design system's covers, illustrations, cards, spacing and motion. How it works, Privacy and Free legal help become visual pages (steps as illustrated cards, the hearing order as a track); sign-in gets a brand panel on desktop; empty states get illustrations. Motion respects reduced motion; contrast and axe stay clean |
 | ✅ | SB-83 | 🎨 The sample case's real files as thumbnails | S | SB-81 | Dec 10 | The sample case's files in `web/public/sample/` show as real thumbnails on the evidence cards and in the round's exhibits: an image's first frame, or a PDF's first page rendered to WebP at build time, with alt text from the exhibit title. Files people upload keep today's icon |
 | ✅ | SB-84 | 🎨 Live smoke test of the sample case | M | none | Dec 13 | A Playwright test in `web/` (separate from the unit tests) takes a `BASE_URL`, opens `/sample`, waits for the timeline, taps Looks right, starts round 1 in typed mode, answers each question with a canned line that has a date and "Exhibit 1", ends the round, checks that the Clarity card shows the caption word for word and opens the hearing pack view. It never creates an account. A CI job runs it against production after each production deploy of the site or the API, reporting without blocking at first, and a manual Run workflow button runs it too. A failure names its step |
 

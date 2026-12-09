@@ -2,7 +2,7 @@
 
 What happens when, who owns it, and whether we're on track. For what Shadowbox is, see [README.md](README.md). For how it's built, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Status (Dec 7, 2026):** Phase 1, setup and skeleton. Next gate: Dec 14, a typed practice round works end to end on the live URL. **On track, with two risks:** our new AWS account and moving the API onto Lambda.
+> **Status (Dec 9, 2026):** Phase 1, setup and skeleton. **Gate 1 passed on Dec 9**, five days early: a typed practice round of the sample case runs on the live URL from the timeline to the replies. Next: the before-testers check on Dec 15. **On track, with two risks:** Nova access on our new AWS account (the app answers from code until it opens), and the score routes before testers.
 
 Everything we build holds to three rules: practice, never advice; clarity, not case strength; private by default. A milestone that breaks one of them isn't done.
 
@@ -103,13 +103,13 @@ These are the big deliverables. Day-to-day tickets are in [BACKLOG.md](BACKLOG.m
 - [x] Shadowbox's own AWS account
 - [x] Amplify skill installed in the AWS Agent Toolkit, proof saved in `docs/proof/`
 - [x] Hackathon Rules read: Canada can enter, and a team of up to 5 shares one entry and one prize
-- [ ] Every "to verify" fact in ARCHITECTURE checked
-- [ ] API contract signed off (`api/contract.ts`), with scripted stubs the front end can build against
-- [ ] Amplify Gen 3 app live, `/health` answering, budget alerts on
-- [ ] Nightly check of health and free-plan usage
-- [ ] Guest token, the sample case and the hearing logic
+- [x] Every "to verify" fact in ARCHITECTURE checked
+- [x] API contract signed off (`api/contract.ts`), with scripted stubs the front end can build against
+- [x] Amplify Gen 3 app live, `/health` answering, budget alerts on
+- [x] Nightly check of health and free-plan usage
+- [x] Guest token, the sample case and the hearing logic
 - [ ] Sign-in, upload to S3 and the evidence reader (may slip into Phase 2 week)
-- [ ] **Gate 1:** a typed round end to end on the live URL
+- [x] **Gate 1:** a typed round end to end on the live URL (passed Dec 9)
 
 **Phase 2: score, guard, voice, pack (Dec 14 to 20)**
 - [ ] By Dec 15: Clarity score card with the caption, the Nova guard check, the 58-prompt guard test set and CI on every pull request, rate limits
