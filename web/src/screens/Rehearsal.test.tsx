@@ -88,6 +88,9 @@ it("on a laptop, shows the line being answered large, and the case beside the re
     expect(within(caseSide).getByRole("heading", { name: "Your timeline" })).toBeTruthy();
     expect(within(caseSide).getAllByRole("listitem").length).toBeGreaterThan(6); // six checked events and the exhibits
     expect(within(caseSide).getByRole("list", { name: "Your exhibits" })).toBeTruthy();
+    // Both pages scroll on their own on a laptop, so the keys can reach them.
+    expect(caseSide.tabIndex).toBe(0);
+    expect(screen.getByRole("region", { name: /^Round \d+$/ }).tabIndex).toBe(0);
   } finally {
     vi.unstubAllGlobals();
   }

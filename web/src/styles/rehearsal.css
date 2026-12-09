@@ -77,11 +77,6 @@
 
 /* Tablet: the cover spans the window, and the record and its dock keep a readable column. */
 @media (min-width: 600px) {
-  .shell__main--flush:has(> .round) {
-    max-width: none;
-  }
-
-  .round > .sb-masthead .sb-masthead__body,
   .round__page {
     width: 100%;
     max-width: 46rem;
@@ -107,8 +102,9 @@
     box-shadow: none;
   }
 
-  .round > .sb-masthead > .sb-appbar {
-    padding-inline: max(var(--gutter-wide), (100% - var(--wide-max)) / 2);
+  /* The stage keeps its readable column over the open binder. */
+  .round > .sb-masthead > .sb-masthead__body {
+    padding-inline: max(var(--gutter-wide), (100% - 46rem) / 2);
   }
 
   .round__spread {
@@ -175,6 +171,12 @@
 
   .round__page .sb-transcript {
     max-width: none;
+  }
+
+  /* The pages scroll inside the binder, so their focus ring is drawn inside them where nothing clips it. */
+  .round__page:focus-visible,
+  .round .sb-casepage:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring));
   }
 
   .round__page .sb-turn__main {

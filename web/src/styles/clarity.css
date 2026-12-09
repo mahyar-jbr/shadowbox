@@ -33,12 +33,6 @@
 
 /* Tablet: the cover spans the window over a readable column. */
 @media (min-width: 600px) {
-  .shell__main--flush:has(> .between) {
-    max-width: none;
-  }
-
-  .between > .sb-masthead .sb-masthead__body,
-  .between > .page,
   .between > .sb-actionbar {
     width: 100%;
     max-width: 46rem;
@@ -66,12 +60,6 @@
     grid-column: full;
     grid-row: 1;
     box-shadow: none;
-  }
-
-  .between > .sb-masthead > .sb-appbar,
-  .between > .sb-masthead > .sb-masthead__body {
-    max-width: none;
-    padding-inline: max(var(--gutter-wide), (100% - var(--wide-max)) / 2);
   }
 
   .between > .sb-masthead > .sb-masthead__body {

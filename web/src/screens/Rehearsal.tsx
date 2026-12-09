@@ -3,7 +3,7 @@
  * and the answer dock (voice or typed). The guard's help and crisis cards arrive in the record.
  * A round that ends goes to Between rounds, which scores it.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, Turn } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
@@ -261,6 +261,7 @@ export function Rehearsal() {
   }, [status]);
 
   const wide = useWide();
+  const roundTitle = useId();
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const crisisRef = useRef<HTMLElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -467,8 +468,14 @@ export function Rehearsal() {
           {wide && lastReply && (status === "active" || status === "sending") && (
             <CurrentLine speaker={lastReply.turn.speaker} text={lastReply.turn.text} />
           )}
-          <div className="round__page">
-            <h1 className="sb-visually-hidden">{`Round ${roundNumber}`}</h1>
+          {/* On a laptop the record scrolls on its own, so it takes keyboard focus to scroll with the keys. */}
+          <div
+            className="round__page"
+            role={wide ? "region" : undefined}
+            aria-labelledby={wide ? roundTitle : undefined}
+            tabIndex={wide ? 0 : undefined}
+          >
+            <h1 id={roundTitle} className="sb-visually-hidden">{`Round ${roundNumber}`}</h1>
             {status === "starting" && items.length === 0 && (
               <p className="loading" role="status">
                 Starting the round…

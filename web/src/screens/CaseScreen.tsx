@@ -8,12 +8,13 @@ import { useCase } from "../api/useCase";
 import { Button, ButtonLink, IconButton } from "../components/Button";
 import { CaseData } from "../components/CaseData";
 import { type AnswerMode, MicSetup, RoundBrief, savedMode } from "../components/BeforeRound";
-import { CaseHeader } from "../components/casebits";
+import { CaseHeader, ExhibitItem, ExhibitList, docKind } from "../components/casebits";
 import { EvidencePanel } from "../components/EvidencePanel";
 import { AppBar, Masthead, TabPanel, Tabs } from "../components/frame";
 import { Notice } from "../components/notices";
 import { Sheet } from "../components/overlays";
 import { Timeline } from "../components/Timeline";
+import { useWide } from "../components/useWide";
 import { todayInToronto } from "../lib/dates";
 import { markMove } from "../lib/nav";
 import { canSpeak, unlockSpeech } from "../voice/voice";
@@ -32,6 +33,7 @@ export function CaseScreen(props: { tab?: CaseTab }) {
   const navigate = useNavigate();
   const { state, reload, replace } = useCase(id);
   const [settings, setSettings] = useState(false);
+  const wide = useWide();
   const isSample = loadGuest()?.sampleCaseId === id;
   const back = isSample ? { label: "Back to the start", to: "/" } : { label: "Back to my cases", to: "/cases" };
 
@@ -104,13 +106,32 @@ export function CaseScreen(props: { tab?: CaseTab }) {
       <TabPanel id={tab}>
         {tab === "evidence" && <EvidencePanel data={c} reload={reload} isSample={isSample} />}
         {tab === "timeline" && (
-          <Timeline
-            caseId={c.id}
-            events={c.timeline}
-            exhibits={exhibits}
-            onSaved={(timeline) => replace((data) => ({ ...data, timeline }))}
-            onApproved={() => open("practice", { checked: true })}
-          />
+          <div className="case-timeline">
+            <Timeline
+              caseId={c.id}
+              events={c.timeline}
+              exhibits={exhibits}
+              onSaved={(timeline) => replace((data) => ({ ...data, timeline }))}
+              onApproved={() => open("practice", { checked: true })}
+            />
+            {/* On a laptop, the exhibits sit beside the timeline, to check each exhibit number against its file. */}
+            {wide && exhibits.length > 0 && (
+              <aside className="case-timeline__exhibits" aria-labelledby="case-exhibits-title">
+                <h2 id="case-exhibits-title">Your exhibits</h2>
+                <ExhibitList label="Your exhibits">
+                  {exhibits.map((x) => (
+                    <ExhibitItem
+                      key={x.id}
+                      number={x.number}
+                      kind={docKind(x.fileUrl ?? x.title)}
+                      title={x.title}
+                      status={{ tone: x.status === "read" ? "done" : "neutral", text: x.status === "read" ? "Read" : "Uploaded" }}
+                    />
+                  ))}
+                </ExhibitList>
+              </aside>
+            )}
+          </div>
         )}
         {tab === "practice" && <PracticePanel c={c} isSample={isSample} />}
       </TabPanel>

@@ -18,7 +18,8 @@
 }
 
 .timeline .sb-timeline,
-.timeline .sb-notice {
+.timeline .sb-notice,
+.timeline .sb-actionbar {
   width: 100%;
 }
 
@@ -212,6 +213,73 @@
   font-size: var(--text-label);
 }
 
+/* Laptop: the case uses the width. Evidence lies out as documents in a grid, each its own sheet;
+   the timeline has the exhibits beside it, to check each exhibit number against its file; and the
+   Rehearse tab puts the brief beside the rounds so far and the hearing pack. */
+@media (min-width: 960px) {
+  /* The hearing day's stub sits at the column's right edge, over the pages it belongs to. */
+  .case .sb-casehead {
+    max-width: none;
+  }
+
+  .evidence .sb-files {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    max-width: none;
+    background: none;
+    box-shadow: none;
+  }
+
+  .evidence .sb-file,
+  .evidence .sb-file + .sb-file {
+    border-radius: var(--radius-card);
+    background: var(--paper);
+    box-shadow: var(--shadow-paper);
+  }
+
+  .case-timeline {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+    gap: var(--space-7);
+  }
+
+  .case-timeline__exhibits {
+    position: sticky;
+    top: var(--space-5);
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .case-timeline__exhibits h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: var(--text-title-3);
+    font-weight: var(--weight-title);
+  }
+
+  .practice {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+    column-gap: var(--space-7);
+  }
+
+  .practice > * {
+    grid-column: 2;
+  }
+
+  .practice > .practice__status {
+    grid-column: 1 / -1;
+  }
+
+  .practice > .sb-brief,
+  .practice > section:first-of-type:not([aria-labelledby="pack-title"]) {
+    grid-column: 1;
+    grid-row: span 3;
+  }
+}
+
 /* Your case data */
 
 .case-data {
@@ -232,6 +300,57 @@
 
 .case-data__status:empty {
   display: none;
+}
+
+/* New case on a laptop: the form is one sheet of paper on the desk, read top to bottom to the consent, and Create my case under it. */
+@media (min-width: 960px) {
+  .new-case {
+    background: var(--shade);
+  }
+
+  .new-case > .page {
+    width: 100%;
+    max-width: 46rem;
+    margin: var(--space-6) auto var(--space-4);
+    padding: var(--space-6) var(--space-7) var(--space-7);
+    border-radius: var(--radius-card);
+    background: var(--paper);
+    box-shadow: var(--shadow-paper);
+  }
+
+  .new-case > .sb-appbar {
+    padding-inline: max(var(--gutter-wide), (100% - 46rem) / 2);
+  }
+
+  .new-case > .sb-actionbar {
+    width: 100%;
+    max-width: 46rem;
+    margin-inline: auto;
+    padding-inline: 0;
+  }
+}
+
+/* My cases on a laptop: each case its own card, two to a row; no cases yet spans the column. */
+@media (min-width: 960px) {
+  .my-cases .sb-cases {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    max-width: none;
+    background: none;
+    box-shadow: none;
+  }
+
+  .my-cases .sb-caserow,
+  .my-cases .sb-caserow + .sb-caserow {
+    border-radius: var(--radius-card);
+    background: var(--paper);
+    box-shadow: var(--shadow-paper);
+  }
+
+  .my-cases .sb-empty {
+    max-width: none;
+  }
 }
 
 .my-cases__deleted {

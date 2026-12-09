@@ -326,7 +326,8 @@ export function CasePage(props: { hearingDate?: string; today: string; events: T
   const titleId = useId();
   const events = byDay(props.events.filter((e) => e.approved));
   return (
-    <aside className="sb-casepage" aria-labelledby={titleId}>
+    // Shown only on a laptop, where it scrolls on its own: focusable, so the keys can scroll it.
+    <aside className="sb-casepage" aria-labelledby={titleId} tabIndex={0}>
       <h2 id={titleId} className="sb-visually-hidden">
         Your case
       </h2>
