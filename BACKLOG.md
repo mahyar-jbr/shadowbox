@@ -248,7 +248,7 @@ The front end moves to the Shadowbox design system: its tokens, the Atkinson Hyp
 | ✅ | SB-77 | 🤖 Canadian spelling in the AI module | S | none | Dec 9 | The guard's copy, the question bank and every other line the AI module says use "practise" as a verb ("Want to keep practising"); the guard tests pass |
 | ✅ | SB-78 | 🎨 Drop the optional survey comment | S | none | Dec 9 | The tester questions no longer ask "Anything else? (optional)"; the mock keeps only the structured answers; `comment` is gone from `FeedbackReq` in `api/contract.ts`, as Kasra agreed; tests pass |
 | ✅ | SB-79 | 🎨 Buttons say what they show | S | none | Dec 10 | Every button and link whose spoken name differs from its visible text contains that text (WCAG 2.5.3), the retry button's "Try again" first; checked on every screen |
-| 🔨 | SB-80 | 🎨 Sign in with Gen 3's own client, in token mode | M | SB-79 | Dec 10 | Sign-up, sign-in and sign-out come from Gen 3's client (`createClient`, token mode, `sessionStorage`) and the API's Bearer token is the session's `access_token`, with no screen changed; on the dev site sign-up, sign-in, sign-out and a signed-in round work in Chrome and Safari, closing the tab signs you out, and no cookie crosses sites; tests pass (D79) |
+| ⏳ | SB-80 | 🎨 Sign in with Gen 3's own client, in token mode | M | SB-79 | Dec 10 | Sign-up, sign-in and sign-out come from Gen 3's client (`createClient`, token mode, `sessionStorage`) and the API's Bearer token is the session's `access_token`, with no screen changed; on the dev site sign-up, sign-in, sign-out and a signed-in round work in Chrome and Safari, closing the tab signs you out, and no cookie crosses sites; tests pass (D79) |
 
 ---
 
