@@ -1,10 +1,13 @@
 // Tests for callNovaJson: success, retry, fallback, logging without text, and the request it builds.
 import type { ConverseCommandInput, ConverseCommandOutput } from "@aws-sdk/client-bedrock-runtime";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { NOVA_MODEL_ID } from "../src/config.ts";
 import type { AiCallLog } from "../src/log.ts";
-import { buildConverseInput, callNovaJson, extractJson, type JsonCallOptions } from "../src/nova.ts";
+import { buildConverseInput, callNovaJson, extractJson, NOVA_PAUSE_MS, resetNovaPause, type JsonCallOptions } from "../src/nova.ts";
+
+// The Nova pause is shared by every call in the module, so each test starts without one.
+beforeEach(() => resetNovaPause());
 
 const Reply = z.object({ text: z.string().min(1), responseId: z.string() });
 type Reply = z.infer<typeof Reply>;
@@ -155,3 +158,55 @@ describe("novaRegion", () => {
     expect(novaRegion("")).toBe("us-east-1");
   });
 });
+
+describe("the Nova pause", () => {
+  const throttle = () => Object.assign(new Error("Too many tokens per day"), { name: "ThrottlingException" });
+
+  it("stops retrying on a throttle, then answers from the fallback at once until the pause ends", async () => {
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, "log").mockImplementation((line: string) => void lines.push(line));
+    let t = 1_000;
+    const now = () => t;
+    const first = setup([throttle()], { now });
+    const res = await callNovaJson(first.options);
+    expect(res).toMatchObject({ ok: false, attempts: 1 });
+    expect(first.calls).toHaveLength(1);
+    expect(first.logs[0]).toMatchObject({ outcome: "fallback", attempts: 1, errorName: "ThrottlingException" });
+    expect(lines.map((l) => JSON.parse(l))).toEqual([{ type: "nova_paused", job: "other_side", errorName: "ThrottlingException", pausedForMs: NOVA_PAUSE_MS }]);
+
+    t += 60_000;
+    const during = setup([toolReply({ text: "x", responseId: "y" })], { now });
+    expect(await callNovaJson(during.options)).toEqual({ value: during.options.fallback, ok: false, attempts: 0 });
+    expect(during.calls).toHaveLength(0);
+    expect(during.logs[0]).toMatchObject({ outcome: "fallback", attempts: 0, errorName: "NovaPaused", latencyMs: 0 });
+
+    t += NOVA_PAUSE_MS;
+    const after = setup([toolReply({ text: "Back again.", responseId: "z" })], { now });
+    expect(await callNovaJson(after.options)).toMatchObject({ ok: true, attempts: 1 });
+    expect(after.calls).toHaveLength(1);
+    spy.mockRestore();
+  });
+
+  it("pauses on 'Operation not allowed' and on access errors, but not on other validation errors", async () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const notAllowed = Object.assign(new Error("Operation not allowed"), { name: "ValidationException" });
+    const a = setup([notAllowed]);
+    expect(await callNovaJson(a.options)).toMatchObject({ attempts: 1 });
+    expect((await callNovaJson(setup([]).options)).attempts).toBe(0);
+
+    resetNovaPause();
+    const denied = Object.assign(new Error("no access"), { name: "AccessDeniedException" });
+    expect(await callNovaJson(setup([denied]).options)).toMatchObject({ attempts: 1 });
+    expect((await callNovaJson(setup([]).options)).attempts).toBe(0);
+
+    resetNovaPause();
+    const badInput = Object.assign(new Error("The model returned an error"), { name: "ValidationException" });
+    const c = setup([badInput, badInput]);
+    expect(await callNovaJson(c.options)).toMatchObject({ ok: false, attempts: 2 });
+    expect(c.calls).toHaveLength(2);
+    const next = setup([toolReply({ text: "Still here.", responseId: "w" })]);
+    expect(await callNovaJson(next.options)).toMatchObject({ ok: true });
+    spy.mockRestore();
+  });
+});
+
