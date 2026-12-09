@@ -1,14 +1,15 @@
 import { createRemoteJWKSet, customFetch, jwtVerify } from "jose";
 import { backendOrigin } from "./data-api.ts";
 
-type UserAuthEnv = { backendUrl?: string; fetch?: typeof fetch };
+type UserAuthEnv = { backendUrl?: string; publishableKey?: string; fetch?: typeof fetch };
 
 /** Verify the Gen 3 access token against keys and claims bound to the configured backend. */
-export function createUserVerifier({ backendUrl, fetch }: UserAuthEnv) {
+export function createUserVerifier({ backendUrl, publishableKey, fetch }: UserAuthEnv) {
   const origin = backendOrigin(backendUrl);
-  const keys = origin && createRemoteJWKSet(new URL("/auth/jwks", origin), {
+  const keys = origin && publishableKey && createRemoteJWKSet(new URL("/auth/jwks", origin), {
     [customFetch]: fetch,
     timeoutDuration: 5000,
+    headers: { apikey: publishableKey },
   });
   return async (authorization: string): Promise<{ jwt: string; userId: string } | null> => {
     if (!origin || !keys || authorization.length > 8192) return null;

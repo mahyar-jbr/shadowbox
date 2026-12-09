@@ -20,7 +20,7 @@ async function sign(options: { issuer?: string; audience?: string; subject?: str
     .sign(options.forged ? wrongKey.privateKey : signingKey.privateKey);
 }
 
-function appFixture(env: { writeProof?: string; backendUrl?: string } = {}) {
+function appFixture(env: { writeProof?: string; backendUrl?: string; publishableKey?: string } = {}) {
   const send = vi.fn<typeof fetch>().mockImplementation(async (target) => {
     if (String(target).endsWith("/auth/jwks")) return Response.json({ keys: [jwk] });
     if (String(target).endsWith("/rest/rpc/read_case_snapshot")) return Response.json(null);
@@ -47,6 +47,9 @@ describe("case routes", () => {
     expect(saved.headers.get("cache-control")).toBe("no-store");
     expect(send).toHaveBeenCalledTimes(3);
     expect(String(send.mock.calls[0][0])).toBe(backendUrl + "/auth/jwks");
+    const jwksHeaders = new Headers(send.mock.calls[0][1]?.headers);
+    expect(jwksHeaders.get("apikey")).toBe("public-fixture");
+    expect(jwksHeaders.get("authorization")).toBeNull();
     const [readUrl, read] = send.mock.calls[1];
     expect(String(readUrl)).toBe(backendUrl + "/rest/rpc/read_case_snapshot");
     expect(JSON.parse(String(read?.body))).toEqual({ case_id: caseId });
@@ -90,6 +93,9 @@ describe("case routes", () => {
     const misconfigured = appFixture({ backendUrl: "http://backend.example" });
     expect((await misconfigured.app.request(path, { headers })).status).toBe(401);
     expect(misconfigured.send).not.toHaveBeenCalled();
+    const missingKey = appFixture({ publishableKey: undefined });
+    expect((await missingKey.app.request(path, { headers })).status).toBe(401);
+    expect(missingKey.send).not.toHaveBeenCalled();
     const { app, send } = appFixture();
     const denied = await app.request(path + "/timeline", { method: "PUT", headers, body: '{"events":[]}' });
     expect(denied.status).toBe(403);
