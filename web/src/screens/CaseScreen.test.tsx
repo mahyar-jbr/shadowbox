@@ -68,7 +68,8 @@ it("saves the timeline with Looks right, then opens Rehearse and offers practice
   await userEvent.click(await screen.findByRole("button", { name: "Looks right" }));
   expect(await screen.findByText("Timeline saved. You can start practising.")).toBeTruthy();
   expect(screen.getByRole("tab", { name: "Rehearse" }).getAttribute("aria-selected")).toBe("true");
-  expect(document.activeElement?.textContent).toBe("Timeline saved. You can start practising.");
+  // Focus moves in an effect just after the message appears, so wait for it rather than race it.
+  await vi.waitFor(() => expect(document.activeElement?.textContent).toBe("Timeline saved. You can start practising."));
   await userEvent.click(screen.getByRole("tab", { name: "Timeline" }));
   expect(await screen.findByText("Your timeline is checked.")).toBeTruthy();
   expect(screen.queryByText("To check")).toBeNull();
