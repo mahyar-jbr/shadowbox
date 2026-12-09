@@ -71,8 +71,8 @@ before(async () => {
 
   const files = git("ls-tree", "-r", "--name-only", schemaRef, "migrations/")
     .split("\n").filter((path) => /^migrations\/\d{14}_\w+\.sql$/.test(path)).sort();
-  assert.equal(files.length, 7);
-  assert.match(files.at(-1), /_enforce_server_write_boundaries\.sql$/);
+  assert.equal(files.length, 9);
+  assert.match(files.at(-1), /_check_database_health\.sql$/);
   for (const path of files) await as("sb29_migration_owner", git("show", `${schemaRef}:${path}`));
   const guestMigration = new URL("migrations/20261208203001_create_sample_guest_functions.sql", repo);
   await as("sb29_migration_owner", await readFile(guestMigration, "utf8"));
