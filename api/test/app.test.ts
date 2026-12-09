@@ -1,6 +1,6 @@
 // Tests for the API app: /health against a reachable, failing or missing backend, and unknown paths.
 import { describe, expect, it } from "vitest";
-import { createApp } from "../src/app.ts";
+import { createApp, envFromProcess } from "../src/app.ts";
 
 const reply = (status: number) => (async () => new Response("{}", { status })) as unknown as typeof fetch;
 
@@ -42,5 +42,23 @@ describe("GET /health", () => {
     const res = await createApp({ version: "v" }).request("/nope");
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: { code: "not_found", message: "That page doesn't exist." } });
+  });
+});
+
+describe("envFromProcess", () => {
+  it("names the bundle's commit before the stack's APP_VERSION", () => {
+    const saved = { BUILD_VERSION: process.env.BUILD_VERSION, APP_VERSION: process.env.APP_VERSION };
+    try {
+      process.env.APP_VERSION = "stack01";
+      delete process.env.BUILD_VERSION;
+      expect(envFromProcess().version).toBe("stack01");
+      process.env.BUILD_VERSION = "bundle1";
+      expect(envFromProcess().version).toBe("bundle1");
+    } finally {
+      for (const [k, v] of Object.entries(saved)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
   });
 });

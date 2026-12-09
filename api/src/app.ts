@@ -54,6 +54,7 @@ export function envFromProcess(): AppEnv {
   return {
     backendUrl: process.env.AMPLIFY_BACKEND_URL,
     publishableKey: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
-    version: process.env.APP_VERSION ?? "dev",
+    // The bundle's own commit first; the stack's APP_VERSION is set only by `sam deploy`.
+    version: process.env.BUILD_VERSION || process.env.APP_VERSION || "dev",
   };
 }
