@@ -25,9 +25,9 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 | ☁️ Hosting | Mahyar | 7 | 6 | 5 of 7 |
 | 🤖 AI | Mahyar | 7 | 6 | 4 of 7 |
 | 🎨 Front end | Mahyar | 10 | 5 | 9 of 10 |
-| 🗄️ Backend and data | Kasra | 9 | 6 | 2 of 9 |
+| 🗄️ Backend and data | Kasra | 9 | 6 | 3 of 9 |
 | 📣 Sample files and testers | Kasra | 2 | 0 | 1 of 2 |
-| **Total** | | **46** | **30** | **30 of 46** |
+| **Total** | | **46** | **30** | **31 of 46** |
 
 ## Who waits on whom
 
@@ -115,7 +115,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 |---|---|---|---|---|---|---|
 | ✅ | SB-26 | 🎯 Masking module | S | SB-4 | Dec 9 | SIN-like, card-like (Luhn) and bank-account-like numbers become `[hidden]`; unit tests for each, and for phone numbers and dates that must stay |
 | ✅ | SB-27 | 🎯 Scripted route stubs | M | SB-5 | Dec 9 | The Hono app serves all 16 contract routes over loopback in explicit local mode. Scripted turns support advice and crisis referrals, two replies on turn 2, `roundDone` on turn 5, and `X-Guest-Token`. The Lambda bundle excludes the local stubs. |
-| 🔨 | SB-28 | 🎯 Postgres tables and real `/health` | S | SB-5, SB-11 | Migrations in `migrations/` create cases, exhibits, events, rounds, turns (with `question_id`) and metrics as signed off in SB-5, each with its own grants and row-level security policies, and run on deploy in the dev and production apps; a database dump before any destructive one; `/health` returns the version and a real database check |
+| ✅ | SB-28 | 🎯 Postgres tables and real `/health` | S | SB-5, SB-11 | Dec 10 | Migrations in `migrations/` create cases, exhibits, events, rounds, turns (with `question_id`) and metrics as signed off in SB-5, each with its own grants and row-level security policies, and run on deploy in the dev and production apps; a database dump before any destructive one; `/health` returns the version and a real database check |
 | 🔨 | SB-29 | 🎯 Guest mode and the sample case | M | SB-28, SB-42 | Dec 11 | `POST /guest` returns a token and the guest's own copy of the sample case's rows from `sample/seed.json`, never copies of files; events start unapproved; guest rows are written with the Data API's service role and an explicit guest check, and set to delete after 24 hours |
 | 🔨 | SB-30 | 🎯 Read a case and save its timeline | S | SB-28 | Dec 11 | `GET /cases/:id` and `PUT /cases/:id/timeline`, through the Data API as the signed-in user, so row-level security checks ownership (guests: service role plus an explicit guest check) |
 | ⬜ | SB-31 | 🎯 Rounds and turns | M | SB-14, SB-26, SB-28 | Dec 11 | `POST /rounds` and `POST /turn` call `ai.openRound` and `ai.turn` (canned until SB-43 and SB-17 land), mask and save turns with their question IDs, and return `replies`; `clientTurnId` makes a retry safe; no approved events gives `invalid_input`; 5 rounds per guest token |
