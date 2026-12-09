@@ -746,135 +746,119 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-masthead .sb-casehead__kind { color: var(--cover-soft); }
 .sb-masthead .sb-casehead__date { color: var(--on-cover); }
 
-/* ---------- The hearing table: placards on a long table, the speaker lit ---------- */
+/* ---------- The hearing room: drawn from your seat, the speaker lit ---------- */
 
-.sb-room { position: relative; padding-top: var(--space-2); }
-.sb-room__seats {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.15fr) minmax(0, 0.75fr);
-  align-items: end;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0 var(--space-1);
-  list-style: none;
-}
-.sb-seat { position: relative; display: grid; justify-items: center; gap: 6px; min-width: 0; }
-.sb-seat--adjudicator { padding-bottom: 9px; }
-/* The adjudicator sits on a dais, a step above the table */
-.sb-seat--adjudicator::before {
-  content: "";
-  position: absolute;
-  left: -7%; right: -7%;
-  bottom: 0;
-  height: 9px;
-  border-radius: 3px 3px 0 0;
-  background: var(--cover-raise);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-.sb-seat__card {
-  position: relative;
-  z-index: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 2.375rem;
-  padding: 6px 10px 7px;
-  color: var(--cover-soft);
-  font-size: 0.9375rem;
-  line-height: 1.25rem;
-  white-space: nowrap;
-  font-weight: 640;
-  text-align: center;
-  overflow-wrap: anywhere;
-  transition: color var(--duration-state, 200ms) var(--ease-out, ease-out);
-}
-/* The placard: a tent card, narrower at the top */
-.sb-seat__card::before,
-.sb-seat__card::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out);
-}
-.sb-seat__card::before { inset: 0; background: linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0)) var(--cover-raise); }
-.sb-seat__card::after { inset: 0; background: transparent; }
-.sb-seat--on .sb-seat__card { color: var(--cover); }
-.sb-seat--on .sb-seat__card::before { background: linear-gradient(#ffffff, var(--on-cover)); }
-/* The other side's placard is outlined, as its nameplate is */
-.sb-seat--other_side.sb-seat--on .sb-seat__card { color: var(--on-cover); }
-.sb-seat--other_side.sb-seat--on .sb-seat__card::after { inset: 2px; background: var(--cover-raise); }
-.sb-seat--user.sb-seat--on .sb-seat__card { color: var(--cover); }
-.sb-seat--user.sb-seat--on .sb-seat__card::before { background: var(--you-on-cover); }
-/* A pool of light on the table under whoever is speaking */
-.sb-seat::after {
-  content: "";
-  position: absolute;
-  left: -15%; right: -15%;
-  bottom: -12px;
-  height: 20px;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.22), transparent);
-  opacity: 0;
-  transition: opacity 300ms var(--ease-out, ease-out);
-  pointer-events: none;
-}
-.sb-seat--on::after { opacity: 1; }
-.sb-seat--user::after { background: radial-gradient(closest-side, rgba(169, 187, 255, 0.32), transparent); }
-.sb-seat__voice { display: flex; align-items: flex-end; gap: 3px; height: 14px; opacity: 0; transition: opacity var(--duration-state, 200ms) var(--ease-out, ease-out); }
-.sb-seat__voice span { width: 3px; height: 100%; border-radius: 2px; background: var(--on-cover); transform: scaleY(0.3); transform-origin: bottom; }
-.sb-seat--user .sb-seat__voice span { background: var(--you-on-cover); }
-.sb-seat--on .sb-seat__voice { opacity: 1; }
-.sb-seat--on .sb-seat__voice span { animation: sb-eq 900ms var(--ease-in-out, ease-in-out) infinite; }
-.sb-seat--on .sb-seat__voice span:nth-child(2) { animation-delay: -240ms; }
-.sb-seat--on .sb-seat__voice span:nth-child(3) { animation-delay: -520ms; }
-.sb-seat--on .sb-seat__voice span:nth-child(4) { animation-delay: -760ms; }
-/* The table's front edge, with the adjudicator's dais raised in the middle */
-.sb-room__table {
+.sb-room { position: relative; }
+/* Same-size drawings stacked in one 2:1 box: the room, a light, the rep, the adjudicator, then you. */
+.sb-room__art {
   position: relative;
   display: block;
-  height: 10px;
-  margin: 0 calc(var(--space-4) * -1);
-  background: linear-gradient(var(--cover-raise), var(--cover));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  border-radius: var(--radius-chip);
+  background: #f1f0eb; /* the room's wall, under the drawings while they load */
 }
+.sb-room__art > img,
+.sb-room__light { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sb-room__seat { transition: opacity 300ms var(--ease-out); }
+.sb-room__face--speaking { opacity: 0; }
+/* The speaker shows their speaking face at full strength; everyone else dims a little. */
+.sb-room[data-speaking="adjudicator"] .sb-room__seat--adjudicator,
+.sb-room[data-speaking="other"] .sb-room__seat--other { opacity: 0; }
+.sb-room[data-speaking="adjudicator"] .sb-room__seat--adjudicator.sb-room__face--speaking,
+.sb-room[data-speaking="other"] .sb-room__seat--other.sb-room__face--speaking { opacity: 1; }
+.sb-room[data-speaking="adjudicator"] :is(.sb-room__seat--other:not(.sb-room__face--speaking), .sb-room__seat--you),
+.sb-room[data-speaking="other"] :is(.sb-room__seat--adjudicator:not(.sb-room__face--speaking), .sb-room__seat--you),
+.sb-room[data-speaking="you"] :is(.sb-room__seat--adjudicator, .sb-room__seat--other):not(.sb-room__face--speaking) { opacity: 0.62; }
+/* A pool of light opens over whoever is speaking */
+.sb-room__light {
+  background: radial-gradient(
+    ellipse var(--sb-light-w, 30%) var(--sb-light-h, 42%) at var(--sb-light-x, 50%) var(--sb-light-y, 40%),
+    rgba(255, 255, 255, 0.95),
+    rgba(255, 255, 255, 0) 72%
+  );
+  opacity: 0;
+  transition: opacity 300ms var(--ease-out);
+}
+.sb-room[data-speaking="adjudicator"] .sb-room__light { --sb-light-x: 50%; --sb-light-y: 36%; opacity: 1; }
+.sb-room[data-speaking="other"] .sb-room__light { --sb-light-x: 16%; --sb-light-y: 48%; --sb-light-w: 22%; --sb-light-h: 36%; opacity: 1; }
+.sb-room[data-speaking="you"] .sb-room__light { --sb-light-x: 84%; --sb-light-y: 82%; --sb-light-w: 34%; --sb-light-h: 40%; opacity: 1; }
+/* Placards are text laid over the drawing: solid ink, outlined, solid blue, as the nameplates are */
+.sb-room__placard,
+.sb-room__voice { position: absolute; font: 700 clamp(11px, 2.1cqw, 17px) / 1 var(--font-sans); }
+.sb-room__placard {
+  padding: 0.5em 0.95em 0.55em;
+  white-space: nowrap;
+  isolation: isolate;
+  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
+  transform: translate(-50%, -100%);
+  transition: opacity 300ms var(--ease-out);
+}
+.sb-room__placard--adjudicator { left: 50%; top: 49%; background: var(--ink); color: var(--paper); }
+.sb-room__placard--other { left: 16.3%; top: 60.6%; background: var(--ink-soft); color: var(--ink-soft); }
+.sb-room__placard--other::before {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  background: var(--paper);
+  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
+}
+.sb-room__placard--you { left: 45.6%; top: 86%; background: var(--you); color: var(--paper); }
+.sb-room:not([data-speaking="none"]) .sb-room__placard { opacity: 0.72; }
+.sb-room[data-speaking="adjudicator"] .sb-room__placard--adjudicator,
+.sb-room[data-speaking="other"] .sb-room__placard--other,
+.sb-room[data-speaking="you"] .sb-room__placard--you { opacity: 1; }
+/* Voice bars over the speaker's placard; they move only while a voice plays */
+.sb-room__voice { display: none; align-items: flex-end; gap: 0.22em; height: 1.1em; transform: translate(-50%, calc(-100% - 2.4em)); }
+.sb-room__voice span { width: 0.22em; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.7); transform-origin: 50% 100%; }
+.sb-room[data-voice="on"] .sb-room__voice span { animation: sb-eq 900ms var(--ease-in-out) infinite; }
+.sb-room__voice span:nth-child(2) { animation-delay: -300ms; }
+.sb-room__voice span:nth-child(3) { animation-delay: -600ms; }
+.sb-room__voice span:nth-child(4) { animation-delay: -150ms; }
+.sb-room[data-speaking="adjudicator"] .sb-room__voice { display: flex; left: 50%; top: 49%; color: var(--ink); }
+.sb-room[data-speaking="other"] .sb-room__voice { display: flex; left: 16.3%; top: 60.6%; color: var(--ink-soft); }
+.sb-room[data-speaking="you"] .sb-room__voice { display: flex; left: 45.6%; top: 86%; color: var(--you); }
 
 
-/* ---------- Phase track ---------- */
+/* ---------- The parts of the hearing ---------- */
 
-.sb-phases { max-width: var(--page-max); }
-.sb-phases__now {
+/* On a page: a list, the done parts ticked and the current one filled */
+.sb-phases__title { margin: 0 0 var(--space-2); font-size: var(--text-label); line-height: 1.375rem; color: var(--ink-soft); }
+.sb-phases__parts { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sb-phases__part {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 var(--space-3);
-  margin: 0 0 var(--space-2);
-}
-.sb-phases__current { font-size: 1rem; line-height: 1.375rem; font-weight: 640; color: var(--ink); }
-.sb-phases__count { font-weight: 400; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.sb-phases__next { font-size: 1rem; line-height: 1.375rem; color: var(--ink-soft); }
-.sb-phases__track {
-  display: grid;
-  grid-template-columns: repeat(var(--sb-phase-count, 6), 1fr);
-  gap: 3px;
   align-items: center;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: var(--space-2);
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  font-weight: 640;
+  color: var(--ink-soft);
+  box-shadow: inset 0 0 0 1px var(--rule);
 }
-.sb-phases__step {
-  height: 6px;
-  border-radius: 1px;
-  box-shadow: inset 0 0 0 1.5px var(--rule-strong);
-  transition: background-color 280ms var(--ease-out, ease-out), height 280ms var(--ease-out, ease-out), box-shadow 280ms var(--ease-out, ease-out);
+.sb-phases__part .sb-icon { width: 16px; height: 16px; flex: none; }
+.sb-phases__part--done { color: var(--ink); background: var(--shade); box-shadow: none; }
+.sb-phases__part--current { color: var(--paper); background: var(--ink); box-shadow: none; }
+/* On a cover: chips for the current part and what comes next */
+.sb-masthead .sb-phases { margin-top: var(--space-3); }
+.sb-masthead .sb-phases__title { display: none; }
+.sb-masthead .sb-phases__parts { display: flex; overflow: hidden; }
+.sb-masthead .sb-phases__part {
+  flex: none;
+  padding: 7px 12px;
+  border-radius: var(--radius-round);
+  font-size: 0.875rem;
+  line-height: 1rem;
+  color: var(--cover-soft);
+  background: var(--cover-raise);
+  box-shadow: none;
 }
-.sb-phases__step:first-child { border-top-left-radius: var(--radius-round); border-bottom-left-radius: var(--radius-round); }
-.sb-phases__step:last-child { border-top-right-radius: var(--radius-round); border-bottom-right-radius: var(--radius-round); }
-.sb-phases__step--done { background: var(--rule-strong); box-shadow: none; }
-.sb-phases__step--current { height: 12px; background: var(--ink); box-shadow: none; }
+.sb-masthead .sb-phases__part--done { display: none; }
+.sb-masthead .sb-phases__part--current { color: var(--ink); background: var(--on-cover); }
 
 
 /* ---------- Transcript and turns: a hearing record ---------- */
@@ -1067,12 +1051,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-mic:disabled { background-color: var(--shade); background-image: none; color: var(--ink-soft); box-shadow: 0 0 0 7px var(--shade), 0 0 0 8px var(--rule); cursor: default; }
 
 
-/* ---------- On a laptop: the line now being answered, and the case's own page ---------- */
-
-/* The newest question, large, like a caption above the record */
-.sb-now { display: grid; gap: var(--space-1); margin: 0; }
-.sb-now__who { font-size: var(--text-label); line-height: 1.5rem; font-weight: var(--weight-strong); color: var(--ink-soft); }
-.sb-now__text { max-width: 46rem; font-size: clamp(1.375rem, 1.7vw, 1.75rem); line-height: 1.35; font-weight: var(--weight-strong); color: var(--ink); text-wrap: balance; }
+/* ---------- On a laptop: the case's own page ---------- */
 
 /* The binder's left page: the hearing day, the checked timeline and the exhibits */
 .sb-casepage { display: grid; align-content: start; gap: var(--space-3); }
@@ -1080,9 +1059,9 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-casepage__day p { margin: 0; font-weight: var(--weight-strong); }
 .sb-casepage__title { margin: var(--space-3) 0 0; font-family: var(--font-serif); font-size: var(--text-title-3); line-height: 1.75rem; font-weight: 600; }
 .sb-casepage__events { display: grid; margin: 0; padding: 0; list-style: none; }
-.sb-casepage__events li { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); column-gap: var(--space-3); padding: var(--space-2) 0; font-size: var(--text-label); line-height: 1.45; box-shadow: inset 0 -1px 0 var(--rule); }
+.sb-casepage__events li { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr) auto; align-items: start; column-gap: var(--space-3); padding: var(--space-2) 0; font-size: var(--text-label); line-height: 1.45; box-shadow: inset 0 -1px 0 var(--rule); }
 .sb-casepage__events time { padding-top: 1px; font-size: var(--text-fine); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.sb-casepage__exhibit { grid-column: 2; font-size: var(--text-fine); color: var(--ink-soft); }
+.sb-casepage__exhibit { grid-column: 3; }
 
 
 /* ---------- Round brief ---------- */
@@ -1121,12 +1100,6 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-miccheck__heard .sb-icon { width: var(--icon-md); height: var(--icon-md); }
 .sb-miccheck__fine { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
 .sb-miccheck__actions { display: grid; justify-items: center; gap: var(--space-2); margin-top: var(--space-1); }
-
-.sb-masthead .sb-phases__current { color: var(--on-cover); }
-.sb-masthead .sb-phases__count, .sb-masthead .sb-phases__next { color: var(--cover-soft); }
-.sb-masthead .sb-phases__step { box-shadow: inset 0 0 0 1.5px var(--cover-rule); }
-.sb-masthead .sb-phases__step--done { background: var(--cover-soft); box-shadow: none; }
-.sb-masthead .sb-phases__step--current { background: var(--on-cover); box-shadow: none; }
 
 /* ---------- Clarity card and its ruler ---------- */
 
@@ -1246,8 +1219,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   .sb-btn__label--swap, .sb-dock__body, .sb-tabpanel, .sb-file--fresh, .sb-notice--fresh { animation: sb-fade 160ms ease both; }
   .sb-btn:active:not(:disabled), .sb-mic:active:not(:disabled), .sb-dock__tool:active:not(:disabled) { transform: none; }
   .sb-mic[data-state="listening"]::after { animation: none; opacity: 0.45; }
-  .sb-eq span, .sb-seat--on .sb-seat__voice span { animation: none; transform: scaleY(0.7); }
-  .sb-seat::after, .sb-seat__card, .sb-seat__card::before { transition: none; }
+  .sb-eq span, .sb-room[data-voice="on"] .sb-room__voice span { animation: none; transform: scaleY(0.7); }
+  .sb-room__seat, .sb-room__light, .sb-room__placard { transition-duration: 150ms; }
   .sb-turn__caret { animation: none; }
   .sb-turn--fresh { animation: sb-fade 160ms ease both; }
   .sb-clarity--reveal .sb-clarity__figure, .sb-clarity--reveal .sb-clarity__caption { animation: sb-fade 160ms ease both; }

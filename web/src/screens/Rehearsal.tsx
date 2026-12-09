@@ -14,7 +14,7 @@ import { type AnswerMode, savedMode } from "../components/BeforeRound";
 import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Button";
 import { ExhibitItem, ExhibitList, exhibitLook } from "../components/casebits";
 import { AppBar, Masthead } from "../components/frame";
-import { AnswerDock, CasePage, CurrentLine, HearingTable, PhaseTrack, Transcript, Turn as TurnEntry } from "../components/round";
+import { AnswerDock, CasePage, HearingRoom, PhaseTrack, Transcript, Turn as TurnEntry } from "../components/round";
 import { useWide } from "../components/useWide";
 import { Checkbox } from "../components/fields";
 import { Notice } from "../components/notices";
@@ -423,8 +423,6 @@ export function Rehearsal() {
 
   const firstAdjudicatorKey = items.find((it) => "turn" in it && it.turn.speaker === "adjudicator")?.key;
   const lastUserItem = [...items].reverse().find((it) => "turn" in it && it.turn.speaker === "user");
-  // The line now being answered: the newest reply from the adjudicator or the other side.
-  const lastReply = [...items].reverse().find((it): it is Item & { turn: Turn } => "turn" in it && it.turn.speaker !== "user");
   const lastCrisisItem = [...items].reverse().find((it) => "referral" in it && it.referral.kind === "crisis");
 
   const crisis = status === "paused" && crisisOpen;
@@ -432,6 +430,13 @@ export function Rehearsal() {
   const speakingTurn = items.find((it) => it.key === speakingKey);
   const lit = crisis ? null : listening ? "user" : speakingTurn && "turn" in speakingTurn ? speakingTurn.turn.speaker : null;
   const dockState = status === "sending" ? "waiting" : listening ? "listening" : speakingKey ? "speaking" : "ready";
+  // The room and the parts of the hearing: in the cover on a phone, at the top of the right page on a laptop.
+  const stage = (
+    <>
+      <HearingRoom speaking={lit} listening={listening} voice={lit !== null} />
+      {status !== "starting" && status !== "failed" && !crisis && <PhaseTrack phase={phase} />}
+    </>
+  );
   const roundNumber = caseState.status === "ready" ? caseState.data.rounds.filter((r) => r.id !== roundId).length + 1 : 1;
   const caseTitle = caseState.status === "ready" ? caseState.data.title : "";
   const back = () => {
@@ -458,16 +463,13 @@ export function Rehearsal() {
           />
         }
       >
-        <HearingTable speaking={lit} listening={listening} />
-        {status !== "starting" && status !== "failed" && !crisis && <PhaseTrack phase={phase} />}
+        {wide ? null : stage}
       </Masthead>
 
       {/* On a laptop the binder lies open: this page holds the record and the dock, the case's page sits beside it. */}
       <div className="round__spread">
         <div className="round__main">
-          {wide && lastReply && (status === "active" || status === "sending") && (
-            <CurrentLine speaker={lastReply.turn.speaker} text={lastReply.turn.text} />
-          )}
+          {wide && <div className="round__top">{stage}</div>}
           {/* On a laptop the record scrolls on its own, so it takes keyboard focus to scroll with the keys. */}
           <div
             className="round__page"

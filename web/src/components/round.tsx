@@ -1,11 +1,11 @@
 /**
- * The round's own pieces: the hearing table on the cover (who is speaking), the part track,
- * the record (each turn with its timecode, nameplate and words, the person's dates and
- * exhibits marked), and the answer dock with the mic set in a well, or typing. On a laptop,
- * also the line now being answered, large above the record, and the case's own page beside it.
+ * The round's own pieces: the hearing room (who is speaking), the parts of the hearing, the
+ * record (each turn with its timecode, nameplate and words, the person's dates and exhibits
+ * marked), and the answer dock with the mic set in a well, or typing. On a laptop, also the
+ * case's own page beside it.
  */
-import { useId, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import { Keyboard, Mic, MicOff, SkipForward, Square } from "lucide-react";
+import { useId, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { Check, Keyboard, Mic, MicOff, SkipForward, Square } from "lucide-react";
 import type { Exhibit, Phase, Speaker, TimelineEvent } from "../../../api/contract";
 import { byDay, hearingLine, shortDay } from "../lib/dates";
 import { PHASES, markParts, timecode } from "../lib/hearing";
@@ -16,35 +16,55 @@ import { TextField } from "./fields";
 const SEATS: Speaker[] = ["other_side", "adjudicator", "user"];
 const SEAT_NAMES: Record<Speaker, string> = { adjudicator: "Adjudicator", other_side: "Landlord's rep", user: "You" };
 const SPEAKER_NAMES: Record<Speaker, string> = { adjudicator: "Adjudicator", other_side: "Landlord's representative", user: "You" };
+/** Each speaker's place in the room's drawings. */
+const ROOM_SEAT: Record<Speaker, "adjudicator" | "other" | "you"> = { adjudicator: "adjudicator", other_side: "other", user: "you" };
+
+/** Who is speaking, in words: the room's name and its live region both say it. */
+function whoSpeaks(on: Speaker | null, listening: boolean): string {
+  if (on === "user") return listening ? "You're answering." : "Your turn to answer.";
+  if (on === "adjudicator") return "The adjudicator is speaking.";
+  if (on === "other_side") return "The landlord's rep is speaking.";
+  return "";
+}
 
 /**
- * Three placards on a long table: the landlord's representative, the adjudicator on a dais,
- * and you. Whoever is speaking is lit, and a polite live region says it in words.
+ * The hearing room from your seat: the adjudicator at a raised desk, the landlord's rep at a
+ * side table, and you in blue from behind at your own table. Same-size drawings stacked in one
+ * 2:1 box (public/art/room/); the names are HTML placards over them. Whoever is speaking keeps
+ * full colour under a pool of light and shows their speaking face; the others dim. Voice bars
+ * rise over the speaker's placard and move only while a voice plays. The room is one image named
+ * by who is speaking, and a polite live region says each change in words.
  */
-export function HearingTable(props: { speaking: Speaker | null; listening: boolean }) {
+export function HearingRoom(props: { speaking: Speaker | null; listening: boolean; voice?: boolean }) {
   const on = props.speaking;
-  const said =
-    on === "user" ? (props.listening ? "You're answering." : "Your turn to answer.") : on ? `${SPEAKER_NAMES[on]} is speaking.` : "";
+  const said = whoSpeaks(on, props.listening);
   return (
-    <div className="sb-room">
-      <ul className="sb-room__seats" aria-label="Who is in the hearing">
-        {SEATS.map((k) => {
-          const isOn = on === k;
-          const cls = ["sb-seat", `sb-seat--${k}`, isOn && "sb-seat--on", isOn && k === "user" && props.listening && "sb-seat--listening"];
-          return (
-            <li key={k} className={cls.filter(Boolean).join(" ")} aria-current={isOn ? "true" : undefined}>
-              <span className="sb-seat__voice" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-                <span />
-              </span>
-              <span className="sb-seat__card">{SEAT_NAMES[k]}</span>
-            </li>
-          );
-        })}
-      </ul>
-      <span className="sb-room__table" aria-hidden="true" />
+    <div className="sb-room" data-speaking={on ? ROOM_SEAT[on] : "none"} data-voice={props.voice ? "on" : "off"}>
+      <div className="sb-room__art" role="img" aria-label={said ? `The hearing room. ${said}` : "The hearing room."}>
+        <img src="/art/room/room.svg" alt="" decoding="async" />
+        <span className="sb-room__light" />
+        <img className="sb-room__seat sb-room__seat--other" src="/art/room/seat-rep-listening.svg" alt="" decoding="async" />
+        <img className="sb-room__seat sb-room__seat--other sb-room__face--speaking" src="/art/room/seat-rep-speaking.svg" alt="" decoding="async" />
+        <img className="sb-room__seat sb-room__seat--adjudicator" src="/art/room/seat-adjudicator-listening.svg" alt="" decoding="async" />
+        <img
+          className="sb-room__seat sb-room__seat--adjudicator sb-room__face--speaking"
+          src="/art/room/seat-adjudicator-speaking.svg"
+          alt=""
+          decoding="async"
+        />
+        <img className="sb-room__seat sb-room__seat--you" src="/art/room/seat-you.svg" alt="" decoding="async" />
+        {SEATS.map((k) => (
+          <span key={k} className={`sb-room__placard sb-room__placard--${ROOM_SEAT[k]}`}>
+            {SEAT_NAMES[k]}
+          </span>
+        ))}
+        <span className="sb-room__voice">
+          <span />
+          <span />
+          <span />
+          <span />
+        </span>
+      </div>
       <p className="sb-visually-hidden" aria-live="polite">
         {said}
       </p>
@@ -52,7 +72,11 @@ export function HearingTable(props: { speaking: Speaker | null; listening: boole
   );
 }
 
-/** Where the hearing is: the current part by name, what's next, and a segment for each part. */
+/**
+ * The parts of the hearing, in order: done ones ticked, the current one filled. On a phone's
+ * cover they are chips (the current part and what comes next); on a laptop, a list beside the
+ * room. Screen readers get the part and what's next in one sentence, then the list.
+ */
 export function PhaseTrack(props: { phase: Phase }) {
   const index = Math.max(
     0,
@@ -62,22 +86,18 @@ export function PhaseTrack(props: { phase: Phase }) {
   const next = PHASES[index + 1];
   return (
     <nav className="sb-phases" aria-label="Parts of the hearing">
-      <p className="sb-phases__now">
-        <span className="sb-phases__current">
-          <span className="sb-phases__count">{`Part ${index + 1} of ${PHASES.length}: `}</span>
-          {current.label}
-        </span>
-        <span className="sb-phases__next">{next ? `Next: ${next.label}` : "Last part"}</span>
+      <p className="sb-visually-hidden">{`Part ${index + 1} of ${PHASES.length}: ${current.label}. ${next ? `Next: ${next.label}.` : "Last part."}`}</p>
+      <p className="sb-phases__title" aria-hidden="true">
+        Parts of the hearing
       </p>
-      <ol className="sb-phases__track" style={{ "--sb-phase-count": PHASES.length } as CSSProperties}>
+      <ol className="sb-phases__parts">
         {PHASES.map((p, i) => {
           const state = i < index ? "done" : i === index ? "current" : "next";
           return (
-            <li key={p.id} className={`sb-phases__step sb-phases__step--${state}`} aria-current={state === "current" ? "step" : undefined}>
-              <span className="sb-visually-hidden">
-                {p.label}
-                {state === "done" ? ", done" : state === "current" ? ", now" : ""}
-              </span>
+            <li key={p.id} className={`sb-phases__part sb-phases__part--${state}`} aria-current={state === "current" ? "step" : undefined}>
+              {state === "done" && <Check className="sb-icon" aria-hidden="true" />}
+              {p.label}
+              {state === "done" && <span className="sb-visually-hidden">, done</span>}
             </li>
           );
         })}
@@ -305,19 +325,6 @@ export function AnswerDock(props: {
 }
 
 /**
- * On a laptop, the line now being answered, large above the record, so it reads like a caption.
- * The record holds the same line, so screen readers skip this copy.
- */
-export function CurrentLine(props: { speaker: Speaker; text: string }) {
-  return (
-    <p className="sb-now" aria-hidden="true">
-      <span className="sb-now__who">{SPEAKER_NAMES[props.speaker]}</span>
-      <span className="sb-now__text">{props.text}</span>
-    </p>
-  );
-}
-
-/**
  * A laptop's left page during a round: the hearing day, the checked timeline and the exhibits,
  * to glance at while answering, as the open binder shows them. It follows the record in reading
  * order; on a phone the exhibits are a tap away in More instead.
@@ -345,7 +352,7 @@ export function CasePage(props: { hearingDate?: string; today: string; events: T
               <li key={e.id}>
                 <time dateTime={e.date}>{shortDay(e.date)}</time>
                 <span>{e.what}</span>
-                {e.exhibitNumber !== undefined && <span className="sb-casepage__exhibit">Exhibit {e.exhibitNumber}</span>}
+                {e.exhibitNumber !== undefined && <span className="exhibit-tab sb-casepage__exhibit">Exhibit {e.exhibitNumber}</span>}
               </li>
             ))}
           </ol>
