@@ -70,7 +70,7 @@ it("reads replies in the adjudicator's voice, with a Speaking label and Skip; th
   expect(line.text).toMatch(/Who is here for the tenant\?/);
   expect(line.voice?.name).toBe("Clara");
   expect(screen.getByText("Speaking")).toBeTruthy();
-  expect(screen.getByRole("list", { name: "Who is in the hearing" }).querySelector('[aria-current="true"]')?.textContent).toBe("Adjudicator");
+  expect(screen.getByRole("img", { name: "The hearing room. The adjudicator is speaking." })).toBeTruthy();
   expect((screen.getByRole("button", { name: "The mic is off while the reply plays" }) as HTMLButtonElement).disabled).toBe(true);
   expect((screen.getByRole("button", { name: "Type instead" }) as HTMLButtonElement).disabled).toBe(false); // typing still works
 

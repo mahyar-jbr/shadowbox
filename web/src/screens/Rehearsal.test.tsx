@@ -77,14 +77,16 @@ it("starts as it opens, with the adjudicator at roll call", async () => {
   await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Your answer to the adjudicator")));
 });
 
-it("on a laptop, shows the line being answered large, and the case beside the record", async () => {
+it("on a laptop, puts the hearing room and the parts at the top of the right page, and the case beside the record", async () => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
   try {
     await approveTimeline();
     renderRehearsal();
     const caseSide = await screen.findByRole("complementary", { name: "Your case" });
-    await vi.waitFor(() => expect(document.querySelector(".sb-now")?.textContent).toContain("Who is here for the tenant?"));
-    expect(document.querySelector(".sb-now")?.getAttribute("aria-hidden")).toBe("true"); // the record reads it already
+    const top = await vi.waitFor(() => document.querySelector<HTMLElement>(".round__top")!);
+    expect(within(top).getByRole("img", { name: /^The hearing room/ })).toBeTruthy();
+    expect(within(top).getByRole("navigation", { name: "Parts of the hearing" })).toBeTruthy();
+    expect(document.querySelector(".sb-masthead .sb-room")).toBeNull(); // not on the cover as well
     expect(within(caseSide).getByRole("heading", { name: "Your timeline" })).toBeTruthy();
     expect(within(caseSide).getAllByRole("listitem").length).toBeGreaterThan(6); // six checked events and the exhibits
     expect(within(caseSide).getByRole("list", { name: "Your exhibits" })).toBeTruthy();
@@ -141,7 +143,7 @@ it("pauses the round on distress, with the crisis card focused", async () => {
   expect(screen.queryByRole("navigation", { name: "Parts of the hearing" })).toBeNull();
   expect(screen.getByText("Paused")).toBeTruthy(); // the cover says so
   expect(screen.queryByRole("button", { name: "More" })).toBeNull();
-  expect(screen.getByRole("list", { name: "Who is in the hearing" }).querySelector('[aria-current="true"]')).toBeNull();
+  expect(screen.getByRole("img", { name: "The hearing room." })).toBeTruthy(); // nobody lit
   await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
   await vi.waitFor(() => expect(screen.getByRole("textbox")).toBe(document.activeElement));
 });

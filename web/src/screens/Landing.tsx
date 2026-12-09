@@ -11,7 +11,7 @@ import { Doc, Stub } from "../components/casebits";
 import { AppBar, Masthead } from "../components/frame";
 import { AccountLinks, Brand } from "../components/Layout";
 import { Notice } from "../components/notices";
-import { HearingTable, Turn as TurnEntry } from "../components/round";
+import { HearingRoom, Turn as TurnEntry } from "../components/round";
 
 /** The free services named on the landing page, at the addresses we've checked. */
 const HELP_LINKS = [
@@ -80,7 +80,7 @@ export function Landing() {
       <figure className="specimen sb-lift" aria-label="What a practice round looks like">
         <div className="specimen__device">
           <div className="specimen__cover">
-            <HearingTable speaking="user" listening />
+            <HearingRoom speaking="user" listening />
           </div>
           <div className="sb-transcript">
             <TurnEntry speaker="adjudicator" seconds={41} text="When did you first tell the landlord about the problem, and how?" />
