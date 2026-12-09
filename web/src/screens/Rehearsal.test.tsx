@@ -1,5 +1,5 @@
 /** Tests for the typed practice round and its extras. */
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter } from "react-router";
 import { api, configureApi, ensureGuest } from "../api/client";
@@ -218,6 +218,46 @@ it("keeps the answer after a network error and retries with the same turn id", a
   expect(ids).toHaveLength(2);
   expect(ids[0]).toBe(ids[1]);
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("blocks a stale round and starts a fresh one without resending the rejected answer", async () => {
+  await approveTimeline();
+  configureApi({
+    fetch: (input, init) => {
+      if (String(input).endsWith("/turn")) {
+        turnCalls++;
+        return Promise.resolve(Response.json({ error: {
+          code: "invalid_input", message: "The round changed. Start a new round to keep practising.",
+        } }, { status: 409 }));
+      }
+      return mock(input, init);
+    },
+  });
+  await startRound();
+  await say("This was for the earlier question.");
+  const conflict = await screen.findByRole("alert", { name: "Your answer wasn't sent" });
+  await vi.waitFor(() => expect(document.activeElement).toBe(conflict));
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  expect(turnCalls).toBe(1);
+
+  await userEvent.click(within(conflict).getByRole("button", { name: "Start a new round" }));
+  expect((await screen.findByRole("textbox") as HTMLTextAreaElement).value).toBe("");
+  expect(turnCalls).toBe(1);
+});
+
+it("sends only one turn when the answer form is submitted twice in the same tick", async () => {
+  await approveTimeline();
+  await startRound();
+  const box = screen.getByRole("textbox");
+  await userEvent.type(box, "The heat stopped in November.");
+  const form = box.closest("form")!;
+  act(() => {
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+  });
+  await screen.findByText("The heat stopped in November.", { selector: ".sb-turn__text" });
+  expect(turnCalls).toBe(1);
 });
 
 it("ends when the round is done", async () => {

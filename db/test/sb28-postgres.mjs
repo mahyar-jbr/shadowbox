@@ -220,7 +220,10 @@ test("all migrations apply as a non-superuser, reject invalid legacy data and re
   assert.equal(single(await db.query(`
     select has_function_privilege('authenticated', 'shadowbox_private.check_exhibit_storage_key()', 'execute') as allowed
   `)).allowed, false);
-  assert.deepEqual(await serviceGrants(), previousServiceGrants.filter((p) =>
+  const grants = await serviceGrants();
+  const replayGrants = grants.filter((p) => p.table_name === "turns" && p.column_name === "bank_item_id");
+  assert.deepEqual(replayGrants.map((p) => p.privilege_type), ["INSERT", "SELECT"]);
+  assert.deepEqual(grants.filter((p) => !replayGrants.includes(p)), previousServiceGrants.filter((p) =>
     !(p.table_name === "metrics" && p.column_name === "comment" && p.privilege_type === "UPDATE")));
 });
 
