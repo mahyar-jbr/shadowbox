@@ -1,13 +1,16 @@
 /**
  * The round's own pieces: the hearing table on the cover (who is speaking), the part track,
  * the record (each turn with its timecode, nameplate and words, the person's dates and
- * exhibits marked), and the answer dock with the mic set in a well, or typing.
+ * exhibits marked), and the answer dock with the mic set in a well, or typing. On a laptop,
+ * also the line now being answered, large above the record, and the case's own page beside it.
  */
-import type { CSSProperties, KeyboardEvent, ReactNode, Ref } from "react";
+import { useId, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { Keyboard, Mic, MicOff, SkipForward, Square } from "lucide-react";
-import type { Phase, Speaker } from "../../../api/contract";
+import type { Exhibit, Phase, Speaker, TimelineEvent } from "../../../api/contract";
+import { byDay, hearingLine, shortDay } from "../lib/dates";
 import { PHASES, markParts, timecode } from "../lib/hearing";
 import { Button, Spinner } from "./Button";
+import { ExhibitItem, ExhibitList, Stub, docKind } from "./casebits";
 import { TextField } from "./fields";
 
 const SEATS: Speaker[] = ["other_side", "adjudicator", "user"];
@@ -298,5 +301,72 @@ export function AnswerDock(props: {
         {props.hint ?? HINTS[state]}
       </p>
     </section>
+  );
+}
+
+/**
+ * On a laptop, the line now being answered, large above the record, so it reads like a caption.
+ * The record holds the same line, so screen readers skip this copy.
+ */
+export function CurrentLine(props: { speaker: Speaker; text: string }) {
+  return (
+    <p className="sb-now" aria-hidden="true">
+      <span className="sb-now__who">{SPEAKER_NAMES[props.speaker]}</span>
+      <span className="sb-now__text">{props.text}</span>
+    </p>
+  );
+}
+
+/**
+ * A laptop's left page during a round: the hearing day, the checked timeline and the exhibits,
+ * to glance at while answering, as the open binder shows them. It follows the record in reading
+ * order; on a phone the exhibits are a tap away in More instead.
+ */
+export function CasePage(props: { hearingDate?: string; today: string; events: TimelineEvent[]; exhibits: Exhibit[] }) {
+  const titleId = useId();
+  const events = byDay(props.events.filter((e) => e.approved));
+  return (
+    <aside className="sb-casepage" aria-labelledby={titleId}>
+      <h2 id={titleId} className="sb-visually-hidden">
+        Your case
+      </h2>
+      {props.hearingDate && (
+        <div className="sb-casepage__day">
+          <Stub date={props.hearingDate} small />
+          <p>{hearingLine(props.hearingDate, props.today, true).text}</p>
+        </div>
+      )}
+      {events.length > 0 && (
+        <>
+          <h3 className="sb-casepage__title">Your timeline</h3>
+          <ol className="sb-casepage__events">
+            {events.map((e) => (
+              <li key={e.id}>
+                <time dateTime={e.date}>{shortDay(e.date)}</time>
+                <span>{e.what}</span>
+                {e.exhibitNumber !== undefined && <span className="sb-casepage__exhibit">Exhibit {e.exhibitNumber}</span>}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {props.exhibits.length > 0 && (
+        <>
+          <h3 className="sb-casepage__title">Your exhibits</h3>
+          <ExhibitList label="Your exhibits">
+            {props.exhibits.map((x) => (
+              <ExhibitItem
+                key={x.id}
+                number={x.number}
+                kind={docKind(x.fileUrl ?? x.title)}
+                title={x.title}
+                meta={x.date ? shortDay(x.date) : undefined}
+                status={{ tone: x.status === "read" ? "done" : "neutral", text: x.status === "read" ? "Read" : "Uploaded" }}
+              />
+            ))}
+          </ExhibitList>
+        </>
+      )}
+    </aside>
   );
 }

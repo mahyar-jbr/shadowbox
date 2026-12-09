@@ -77,6 +77,22 @@ it("starts as it opens, with the adjudicator at roll call", async () => {
   await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Your answer to the adjudicator")));
 });
 
+it("on a laptop, shows the line being answered large, and the case beside the record", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
+  try {
+    await approveTimeline();
+    renderRehearsal();
+    const caseSide = await screen.findByRole("complementary", { name: "Your case" });
+    await vi.waitFor(() => expect(document.querySelector(".sb-now")?.textContent).toContain("Who is here for the tenant?"));
+    expect(document.querySelector(".sb-now")?.getAttribute("aria-hidden")).toBe("true"); // the record reads it already
+    expect(within(caseSide).getByRole("heading", { name: "Your timeline" })).toBeTruthy();
+    expect(within(caseSide).getAllByRole("listitem").length).toBeGreaterThan(6); // six checked events and the exhibits
+    expect(within(caseSide).getByRole("list", { name: "Your exhibits" })).toBeTruthy();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("sends the user back to the timeline when nothing is checked", async () => {
   renderRehearsal();
   expect((await screen.findByRole("alert")).textContent).toContain("Check your timeline first");

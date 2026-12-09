@@ -1067,6 +1067,24 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-mic:disabled { background-color: var(--shade); background-image: none; color: var(--ink-soft); box-shadow: 0 0 0 7px var(--shade), 0 0 0 8px var(--rule); cursor: default; }
 
 
+/* ---------- On a laptop: the line now being answered, and the case's own page ---------- */
+
+/* The newest question, large, like a caption above the record */
+.sb-now { display: grid; gap: var(--space-1); margin: 0; }
+.sb-now__who { font-size: var(--text-label); line-height: 1.5rem; font-weight: var(--weight-strong); color: var(--ink-soft); }
+.sb-now__text { max-width: 46rem; font-size: clamp(1.375rem, 1.7vw, 1.75rem); line-height: 1.35; font-weight: var(--weight-strong); color: var(--ink); text-wrap: balance; }
+
+/* The binder's left page: the hearing day, the checked timeline and the exhibits */
+.sb-casepage { display: grid; align-content: start; gap: var(--space-3); }
+.sb-casepage__day { display: flex; align-items: center; gap: var(--space-3); padding-bottom: var(--space-4); box-shadow: inset 0 -1px 0 var(--rule); }
+.sb-casepage__day p { margin: 0; font-weight: var(--weight-strong); }
+.sb-casepage__title { margin: var(--space-3) 0 0; font-family: var(--font-serif); font-size: var(--text-title-3); line-height: 1.75rem; font-weight: 600; }
+.sb-casepage__events { display: grid; margin: 0; padding: 0; list-style: none; }
+.sb-casepage__events li { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); column-gap: var(--space-3); padding: var(--space-2) 0; font-size: var(--text-label); line-height: 1.45; box-shadow: inset 0 -1px 0 var(--rule); }
+.sb-casepage__events time { padding-top: 1px; font-size: var(--text-fine); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.sb-casepage__exhibit { grid-column: 2; font-size: var(--text-fine); color: var(--ink-soft); }
+
+
 /* ---------- Round brief ---------- */
 
 .sb-brief { display: grid; gap: var(--space-4); max-width: var(--page-max); }
