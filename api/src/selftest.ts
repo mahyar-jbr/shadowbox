@@ -132,7 +132,7 @@ export async function runSelfTest(
   const ai = createNovaAi({ converse, log, getFile });
   const exhibits = event.selfTest === "image" ? seed.exhibits.filter((x) => x.file.endsWith(".jpg")).slice(0, 1) : seed.exhibits;
 
-  const results = [];
+  const results: { exhibit: number; seconds: number; events?: number; textChars?: number; problems: string[] }[] = [];
   for (const ex of exhibits) {
     const input: ReadEvidenceInput = {
       caseType: seed.case.type,
@@ -140,7 +140,14 @@ export async function runSelfTest(
       file: { s3Key: ex.file, contentType: TYPES[ex.file.split(".").pop() ?? ""], fileName: `exhibit-${ex.number}` },
     };
     const started = Date.now();
-    const out = await ai.readEvidence(input);
+    let out;
+    try {
+      out = await ai.readEvidence(input);
+    } catch (err) {
+      const name = err instanceof Error ? err.name : "unknown";
+      results.push({ exhibit: ex.number, seconds: Math.round((Date.now() - started) / 100) / 10, problems: [`read failed (${name})`] });
+      continue;
+    }
     const seconds = Math.round((Date.now() - started) / 100) / 10;
     const problems: string[] = [];
     if (seconds >= 10) problems.push(`took ${seconds} s`);
