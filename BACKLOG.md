@@ -247,7 +247,7 @@ The front end moves to the Shadowbox design system: its tokens, the Atkinson Hyp
 | ✅ | SB-76 | 🎨 Front-end quality pass after the move | S | SB-74, SB-75 | Dec 15 | As SB-64, over all of `web/` after the design move: no dead code, a consistent layout, short notes where they help |
 | ✅ | SB-77 | 🤖 Canadian spelling in the AI module | S | none | Dec 9 | The guard's copy, the question bank and every other line the AI module says use "practise" as a verb ("Want to keep practising"); the guard tests pass |
 | ✅ | SB-78 | 🎨 Drop the optional survey comment | S | none | Dec 9 | The tester questions no longer ask "Anything else? (optional)"; the mock keeps only the structured answers; `comment` is gone from `FeedbackReq` in `api/contract.ts`, as Kasra agreed; tests pass |
-| 🔨 | SB-79 | 🎨 Buttons say what they show | S | none | Dec 10 | Every button and link whose spoken name differs from its visible text contains that text (WCAG 2.5.3), the retry button's "Try again" first; checked on every screen |
+| ✅ | SB-79 | 🎨 Buttons say what they show | S | none | Dec 10 | Every button and link whose spoken name differs from its visible text contains that text (WCAG 2.5.3), the retry button's "Try again" first; checked on every screen |
 
 ---
 

@@ -2,8 +2,9 @@
  * Runs axe over every screen. jsdom has no layout, so color contrast is left to
  * web/scripts/check-contrast.mjs and the browser check; everything else
  * (names, labels, roles, headings, lists, landmarks, ARIA) is checked here.
+ * axe's label-in-name rule needs layout too, so that one is checked here by hand.
  */
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { MemoryRouter } from "react-router";
@@ -28,6 +29,22 @@ async function expectAccessible(container: HTMLElement) {
     (v) => `${v.id}: ${v.help}\n  ${v.nodes.map((n) => n.target.join(" ")).join("\n  ")}`,
   );
   expect(problems).toEqual([]);
+  expectNamesContainWhatTheyShow(container);
+}
+
+/** WCAG 2.5.3: a button's or link's spoken name contains the words it shows, so voice control can use them. */
+function expectNamesContainWhatTheyShow(container: HTMLElement) {
+  const squash = (s: string) => s.replace(/\s+/g, "").toLowerCase();
+  const mismatched: string[] = [];
+  for (const role of ["button", "link"] as const) {
+    const names = new Map<Element, string>();
+    within(container).queryAllByRole(role, { name: (name, el) => (names.set(el, name), true) });
+    for (const [el, name] of names) {
+      const shown = squash(el.textContent ?? "");
+      if (shown && !squash(name).includes(shown)) mismatched.push(`${role} shows "${el.textContent}" but is named "${name}"`);
+    }
+  }
+  expect(mismatched).toEqual([]);
 }
 
 let mock: ReturnType<typeof createMockFetch>;
@@ -137,6 +154,27 @@ it("your own case: the cover and tabs, Case settings, the delete confirm and add
   await userEvent.keyboard("{Escape}");
   await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   await expectAccessible(document.body);
+});
+
+it("your own case: a file that couldn't be read, with Try again", async () => {
+  const auth = createMockAuth();
+  await auth.signUp("sam@example.test", "warm-home-2026");
+  configureApi({ getAuthToken: () => auth.getToken() });
+  const { id } = await api("POST /cases", { body: { type: "LTB_T6", title: "No heat", consent: true } });
+  const link = await api("POST /evidence/upload-url", {
+    body: { caseId: id, fileName: "fail-read-photo.jpg", contentType: "image/jpeg", sizeBytes: 4 },
+  });
+  await mock.upload(link.upload, new Blob(["x"], { type: "image/jpeg" }), "fail-read-photo.jpg", () => {});
+  await api("POST /evidence/:exhibitId/read", { params: { exhibitId: link.exhibitId } }).catch(() => {});
+  const view = render(
+    <AuthProvider client={auth}>
+      <MemoryRouter initialEntries={[`/cases/${id}/evidence`]}>
+        <App />
+      </MemoryRouter>
+    </AuthProvider>,
+  );
+  await screen.findByRole("button", { name: "Try again for exhibit 1" });
+  await expectAccessible(view.container);
 });
 
 it("before a round: the brief on the Rehearse tab, and the microphone check", async () => {

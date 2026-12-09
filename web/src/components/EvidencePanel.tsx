@@ -152,8 +152,9 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
   const live = new Map(items.filter((it) => it.exhibitId).map((it) => [it.exhibitId!, it]));
   const unlisted = pending.filter((it) => !it.exhibitId || !existingIds.has(it.exhibitId));
   const allDone = items.length > 0 && items.every((it) => it.step === "done");
-  const tryAgain = (onClick: () => void, label: string, disabled = false) => (
-    <Button variant="secondary" icon={<RotateCcw className="sb-icon" />} onClick={onClick} aria-label={label} disabled={disabled}>
+  // Its spoken name starts with the words it shows, "Try again for exhibit 2", so it works by voice too (WCAG 2.5.3).
+  const tryAgain = (onClick: () => void, file: string, disabled = false) => (
+    <Button variant="secondary" icon={<RotateCcw className="sb-icon" />} onClick={onClick} aria-label={`Try again for ${file}`} disabled={disabled}>
       Try again
     </Button>
   );
@@ -178,7 +179,7 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
             ? undefined
             : {
                 text: busy && busy !== "Reading" ? busy : x.status === "failed" ? "Couldn't be read" : "Not read yet",
-                action: tryAgain(() => void retryStuck(x), `Try exhibit ${x.number} again`, busy === "Reading"),
+                action: tryAgain(() => void retryStuck(x), `exhibit ${x.number}`, busy === "Reading"),
               }
         }
       />
@@ -194,7 +195,7 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
         title={it.title ?? it.name}
         status={ITEM_STATUS[it.step]}
         fresh
-        failed={it.step === "failed" ? { text: it.message ?? MESSAGES.server, action: tryAgain(() => enqueue([it.key]), `Try ${it.name} again`) } : undefined}
+        failed={it.step === "failed" ? { text: it.message ?? MESSAGES.server, action: tryAgain(() => enqueue([it.key]), it.name) } : undefined}
       >
         {it.step === "uploading" && <progress className="sb-file__bar" max={1} value={it.progress} aria-label={`Uploading ${it.name}`} />}
       </ExhibitItem>

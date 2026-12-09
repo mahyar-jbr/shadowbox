@@ -109,7 +109,7 @@ it("retries only the reading when reading fails", async () => {
   await userEvent.upload(input(), [pdf("fail-read-lease.pdf")]);
   expect(await screen.findByText("We couldn't read this file. Try again.")).toBeTruthy();
   expect(evidence().getByText("Didn't upload")).toBeTruthy();
-  await userEvent.click(screen.getByRole("button", { name: "Try fail-read-lease.pdf again" }));
+  await userEvent.click(screen.getByRole("button", { name: "Try again for fail-read-lease.pdf" }));
   expect(await evidence().findByText("Fail read lease")).toBeTruthy();
   await vi.waitFor(() => expect(evidence().getByText("Read")).toBeTruthy());
   expect(linkCalls).toBe(1);
@@ -121,7 +121,7 @@ it("says plainly when an upload can't reach storage", async () => {
   await screen.findByRole("heading", { name: "No files yet" });
   await userEvent.upload(input(), [jpg("fail-upload.jpg")]);
   expect(await evidence().findByText("Didn't upload")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Try fail-upload.jpg again" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Try again for fail-upload.jpg" })).toBeTruthy();
 });
 
 it("offers Try again for files a past visit left unread", async () => {
@@ -135,6 +135,6 @@ it("offers Try again for files a past visit left unread", async () => {
   await screen.findByRole("list", { name: "Your evidence" });
   expect(evidence().getByText("Couldn't be read")).toBeTruthy();
   expect(evidence().getByText("Couldn't read")).toBeTruthy();
-  await userEvent.click(evidence().getByRole("button", { name: "Try exhibit 1 again" }));
+  await userEvent.click(evidence().getByRole("button", { name: "Try again for exhibit 1" }));
   await vi.waitFor(() => expect(evidence().getByText("Read")).toBeTruthy());
 });
