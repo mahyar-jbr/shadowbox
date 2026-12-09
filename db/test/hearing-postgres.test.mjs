@@ -102,6 +102,17 @@ test("guest opens count atomically under concurrency and unapproved cases cannot
   assert.equal(await start(guest(), caseId), null);
   const { rows: [{ count }] } = await pool.query("select count(*)::integer from public.rounds where case_id = $1", [caseId]);
   assert.equal(count, LIMITS.roundsPerGuestToken);
+
+  const expired = guest();
+  const { rows: [{ id: expiredCase }] } = await pool.query(`
+    insert into public.cases (guest_token_hash, type, title, created_at)
+    values ($1, 'LTB_T6', 'Fictional expired hearing', statement_timestamp() - interval '24 hours')
+    returning id`, [expired.digest]);
+  const { rows: [{ id: expiredRound }] } = await pool.query(
+    "insert into public.rounds (case_id, mode) values ($1, 'typed') returning id", [expiredCase]);
+  assert.equal(await start(expired, expiredCase), null);
+  assert.equal(await context(expired, expiredRound, randomUUID()), null);
+  assert.equal(await save(expired, expiredRound, randomUUID(), 0, answerStep(2)), null);
 });
 
 test("signed-in reads and writes are owner scoped and missing or incorrect proofs fail", async () => {
