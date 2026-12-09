@@ -49,55 +49,60 @@ export function SignIn() {
 
   return (
     <form className="case-form" onSubmit={submit} noValidate>
-      <h1>{creating ? "Create an account" : "Sign in"}</h1>
-      <p>Your own cases need an account, so only you can see them. We use your email only to sign you in.</p>
+      {/* On a laptop the why sits on the left and the form on the right; on a phone they run in one column. */}
+      <div className="sign-in__intro">
+        <h1>{creating ? "Create an account" : "Sign in"}</h1>
+        <p>Your own cases need an account, so only you can see them. We use your email only to sign you in.</p>
+      </div>
 
-      <TextField
-        label="Email"
-        type="email"
-        autoComplete="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        error={errors.email}
-      />
+      <div className="sign-in__fields">
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={errors.email}
+        />
 
-      <TextField
-        label="Password"
-        hint={creating ? "At least 8 characters." : undefined}
-        type="password"
-        autoComplete={creating ? "new-password" : "current-password"}
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        error={errors.password}
-      />
+        <TextField
+          label="Password"
+          hint={creating ? "At least 8 characters." : undefined}
+          type="password"
+          autoComplete={creating ? "new-password" : "current-password"}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={errors.password}
+        />
 
-      {problem && (
-        <Notice kind="error">
-          <p>{problem}</p>
-        </Notice>
-      )}
+        {problem && (
+          <Notice kind="error">
+            <p>{problem}</p>
+          </Notice>
+        )}
 
-      <Button type="submit" loading={busy}>
-        {busy ? (creating ? "Creating your account…" : "Signing in…") : creating ? "Create account" : "Sign in"}
-      </Button>
-
-      <p>
-        {creating ? "Have an account? " : "New here? "}
-        <Button
-          variant="quiet"
-          className="sb-btn--inline"
-          onClick={() => {
-            setMode(creating ? "sign-in" : "create");
-            setErrors({});
-            setProblem(null);
-          }}
-        >
-          {creating ? "Sign in" : "Create an account"}
+        <Button type="submit" loading={busy}>
+          {busy ? (creating ? "Creating your account…" : "Signing in…") : creating ? "Create account" : "Sign in"}
         </Button>
-      </p>
-      <p>
-        Just looking? <Link to="/">Try the sample case</Link> with no account.
-      </p>
+
+        <p>
+          {creating ? "Have an account? " : "New here? "}
+          <Button
+            variant="quiet"
+            className="sb-btn--inline"
+            onClick={() => {
+              setMode(creating ? "sign-in" : "create");
+              setErrors({});
+              setProblem(null);
+            }}
+          >
+            {creating ? "Sign in" : "Create an account"}
+          </Button>
+        </p>
+        <p>
+          Just looking? <Link to="/">Try the sample case</Link> with no account.
+        </p>
+      </div>
     </form>
   );
 }

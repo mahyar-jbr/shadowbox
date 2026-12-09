@@ -3,7 +3,7 @@
  * and the answer dock (voice or typed). The guard's help and crisis cards arrive in the record.
  * A round that ends goes to Between rounds, which scores it.
  */
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, Turn } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
@@ -14,11 +14,12 @@ import { type AnswerMode, savedMode } from "../components/BeforeRound";
 import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Button";
 import { ExhibitItem, ExhibitList, docKind } from "../components/casebits";
 import { AppBar, Masthead } from "../components/frame";
-import { AnswerDock, HearingTable, PhaseTrack, Transcript, Turn as TurnEntry } from "../components/round";
+import { AnswerDock, CasePage, CurrentLine, HearingTable, PhaseTrack, Transcript, Turn as TurnEntry } from "../components/round";
+import { useWide } from "../components/useWide";
 import { Checkbox } from "../components/fields";
 import { Notice } from "../components/notices";
 import { ActionList, Dialog, Sheet } from "../components/overlays";
-import { formatDay } from "../lib/dates";
+import { formatDay, todayInToronto } from "../lib/dates";
 import { answerLabel, budgetLine, wordBudget, wordCount } from "../lib/hearing";
 import { markMove } from "../lib/nav";
 import {
@@ -259,15 +260,38 @@ export function Rehearsal() {
     };
   }, [status]);
 
+  const wide = useWide();
+  const roundTitle = useId();
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const crisisRef = useRef<HTMLElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLFormElement>(null);
   const [focusTarget, setFocusTarget] = useState<"answer" | "crisis" | "end" | null>(null);
 
-  // Keep the newest message in view, above the docked answer box.
+  // On a laptop the round fills the window, so it opens at the top whatever the last screen's scroll was.
+  useLayoutEffect(() => {
+    if (wide) document.documentElement.scrollTop = 0;
+  }, [wide]);
+
+  // Keep the newest message in view, above the docked answer box. On a laptop the record scrolls
+  // inside its own page, so only that page moves and the window stays where it is.
   useEffect(() => {
-    logRef.current?.lastElementChild?.scrollIntoView?.({ block: "nearest" });
+    const log = logRef.current;
+    const page = log?.closest<HTMLElement>(".round__page");
+    if (page && page.scrollHeight > page.clientHeight && getComputedStyle(page).overflowY === "auto") {
+      page.scrollTop = page.scrollHeight;
+      return;
+    }
+    const last = log?.lastElementChild;
+    last?.scrollIntoView?.({ block: "nearest" });
+    // The pinned dock can be taller than the scroll margin (a two-line label, the typing box): move
+    // the rest of the way so it never covers the newest line.
+    const dock = dockRef.current?.getBoundingClientRect();
+    if (last && dock && dock.height > 0) {
+      const covered = last.getBoundingClientRect().bottom - dock.top + 12;
+      if (covered > 0) window.scrollBy(0, covered);
+    }
   }, [items.length, status]);
 
   useEffect(() => {
@@ -399,6 +423,8 @@ export function Rehearsal() {
 
   const firstAdjudicatorKey = items.find((it) => "turn" in it && it.turn.speaker === "adjudicator")?.key;
   const lastUserItem = [...items].reverse().find((it) => "turn" in it && it.turn.speaker === "user");
+  // The line now being answered: the newest reply from the adjudicator or the other side.
+  const lastReply = [...items].reverse().find((it): it is Item & { turn: Turn } => "turn" in it && it.turn.speaker !== "user");
   const lastCrisisItem = [...items].reverse().find((it) => "referral" in it && it.referral.kind === "crisis");
 
   const crisis = status === "paused" && crisisOpen;
@@ -436,152 +462,170 @@ export function Rehearsal() {
         {status !== "starting" && status !== "failed" && !crisis && <PhaseTrack phase={phase} />}
       </Masthead>
 
-      <div className="round__page">
-        <h1 className="sb-visually-hidden">{`Round ${roundNumber}`}</h1>
-        {status === "starting" && items.length === 0 && (
-          <p className="loading" role="status">
-            Starting the round…
-          </p>
-        )}
-        {status === "failed" && startProblem && (
-          <Notice
-            kind="error"
-            title="The round didn't start"
-            actions={
-              <Button variant="secondary" onClick={retry}>
-                Try again
-              </Button>
-            }
+      {/* On a laptop the binder lies open: this page holds the record and the dock, the case's page sits beside it. */}
+      <div className="round__spread">
+        <div className="round__main">
+          {wide && lastReply && (status === "active" || status === "sending") && (
+            <CurrentLine speaker={lastReply.turn.speaker} text={lastReply.turn.text} />
+          )}
+          {/* On a laptop the record scrolls on its own, so it takes keyboard focus to scroll with the keys. */}
+          <div
+            className="round__page"
+            role={wide ? "region" : undefined}
+            aria-labelledby={wide ? roundTitle : undefined}
+            tabIndex={wide ? 0 : undefined}
           >
-            <p>{startProblem.message}</p>
-            {startProblem.timelineFirst && (
-              <p>
-                <Link to={`/cases/${caseId}/timeline`}>Go to your timeline</Link>
+            <h1 id={roundTitle} className="sb-visually-hidden">{`Round ${roundNumber}`}</h1>
+            {status === "starting" && items.length === 0 && (
+              <p className="loading" role="status">
+                Starting the round…
               </p>
             )}
-          </Notice>
-        )}
-
-        {items.length > 0 && (
-          <Transcript ref={logRef}>
-            {items.map((item) => {
-              if ("referral" in item)
-                return (
-                  <ReferralCard
-                    key={item.key}
-                    referral={item.referral}
-                    ref={item.referral.kind === "crisis" ? crisisRef : undefined}
-                    onResume={crisis && item === lastCrisisItem ? resume : undefined}
-                  />
-                );
-              const { turn } = item;
-              return (
-                <div key={item.key} className={crisis ? "round__receded" : undefined}>
-                  <TurnEntry
-                    speaker={turn.speaker}
-                    seconds={item.at}
-                    text={turn.text}
-                    role={item.key === firstAdjudicatorKey ? "the Board member who decides" : undefined}
-                    status={speakingKey === item.key ? "speaking" : undefined}
-                    fresh={turn.speaker === "user" && item === lastUserItem}
-                  />
-                </div>
-              );
-            })}
-            {listening && (
-              <TurnEntry
-                speaker="user"
-                seconds={(listenSince - startedAt) / 1000}
-                text={caption.settled}
-                interim={caption.guessing}
-                status="listening"
-                fresh
-              />
-            )}
-            {problem && (
+            {status === "failed" && startProblem && (
               <Notice
                 kind="error"
-                title="Your answer wasn't sent"
+                title="The round didn't start"
                 actions={
-                  problem.canRetry && (
-                    <Button variant="secondary" icon={<RotateCcw className="sb-icon" />} onClick={() => void send()}>
-                      Try again
-                    </Button>
-                  )
+                  <Button variant="secondary" onClick={retry}>
+                    Try again
+                  </Button>
                 }
               >
-                <p>{problem.message}</p>
-                {problem.canRetry && <p className="rehearsal__retry-hint">Your answer is still in the box.</p>}
+                <p>{startProblem.message}</p>
+                {startProblem.timelineFirst && (
+                  <p>
+                    <Link to={`/cases/${caseId}/timeline`}>Go to your timeline</Link>
+                  </p>
+                )}
               </Notice>
             )}
-          </Transcript>
-        )}
 
-        {status === "paused" && !crisis && (
-          <div className="rehearsal__paused" ref={endRef} tabIndex={-1}>
-            <p>The round is paused. Take the time you need.</p>
-            <Button onClick={resume}>Keep practising</Button>
+            {items.length > 0 && (
+              <Transcript ref={logRef}>
+                {items.map((item) => {
+                  if ("referral" in item)
+                    return (
+                      <ReferralCard
+                        key={item.key}
+                        referral={item.referral}
+                        ref={item.referral.kind === "crisis" ? crisisRef : undefined}
+                        onResume={crisis && item === lastCrisisItem ? resume : undefined}
+                      />
+                    );
+                  const { turn } = item;
+                  return (
+                    <div key={item.key} className={crisis ? "round__receded" : undefined}>
+                      <TurnEntry
+                        speaker={turn.speaker}
+                        seconds={item.at}
+                        text={turn.text}
+                        role={item.key === firstAdjudicatorKey ? "the Board member who decides" : undefined}
+                        status={speakingKey === item.key ? "speaking" : undefined}
+                        fresh={turn.speaker === "user" && item === lastUserItem}
+                      />
+                    </div>
+                  );
+                })}
+                {listening && (
+                  <TurnEntry
+                    speaker="user"
+                    seconds={(listenSince - startedAt) / 1000}
+                    text={caption.settled}
+                    interim={caption.guessing}
+                    status="listening"
+                    fresh
+                  />
+                )}
+                {problem && (
+                  <Notice
+                    kind="error"
+                    title="Your answer wasn't sent"
+                    actions={
+                      problem.canRetry && (
+                        <Button variant="secondary" icon={<RotateCcw className="sb-icon" />} onClick={() => void send()}>
+                          Try again
+                        </Button>
+                      )
+                    }
+                  >
+                    <p>{problem.message}</p>
+                    {problem.canRetry && <p className="rehearsal__retry-hint">Your answer is still in the box.</p>}
+                  </Notice>
+                )}
+              </Transcript>
+            )}
+
+            {status === "paused" && !crisis && (
+              <div className="rehearsal__paused" ref={endRef} tabIndex={-1}>
+                <p>The round is paused. Take the time you need.</p>
+                <Button onClick={resume}>Keep practising</Button>
+              </div>
+            )}
+
+            {(status === "done" || status === "ended") && (
+              <div className="rehearsal__end" ref={endRef} tabIndex={-1}>
+                <h2>{status === "done" ? "The round is over" : "You ended the round"}</h2>
+                <p>You ended the round before answering, so there's nothing to score yet.</p>
+                <div className="rehearsal__end-actions">
+                  <Button
+                    onClick={() => {
+                      setItems([]);
+                      setRoundId(null);
+                      retry();
+                    }}
+                  >
+                    Start a new round
+                  </Button>
+                  <ButtonLink variant="secondary" to={`/cases/${caseId}/practice`}>
+                    Back to your case
+                  </ButtonLink>
+                </div>
+              </div>
+            )}
           </div>
-        )}
 
-        {(status === "done" || status === "ended") && (
-          <div className="rehearsal__end" ref={endRef} tabIndex={-1}>
-            <h2>{status === "done" ? "The round is over" : "You ended the round"}</h2>
-            <p>You ended the round before answering, so there's nothing to score yet.</p>
-            <div className="rehearsal__end-actions">
-              <Button
-                onClick={() => {
-                  setItems([]);
-                  setRoundId(null);
-                  retry();
+          {(status === "active" || status === "sending") && next && (
+            <form
+              ref={dockRef}
+              className="round__dock"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send();
+              }}
+              noValidate
+            >
+              <AnswerDock
+                state={dockState}
+                mode={mode}
+                answering={answerLabel(next.turn)}
+                timeLimitSec={next.timeLimitSec}
+                timeLeftSec={listening ? next.timeLimitSec - elapsed : next.timeLimitSec}
+                budget={<span className={words > wordBudget(next) ? "rehearsal__over" : undefined}>{budgetLine(words, next)}</span>}
+                hint={voiceProblem ?? (status === "sending" && slow ? "Getting the reply… Still working on it." : null)}
+                canUseMic={micOn}
+                value={draft}
+                onChange={(value) => {
+                  setDraft(value);
+                  if (emptyError) setEmptyError(false);
                 }}
-              >
-                Start a new round
-              </Button>
-              <ButtonLink variant="secondary" to={`/cases/${caseId}/practice`}>
-                Back to your case
-              </ButtonLink>
-            </div>
-          </div>
+                onSend={() => void send()}
+                onMic={() => void (listening ? stopListening() : startListening())}
+                onSkip={skipSpeech}
+                onToggleMode={() => {
+                  if (listening) stopVoice();
+                  setTyping((t) => !t);
+                  setFocusTarget("answer");
+                }}
+                emptyError={emptyError}
+                answerRef={answerRef}
+              />
+            </form>
+          )}
+        </div>
+        {wide && caseState.status === "ready" && (
+          <CasePage hearingDate={caseState.data.hearingDate} today={todayInToronto()} events={caseState.data.timeline} exhibits={exhibits} />
         )}
       </div>
-
-      {(status === "active" || status === "sending") && next && (
-        <form
-          className="round__dock"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send();
-          }}
-          noValidate
-        >
-          <AnswerDock
-            state={dockState}
-            mode={mode}
-            answering={answerLabel(next.turn)}
-            timeLimitSec={next.timeLimitSec}
-            timeLeftSec={listening ? next.timeLimitSec - elapsed : next.timeLimitSec}
-            budget={<span className={words > wordBudget(next) ? "rehearsal__over" : undefined}>{budgetLine(words, next)}</span>}
-            hint={voiceProblem ?? (status === "sending" && slow ? "Getting the reply… Still working on it." : null)}
-            canUseMic={micOn}
-            value={draft}
-            onChange={(value) => {
-              setDraft(value);
-              if (emptyError) setEmptyError(false);
-            }}
-            onSend={() => void send()}
-            onMic={() => void (listening ? stopListening() : startListening())}
-            onSkip={skipSpeech}
-            onToggleMode={() => {
-              if (listening) stopVoice();
-              setTyping((t) => !t);
-              setFocusTarget("answer");
-            }}
-            emptyError={emptyError}
-            answerRef={answerRef}
-          />
-        </form>
-      )}
 
       <Sheet title="More" open={moreOpen} onClose={() => setMoreOpen(false)}>
         <ActionList

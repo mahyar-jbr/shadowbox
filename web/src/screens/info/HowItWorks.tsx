@@ -13,7 +13,7 @@ const WHO_SPEAKS: Record<string, string> = {
 
 export function HowItWorks() {
   return (
-    <div className="info">
+    <div className="info info--sections">
       <h1>How Shadowbox works</h1>
       <p>
         Shadowbox helps you practise your Landlord and Tenant Board hearing before the real one. It is a practice tool,

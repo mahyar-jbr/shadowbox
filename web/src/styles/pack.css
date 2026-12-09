@@ -207,3 +207,59 @@
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* On a laptop the pack is a print preview: the sheet on the desk, two thirds of the width, and a
+   rail beside it with Download PDF and Print on top, their status under them, then your notes.
+   Screens only, so printing is unchanged. */
+@media screen and (min-width: 960px) {
+  .pack {
+    display: grid;
+    grid-template-columns:
+      [full-start] minmax(var(--gutter-wide), 1fr)
+      [sheet-start] minmax(0, calc(var(--wide-max) * 2 / 3))
+      [sheet-end rail-start] minmax(0, calc(var(--wide-max) / 3))
+      [rail-end] minmax(var(--gutter-wide), 1fr) [full-end];
+    grid-template-rows: auto auto auto auto auto 1fr;
+    background: var(--shade);
+  }
+
+  .pack > .sb-masthead {
+    grid-column: full;
+    grid-row: 1;
+  }
+
+  .pack > .page {
+    display: contents;
+  }
+
+  .pack .pack__page {
+    grid-column: sheet;
+    grid-row: 2 / 7;
+    margin: var(--space-6) 0 var(--space-7);
+  }
+
+  .pack > .page > :not(.pack__page) {
+    grid-column: rail;
+    margin: 0 0 var(--space-4) var(--space-6);
+  }
+
+  .pack > .sb-actionbar {
+    position: sticky;
+    top: var(--space-5);
+    grid-column: rail;
+    grid-row: 2;
+    align-self: start;
+    margin: var(--space-6) 0 var(--space-4) var(--space-6);
+    padding: 0;
+  }
+
+  .pack > .sb-actionbar .sb-actionbar__buttons {
+    grid-auto-flow: row;
+    justify-content: stretch;
+  }
+
+  .pack > .sb-actionbar .sb-btn--full {
+    width: 100%;
+  }
+}
+

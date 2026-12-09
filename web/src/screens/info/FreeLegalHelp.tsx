@@ -6,7 +6,7 @@ import { CRISIS_LINE, LEGAL_HELP } from "../../copy";
 
 export function FreeLegalHelp() {
   return (
-    <div className="info">
+    <div className="info info--help">
       <h1>Free legal help</h1>
       <p>Shadowbox can't give legal advice. These services can.</p>
       <ul className="help-list">

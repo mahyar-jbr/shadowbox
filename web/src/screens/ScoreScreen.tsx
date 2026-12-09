@@ -102,35 +102,38 @@ export function ScoreScreen() {
           )}
         </div>
 
-        {notReached.length > 0 && <p className="between__note">Not reached this round: {notReached.map((p) => p.label).join(", ")}.</p>}
+        {/* On a laptop this is the open binder's right page; on a phone it adds no box. */}
+        <div className="between__side">
+          {notReached.length > 0 && <p className="between__note">Not reached this round: {notReached.map((p) => p.label).join(", ")}.</p>}
 
-        {rounds.length > 0 && (
-          <section className="sb-rounds" aria-labelledby="rounds-title">
-            <h2 id="rounds-title" className="sb-rounds__title">
-              Your rounds
-            </h2>
-            <ol className="sb-rounds__list">
-              {rounds.map((r, i) => {
-                const current = r.id === roundId;
-                return (
-                  <li key={r.id} className={current ? "sb-round sb-round--current" : "sb-round"} aria-current={current ? "true" : undefined}>
-                    <span className="sb-round__name">{`Round ${i + 1}`}</span>
-                    <span className="sb-round__date">{shortDay(todayInToronto(new Date(r.startedAt)))}</span>
-                    <span className="sb-round__score">{r.clarity != null ? r.clarity : "–"}</span>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        )}
+          {rounds.length > 0 && (
+            <section className="sb-rounds" aria-labelledby="rounds-title">
+              <h2 id="rounds-title" className="sb-rounds__title">
+                Your rounds
+              </h2>
+              <ol className="sb-rounds__list">
+                {rounds.map((r, i) => {
+                  const current = r.id === roundId;
+                  return (
+                    <li key={r.id} className={current ? "sb-round sb-round--current" : "sb-round"} aria-current={current ? "true" : undefined}>
+                      <span className="sb-round__name">{`Round ${i + 1}`}</span>
+                      <span className="sb-round__date">{shortDay(todayInToronto(new Date(r.startedAt)))}</span>
+                      <span className="sb-round__score">{r.clarity != null ? r.clarity : "–"}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
 
-        {score.status === "ready" && <Survey metricsId={score.data.metricsId} />}
+          {score.status === "ready" && <Survey metricsId={score.data.metricsId} />}
 
-        {isGuest && (
-          <Notice kind="info" level={2}>
-            <p>{GUEST_NOTE}</p>
-          </Notice>
-        )}
+          {isGuest && (
+            <Notice kind="info" level={2}>
+              <p>{GUEST_NOTE}</p>
+            </Notice>
+          )}
+        </div>
       </div>
 
       <ActionBar>
