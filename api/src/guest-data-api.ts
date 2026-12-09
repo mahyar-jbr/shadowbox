@@ -1,9 +1,10 @@
-/** SigV4 transport for the guest service's two Amplify Data API RPCs. */
+/** SigV4 transport for service-role guest operations. */
 import { defaultProvider } from "@aws-sdk/credential-provider-node";
 import { Hash } from "@smithy/core/serde";
 import { HttpRequest } from "@smithy/core/transport";
 import { SignatureV4 } from "@smithy/signature-v4";
 import type { GuestRpc } from "../../db/guest.ts";
+import { backendOrigin, readRpcResponse } from "./data-api.ts";
 
 type GuestDataApiEnv = {
   backendUrl?: string;
@@ -11,8 +12,11 @@ type GuestDataApiEnv = {
   fetch?: typeof fetch;
 };
 
+type GuestRpcName = Parameters<GuestRpc>[0]["name"] | "read_case_snapshot" | "replace_case_timeline";
+
 /** Sign server-side with the Lambda role's credentials or the local SDK provider. */
-export function createGuestRpc({ backendUrl, awsRegion, fetch: send = fetch }: GuestDataApiEnv): GuestRpc {
+export function createServiceRpc({ backendUrl, awsRegion, fetch: send = fetch }: GuestDataApiEnv) {
+  const origin = backendOrigin(backendUrl);
   const signer = awsRegion && new SignatureV4({
     credentials: defaultProvider(),
     region: awsRegion,
@@ -20,13 +24,9 @@ export function createGuestRpc({ backendUrl, awsRegion, fetch: send = fetch }: G
     sha256: Hash.bind(null, "sha256"),
   });
 
-  return async ({ name, args }) => {
-    if (!backendUrl || !signer) throw new Error("The guest database is unavailable.");
-    const url = new URL(`/rest/rpc/${name}`, backendUrl);
-    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if (url.username || url.password || (url.protocol !== "https:" && !(url.protocol === "http:" && loopback))) {
-      throw new Error("The guest database endpoint is invalid.");
-    }
+  return async <T>(name: GuestRpcName, args: object): Promise<T> => {
+    if (!origin || !signer) throw new Error("The guest database is unavailable.");
+    const url = new URL(`/rest/rpc/${name}`, origin);
 
     const body = JSON.stringify(args);
     const request = await signer.sign(new HttpRequest({
@@ -45,7 +45,12 @@ export function createGuestRpc({ backendUrl, awsRegion, fetch: send = fetch }: G
       redirect: "error",
       signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok) throw new Error("The guest database request failed.");
-    return response.json();
+    return readRpcResponse<T>(response);
   };
+}
+
+/** Adapt the sample service to the shared transport. */
+export function createGuestRpc(env: GuestDataApiEnv): GuestRpc {
+  const rpc = createServiceRpc(env);
+  return ({ name, args }) => rpc(name, args);
 }
