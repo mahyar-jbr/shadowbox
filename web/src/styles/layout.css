@@ -124,14 +124,15 @@
 }
 
 /* From a tablet up, screens with a cover run edge to edge. Their covers, the pages under them
-   and the footer line up on one column: 46rem on a tablet, the wide grid on a laptop. */
+   and the footer line up on one column: 46rem on a tablet, the wide grid on a laptop. Plain
+   pages keep the reading column, and their footer stays in line with it. */
 @media (min-width: 600px) {
   .shell__main--flush,
-  .shell > .sb-footer {
+  .shell__main--flush + .sb-footer {
     max-width: none;
   }
 
-  .shell > .sb-footer,
+  .shell__main--flush + .sb-footer,
   .shell__main--flush > * > .sb-appbar,
   .shell__main--flush > * > .sb-masthead > .sb-appbar,
   .shell__main--flush > * > .sb-masthead > .sb-masthead__body,
@@ -144,7 +145,7 @@
 }
 
 @media (min-width: 960px) {
-  .shell > .sb-footer,
+  .shell__main--flush + .sb-footer,
   .shell__main--flush > * > .sb-appbar,
   .shell__main--flush > * > .sb-masthead > .sb-appbar,
   .shell__main--flush > * > .sb-masthead > .sb-masthead__body,
