@@ -1,0 +1,18 @@
+# Score and feedback (SB-55)
+
+`POST /score` closes an owned, unexpired round and claims its transcript under the same lock used by `POST /turn`. A turn that commits first is included. A turn that loses the race sees a closed round, and `clientTurnId` still replays a saved answer. The API calls the existing SB-51 scorer after the claim transaction commits. Lambda uses the current Nova adapter and its rules fallback. The local server uses the rules scorer.
+
+Each check is a whole number from 0 to 25. PostgreSQL calculates Clarity as their sum and saves the checks, up to three masked delivery highlights, an anonymous metric and the private round-to-metric link in one transaction. The API adds the exact contract caption. Repeat scores return the same saved result. A concurrent request while scoring is in flight receives an HTTP 409 and may retry. A failed calculation or save releases its lease when possible. A 60-second lease recovers an interrupted request and prevents stale work from saving after takeover. The round stays closed so a retry sees the same transcript.
+
+Signed-in requests use the verified D79 JWT and D77 authorization. Guest calls use SigV4 and the owning case's unexpired token digest. The public functions run as invoker. Narrow helpers in an unserved schema handle the private lease and metric association after checking the same ownership and expiry. `GET /cases/:id` exposes persisted checks for scored rounds. Unscored rounds omit both Clarity and checks. The history contains no metrics IDs.
+
+`POST /feedback` uses the caller's owned, unexpired round to authorize the metrics ID. Only `morePrepared` and `feltLikeAdvice` are written to the metric. Deleting a case removes the association and its feedback authorization. The remaining metric has no transcript, user ID or case ID. The existing comment column stays null.
+
+## Deployment and hosted smoke
+
+1. In the coordinated December 10 window, have Mahyar verify `20261209205501_score_and_feedback.sql` on dev, pause API promotion and confirm earlier promotions have finished. The migration runs after the twelve deployed SB-31 migrations and sorts before SB-54's pending `20261209210001_limit_hearing_rounds.sql`. Existing hearing routes and callers of the case snapshot remain compatible during the rollout.
+2. After the authorised merge, verify production applied the same migration before Mahyar promotes the SB-55 Lambda. Check `GET /health` on dev and production for the expected build and `db: "ok"`. Verify the hosted workflow against the build on the target stack.
+3. On each stack, open the fictional sample as a new guest. Approve its timeline, start a typed hearing and submit at least one answer using a sample date and exhibit number. Finish the hearing, or use **End the round** to exercise scoring an open round. Verify **Between rounds** displays the Clarity card with four checks and the exact caption. Refresh or revisit the score, and confirm both `POST /score` responses match, including the same metrics ID. Confirm `GET /cases/:id` contains the score and checks for this round.
+4. Submit both structured survey answers and confirm `POST /feedback` returns HTTP 200 and `{ saved: true }`. Check that feedback using the metric ID from a different fictional guest returns HTTP 404. Confirm private responses have `Cache-Control: no-store`. Use existing fictional accounts on dev to repeat the flow and verify that one account cannot score or send feedback for the other. Record statuses and assertion results. Keep credentials, proofs, transcript text and metrics IDs out of shared logs.
+
+The rules scorer is sufficient for this smoke test while live Nova access is pending. PDF functionality is outside the SB-55 acceptance check.

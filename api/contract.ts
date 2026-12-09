@@ -197,7 +197,7 @@ export type CaseListRes = {
 export type CaseRes = CaseSummary & {
   exhibits: Exhibit[];
   timeline: TimelineEvent[];
-  rounds: { id: string; startedAt: string; clarity?: number }[];
+  rounds: { id: string; startedAt: string; clarity?: number; checks?: ClarityChecks }[];
 };
 
 // PATCH /cases/:id (session)

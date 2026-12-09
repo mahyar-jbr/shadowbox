@@ -125,7 +125,7 @@ test("signed-in reads use RLS and project only API fields, including zero clarit
   assert.equal(read.body.canExtendDelete, true);
   assert.deepEqual(read.body.exhibits, [{ id: exhibit.id, number: 1, title: "Signed-in exhibit", status: "uploaded" }]);
   assert.deepEqual(read.body.rounds, [
-    { id: earlier.id, startedAt: earlier.started_at.toISOString(), clarity: 0 },
+    { id: earlier.id, startedAt: earlier.started_at.toISOString(), clarity: 0, checks: { dates: 0, exhibits: 0, answers: 0, time: 0 } },
     { id: later.id, startedAt: later.started_at.toISOString() },
   ]);
   assert.equal((await readCase(transport, blake, signedIn.id)).status, 404);

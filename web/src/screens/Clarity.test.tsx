@@ -39,7 +39,7 @@ beforeEach(async () => {
   });
 });
 
-function renderAt(path: string) {
+function renderAt(path: string, reactStrictMode = false) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
@@ -47,7 +47,7 @@ function renderAt(path: string) {
         <Route path="cases/:id/rounds/:roundId" element={<ScoreScreen />} />
         <Route path="cases/:id" element={<p>Case page</p>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>, { reactStrictMode },
   );
 }
 
@@ -70,6 +70,20 @@ const FIVE = [
   "I have a photo of the thermostat.",
   "That's all.",
 ];
+
+it("shares one scoring request when the screen effect starts twice", async () => {
+  const round = await api("POST /rounds", { body: { caseId, mode: "typed" } });
+  let requests = 0;
+  configureApi({ fetch: async (input, init) => {
+    if (String(input).endsWith("/score")) requests++;
+    return mock(input, init);
+  } });
+  renderAt(`/cases/${caseId}/rounds/${round.roundId}`, true);
+  await screen.findByRole("region", { name: "Clarity" });
+  expect(requests).toBe(1);
+  const { rounds } = await api("GET /cases/:id", { params: { id: caseId } });
+  expect(rounds[0]).toMatchObject({ id: round.roundId, checks: mockScore([], "x").checks });
+});
 
 it("scores the round when it ends, with the caption word for word", async () => {
   renderAt(`/cases/${caseId}/rehearse`);

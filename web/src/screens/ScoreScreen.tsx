@@ -4,7 +4,7 @@
  * laptop the binder lies open: the Clarity card and your rounds on the left page, the rest on the
  * right.
  */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { Download, Mic } from "lucide-react";
 import type { Phase, ScoreRes } from "../../../api/contract";
@@ -34,18 +34,24 @@ export function ScoreScreen() {
     status: "loading",
   });
   const [attempt, setAttempt] = useState(0);
+  const inFlight = useRef<{ roundId: string; score: Promise<ScoreRes> } | null>(null);
   const wide = useWide();
   const titleId = useId();
 
   useEffect(() => {
     let live = true;
-    api("POST /score", { body: { roundId } })
+    const request = inFlight.current?.roundId === roundId ? inFlight.current : {
+      roundId, score: api("POST /score", { body: { roundId } }),
+    };
+    inFlight.current = request;
+    request.score
       .then((data) => {
         if (!live) return;
         setScore({ status: "ready", data });
         reloadCase(); // so this round's score counts in the comparison and the list
       })
-      .catch((e: unknown) => live && setScore({ status: "error", message: e instanceof ApiRequestError ? e.message : MESSAGES.server }));
+      .catch((e: unknown) => live && setScore({ status: "error", message: e instanceof ApiRequestError ? e.message : MESSAGES.server }))
+      .finally(() => { if (inFlight.current === request) inFlight.current = null; });
     return () => {
       live = false;
     };
