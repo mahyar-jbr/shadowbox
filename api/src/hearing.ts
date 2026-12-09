@@ -7,7 +7,7 @@ import { maskNumbers } from "../../db/mask.ts";
 
 type Step = Omit<RoundStepRes, "roundId">;
 type StoredStep = { status: "saved"; response: RoundStepRes };
-type Unavailable = { status: "closed" | "changed" | "unapproved" | "guest_limit" };
+type Unavailable = { status: "closed" | "changed" | "unapproved" | "guest_limit" | "daily_limit" };
 export type HearingContext = StoredStep | { status: "closed" } | ({
   status: "ready"; snapshot: CaseRes | null;
 } & RoundState);
@@ -102,7 +102,7 @@ export async function openHearing(store: HearingStore, ai: HearingAI, body: unkn
     const step = numberedStep(await ai.openRound(facts, { startPhase: request.phase }), 1);
     const result = await store.open(request, step);
     if (!result) return missing();
-    if (result.status === "guest_limit") return limited();
+    if (result.status === "guest_limit" || result.status === "daily_limit") return limited();
     if (result.status === "unapproved") return unapproved();
     return result.status === "saved" ? success(result.response) : changed();
   } catch (error) {
