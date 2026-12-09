@@ -258,7 +258,7 @@ Mahyar's review of the live site: it looks like a phone app on a laptop, and the
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-81 | 🎨 A real desktop and tablet layout | L | SB-80 | Dec 12 | From 960 px up, no screen is a phone column in empty space. The landing puts the hearing table beside the headline; the case and the round use the width (for example the timeline or exhibits beside the transcript); forms and info pages sit in a designed layout, not a bare column. Tablet sits in between. Phone stays as it is. Checked at 768, 1024, 1440 and 1920 px |
+| 🔨 | SB-81 | 🎨 A real desktop and tablet layout | L | SB-80 | Dec 12 | From 960 px up, no screen is a phone column in empty space. The landing puts the hearing table beside the headline; the case and the round use the width (for example the timeline or exhibits beside the transcript); forms and info pages sit in a designed layout, not a bare column. Tablet sits in between. Phone stays as it is. Checked at 768, 1024, 1440 and 1920 px |
 | ⬜ | SB-82 | 🎨 Make every screen feel designed | L | SB-81 | Dec 15 | Every screen, not just the landing, uses the design system's covers, illustrations, cards, spacing and motion. How it works, Privacy and Free legal help become visual pages (steps as illustrated cards, the hearing order as a track); sign-in gets a brand panel on desktop; empty states get illustrations. Motion respects reduced motion; contrast and axe stay clean |
 
 ---
