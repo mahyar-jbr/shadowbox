@@ -6,13 +6,36 @@ Timeline replacement validates the `TimelineReq` dates, sources, approvals and e
 
 ## Authentication and the Data API
 
-- The D79 verifier uses `jose`, ES256 and `/auth/jwks` on the configured `AMPLIFY_BACKEND_URL`. It requires a valid signature, unexpired token, matching issuer and audience, and a nonblank subject. In actual Gen 3 access tokens, both claims matched the backend origin on local Finch (`http://localhost:3001`) and dev (`https://source-upload-a7c54f--shadowbox-dev.backend.amplify.app`). Use the exact backend origin. An invalid Bearer header returns an uncached 401 even if a guest header is also supplied.
+- The D79 verifier uses `jose`, ES256 and `/auth/jwks` on the configured `AMPLIFY_BACKEND_URL`. It sends the backend publishable key as `apikey` and requires a valid signature, unexpired token, matching issuer and audience, and a nonblank subject. In actual Gen 3 access tokens, both claims matched the backend origin on local Finch (`http://localhost:3001`) and dev (`https://source-upload-a7c54f--shadowbox-dev.backend.amplify.app`). Use the exact backend origin. An invalid Bearer header returns an uncached 401 even if a guest header is also supplied.
 - Signed-in RPCs forward that same JWT and the publishable key. `read_case_snapshot` reads through RLS. `replace_case_timeline` calls `private.authorize_write(p_proof)` with `WRITE_PROOF` from Hono, then uses the authenticated role and RLS to replace the owner's unexpired timeline. Missing or incorrect proof fails authorization.
 - Guest RPCs use the existing SigV4 transport. PostgreSQL checks the token digest, target case and expiry inside each operation. No new table grants are required. Tokens, proof, RPC bodies and database diagnostics stay out of logs and error responses.
 
 ## Dependency and rollout
 
-PR #57 is temporarily stacked on the verified [SB-29 branch](https://github.com/mahyar-jbr/shadowbox/pull/56) so its checks use all 11 migrations in order. After SB-29 is deployed and the release is cleared, rebase this ticket onto main and retarget PR #57. Apply the SB-30 RPC migration before promoting its Lambda revision. PR CI covers the combined code, unit tests and build. Native PostgreSQL and Finch tests run separately against a disposable local database.
+PR #57 targets main, which contains the ten deployed migrations through [SB-29](https://github.com/mahyar-jbr/shadowbox/pull/56). Keep the PR in draft until the hosted SB-29 guest smoke checks pass and Mahyar confirms the SB-30 deployment window. Verify that `20261208203501_create_case_timeline_functions.sql` is applied on each backend before promoting its Lambda revision. PR CI covers the unit tests and build. Native PostgreSQL and Finch tests run separately against disposable local databases.
+
+### Hosted smoke tests
+
+Run these checks on the dev and production API Function URLs after promotion. Check that `GET /health` returns `db: "ok"` and the expected build before exercising the case routes. Record status codes, cache headers and assertion results. Keep tokens, account details and case payloads out of logs.
+
+1. Use `POST /guest` to create a fresh fictional guest case. Call `GET /cases/:id` with its `X-Guest-Token`. Expect 200 and `Cache-Control: no-store`, six numbered exhibits with their static `/sample/` URLs, seven chronological unapproved events and an empty round history. The response exposes neither the token digest nor storage keys.
+2. Send the fixture JSON below to `PUT /cases/:id/timeline` on that guest case. Expect an uncached 200 and a `TimelineRes` containing just the new approved event, with `Bank account number is [hidden].` as its text. Repeat the read and compare the saved timeline to the PUT response. Try a replacement that references an absent exhibit number. Expect an uncached 400 and confirm the last accepted timeline is still present.
+3. Use the release owner's dedicated fictional signed-in case and a real JWT from the same backend. Repeat the GET and PUT with `Authorization: Bearer <JWT>`. For this fixture, send the event without `exhibitNumber` unless its case has Exhibit 1. Check the masked response and persisted timeline as above. Hono supplies the write proof. A second fictional user attempting either route on the first user's case must receive 404. An unrelated guest must also receive 404 on the first guest's case.
+4. Call both routes with missing or invalid credentials and expect uncached 401 responses. Use the results of both route checks for the release sign-off.
+
+```json
+{
+  "events": [
+    {
+      "date": "2026-12-08",
+      "what": "Bank account number is 12345678.",
+      "source": "user",
+      "approved": true,
+      "exhibitNumber": 1
+    }
+  ]
+}
+```
 
 ## Verification
 
