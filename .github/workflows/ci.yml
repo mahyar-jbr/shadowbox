@@ -12,9 +12,12 @@ on:
 permissions:
   contents: read
 
+# A new push cancels a pull request's older run. On main, runs queue instead, so a deploy
+# is never cut off partway; a queued run that a newer push replaces is safe to drop,
+# because each deploy check compares with the last successful deploy.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   web:
