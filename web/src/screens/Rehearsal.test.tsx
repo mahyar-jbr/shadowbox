@@ -73,7 +73,8 @@ it("starts as it opens, with the adjudicator at roll call", async () => {
   expect(await screen.findByText(/Who is here for the tenant\?/)).toBeTruthy();
   expect(screen.getByRole("navigation", { name: "Parts of the hearing" }).textContent).toContain("Part 1 of 6: Roll call");
   expect(screen.getByText("the Board member who decides")).toBeTruthy();
-  expect(screen.getByLabelText("Your answer to the adjudicator")).toBe(document.activeElement);
+  // Focus moves to the answer box in an effect after the first reply shows, so wait for it.
+  await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Your answer to the adjudicator")));
 });
 
 it("sends the user back to the timeline when nothing is checked", async () => {
@@ -112,7 +113,7 @@ it("pauses the round on distress, with the crisis card focused", async () => {
   await startRound();
   await say("test distress");
   const text = await screen.findByText(CRISIS_TEXT);
-  expect(text.closest(".sb-notice")).toBe(document.activeElement);
+  await vi.waitFor(() => expect(document.activeElement).toBe(text.closest(".sb-notice")));
   expect(screen.getByRole("link", { name: "Call or text 9-8-8" }).getAttribute("href")).toBe("tel:988");
   expect(screen.getByRole("link", { name: "Call 9-1-1" }).getAttribute("href")).toBe("tel:911");
   expect(screen.getByRole("link", { name: "Text 9-8-8" }).getAttribute("href")).toBe("sms:988");
