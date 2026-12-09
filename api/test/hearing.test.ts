@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.ts";
-import type { AiStep, CaseRes } from "../contract.ts";
+import type { AiStep, CaseRes, RoundStepRes, Turn } from "../contract.ts";
 import type { HearingAI } from "../src/hearing.ts";
 
 const id = "c1050044-13ee-4b0c-ba7c-20e122640770";
@@ -104,6 +104,58 @@ describe("Hono hearing routes", () => {
       user_text: "Bank account number is [hidden].", p_proof: "server-proof",
       step: { ...step, replies: result.replies },
     });
+  });
+
+  it.each([
+    { label: "replays the persisted step for simultaneous identical IDs", otherId: retryId },
+    { label: "returns 409 without recomputing when distinct IDs race", otherId: "26c962da-7fe4-4d4f-8e11-05327ef7411a" },
+  ])("$label", async ({ otherId }) => {
+    const opening: Turn = { ...step.replies[0], seq: 1 };
+    let turns: Turn[] = [opening];
+    const receipts = new Map<string, RoundStepRes>();
+    const send = vi.fn<typeof fetch>().mockImplementation(async (url, req) => {
+      const args = JSON.parse(String(req?.body));
+      const saved = receipts.get(args.client_turn_id);
+      if (saved) return Response.json({ status: "saved", response: saved });
+      if (String(url).endsWith("/hearing_turn_context")) {
+        return Response.json({ status: "ready", phase: step.phase, turns, snapshot });
+      }
+      expect(String(url)).toBe(backendUrl + "/rest/rpc/save_hearing_turn");
+      if (args.expected_seq !== turns.at(-1)?.seq) return Response.json({ status: "changed" });
+      const response: RoundStepRes = { ...args.step, roundId: id };
+      turns = [...turns, { seq: args.expected_seq + 1, speaker: "user", text: args.user_text }, ...response.replies];
+      receipts.set(args.client_turn_id, response);
+      return Response.json({ status: "saved", response });
+    });
+    const ai = hearingAi();
+    let releaseBoth!: () => void;
+    const bothComputing = new Promise<void>((resolve) => { releaseBoth = resolve; });
+    ai.turn.mockImplementation(async (_facts, _round, text) => {
+      if (ai.turn.mock.calls.length === 2) releaseBoth();
+      await bothComputing;
+      return { ...step, replies: [{ ...step.replies[0], text: "Reply to " + text }] };
+    });
+    const app = createApp({ ...env, fetch: send }, undefined, ai);
+    const responses = await Promise.all([
+      app.request("/turn", post({ roundId: id, clientTurnId: retryId, text: "First answer." })),
+      app.request("/turn", post({ roundId: id, clientTurnId: otherId, text: "Second answer." })),
+    ]);
+    expect(ai.turn.mock.calls.map((call) => call[1].turns)).toEqual([[opening], [opening]]);
+    expect(send).toHaveBeenCalledTimes(4);
+    expect(receipts.size).toBe(1);
+    expect(responses.every((response) => response.headers.get("cache-control") === "no-store")).toBe(true);
+    if (otherId === retryId) {
+      expect(responses.map((response) => response.status)).toEqual([200, 200]);
+      for (const response of responses) expect(await response.json()).toEqual(receipts.get(retryId));
+    } else {
+      const [saved, rejected] = responses.sort((a, b) => a.status - b.status);
+      expect(saved.status).toBe(200);
+      expect(await saved.json()).toEqual([...receipts.values()][0]);
+      expect(rejected.status).toBe(409);
+      expect(await rejected.json()).toEqual({ error: {
+        code: "invalid_input", message: "The round changed. Start a new round to keep practising.",
+      } });
+    }
   });
 
   it("returns saved replies for a retry and rejects invalid input before AI processing", async () => {

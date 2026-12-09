@@ -139,7 +139,11 @@ test("a stale transcript cannot commit, duplicate IDs replay after close, and fa
   assert.equal((await save(owner, roundId, clientId, 0, answerStep(2))).status, "changed");
   await assert.rejects(save(owner, roundId, clientId, 1, answerStep(2)), { code: "23505" });
   assert.deepEqual((await context(owner, roundId, clientId)).turns, opening.replies);
-  const receipts = await Promise.all(Array.from({ length: 4 }, () => save(owner, roundId, clientId, 1, answerStep(3, true))));
+  const receipts = await Promise.all(Array.from({ length: 4 }, (_, i) => {
+    const step = answerStep(3, true);
+    step.replies[0].text = `Fictional competing reply ${i}.`;
+    return save(owner, roundId, clientId, 1, step);
+  }));
   assert(receipts.every((result) => result.status === "saved" && result.response.roundDone));
   assert.deepEqual(receipts, Array(4).fill(receipts[0]));
   assert.deepEqual(await context(owner, roundId, clientId), receipts[0]);
@@ -149,6 +153,20 @@ test("a stale transcript cannot commit, duplicate IDs replay after close, and fa
     { seq: 1, speaker: "adjudicator", question_id: "fixture.first", bank_item_id: null },
     { seq: 2, speaker: "user", question_id: null, bank_item_id: null },
     { seq: 3, speaker: "other_side", question_id: null, bank_item_id: "fixture.bank.reply" },
+  ]);
+});
+
+test("simultaneous distinct IDs can save only one answer to the same sequence", async () => {
+  const { response: { roundId } } = await start(alice, await makeCase(alice));
+  const ids = [randomUUID(), randomUUID()];
+  const receipts = await Promise.all(ids.map((id) => save(alice, roundId, id, 1, answerStep(3))));
+  assert.deepEqual(receipts.map(({ status }) => status).sort(), ["changed", "saved"]);
+  const { rows } = await pool.query(
+    "select seq, client_turn_id from public.turns where round_id = $1 order by seq", [roundId]);
+  assert.deepEqual(rows, [
+    { seq: 1, client_turn_id: null },
+    { seq: 2, client_turn_id: ids[receipts.findIndex(({ status }) => status === "saved")] },
+    { seq: 3, client_turn_id: null },
   ]);
 });
 

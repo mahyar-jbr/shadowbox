@@ -43,7 +43,7 @@ const nowMs = () => Date.now();
 
 /** Each entry in the record, with when it started in the round. */
 type Item = ({ key: string; turn: Turn } | { key: string; referral: Referral }) & { at?: number };
-type Status = "failed" | "starting" | "active" | "sending" | "paused" | "ended" | "done";
+type Status = "failed" | "starting" | "active" | "sending" | "paused" | "conflict" | "ended" | "done";
 type Problem = { message: string; canRetry: boolean };
 
 const errorMessage = (e: unknown) => (e instanceof ApiRequestError ? e.message : MESSAGES.server);
@@ -61,9 +61,16 @@ export function Rehearsal() {
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<{ clientTurnId: string; text: string; spokenMs?: number } | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [conflict, setConflict] = useState<string | null>(null);
   const [startProblem, setStartProblem] = useState<{ message: string; timelineFirst: boolean } | null>(null);
   const [emptyError, setEmptyError] = useState(false);
+  const submissionRef = useRef<{ roundId: string; sending: boolean } | null>(null);
+  const conflictRef = useRef<HTMLElement>(null);
   const { state: caseState } = useCase(caseId);
+
+  useEffect(() => {
+    if (conflict) conflictRef.current?.focus();
+  }, [conflict]);
 
   /**
    * A finished round goes to Between rounds, which scores it. A round with no answers has
@@ -191,6 +198,7 @@ export function Rehearsal() {
     listenerRef.current = null;
     setListening(false);
     const { text, spokenMs } = await listener.stop();
+    if (submissionRef.current?.roundId !== roundId) return;
     if (!text) {
       setVoiceProblem("We didn't catch that. Try again, or type your answer.");
       return;
@@ -332,6 +340,7 @@ export function Rehearsal() {
       const step = await api("POST /rounds", { body: { caseId, mode: micOn && !typing ? "voice" : "typed" } });
       roundStart.current = nowMs();
       setStartedAt(roundStart.current);
+      submissionRef.current = { roundId: step.roundId, sending: false };
       setRoundId(step.roundId);
       setItems([]);
       addStep(step);
@@ -344,6 +353,11 @@ export function Rehearsal() {
 
   function retry() {
     if (voiceOut && readAloudRef.current) unlockSpeech(); // iOS speaks only after a tap
+    if (status === "conflict") {
+      setConflict(null);
+      setItems([]);
+      setRoundId(null);
+    }
     setStatus("starting");
     setStartProblem(null);
     void begin();
@@ -359,13 +373,15 @@ export function Rehearsal() {
   }, []);
 
   async function send(spoken?: { text: string; spokenMs: number }) {
+    const submission = submissionRef.current;
+    if (status !== "active" || !roundId || submission?.roundId !== roundId || submission.sending) return;
     const text = (spoken?.text ?? draft).trim();
     if (!text) {
       setEmptyError(true);
       answerRef.current?.focus();
       return;
     }
-    if (!roundId) return;
+    submission.sending = true;
     skipSpeech(); // answering ends any reply still being read
     setEmptyError(false);
     setProblem(null);
@@ -381,20 +397,34 @@ export function Rehearsal() {
     setStatus("sending");
     try {
       const step = await api("POST /turn", { body: { roundId, clientTurnId, text, ...(spokenMs != null ? { spokenMs } : {}) } });
+      if (submissionRef.current !== submission) return;
       setDraft("");
       setPending(null);
       addStep(step, { key: clientTurnId, turn: { seq: -1, speaker: "user", text, ...(spokenMs != null ? { spokenMs } : {}) }, at: answeredAt / 1000 });
     } catch (e) {
+      if (submissionRef.current !== submission) return;
+      setSlow(false);
+      if (e instanceof ApiRequestError && e.status === 409) {
+        submissionRef.current = null;
+        stopVoice();
+        setPending(null);
+        setDraft("");
+        setConflict(e.message);
+        setStatus("conflict");
+        return;
+      }
       const canRetry = !(e instanceof ApiRequestError && (e.code === "rate_limited" || e.code === "invalid_input"));
       setProblem({ message: errorMessage(e), canRetry });
-      setSlow(false);
       setStatus("active");
+    } finally {
+      submission.sending = false;
     }
   }
 
   function endRound() {
     setMoreOpen(false);
     setLeaveOpen(false);
+    submissionRef.current = null;
     stopVoice();
     setStatus("ended");
     setProblem(null);
@@ -673,6 +703,13 @@ export function Rehearsal() {
           ))}
         </ExhibitList>
       </Sheet>
+
+      {status === "conflict" && (
+        <Notice kind="error" title="Your answer wasn't sent" ref={conflictRef} focusable
+          actions={<Button onClick={retry}>Start a new round</Button>}>
+          <p>{conflict}</p>
+        </Notice>
+      )}
 
       <BackGuard active={inRound} onBack={() => setLeaveOpen(true)} />
       <Dialog

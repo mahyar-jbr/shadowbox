@@ -30,7 +30,7 @@ const invalid = () => fail(400, "invalid_input", "Check the information and try 
 const unapproved = () => fail(400, "invalid_input", "Check your timeline first.");
 const missing = () => fail(404, "not_found", "We couldn't find that case or round.");
 const closed = () => fail(409, "invalid_input", "That round has ended.");
-const changed = () => fail(409, "invalid_input", "The round changed. Try your answer again.");
+const changed = () => fail(409, "invalid_input", "The round changed. Start a new round to keep practising.");
 const limited = () => fail(429, "rate_limited", "You've practised a lot today. Come back tomorrow.");
 const success = (body: RoundStepRes): Result => ({ status: 200, body });
 
@@ -114,26 +114,22 @@ export async function takeHearingTurn(store: HearingStore, ai: HearingAI, body: 
   const request = turnRequest(body);
   if (!request) return invalid();
   try {
-    // A racing write can advance the saved transcript while the AI is running.
-    // Re-evaluate against the new transcript. Exact retries return the stored response.
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const context = await store.readTurn(request);
-      if (!context) return missing();
-      if (context.status === "saved") return success(context.response);
-      if (context.status === "closed") return closed();
-      if (!context.snapshot) return missing();
-      const { phase, turns, snapshot } = context;
-      const userTurns = turns.filter((turn) => turn.speaker === "user").length;
-      if (userTurns >= LIMITS.userTurnsPerRound) return closed();
-      const lastSeq = turns.at(-1)?.seq ?? 0;
-      const step = await ai.turn(caseFacts(snapshot), { phase, turns }, request.text);
-      const result = await store.save(request, lastSeq,
-        numberedStep(step, lastSeq + 2, userTurns + 1 === LIMITS.userTurnsPerRound));
-      if (!result) return missing();
-      if (result.status === "saved") return success(result.response);
-      if (result.status === "closed") return closed();
-    }
-    return changed();
+    const context = await store.readTurn(request);
+    if (!context) return missing();
+    if (context.status === "saved") return success(context.response);
+    if (context.status === "closed") return closed();
+    if (!context.snapshot) return missing();
+    const { phase, turns, snapshot } = context;
+    const userTurns = turns.filter((turn) => turn.speaker === "user").length;
+    if (userTurns >= LIMITS.userTurnsPerRound) return closed();
+    // An answer belongs to the transcript against which the AI processed it.
+    const lastSeq = turns.at(-1)?.seq ?? 0;
+    const step = await ai.turn(caseFacts(snapshot), { phase, turns }, request.text);
+    const result = await store.save(request, lastSeq,
+      numberedStep(step, lastSeq + 2, userTurns + 1 === LIMITS.userTurnsPerRound));
+    if (!result) return missing();
+    if (result.status === "saved") return success(result.response);
+    return result.status === "closed" ? closed() : changed();
   } catch (error) {
     return dataFailure(error);
   }
