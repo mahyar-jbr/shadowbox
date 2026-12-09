@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "dev:phone": "vite --host --mode phone",
-    "build": "tsc --noEmit && vite build && node scripts/prerender.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/prerender.mjs && node scripts/csp.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run && node scripts/check-contrast.mjs",
