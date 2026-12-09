@@ -84,7 +84,7 @@ async function watchUsage(usage: NonNullable<NightlyDeps["usage"]>, deps: Nightl
     if (lines.length) {
       await deps.alert(
         `Shadowbox: ${reading.app} passed a free-plan line`,
-        [...lines, "", "Each line is sent once a month. Limits and what to do: ARCHITECTURE.md, section 10."].join("\n"),
+        [...lines, "", "Each line is sent once a month. The limits: ARCHITECTURE.md, section 2."].join("\n"),
       );
     }
     await usage.saveState(state);
