@@ -90,6 +90,20 @@ aws lambda invoke --function-name "$FN" --cli-binary-format raw-in-base64-out \
 
 Deploys never run it: only its 3 AM schedule does.
 
+### Live checks from the dev Lambda
+
+A direct invoke runs a live check inside the dev API Lambda, against the fictional sample case (`api/src/selftest.ts`). Only IAM principals can invoke it directly, the public Function URL can't, and the production stack refuses:
+
+```bash
+FN=$(aws cloudformation describe-stack-resource --stack-name shadowbox-dev-api \
+  --logical-resource-id ApiFunction --query StackResourceDetail.PhysicalResourceId --output text)
+SITE=https://preview-6yth--shadowbox-dev.amplify.app
+aws lambda invoke --function-name "$FN:live" --cli-binary-format raw-in-base64-out --cli-read-timeout 300 \
+  --payload "{\"selfTest\":\"image\",\"siteUrl\":\"$SITE\"}" /dev/stdout    # one Nova call with an image (SB-14)
+#   {"selfTest":"reader","siteUrl":"..."}  the six sample files, each under 10 s (SB-15)
+#   {"selfTest":"turns","count":20}        median turn time and schema checks (SB-17)
+```
+
 ### Roll back the API
 
 ```bash

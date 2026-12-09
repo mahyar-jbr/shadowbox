@@ -65,10 +65,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      # The API package lands with the API stack; until then this job only checks out.
+      # The API bundles the AI module, so it needs ai/'s packages too.
       - if: hashFiles('api/package.json') != ''
-        working-directory: api
-        run: npm ci && npm run typecheck && npm test && npm run bundle
+        run: |
+          npm ci --prefix ai
+          cd api && npm ci && npm run typecheck && npm test && npm run bundle
 
   sample:
     name: Sample case seed
