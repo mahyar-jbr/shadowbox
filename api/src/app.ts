@@ -9,6 +9,11 @@ export type AppEnv = {
   backendUrl?: string;
   /** The backend's publishable key. Public by design: the browser has it too. */
   publishableKey?: string;
+  /**
+   * The server-only write proof (D77). Every write goes through a database function that
+   * takes it as `p_proof`; never log it or put it in a response.
+   */
+  writeProof?: string;
   version: string;
   fetch?: typeof fetch;
 };
@@ -55,6 +60,7 @@ export function envFromProcess(): AppEnv {
   return {
     backendUrl: process.env.AMPLIFY_BACKEND_URL,
     publishableKey: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
+    writeProof: process.env.WRITE_PROOF,
     // The bundle's own commit first; the stack's APP_VERSION is set only by `sam deploy`.
     version: process.env.BUILD_VERSION || process.env.APP_VERSION || "dev",
   };
