@@ -18,7 +18,7 @@ Check a deployed environment with `aws amplifygen3 migration list --env producti
 - **Never edit a file that has run.** The deploy fails with a checksum mismatch. Write a new file instead.
 - **Names come from the command:** `<timestamp>_<description>.sql`. Any other `.sql` name here breaks every deploy.
 - **Each table's migration also grants it, turns on row-level security and adds its policies**, using `(select auth.uid())` for the owner. A new table has no grants, so without them the Data API answers `permission denied`. Never turn row-level security off or use `using (true)` on private data.
-- **Tables go in the `public` schema.** `amplify` and `auth` belong to Gen 3.
+- **Data API tables go in `public`.** Server-only proof storage goes in `private`. `amplify` and `auth` belong to Gen 3.
 - **Only add.** A rollback moves the site back but not the database, and the free plan has no point-in-time restore. Before anything that drops or rewrites data, take a dump: `aws amplifygen3 db dump --env production --output-file before.sql` (keep it out of git).
 - A failed migration stops the deploy, and the site keeps serving the previous version.
 
@@ -28,7 +28,7 @@ Check a deployed environment with `aws amplifygen3 migration list --env producti
 - A case owns exhibits, events and rounds. Rounds own turns. Case and round deletion cascade. Removing an exhibit detaches its events, and the composite foreign key rejects exhibit references across cases. A private trigger atomically allocates exhibit numbers on the case row. Import sample exhibits in seed order and use the returned IDs and numbers for events.
 - The database sets `delete_after` to 24 hours for guests and 30 days for signed-in cases. An eligible signed-in case can set `retention_extended = true` once. The trigger keeps it through the day after the hearing in Toronto, capped at 60 days after creation. Changing the hearing date later leaves the awarded deadline in place. RLS hides expired signed-in cases and their children while purge catches up.
 - `turns.client_turn_id` is required on the user row and unique within its round. `turns.step_result` can hold the original masked API response. A future turn route saves the user row, reply rows and response snapshot in one transaction, and reads the stored response for retries. The responsibility for masking user and evidence text remains with the API.
-- The five case-facing tables grant authenticated reads only. Child policies look up their parent through RLS. `anon` gets no access. The server-only service role retains its existing guest and purge scope.
+- The five case-facing tables grant authenticated owner reads. Child policies look up their parent through RLS. `anon` has no table access. The server-only service role retains its guest and purge scope.
 
 See the [Amplify Data API role documentation](https://docs.aws.amazon.com/amplify/latest/userguide/backend-keys.html) and [RLS guidance](https://docs.aws.amazon.com/amplify/latest/userguide/backend-rls.html).
 
@@ -44,7 +44,13 @@ The browser and Hono both use the user's JWT, which the Data API maps to `authen
 | `rounds` | Start and close validation, approved-timeline checks, round limits and the transcript used for scoring. |
 | `turns` | Masking, hearing guards, saved reply integrity and replay protection. Deleting a user row also frees its retry ID. |
 
-The follow-up migration keeps owner-scoped reads and revokes authenticated write grants and policies on these tables. This also blocks a Hono writer using the same JWT until a trusted write path is agreed. There is no new service-role grant or signed-in service-role fallback.
+### D77 write proof
+
+The D77 migration restores only the column grants required for case edits, exhibit processing, timeline replacement, round lifecycle and turn persistence. Update and delete policies hide unauthorized rows. Insert policies reject unauthorized rows. Each mutation policy requires the transaction-local `shadowbox.via_api` marker and an owned, unexpired case, directly or through its parent. The authenticated role cannot change ownership, write raw score fields, or read `rounds.metrics_id`.
+
+Store the SHA-256 digest of each backend's proof in `private.write_proof` using the server-side setup agreed in [PR #59](https://github.com/mahyar-jbr/shadowbox/pull/59). The table has RLS and no grants to runtime roles. `private.proof_ok` reads it under a fixed search path. A route's narrow `SECURITY INVOKER` function should call `private.authorize_write(p_proof)` first and use the caller's JWT for all ownership checks and writes. This helper throws a generic authorization error on a missing or incorrect proof and sets the marker only for the current transaction. SB-28 adds the private helpers. The route tickets add the mutation RPCs that use them.
+
+The Data API exposes RPCs in `public`. Keep arbitrary SQL and configuration setters out of that schema. Pass the proof as a bound RPC argument from Hono, and keep that argument out of responses, logs and committed files. Guest and purge operations keep their existing service-role grants and explicit authorization.
 
 ### S3 key boundary
 
@@ -52,19 +58,25 @@ An exhibit key, when present, must exactly match `cases/<ownerId>/<caseId>/exhib
 
 When wiring uploads, downloads, reads and deletion, Hono must authorize the case and derive the key from validated, trusted IDs. Reject any stored key that differs and never use a request-supplied key, bucket, URL or prefix as S3 authority. For deletion, derive the exact case prefix, including its trailing slash, and verify successful storage cleanup before deleting the database case. These HTTP and S3 checks belong to the respective routes and remain unimplemented here.
 
-### Decisions for Mahyar's agreement before integration
+### Scoring and survey privacy
 
-- **Trusted signed-in writes.** Preserve user JWTs and RLS for reads. Review narrowly scoped mutation functions with owner and expiry checks against `auth.uid()` plus a server-only proof that binds the authorized operation and inputs to Hono. A function callable with the browser JWT alone could be invoked directly. Agree on the trust mechanism and grants before enabling any signed-in mutation path. The draft ships no mutation RPC and leaves the shared contract and architecture document unchanged.
-- **Score and feedback.** Keep the unique `metrics_id` on the private round. It is an association while the round exists. Deleting the round or case removes the link and leaves a metric with no user, case or round ID. An authorized scoring transaction should lock the round and either return the existing score or save one metric and its immutable score link together. An authorized feedback transaction should resolve the supplied ID through its owned, unexpired round and update only structured answers. Guest operations must also check the case's token digest. A metric UUID is an identifier, not a credential.
-- **Survey text.** Number masking does not remove names, addresses or identifying narratives. Indefinite retention should apply only to structured survey metrics. The draft blocks writes of non-null `metrics.comment` and leaves the contract untouched pending agreement. Agree either to stop collecting the optional comment and update the contract, or to keep comments in separate private storage with a bounded lifetime and case deletion. Never include them in the indefinitely retained metrics.
+- The unique `rounds.metrics_id` links an existing round to its score. Deleting the round or case leaves a metric without user, case or round IDs. A scoring transaction locks the owned round and either returns the existing score or saves one metric and its immutable link together.
+- A feedback transaction must resolve the supplied `metricsId` through an owned, unexpired round and check the case's token digest for guests. `FeedbackReq` from SB-78 accepts only `metricsId`, `morePrepared` and `feltLikeAdvice`. The existing `metrics.comment` column is constrained to null, and its write grant was removed.
+
+### Health and deployment order
+
+`GET /health` calls the read-only `database_health` RPC with the existing Amplify publishable key. The function reports whether PostgreSQL sees all six application tables and returns a boolean without reading case rows. Hono returns `503` if the RPC fails, reports a missing table, or returns an unexpected response.
+
+The database migration must be available on both Amplify backends before promoting the Lambda code that uses the RPC. The API code and database deploys have separate CI jobs, and the API job rolls the alias back if health fails. Verify the migration and RPC on each backend before promoting the API revision.
 
 ### Standalone PostgreSQL verification
 
-`db/test/sb28-postgres.mjs` applies the migrations in separate transactions on a fresh database, as a non-superuser migration owner. It tests real PostgreSQL 17 constraints, grants and RLS with fixture versions of Amplify's roles and `auth.uid()`. It does not test Better Auth, PostgREST or the Amplify migration runner. The guest tests exercise scoped SQL lookups under the bypassing service role and do not stand in for SB-29's route-level authorization tests.
+`db/test/sb28-postgres.mjs` applies the migrations in separate transactions on a fresh database, as a non-superuser migration owner. It tests real PostgreSQL 17 constraints, grants, proof validation, transaction isolation and RLS with fixture versions of Amplify's roles and `auth.uid()`. It also runs the SQL probe through Hono with an in-process Data API transport. Better Auth, PostgREST and the Amplify migration runner require a separate Gen 3 run. Guest coverage exercises scoped service-role lookups at the database boundary.
 
 Use a disposable Unix-socket-only PostgreSQL 17 cluster, never the socket of an existing database. With the PostgreSQL 17 binaries on `PATH`, from the repo root:
 
 ```bash
+npm ci --prefix api
 SB28_TMP=$(mktemp -d /tmp/shadowbox-sb28.XXXXXX)
 mkdir "$SB28_TMP/socket"
 initdb -D "$SB28_TMP/data" -U sb28_test_admin --auth-local=trust --auth-host=reject --locale=C --encoding=UTF8
@@ -76,4 +88,4 @@ SB28_PG_SOCKET="$SB28_TMP/socket" SB28_PG_DRIVER="$SB28_TMP/node_modules/pg/lib/
 pg_ctl -D "$SB28_TMP/data" -m fast -w stop
 ```
 
-With the local Gen 3 backend available, apply the migrations there and verify the signed-in and signed-out Data API paths before review. The real `/health` integration depends on the Hono scaffold in SB-46.
+On a local Gen 3 backend, verify the actual Data API behavior for a signed-in writer, a browser-direct request, and the anonymous health RPC. PR #59 covers the Lambda's proof configuration.

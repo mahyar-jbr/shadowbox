@@ -1,11 +1,12 @@
 // Run against a new, disposable standalone PostgreSQL 17 cluster. The fixtures
 // model Gen 3's database roles and text auth.uid(), not its HTTP/JWT gateway.
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import { after, before, test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { createApp } from "../../api/src/app.ts";
 
 const socket = process.env.SB28_PG_SOCKET;
 const driver = process.env.SB28_PG_DRIVER;
@@ -28,6 +29,7 @@ const alice = "fictional-alice";
 const blake = "fictional-blake";
 const checks = { dates: 20, exhibits: 20, answers: 20, time: 20 };
 const digest = (value) => createHash("sha256").update(value).digest();
+const fixtureProof = randomBytes(32).toString("hex");
 let db;
 let primary;
 let neighbour;
@@ -56,6 +58,11 @@ async function as(role, subject, operation, conn = db) {
 const queryAs = (role, subject, sql, args) => as(role, subject, (conn) => conn.query(sql, args));
 const ownerQuery = (sql, args) => queryAs("authenticated", alice, sql, args);
 const serviceQuery = (sql, args) => queryAs("service_role", undefined, sql, args);
+const authorize = (tx) => tx.query("select private.authorize_write($1)", [fixtureProof]);
+const withProof = (subject, operation) => as("authenticated", subject, async (tx) => {
+  await authorize(tx);
+  return operation(tx);
+});
 const rejectsAs = (role, subject, sql, args, code = "42501") =>
   assert.rejects(queryAs(role, subject, sql, args), { code });
 const rejectsService = (sql, args, code = "42501") => rejectsAs("service_role", undefined, sql, args, code);
@@ -123,8 +130,12 @@ before(async () => {
     grant execute on function auth.uid() to anon, authenticated, service_role, sb28_migration_owner;
   `);
   const migrations = (await readdir(schemaDir)).filter((name) => /^\d{14}_\w+\.sql$/.test(name)).sort();
+  assert.equal(migrations.length, 9);
+  const [proofMigration, healthMigration] = migrations.splice(7);
   const reviewMigration = migrations.pop();
   assert.equal(migrations.length, 6);
+  assert.match(proofMigration, /_authorize_server_writes\.sql$/);
+  assert.match(healthMigration, /_check_database_health\.sql$/);
   assert.match(reviewMigration, /_enforce_server_write_boundaries\.sql$/);
   for (const name of migrations) {
     const sql = await readFile(new URL(name, schemaDir), "utf8");
@@ -152,6 +163,29 @@ before(async () => {
     await tx.query(hardening);
   }), { code: "23514", constraint: "metrics_no_retained_comment" });
   await as("sb28_migration_owner", undefined, (conn) => conn.query(hardening));
+  for (const name of [proofMigration, healthMigration]) {
+    const sql = await readFile(new URL(name, schemaDir), "utf8");
+    await as("sb28_migration_owner", undefined, (conn) => conn.query(sql));
+  }
+  assert.equal(single(await ownerQuery("select private.proof_ok($1) as ok", [fixtureProof])).ok, false);
+  await as("sb28_migration_owner", undefined, (conn) => conn.query(
+    "insert into private.write_proof (hash) values ($1)", [digest(fixtureProof)]));
+
+  // Exercise the narrow RPC pattern with the caller's JWT role. This function
+  // exists only in the disposable test database.
+  await as("sb28_migration_owner", undefined, (tx) => tx.query(`
+    create function public.sb28_test_edit_case(p_proof text, p_id uuid, p_title text) returns uuid
+    language plpgsql security invoker set search_path = '' as $$
+    declare changed uuid;
+    begin
+      perform private.authorize_write(p_proof);
+      update public.cases set title = p_title where id = p_id returning id into changed;
+      return changed;
+    end
+    $$;
+    revoke all on function public.sb28_test_edit_case(text, uuid, text) from public;
+    grant execute on function public.sb28_test_edit_case(text, uuid, text) to authenticated;
+  `));
 
   async function fixture(subject) {
     const c = await caseFor(subject);
@@ -191,18 +225,114 @@ test("all migrations apply as a non-superuser, reject invalid legacy data and re
     !(p.table_name === "metrics" && p.column_name === "comment" && p.privilege_type === "UPDATE")));
 });
 
+test("only a valid proof and the owner JWT can authorize a narrow invoker write", async () => {
+  const sql = "select public.sb28_test_edit_case($1, $2, $3) as changed";
+  for (const proof of [null, "", "z".repeat(64), randomBytes(32).toString("hex")]) {
+    await assert.rejects(ownerQuery(sql, [proof, primary.c.id, "Denied"]), {
+      code: "42501", message: "Write authorization failed.",
+    });
+  }
+  await rejectsAs("anon", undefined, sql, [fixtureProof, primary.c.id, "Denied"]);
+  assert.equal(single(await ownerQuery(sql, [fixtureProof, neighbour.c.id, "Denied"])).changed, null);
+  assert.equal(single(await ownerQuery(sql, [fixtureProof, primary.c.id, "Fictional revision"])).changed, primary.c.id);
+  assert.equal(single(await ownerQuery("select title from public.cases where id = $1", [primary.c.id])).title, "Fictional revision");
+});
+
+test("proof hashes are private and the helpers have only their intended privileges", async () => {
+  const { hash, bytes } = single(await db.query("select hash, octet_length(hash) as bytes from private.write_proof"));
+  assert.equal(bytes, 32);
+  assert.ok(hash.equals(digest(fixtureProof)));
+  assert.equal(single(await db.query("select relrowsecurity from pg_class where oid = 'private.write_proof'::regclass")).relrowsecurity, true);
+  await assert.rejects(as("sb28_migration_owner", undefined, (tx) => tx.query(
+    "insert into private.write_proof (hash) values ($1)", [Buffer.alloc(31)])), { code: "23514" });
+
+  for (const role of ["anon", "authenticated", "service_role"]) {
+    const subject = role === "authenticated" ? alice : undefined;
+    await rejectsAs(role, subject, "select hash from private.write_proof");
+    await rejectsAs(role, subject, "insert into private.write_proof (hash) values ($1)", [digest("fictional hash")]);
+    await rejectsAs(role, subject, "delete from private.write_proof");
+    if (role !== "authenticated") {
+      await rejectsAs(role, subject, "select private.proof_ok($1)", [fixtureProof]);
+      await rejectsAs(role, subject, "select private.authorize_write($1)", [fixtureProof]);
+    }
+  }
+  assert.deepEqual((await db.query(`
+    select p.proname, p.prosecdef, p.proconfig from pg_proc p
+    where p.pronamespace = 'private'::regnamespace order by p.proname
+  `)).rows, [
+    { proname: "authorize_write", prosecdef: false, proconfig: ['search_path=""'] },
+    { proname: "proof_ok", prosecdef: true, proconfig: ['search_path=""'] },
+  ]);
+  assert.equal(single(await db.query("select to_regprocedure('public.proof_ok(text)') is null as hidden")).hidden, true);
+});
+
+test("the authorization marker clears on commit and rollback on the same connection", async () => {
+  const marker = "select current_setting('shadowbox.via_api', true) = 'on' as active";
+  const checkCleared = async () => {
+    assert.notEqual(single(await ownerQuery(marker)).active, true);
+    assert.equal((await ownerQuery("update public.cases set title = 'Denied' where id = $1", [primary.c.id])).rowCount, 0);
+  };
+  const inspect = async (tx) => assert.equal(single(await tx.query(marker)).active, true);
+  await withProof(alice, inspect);
+  await checkCleared();
+  await assert.rejects(withProof(alice, async (tx) => {
+    await inspect(tx);
+    throw new Error("Roll back fixture");
+  }), { message: "Roll back fixture" });
+  await checkCleared();
+});
+
+test("proof permits only the planned owner operations and retains the S3 and column boundaries", async () => {
+  await withProof(alice, async (tx) => {
+    const c = single(await tx.query(`insert into public.cases (type, title, consent_at)
+      values ('LTB_T6', 'Fictional proof case', now()) returning id, user_id`));
+    assert.equal(c.user_id, alice);
+    const e = single(await tx.query("insert into public.exhibits (case_id, title) values ($1, 'Fictional exhibit') returning id, number", [c.id]));
+    assert.equal(e.number, 1);
+    assert.equal((await tx.query("update public.exhibits set s3_key = $1 where id = $2", [storageKey(alice, c.id, e.id), e.id])).rowCount, 1);
+    const event = single(await tx.query(`insert into public.events (case_id, event_date, what, exhibit_id, source)
+      values ($1, current_date, 'Fictional timeline', $2, 'user') returning id`, [c.id, e.id]));
+    assert.equal((await tx.query("delete from public.events where id = $1", [event.id])).rowCount, 1);
+    const r = single(await tx.query("insert into public.rounds (case_id, mode) values ($1, 'typed') returning id", [c.id]));
+    assert.equal((await tx.query("update public.rounds set phase = 'questions' where id = $1", [r.id])).rowCount, 1);
+    const t = single(await tx.query(`insert into public.turns (round_id, seq, speaker, text, client_turn_id)
+      values ($1, 1, 'user', 'Fictional turn', $2) returning id`, [r.id, randomUUID()]));
+    assert.equal((await tx.query("update public.turns set step_result = '{}' where id = $1", [t.id])).rowCount, 1);
+    assert.equal((await tx.query("delete from public.cases where id = $1", [c.id])).rowCount, 1);
+  });
+  for (const [sql, id] of [
+    ["update public.cases set user_id = null where id = $1", primary.c.id],
+    ["update public.exhibits set case_id = null where id = $1", primary.e.id],
+    ["delete from public.exhibits where id = $1", primary.e.id],
+    ["update public.events set approved = true where id = $1", primary.event.id],
+    ["update public.rounds set clarity = 80 where id = $1", primary.r.id],
+    ["update public.turns set text = 'Denied' where id = $1", primary.t.id],
+  ]) await assert.rejects(withProof(alice, (tx) => tx.query(sql, [id])), { code: "42501" });
+  await assert.rejects(withProof(alice, (tx) => tx.query("update public.exhibits set s3_key = $1 where id = $2", [
+    storageKey(blake, neighbour.c.id, neighbour.e.id), primary.e.id,
+  ])), { code: "23514" });
+});
+
 test("owners can read and every direct Data API mutation is denied, even for owned rows", async () => {
   const ownerRows = [
-    ["cases", primary.c.id, "title = 'Fictional retitle'"],
-    ["exhibits", primary.e.id, "status = 'read'"],
-    ["events", primary.event.id, "approved = true"],
-    ["rounds", primary.r.id, "phase = 'questions'"],
-    ["turns", primary.t.id, "text = 'Fictional revision'"],
+    ["cases", primary.c.id],
+    ["exhibits", primary.e.id],
+    ["events", primary.event.id],
+    ["rounds", primary.r.id],
+    ["turns", primary.t.id],
   ];
-  for (const [table, id, update] of ownerRows) {
+  for (const [table, id] of ownerRows) {
     assert.equal((await ownerQuery(`select id from public.${table} where id = $1`, [id])).rowCount, 1);
-    await rejectsAs("authenticated", alice, `update public.${table} set ${update} where id = $1`, [id]);
-    await rejectsAs("authenticated", alice, `delete from public.${table} where id = $1`, [id]);
+  }
+  for (const [sql, id] of [
+    ["update public.cases set title = 'Fictional retitle' where id = $1", primary.c.id],
+    ["update public.exhibits set status = 'read' where id = $1", primary.e.id],
+    ["update public.rounds set phase = 'questions' where id = $1", primary.r.id],
+    ["update public.turns set step_result = null where id = $1", primary.t.id],
+    ["delete from public.cases where id = $1", primary.c.id],
+    ["delete from public.events where id = $1", primary.event.id],
+  ]) {
+    assert.equal((await ownerQuery(sql, [id])).rowCount, 0);
   }
   for (const [sql, args] of [
     ["insert into public.cases (type, title, consent_at) values ('LTB_T6', 'Unmasked input', now())", []],
@@ -213,11 +343,10 @@ test("owners can read and every direct Data API mutation is denied, even for own
   ]) {
     await rejectsAs("authenticated", alice, sql, args);
   }
-  await rejectsAs("authenticated", alice,
-    "update public.cases set hearing_date = current_date + 45, retention_extended = true where id = $1", [primary.c.id]);
-  await rejectsAs("authenticated", alice, "update public.rounds set closed_at = now() where id = $1", [primary.r.id]);
-  await rejectsAs("authenticated", alice,
-    "update public.turns set step_result = '{\"roundDone\":true}' where id = $1", [primary.t.id]);
+  await assert.rejects(as("authenticated", alice, async (tx) => {
+    await tx.query("select set_config('request.headers', $1, true)", [JSON.stringify({ "shadowbox.via_api": "on" })]);
+    await tx.query("insert into public.cases (type, title, consent_at) values ('LTB_T6', 'Fictional case', now())");
+  }), { code: "42501" });
 
   for (const table of ["cases", "exhibits", "events", "rounds", "turns", "metrics"]) {
     for (const sql of [
@@ -229,28 +358,34 @@ test("owners can read and every direct Data API mutation is denied, even for own
   }
 });
 
-test("cross-user reads see zero rows and inserts, updates and deletes cannot reach another user's records", async () => {
+test("valid proof cannot bypass ownership on cross-user reads, inserts, updates or deletes", async () => {
   const foreignRows = [
-    ["cases", neighbour.c.id, "title = 'Denied'"],
-    ["exhibits", neighbour.e.id, "title = 'Denied'"],
-    ["events", neighbour.event.id, "approved = true"],
-    ["rounds", neighbour.r.id, "phase = 'closing'"],
-    ["turns", neighbour.t.id, "text = 'Denied'"],
+    ["cases", neighbour.c.id],
+    ["exhibits", neighbour.e.id],
+    ["events", neighbour.event.id],
+    ["rounds", neighbour.r.id],
+    ["turns", neighbour.t.id],
   ];
-  for (const [table, id, update] of foreignRows) {
-    assert.equal((await ownerQuery(`select id from public.${table} where id = $1`, [id])).rowCount, 0);
-    for (const sql of [
-      `update public.${table} set ${update} where id = $1`,
-      `delete from public.${table} where id = $1`,
-    ]) await rejectsAs("authenticated", alice, sql, [id]);
-  }
+  await withProof(alice, async (tx) => {
+    for (const [table, id] of foreignRows) {
+      assert.equal((await tx.query(`select id from public.${table} where id = $1`, [id])).rowCount, 0);
+    }
+    for (const [sql, id] of [
+      ["update public.cases set title = 'Denied' where id = $1", neighbour.c.id],
+      ["update public.exhibits set title = 'Denied' where id = $1", neighbour.e.id],
+      ["update public.rounds set phase = 'closing' where id = $1", neighbour.r.id],
+      ["update public.turns set step_result = null where id = $1", neighbour.t.id],
+      ["delete from public.cases where id = $1", neighbour.c.id],
+      ["delete from public.events where id = $1", neighbour.event.id],
+    ]) assert.equal((await tx.query(sql, [id])).rowCount, 0);
+  });
   for (const [sql, args] of [
     ["insert into public.cases (type, title, consent_at, user_id) values ('LTB_T6', 'Denied', now(), $1)", [blake]],
     ["insert into public.exhibits (case_id, title) values ($1, 'Denied')", [neighbour.c.id]],
     ["insert into public.events (case_id, event_date, what, source) values ($1, current_date, 'Denied', 'user')", [neighbour.c.id]],
     ["insert into public.rounds (case_id, mode) values ($1, 'typed')", [neighbour.c.id]],
     ["insert into public.turns (round_id, seq, speaker, text) values ($1, 2, 'adjudicator', 'Denied')", [neighbour.r.id]],
-  ]) await rejectsAs("authenticated", alice, sql, args);
+  ]) await assert.rejects(withProof(alice, (tx) => tx.query(sql, args)), { code: "42501" });
   assert.equal(single(await serviceQuery("select next_exhibit_number from public.cases where id = $1", [neighbour.c.id])).next_exhibit_number, 2);
 });
 
@@ -291,9 +426,9 @@ test("only a canonical owner, case and exhibit key can be bound, even through se
   const canonical = storageKey(alice, a.case_id, a.id);
   const foreignKey = storageKey(blake, neighbour.c.id, neighbour.e.id);
   const setKey = "update public.exhibits set s3_key = $1 where id = $2 returning s3_key";
-  await rejectsAs("authenticated", alice, setKey, [canonical, a.id]);
+  assert.equal((await ownerQuery(setKey, [canonical, a.id])).rowCount, 0);
   await rejectsAs("authenticated", alice,
-    "insert into public.exhibits (case_id, title, s3_key) values ($1, 'Forged upload', $2)", [a.case_id, foreignKey]);
+    "insert into public.exhibits (case_id, title, s3_key) values ($1, 'Forged upload', $2)", [a.case_id, foreignKey], "23514");
   await rejectsService(
     "insert into public.exhibits (case_id, title, s3_key) values ($1, 'Forged upload', $2)", [a.case_id, foreignKey], "23514");
   for (const key of [
@@ -463,9 +598,11 @@ test("transactional score retries share one anonymous metric and case deletion p
   }
 
   assert.equal(single(await serviceQuery("select count(*)::int as n from public.metrics")).n, 1);
-  assert.equal(single(await ownerQuery("select metrics_id from public.rounds where id = $1", [r.id])).metrics_id, metricId);
-  assert.equal((await queryAs("authenticated", blake, "select metrics_id from public.rounds where metrics_id = $1", [metricId])).rowCount, 0);
+  assert.equal(single(await serviceQuery("select metrics_id from public.rounds where id = $1", [r.id])).metrics_id, metricId);
+  assert.equal(single(await ownerQuery("select clarity from public.rounds where id = $1", [r.id])).clarity, 80);
+  assert.equal((await queryAs("authenticated", blake, "select clarity from public.rounds where id = $1", [r.id])).rowCount, 0);
   for (const subject of [alice, blake]) {
+    await rejectsAs("authenticated", subject, "select metrics_id from public.rounds where id = $1", [r.id]);
     for (const sql of [
       "select * from public.metrics where id = $1",
       "update public.metrics set more_prepared = 5 where id = $1",
@@ -497,4 +634,31 @@ test("transactional score retries share one anonymous metric and case deletion p
   assert.deepEqual(Object.keys(retained).sort(), ["case_type", "clarity", "comment", "felt_like_advice", "id", "more_prepared", "round_index"]);
   assert.equal(retained.comment, null);
   assert.equal(retained.more_prepared, 4);
+});
+
+test("Hono health returns 200 for a PostgreSQL schema probe and 503 with a missing table", async () => {
+  const getHealth = (tx) => createApp({
+    version: "native-fixture", backendUrl: "https://backend.example", publishableKey: "fixture-publishable-key",
+    fetch: async (url, init) => {
+      assert.equal(url, "https://backend.example/rest/rpc/database_health");
+      assert.equal(new Headers(init?.headers).get("apikey"), "fixture-publishable-key");
+      const { ok } = single(await tx.query("select public.database_health() as ok"));
+      return Response.json(ok);
+    },
+  }).request("/health");
+
+  await as("anon", undefined, async (tx) => {
+    const healthy = await getHealth(tx);
+    assert.equal(healthy.status, 200);
+    assert.deepEqual(await healthy.json(), { ok: true, version: "native-fixture", db: "ok" });
+  });
+  await as("sb28_migration_owner", undefined, async (tx) => {
+    await tx.query("alter table public.turns rename to turns_unavailable");
+    await tx.query("set local role anon");
+    const unhealthy = await getHealth(tx);
+    assert.equal(unhealthy.status, 503);
+    assert.deepEqual(await unhealthy.json(), { ok: false, version: "native-fixture", db: "down" });
+    await tx.query("set local role sb28_migration_owner");
+    await tx.query("alter table public.turns_unavailable rename to turns");
+  });
 });
