@@ -1,8 +1,29 @@
-// Runs the API with plain Node on http://localhost:8787 (no Docker, no AWS).
+// Runs the API with plain Node on loopback. Scripted routes are opt-in.
 // Point it at the local Gen 3 backend with AMPLIFY_BACKEND_URL=http://localhost:3001.
 import { serve } from "@hono/node-server";
+import { cors } from "hono/cors";
+import { createScriptedApi } from "../stubs/index.ts";
 import { createApp, envFromProcess } from "./app.ts";
 
+const mode = process.env.SHADOWBOX_API_MODE;
+const fixtureToken = process.env.SHADOWBOX_FIXTURE_USER_TOKEN;
+const scripted = mode === "local-scripted" ? createScriptedApi({
+  mode,
+  fixtureUser: (headers) => fixtureToken && headers.get("Authorization") === `Bearer ${fixtureToken}`
+    ? "local-fixture-user" : undefined,
+  purgeSecret: process.env.SHADOWBOX_FIXTURE_PURGE_SECRET,
+}) : undefined;
+
+const app = createApp(envFromProcess(), scripted && ((local) => {
+  local.use("*", cors({
+    origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
+    allowHeaders: ["Authorization", "Content-Type", "X-Guest-Token"],
+    allowMethods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+  }));
+  local.all("*", (c) => scripted(c.req.raw));
+}));
+
 const port = Number(process.env.PORT ?? 8787);
-serve({ fetch: createApp(envFromProcess()).fetch, port });
-console.log(`Shadowbox API on http://localhost:${port}`);
+serve({ fetch: app.fetch, hostname: "127.0.0.1", port }, (address) => {
+  console.log(`Shadowbox API on http://${address.address}:${address.port}`);
+});
