@@ -24,6 +24,23 @@ With no API address set, `npm run dev` uses a mock backend that runs in the brow
 
 On the upload screen, a file name with "fail-read" fails its first read, and one with "fail-upload" fails to upload.
 
+**Against the local API.** The API's scripted routes serve all 16 routes over HTTP, with the same scripts as the mock ([api/stubs/README.md](../api/stubs/README.md)). In one terminal:
+
+```bash
+cd api
+npm ci
+SHADOWBOX_API_MODE=local-scripted SHADOWBOX_FIXTURE_USER_TOKEN=local-dev-token npm run dev   # http://127.0.0.1:8787
+```
+
+In another:
+
+```bash
+cd web
+VITE_API_BASE_URL=http://127.0.0.1:8787 VITE_FIXTURE_USER_TOKEN=local-dev-token npm run dev
+```
+
+The local API answers the app on port 5173 only. Signing in stays on this device, and every signed-in call sends the fixture token, so the signed-in screens work too.
+
 **On a phone.** Phones only allow the microphone on secure pages, so `npm run dev:phone` serves the app over HTTPS on your local network. Open the `https://` address it prints on a phone on the same Wi-Fi, and accept the warning about the local certificate.
 
 ## Settings
@@ -35,6 +52,7 @@ Copy `.env.example` to `.env.local` to point the app at a real backend.
 | `VITE_API_BASE_URL` | The API's address, for example its Lambda Function URL. Empty in `npm run dev` means the mock |
 | `VITE_AUTH_BASE_URL` | Gen 3's Better Auth address for sign-in. Defaults to `/api/auth` |
 | `VITE_MOCK_API` | `1` uses the mock even when an API address is set |
+| `VITE_FIXTURE_USER_TOKEN` | Dev only. Signs in on this device and sends this token, for the local API's signed-in routes. Use the API's `SHADOWBOX_FIXTURE_USER_TOKEN` |
 
 ## Test, check and build
 

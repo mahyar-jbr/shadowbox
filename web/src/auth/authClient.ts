@@ -43,6 +43,9 @@ export function secondsLeft(token: string, now = Date.now()): number | null {
 /** A sign-in client for Better Auth at `baseUrl`, for example "/api/auth". */
 export function createAuthClient(baseUrl: string, fetchImpl: typeof fetch = (i, o) => globalThis.fetch(i, o)): AuthClient {
   let cached: { token: string; until: number } | null = null;
+  // Who is signed in, as last checked or set by signing in or out. Null until first asked.
+  // Signed out, the API gets no token and no token is asked for, so a guest's calls wait on nothing.
+  let session: Promise<User | null> | null = null;
 
   async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     let res: Response;
@@ -65,30 +68,41 @@ export function createAuthClient(baseUrl: string, fetchImpl: typeof fetch = (i, 
     return data.user;
   };
 
+  /** Asks Better Auth who is signed in. Anything but a user, a failure included, counts as signed out. */
+  function checkSession(): Promise<User | null> {
+    session = call<{ user?: User } | null>("/get-session").then(
+      (data) => data?.user ?? null,
+      () => null,
+    );
+    return session;
+  }
+
+  /** Records who just signed in, so the next token request needs no session check. */
+  function signedIn(user: User): User {
+    session = Promise.resolve(user);
+    return user;
+  }
+
   return {
-    async getSession() {
-      try {
-        const data = await call<{ user?: User } | null>("/get-session");
-        return data?.user ?? null;
-      } catch {
-        return null;
-      }
-    },
+    // The first check is shared: the app's start and its first API call ask only once.
+    getSession: () => session ?? checkSession(),
     async signUp(email, password) {
       cached = null;
       // Better Auth needs a name. We don't ask for one, so nothing personal is stored beyond the email.
-      return userOf(await call("/sign-up/email", { method: "POST", body: JSON.stringify({ email, password, name: "Shadowbox user" }) }));
+      return signedIn(userOf(await call("/sign-up/email", { method: "POST", body: JSON.stringify({ email, password, name: "Shadowbox user" }) })));
     },
     async signIn(email, password) {
       cached = null;
-      return userOf(await call("/sign-in/email", { method: "POST", body: JSON.stringify({ email, password }) }));
+      return signedIn(userOf(await call("/sign-in/email", { method: "POST", body: JSON.stringify({ email, password }) })));
     },
     async signOut() {
       cached = null;
+      session = Promise.resolve(null);
       await call("/sign-out", { method: "POST", body: "{}" }).catch(() => {});
     },
     async getToken() {
       if (cached && cached.until > Date.now()) return cached.token;
+      if (!(await (session ?? checkSession()))) return null;
       try {
         const { token } = await call<{ token: string }>("/token");
         const left = secondsLeft(token) ?? 14 * 60;

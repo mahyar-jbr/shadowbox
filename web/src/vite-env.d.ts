@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_AUTH_BASE_URL?: string;
   /** "1" forces the mock backend. */
   readonly VITE_MOCK_API?: string;
+  /** Dev only: sign in on this device and send this token, the local scripted API's fixture user token. */
+  readonly VITE_FIXTURE_USER_TOKEN?: string;
 }
 
 interface ImportMeta {

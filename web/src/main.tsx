@@ -37,6 +37,11 @@ async function start() {
     auth = createMockAuth();
   } else if (env.VITE_API_BASE_URL) {
     configureApi({ baseUrl: env.VITE_API_BASE_URL.replace(/\/+$/, "") });
+    // Dev only: against the local scripted API, sign in on this device and send its fixture user token.
+    if (env.DEV && env.VITE_FIXTURE_USER_TOKEN) {
+      const { createMockAuth } = await import("./auth/mockAuth");
+      auth = createMockAuth(env.VITE_FIXTURE_USER_TOKEN);
+    }
   } else {
     console.error("VITE_API_BASE_URL isn't set, so the app can't reach the API.");
   }

@@ -107,7 +107,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ✅ | SB-25 | Sign-in and My cases | S | SB-20, SB-32, SB-40 | Dec 13 | Email and password sign-in and sign-out; after sign-in, My cases lists your cases; signed-out users can still open the sample case |
 | ✅ | SB-37 | Info pages | S | SB-20 | Dec 13 | How it works, Free legal help and Privacy pages; copy approved by Mahyar; every legal help link checked |
 | ✅ | SB-38 | Rehearsal extras | S | SB-22 | Dec 13 | Exhibit drawer; in typed mode, a word budget (about 150 words for an answer, 450 for the opening) instead of a clock; pause |
-| 🔨 | SB-39 | 🎯 Wire the front end to the real routes | S | SB-22, SB-29, SB-30, SB-31 | Dec 13 | The sample case runs a typed round on the preview with no stubs, from timeline to replies |
+| ⏳ | SB-39 | 🎯 Wire the front end to the real routes | S | SB-22, SB-29, SB-30, SB-31 | Dec 13 | The sample case runs a typed round on the preview with no stubs, from timeline to replies |
 
 ## 🗄️ Kasra · Backend and data
 

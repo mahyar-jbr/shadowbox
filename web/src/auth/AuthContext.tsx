@@ -1,5 +1,5 @@
 /** Sign-in state for the whole app, and RequireAuth for screens that need an account. */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { configureApi } from "../api/client";
 import type { AuthClient, User } from "./authClient";
@@ -20,9 +20,13 @@ export function AuthProvider(props: { client: AuthClient; children: ReactNode })
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<AuthState["status"]>("loading");
 
-  useEffect(() => {
-    // Every API call asks for a fresh token; signed out, there is none.
+  // Every API call asks for a fresh token; signed out, there is none. A layout effect runs before
+  // any screen's own effects, so a case opened straight from a link loads with the user's token.
+  useLayoutEffect(() => {
     configureApi({ getAuthToken: () => client.getToken() });
+  }, [client]);
+
+  useEffect(() => {
     let live = true;
     void client.getSession().then((u) => {
       if (!live) return;

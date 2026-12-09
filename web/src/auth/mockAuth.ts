@@ -1,7 +1,11 @@
 /** Sign-in for local work: accounts live in memory, and any password of 8+ characters works for new ones. */
 import { AuthError, MIN_PASSWORD, type AuthClient, type User } from "./authClient";
 
-export function createMockAuth(): AuthClient {
+/**
+ * `fixtureToken` is the local scripted API's fixture user token (api/stubs/README.md). With it, every
+ * signed-in call sends that token, so the scripted API's signed-in routes answer. Without it, any token works.
+ */
+export function createMockAuth(fixtureToken?: string): AuthClient {
   const accounts = new Map<string, { user: User; password: string }>();
   let current: User | null = null;
 
@@ -28,7 +32,7 @@ export function createMockAuth(): AuthClient {
       current = null;
     },
     async getToken() {
-      return current ? `mock-token-${current.id}` : null;
+      return current ? (fixtureToken ?? `mock-token-${current.id}`) : null;
     },
   };
 }
