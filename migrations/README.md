@@ -71,9 +71,9 @@ The database and API deploy jobs have independent prerequisites and use separate
 
 1. Verify all nine migrations and the Data API access matrix on a clean local Gen 3 backend. Record the results on PR #55.
 2. Have the release owner apply and verify the same migrations on `shadowbox-dev` / `preview`. Seed the dev proof hash and verify that the Data API health RPC answers JSON `true`. Use fictional accounts for the write tests and keep their test RPC out of the committed schema.
-3. Before merging, have Mahyar hold the `api-production` environment behind a required reviewer. Confirm that the gate covers the combined dev and production API promotion job. Leave that job waiting for approval.
-4. Once the verified PR is approved to merge, let the normal production Amplify CI job apply the migrations to `shadowbox` / `production`. Verify that the migration list has all nine entries applied, initialize the production proof hash, and confirm that the production Data API health RPC answers JSON `true`. Keep the API job held if either backend fails a check.
-5. Approve the held API job for the merged SHA. It promotes dev first and then production. Confirm that both Lambda health endpoints return `db: "ok"` and identify the expected build. If one fails, keep the previous live alias and investigate the backend before retrying.
+3. Before merging, verify Mahyar's temporary rollout pause. `DEPLOY_API` must be `off` so CI skips promotion on both API stacks. Keep `DEPLOY_PRODUCTION` on so the production Amplify job can run.
+4. After the approved merge, let the production Amplify CI job apply the migrations to `shadowbox` / `production`. Mahyar verifies that the production ledger has all nine migrations applied, initializes the production proof hash, and checks that the production Data API health RPC returns JSON `true`. Keep API promotion paused if any check fails.
+5. Mahyar re-enables API deployment after those checks. The API workflow promotes dev first and then production. Confirm that both Lambda health endpoints return `db: "ok"` and identify the expected build. If a check fails, verify the prior live alias is serving before retrying.
 
 ### Initialize the D77 proof hash
 
