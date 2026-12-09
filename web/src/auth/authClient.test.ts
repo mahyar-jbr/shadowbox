@@ -1,98 +1,99 @@
-/** Tests for the sign-in client (plain errors, tokens only when signed in, nothing personal sent) and its local stand-in. */
-import { createAuthClient, secondsLeft } from "./authClient";
+/** Tests for sign-in over Gen 3's client (plain errors, tokens only when signed in, nothing personal sent) and its local stand-in. */
+import { createClient } from "@aws-amplifygen3/backend-client-js";
+import { MESSAGES } from "../api/client";
+import { authClientOver, createAuthClient, type Gen3Auth } from "./authClient";
 import { createMockAuth } from "./mockAuth";
 
-const jwt = (exp: number) => `x.${btoa(JSON.stringify({ exp })).replace(/=+$/, "")}.y`;
-const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+vi.mock("@aws-amplifygen3/backend-client-js", () => ({
+  createClient: vi.fn(() => ({
+    auth: { $store: { get: () => ({ likelySignedIn: false }) }, getSession: async () => ({ data: { session: null }, error: null }) },
+  })),
+}));
+
+type Problem = { code?: string; status?: number; message: string };
+const sam = { id: "u1", email: "sam@example.test", name: "Shadowbox user" };
+
+/** A stand-in for Gen 3's auth client: one session, and a record of every call. */
+function gen3(options: { session?: { access_token: string } | null; problem?: Problem } = {}) {
+  const calls: string[] = [];
+  let session = options.session ? { ...options.session, user: sam } : null;
+  const result = <T>(data: T) => ({ data, error: options.problem ?? null });
+  const auth = {
+    $store: { get: () => ({ likelySignedIn: session !== null }) },
+    getSession: async () => {
+      calls.push("getSession");
+      return { data: { session }, error: null };
+    },
+    signIn: {
+      email: async (params: object) => {
+        calls.push(`signIn ${JSON.stringify(params)}`);
+        return result({ user: options.problem ? null : sam, session });
+      },
+    },
+    signUp: {
+      email: async (params: object) => {
+        calls.push(`signUp ${JSON.stringify(params)}`);
+        return result({ user: options.problem ? null : sam, session });
+      },
+    },
+    signOut: async () => {
+      calls.push("signOut");
+      session = null;
+      return { error: null };
+    },
+  };
+  return { auth: auth as unknown as Gen3Auth, calls };
+}
 
 describe("authClient", () => {
-  it("signs in with cookies and turns Better Auth codes into plain words", async () => {
-    const seen: RequestInit[] = [];
-    const client = createAuthClient("/api/auth", async (_url, init) => {
-      seen.push(init!);
-      return json(401, { code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password" });
-    });
-    await expect(client.signIn("a@b.test", "nope-nope")).rejects.toThrow("That email and password don't match.");
-    expect(seen[0]?.credentials).toBe("include");
-  });
-
-  it("caches the API token until a minute before it expires", async () => {
-    let calls = 0;
-    const now = Math.floor(Date.now() / 1000);
-    const client = createAuthClient("/api/auth", async (url) => {
-      if (String(url).endsWith("/token")) {
-        calls++;
-        return json(200, { token: jwt(now + 15 * 60) });
-      }
-      return json(200, { user: { id: "u1", email: "a@b.test" } });
-    });
-    const first = await client.getToken();
-    expect(first).not.toBeNull();
-    expect(await client.getToken()).toBe(first);
-    expect(calls).toBe(1);
-  });
-
-  it("has no token when signed out", async () => {
-    const client = createAuthClient("/api/auth", async () => json(401, { code: "UNAUTHORIZED" }));
-    expect(await client.getToken()).toBeNull();
+  it("keeps the session in this tab only, sent in a header, never in a cookie", async () => {
+    const client = createAuthClient("https://backend.example.test", "publishable-key");
     expect(await client.getSession()).toBeNull();
+    expect(createClient).toHaveBeenCalledWith("https://backend.example.test", "publishable-key", {
+      auth: { authMode: "token", sessionStore: "sessionStorage" },
+    });
   });
 
-  it("asks once who is signed in, and never asks a guest's calls to wait for a token", async () => {
-    const paths: string[] = [];
-    const client = createAuthClient("/api/auth", async (url) => {
-      paths.push(String(url));
-      return json(200, null); // Better Auth's answer when no one is signed in
-    });
-    const [session, ...tokens] = await Promise.all([client.getSession(), client.getToken(), client.getToken(), client.getToken()]);
-    expect(session).toBeNull();
-    expect(tokens).toEqual([null, null, null]);
-    expect(paths).toEqual(["/api/auth/get-session"]);
-  });
-
-  it("counts a page that isn't Better Auth's as signed out, without asking for a token", async () => {
-    const paths: string[] = [];
-    const client = createAuthClient("/api/auth", async (url) => {
-      paths.push(String(url));
-      return new Response("<!doctype html><title>Shadowbox</title>", { status: 200, headers: { "Content-Type": "text/html" } });
-    });
-    expect(await client.getToken()).toBeNull();
+  it("says plainly when the build has no backend address, and has no one signed in", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const client = createAuthClient("", "");
+    expect(quiet).toHaveBeenCalledOnce();
     expect(await client.getSession()).toBeNull();
-    expect(paths).toEqual(["/api/auth/get-session"]);
+    expect(await client.getToken()).toBeNull();
+    await expect(client.signIn("a@b.test", "long-enough")).rejects.toThrow(MESSAGES.server);
   });
 
-  it("after signing in, gets a token without checking again, and after signing out asks for none", async () => {
-    const paths: string[] = [];
-    const now = Math.floor(Date.now() / 1000);
-    const client = createAuthClient("/api/auth", async (url) => {
-      const path = String(url);
-      paths.push(path);
-      if (path.endsWith("/token")) return json(200, { token: jwt(now + 15 * 60) });
-      return json(200, { user: { id: "u1", email: "a@b.test" } });
-    });
-    await client.signIn("a@b.test", "long-enough");
-    expect(await client.getToken()).not.toBeNull();
-    expect(paths).toEqual(["/api/auth/sign-in/email", "/api/auth/token"]);
-
-    await client.signOut();
-    expect(await client.getToken()).toBeNull();
-    expect(await client.getSession()).toBeNull();
-    expect(paths).toEqual(["/api/auth/sign-in/email", "/api/auth/token", "/api/auth/sign-out"]);
+  it("turns the backend's error codes into plain words", async () => {
+    const signIn = (problem: Problem) => authClientOver(gen3({ problem }).auth).signIn("a@b.test", "nope-nope");
+    await expect(signIn({ code: "invalid_credentials", status: 401, message: "x" })).rejects.toThrow("That email and password don't match.");
+    await expect(signIn({ code: "INVALID_EMAIL_OR_PASSWORD", status: 401, message: "x" })).rejects.toThrow("That email and password don't match.");
+    await expect(signIn({ status: 0, message: "Failed to fetch" })).rejects.toThrow(MESSAGES.network);
+    await expect(signIn({ code: "something_new", status: 500, message: "x" })).rejects.toThrow(MESSAGES.server);
+    const signUp = authClientOver(gen3({ problem: { code: "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", status: 422, message: "x" } }).auth).signUp("a@b.test", "long-enough");
+    await expect(signUp).rejects.toThrow("There's already an account with that email. Sign in instead.");
   });
 
   it("sends no name of the user's own when creating an account", async () => {
-    let body: Record<string, string> = {};
-    const client = createAuthClient("/api/auth", async (_url, init) => {
-      body = JSON.parse(String(init?.body));
-      return json(200, { user: { id: "u1", email: "a@b.test" } });
-    });
-    await client.signUp("a@b.test", "long-enough");
-    expect(body).toEqual({ email: "a@b.test", password: "long-enough", name: "Shadowbox user" });
+    const { auth, calls } = gen3({ session: { access_token: "jwt" } });
+    expect(await authClientOver(auth).signUp("sam@example.test", "long-enough")).toEqual({ id: "u1", email: "sam@example.test" });
+    expect(calls).toEqual([`signUp ${JSON.stringify({ email: "sam@example.test", password: "long-enough", name: "Shadowbox user" })}`]);
   });
 
-  it("reads a token's time left", () => {
-    expect(Math.round(secondsLeft(jwt(1_000_900), 1_000_000_000)!)).toBe(900);
-    expect(secondsLeft("not-a-jwt")).toBeNull();
+  it("asks for nothing on a guest's calls", async () => {
+    const { auth, calls } = gen3();
+    const client = authClientOver(auth);
+    expect(await Promise.all([client.getToken(), client.getToken()])).toEqual([null, null]);
+    expect(calls).toEqual([]);
+  });
+
+  it("gives the API the session's access token while signed in, and none after signing out", async () => {
+    const { auth } = gen3({ session: { access_token: "the-session-jwt" } });
+    const client = authClientOver(auth);
+    expect(await client.getSession()).toEqual({ id: "u1", email: "sam@example.test" });
+    expect(await client.getToken()).toBe("the-session-jwt");
+    await client.signOut();
+    expect(await client.getToken()).toBeNull();
+    expect(await client.getSession()).toBeNull();
   });
 });
 

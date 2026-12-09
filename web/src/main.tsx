@@ -25,7 +25,7 @@ import { createAuthClient, type AuthClient } from "./auth/authClient";
 async function start() {
   const env = import.meta.env;
   const useMock = env.VITE_MOCK_API === "1" || (env.DEV && !env.VITE_API_BASE_URL);
-  let auth: AuthClient = createAuthClient((env.VITE_AUTH_BASE_URL ?? "/api/auth").replace(/\/+$/, ""));
+  let auth: AuthClient | null = null;
 
   if (useMock) {
     const { createMockFetch } = await import("./api/mock");
@@ -45,6 +45,8 @@ async function start() {
   } else {
     console.error("VITE_API_BASE_URL isn't set, so the app can't reach the API.");
   }
+  // Sign-in through Gen 3's own client, with the backend's address and publishable key from the build (vite.config.ts).
+  auth ??= createAuthClient(env.AMPLIFY_BACKEND_URL, env.AMPLIFY_BACKEND_PUBLISHABLE_KEY);
 
   // A data router, so a round can ask before the browser's back leaves it. The screens' own routes live in App.
   const router = createBrowserRouter([{ path: "*", element: <App /> }]);

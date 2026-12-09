@@ -1,117 +1,123 @@
 /**
- * Sign-in through Gen 3's Better Auth, using its documented email and password
- * endpoints. The session lives in Better Auth's own cookie; the API gets a
- * short-lived token (`/token`, about 15 minutes) as `Authorization: Bearer`.
+ * Sign-in through Gen 3's own client, in token mode (D79). The session is kept in this tab's
+ * sessionStorage and sent to the backend in a header, never as a cookie, so sign-in works in
+ * Safari and closing the tab signs you out. The API gets the session's short-lived JWT as
+ * `Authorization: Bearer`; Gen 3's client mints a fresh one when it runs out.
  */
+import type { AuthClientApi } from "@aws-amplifygen3/backend-client-js";
 import { MESSAGES } from "../api/client";
 
-export type User = { id: string; email: string; name?: string };
+export type User = { id: string; email: string };
 
 export type AuthClient = {
   getSession: () => Promise<User | null>;
   signUp: (email: string, password: string) => Promise<User>;
   signIn: (email: string, password: string) => Promise<User>;
   signOut: () => Promise<void>;
-  /** A token for the API, or null when signed out. Cached until shortly before it expires. */
+  /** A token for the API, or null when signed out. */
   getToken: () => Promise<string | null>;
 };
 
 /** A sign-in problem with a message that is safe to show. */
 export class AuthError extends Error {}
 
-/** Better Auth's error codes, in plain words. */
+const WRONG_PASSWORD = "That email and password don't match. Check them and try again.";
+const ACCOUNT_EXISTS = "There's already an account with that email. Sign in instead.";
+const TOO_SHORT = "Use at least 8 characters for your password.";
+const CHECK_EMAIL = "Check the email address.";
+
+/** The backend's error codes, Gen 3's and Better Auth's own, in plain words. */
 const PLAIN: Record<string, string> = {
-  INVALID_EMAIL_OR_PASSWORD: "That email and password don't match. Check them and try again.",
-  USER_ALREADY_EXISTS: "There's already an account with that email. Sign in instead.",
-  PASSWORD_TOO_SHORT: "Use at least 8 characters for your password.",
+  invalid_credentials: WRONG_PASSWORD,
+  INVALID_EMAIL_OR_PASSWORD: WRONG_PASSWORD,
+  INVALID_PASSWORD: WRONG_PASSWORD,
+  user_already_exists: ACCOUNT_EXISTS,
+  email_exists: ACCOUNT_EXISTS,
+  USER_ALREADY_EXISTS: ACCOUNT_EXISTS,
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: ACCOUNT_EXISTS,
+  weak_password: TOO_SHORT,
+  PASSWORD_TOO_SHORT: TOO_SHORT,
   PASSWORD_TOO_LONG: "Use a shorter password.",
-  INVALID_EMAIL: "Check the email address.",
+  email_address_invalid: CHECK_EMAIL,
+  INVALID_EMAIL: CHECK_EMAIL,
 };
 
 export const MIN_PASSWORD = 8;
 
-/** Seconds left on a JWT, or null if it can't be read. */
-export function secondsLeft(token: string, now = Date.now()): number | null {
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/"))) as { exp?: number };
-    return typeof payload.exp === "number" ? payload.exp - now / 1000 : null;
-  } catch {
-    return null;
-  }
+/** The part of Gen 3's auth client Shadowbox uses. Tests pass a stand-in. */
+export type Gen3Auth = Pick<AuthClientApi, "signIn" | "signUp" | "signOut" | "getSession" | "$store">;
+
+/** When sign-in can't work on this page: nobody is signed in, and signing in says why, plainly. */
+function unavailable(message: string): AuthClient {
+  const refuse = async (): Promise<never> => {
+    throw new AuthError(message);
+  };
+  return { getSession: async () => null, signUp: refuse, signIn: refuse, signOut: async () => {}, getToken: async () => null };
 }
 
-/** A sign-in client for Better Auth at `baseUrl`, for example "/api/auth". */
-export function createAuthClient(baseUrl: string, fetchImpl: typeof fetch = (i, o) => globalThis.fetch(i, o)): AuthClient {
-  let cached: { token: string; until: number } | null = null;
-  // Who is signed in, as last checked or set by signing in or out. Null until first asked.
-  // Signed out, the API gets no token and no token is asked for, so a guest's calls wait on nothing.
-  let session: Promise<User | null> | null = null;
-
-  async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-    let res: Response;
-    try {
-      res = await fetchImpl(baseUrl + path, {
-        ...init,
-        credentials: "include",
-        headers: { Accept: "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}) },
-      });
-    } catch {
-      throw new AuthError(MESSAGES.network);
-    }
-    const data = (await res.json().catch(() => null)) as (T & { code?: string; message?: string }) | null;
-    if (!res.ok) throw new AuthError((data?.code && PLAIN[data.code]) || MESSAGES.server);
-    return data as T;
+/**
+ * A sign-in client for this app's Gen 3 backend, from its address and publishable key (both public).
+ * Gen 3's client loads in its own file as the app starts, so the first page never waits for it.
+ */
+export function createAuthClient(backendUrl: string, publishableKey: string): AuthClient {
+  if (!backendUrl || !publishableKey) {
+    console.error("AMPLIFY_BACKEND_URL or AMPLIFY_BACKEND_PUBLISHABLE_KEY isn't set, so sign-in can't reach the backend.");
+    return unavailable(MESSAGES.server);
   }
+  const ready: Promise<AuthClient> = import("@aws-amplifygen3/backend-client-js").then(
+    ({ createClient }) => {
+      const backend = createClient(backendUrl, publishableKey, {
+        // Token mode keeps the session out of cookies, so Safari doesn't drop it as a third-party
+        // cookie, and sessionStorage forgets it when the tab closes (a shared computer at a library).
+        auth: { authMode: "token", sessionStore: "sessionStorage" },
+      });
+      return authClientOver(backend.auth);
+    },
+    () => unavailable(MESSAGES.network), // offline as the page loaded; a reload tries again
+  );
+  return {
+    getSession: async () => (await ready).getSession(),
+    signUp: async (email, password) => (await ready).signUp(email, password),
+    signIn: async (email, password) => (await ready).signIn(email, password),
+    signOut: async () => (await ready).signOut(),
+    getToken: async () => (await ready).getToken(),
+  };
+}
 
-  const userOf = (data: { user?: User } | null) => {
-    if (!data?.user) throw new AuthError(MESSAGES.server);
-    return data.user;
+/** Shadowbox's sign-in, over Gen 3's auth client. */
+export function authClientOver(auth: Gen3Auth): AuthClient {
+  const plainError = (error: { code?: string; status?: number }) =>
+    new AuthError((error.code && PLAIN[error.code]) || (error.status === 0 ? MESSAGES.network : MESSAGES.server));
+
+  const userOf = (user: { id: string; email?: string } | null | undefined): User => {
+    if (!user) throw new AuthError(MESSAGES.server);
+    return { id: user.id, email: user.email ?? "" };
   };
 
-  /** Asks Better Auth who is signed in. Anything but a user, a failure included, counts as signed out. */
-  function checkSession(): Promise<User | null> {
-    session = call<{ user?: User } | null>("/get-session").then(
-      (data) => data?.user ?? null,
-      () => null,
-    );
-    return session;
-  }
-
-  /** Records who just signed in, so the next token request needs no session check. */
-  function signedIn(user: User): User {
-    session = Promise.resolve(user);
-    return user;
-  }
-
   return {
-    // The first check is shared: the app's start and its first API call ask only once.
-    getSession: () => session ?? checkSession(),
+    async getSession() {
+      const { data, error } = await auth.getSession();
+      return error || !data.session ? null : userOf(data.session.user);
+    },
     async signUp(email, password) {
-      cached = null;
-      // Better Auth needs a name. We don't ask for one, so nothing personal is stored beyond the email.
-      return signedIn(userOf(await call("/sign-up/email", { method: "POST", body: JSON.stringify({ email, password, name: "Shadowbox user" }) })));
+      // The backend needs a name. We don't ask for one, so nothing personal is stored beyond the email.
+      const { data, error } = await auth.signUp.email({ email, password, name: "Shadowbox user" });
+      if (error) throw plainError(error);
+      return userOf(data.user);
     },
     async signIn(email, password) {
-      cached = null;
-      return signedIn(userOf(await call("/sign-in/email", { method: "POST", body: JSON.stringify({ email, password }) })));
+      const { data, error } = await auth.signIn.email({ email, password });
+      if (error) throw plainError(error);
+      return userOf(data.user);
     },
     async signOut() {
-      cached = null;
-      session = Promise.resolve(null);
-      await call("/sign-out", { method: "POST", body: "{}" }).catch(() => {});
+      await auth.signOut();
     },
     async getToken() {
-      if (cached && cached.until > Date.now()) return cached.token;
-      if (!(await (session ?? checkSession()))) return null;
-      try {
-        const { token } = await call<{ token: string }>("/token");
-        const left = secondsLeft(token) ?? 14 * 60;
-        cached = { token, until: Date.now() + Math.max(0, left - 60) * 1000 };
-        return token;
-      } catch {
-        cached = null;
-        return null;
-      }
+      // This tab holds no session, so this is a guest: no request at all, and a guest's calls wait on nothing.
+      if (auth.$store.get().likelySignedIn === false) return null;
+      const { data } = await auth.getSession();
+      return data.session?.access_token ?? null;
     },
   };
 }
