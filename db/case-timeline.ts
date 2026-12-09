@@ -1,6 +1,6 @@
 /** Server-side case reads and timeline replacement. */
-import { createHash } from "node:crypto";
 import type { ApiError, CaseRes, TimelineReq, TimelineRes } from "../api/contract.ts";
+import { tokenDigest } from "./guest.ts";
 import { maskNumbers } from "./mask.ts";
 
 export type CaseAccess = { kind: "signed-in"; jwt: string } | { kind: "guest"; token: string } | null;
@@ -28,7 +28,7 @@ function validAccess(access: CaseAccess): access is NonNullable<CaseAccess> {
 }
 
 function guestArgs(caseId: string, token: string): GuestCase {
-  return { case_id: caseId, token_digest: `\\x${createHash("sha256").update(token).digest("hex")}` };
+  return { case_id: caseId, token_digest: tokenDigest(token) };
 }
 
 function isDate(value: unknown): value is string {

@@ -1,0 +1,140 @@
+/** Validate and persist hearing steps produced by the shared AI module. */
+import {
+  LIMITS, type AiModule, type AiStep, type ApiError, type CaseFacts, type CaseRes,
+  type Phase, type RoundState, type RoundStepRes, type StartRoundReq, type TurnReq,
+} from "../contract.ts";
+import { maskNumbers } from "../../db/mask.ts";
+
+type Step = Omit<RoundStepRes, "roundId">;
+type StoredStep = { status: "saved"; response: RoundStepRes };
+type Unavailable = { status: "closed" | "changed" | "unapproved" | "guest_limit" };
+export type HearingContext = StoredStep | { status: "closed" } | ({
+  status: "ready"; snapshot: CaseRes | null;
+} & RoundState);
+export type HearingStore = {
+  readCase(caseId: string): Promise<CaseRes | null>;
+  open(request: StartRoundReq, step: Step): Promise<StoredStep | Unavailable | null>;
+  readTurn(request: TurnReq): Promise<HearingContext | null>;
+  save(request: TurnReq, expectedSeq: number, step: Step): Promise<StoredStep | Unavailable | null>;
+};
+export type HearingAI = Pick<AiModule, "openRound" | "turn">;
+type Result = { status: 200; body: RoundStepRes } | {
+  status: 400 | 401 | 403 | 404 | 409 | 429 | 500; body: ApiError;
+};
+
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const phases: readonly Phase[] = ["roll_call", "procedure", "applicant_case", "respondent_case", "questions", "closing"];
+const fail = (status: Exclude<Result["status"], 200>, code: ApiError["error"]["code"], message: string): Result =>
+  ({ status, body: { error: { code, message } } });
+const invalid = () => fail(400, "invalid_input", "Check the information and try again.");
+const unapproved = () => fail(400, "invalid_input", "Check your timeline first.");
+const missing = () => fail(404, "not_found", "We couldn't find that case or round.");
+const closed = () => fail(409, "invalid_input", "That round has ended.");
+const changed = () => fail(409, "invalid_input", "The round changed. Try your answer again.");
+const limited = () => fail(429, "rate_limited", "You've practised a lot today. Come back tomorrow.");
+const success = (body: RoundStepRes): Result => ({ status: 200, body });
+
+function dataFailure(error: unknown): Result {
+  if (error && typeof error === "object" && "status" in error) {
+    if (error.status === 401) return fail(401, "unauthorized", "Sign in or open the sample case.");
+    if (error.status === 403) return fail(403, "forbidden", "Could not authorize the hearing save.");
+  }
+  return fail(500, "server_error", "Could not save the hearing step. Try again in a minute.");
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function openingRequest(body: unknown): StartRoundReq | undefined {
+  if (!record(body) || Object.keys(body).some((key) => !["caseId", "mode", "phase"].includes(key))) return;
+  const { caseId, mode, phase } = body;
+  if (typeof caseId !== "string" || !uuid.test(caseId) || (mode !== "voice" && mode !== "typed")) return;
+  if (phase !== undefined && !phases.some((candidate) => candidate === phase)) return;
+  return { caseId, mode, phase: phase as Phase | undefined };
+}
+
+function turnRequest(body: unknown): TurnReq | undefined {
+  if (!record(body) || Object.keys(body).some((key) => !["roundId", "clientTurnId", "text", "spokenMs"].includes(key))) return;
+  const { roundId, clientTurnId, text, spokenMs } = body;
+  if (typeof roundId !== "string" || !uuid.test(roundId) || typeof clientTurnId !== "string" || !uuid.test(clientTurnId) ||
+    typeof text !== "string" || text.length > 4000 || !text.trim() || text.includes("\0")) return;
+  if (spokenMs !== undefined && (typeof spokenMs !== "number" || !Number.isInteger(spokenMs) ||
+    spokenMs < 0 || spokenMs > 900_000)) return;
+  return { roundId, clientTurnId, text: maskNumbers(text.trim()), spokenMs };
+}
+
+function caseFacts(snapshot: CaseRes): CaseFacts {
+  return {
+    caseType: snapshot.type,
+    title: maskNumbers(snapshot.title),
+    hearingDate: snapshot.hearingDate,
+    details: Object.fromEntries(Object.entries(snapshot.details).map(([key, value]) => [key, maskNumbers(value)])),
+    events: snapshot.timeline.filter(({ approved }) => approved).map(({ date, what, exhibitNumber }) => ({
+      date, what: maskNumbers(what), exhibitNumber,
+    })),
+    exhibits: snapshot.exhibits.map(({ number, title, date }) => ({ number, title: maskNumbers(title), date })),
+  };
+}
+
+function numberedStep(step: AiStep, firstSeq: number, atLimit = false): Step {
+  const { replies, phase, guard, referral } = step;
+  const roundDone = step.roundDone || atLimit;
+  return {
+    phase, guard, roundDone, next: roundDone ? null : step.next,
+    ...(referral ? { referral } : {}),
+    replies: replies.map(({ speaker, text, questionId }, index) => ({
+      seq: firstSeq + index, speaker, text: maskNumbers(text), ...(questionId ? { questionId } : {}),
+    })),
+  };
+}
+
+export async function openHearing(store: HearingStore, ai: HearingAI, body: unknown, guest: boolean): Promise<Result> {
+  const request = openingRequest(body);
+  if (!request) return invalid();
+  try {
+    const snapshot = await store.readCase(request.caseId);
+    if (!snapshot) return missing();
+    const facts = caseFacts(snapshot);
+    if (!facts.events.length) return unapproved();
+    if (facts.caseType !== "LTB_T6") return fail(400, "invalid_input", "Practice is available for tenant maintenance hearings.");
+    if (guest && snapshot.rounds.length >= LIMITS.roundsPerGuestToken) return limited();
+    const step = numberedStep(await ai.openRound(facts, { startPhase: request.phase }), 1);
+    const result = await store.open(request, step);
+    if (!result) return missing();
+    if (result.status === "guest_limit") return limited();
+    if (result.status === "unapproved") return unapproved();
+    return result.status === "saved" ? success(result.response) : changed();
+  } catch (error) {
+    return dataFailure(error);
+  }
+}
+
+export async function takeHearingTurn(store: HearingStore, ai: HearingAI, body: unknown): Promise<Result> {
+  const request = turnRequest(body);
+  if (!request) return invalid();
+  try {
+    // A racing write can advance the saved transcript while the AI is running.
+    // Re-evaluate against the new transcript. Exact retries return the stored response.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const context = await store.readTurn(request);
+      if (!context) return missing();
+      if (context.status === "saved") return success(context.response);
+      if (context.status === "closed") return closed();
+      if (!context.snapshot) return missing();
+      const { phase, turns, snapshot } = context;
+      const userTurns = turns.filter((turn) => turn.speaker === "user").length;
+      if (userTurns >= LIMITS.userTurnsPerRound) return closed();
+      const lastSeq = turns.at(-1)?.seq ?? 0;
+      const step = await ai.turn(caseFacts(snapshot), { phase, turns }, request.text);
+      const result = await store.save(request, lastSeq,
+        numberedStep(step, lastSeq + 2, userTurns + 1 === LIMITS.userTurnsPerRound));
+      if (!result) return missing();
+      if (result.status === "saved") return success(result.response);
+      if (result.status === "closed") return closed();
+    }
+    return changed();
+  } catch (error) {
+    return dataFailure(error);
+  }
+}
