@@ -63,9 +63,12 @@ npm run typecheck    # TypeScript, strict
 npm run lint         # ESLint, including the React hooks rules
 npm run build        # production build in web/dist, with the landing page written into index.html
 npm run thumbs       # remakes the sample case's thumbnails; needs pdftoppm and cwebp (brew install poppler webp)
+BASE_URL=https://shadowbox.amplify.app npm run smoke   # the live smoke test, against a real site
 ```
 
 CI runs lint, tests and the build on every pull request and every push to `main`.
+
+**Live smoke test.** `smoke/sample-round.smoke.ts` (Playwright, separate from the unit tests) is one new guest walking the sample case on a real site: open `/sample`, Looks right, round 1 typed, an answer with a date and "Exhibit 1" to every question, end the round, the Clarity caption word for word, then the hearing pack. It never makes an account. A failure names its step and keeps a screenshot and a trace in `test-results/`. It needs `BASE_URL`; run `npx playwright install chromium` once, or add `PW_CHANNEL=chrome` to use your own Chrome. CI runs it against production after each production deploy of the site or the API, and reports a failure without failing the run for now; the "Live smoke test" workflow's Run workflow button runs it by hand.
 
 **Sample thumbnails.** Each file in `public/sample/` has a small WebP in `public/sample/thumbs/`: an image scaled down, or a PDF's first page. They are made ahead of time by `npm run thumbs` and committed, so the build needs no PDF tools. A test fails if a sample file changes without them; run `npm run thumbs` and commit what it writes.
 
