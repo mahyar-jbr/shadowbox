@@ -252,6 +252,17 @@ The front end moves to the Shadowbox design system: its tokens, the Atkinson Hyp
 
 ---
 
+## UI quality (Dec 8)
+
+Mahyar's review of the live site: it looks like a phone app on a laptop, and the screens are too plain and text-heavy. Judges score craft and creativity, mostly on laptops. Both tickets keep the line, approved copy word for word (new wording listed in the pull request), and the SB-62 checks. Every pull request shows before and after screenshots at 390 px and 1440 px.
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| ⬜ | SB-81 | 🎨 A real desktop and tablet layout | L | SB-80 | Dec 12 | From 960 px up, no screen is a phone column in empty space. The landing puts the hearing table beside the headline; the case and the round use the width (for example the timeline or exhibits beside the transcript); forms and info pages sit in a designed layout, not a bare column. Tablet sits in between. Phone stays as it is. Checked at 768, 1024, 1440 and 1920 px |
+| ⬜ | SB-82 | 🎨 Make every screen feel designed | L | SB-81 | Dec 15 | Every screen, not just the landing, uses the design system's covers, illustrations, cards, spacing and motion. How it works, Privacy and Free legal help become visual pages (steps as illustrated cards, the hearing order as a track); sign-in gets a brand panel on desktop; empty states get illustrations. Motion respects reduced motion; contrast and axe stay clean |
+
+---
+
 ## Quality pass before pausing
 
 When a lane has finished its phase and is ahead of plan, it may pause, but only after this pass over its own code.
