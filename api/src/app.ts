@@ -1,7 +1,9 @@
-// The Shadowbox API serves /health behind the Lambda Function URL. The local
-// entry point can register its own routes. Lambda CORS is set on the Function URL.
+// The Shadowbox API runs behind the Lambda Function URL, which sets CORS.
+// The local entry point can register scripted routes.
 import { Hono } from "hono";
+import { createGuest } from "../../db/guest.ts";
 import type { HealthRes } from "../contract.ts";
+import { createGuestRpc } from "./guest-data-api.ts";
 
 /** What the app needs from its environment; tests pass their own. */
 export type AppEnv = {
@@ -14,6 +16,8 @@ export type AppEnv = {
    * takes it as `p_proof`; never log it or put it in a response.
    */
   writeProof?: string;
+  /** AWS Region of the Gen 3 backend for the SigV4 service-role requests. */
+  awsRegion?: string;
   version: string;
   fetch?: typeof fetch;
 };
@@ -40,6 +44,12 @@ export function createApp(env: AppEnv, registerLocalRoutes?: (app: Hono) => void
 
   if (registerLocalRoutes) registerLocalRoutes(app);
   else {
+    const guestRpc = createGuestRpc(env);
+    app.post("/guest", async (c) => {
+      c.header("Cache-Control", "no-store");
+      return c.json(await createGuest(guestRpc));
+    });
+
     app.get("/health", async (c) => {
       const db = await checkBackend(env);
       const body: HealthRes = { ok: db === "ok", version: env.version, db };
@@ -61,6 +71,7 @@ export function envFromProcess(): AppEnv {
     backendUrl: process.env.AMPLIFY_BACKEND_URL,
     publishableKey: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
     writeProof: process.env.WRITE_PROOF,
+    awsRegion: process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION,
     // The bundle's own commit first; the stack's APP_VERSION is set only by `sam deploy`.
     version: process.env.BUILD_VERSION || process.env.APP_VERSION || "dev",
   };

@@ -138,13 +138,15 @@ it("serves all 16 contract routes over HTTP and completes the scripted hearing",
   });
 }, 15_000);
 
-it("keeps the standard health and 404 responses until scripted mode is explicitly selected", async () => {
+it("keeps the standard health and requires a backend for guest creation in normal local mode", async () => {
   await withServer({ ...fixture, SHADOWBOX_API_MODE: undefined }, async (base) => {
     const health = await fetch(base + "/health", { signal: AbortSignal.timeout(4_000) });
     expect(health.status).toBe(503);
     expect(await health.json()).toEqual({ ok: false, version: "local-test", db: "down" });
     const guest = await fetch(base + "/guest", { method: "POST", signal: AbortSignal.timeout(4_000) });
-    expect(guest.status).toBe(404);
+    expect(guest.status).toBe(500);
+    expect(guest.headers.get("Cache-Control")).toBe("no-store");
+    expect(await guest.json()).toMatchObject({ error: { code: "server_error" } });
   });
 }, 10_000);
 
