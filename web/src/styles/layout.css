@@ -164,6 +164,19 @@
   margin: 0;
 }
 
+.landing > .specimen {
+  margin-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right));
+}
+
+.landing .page--under {
+  padding-top: var(--space-5);
+}
+
+.landing-how__head {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .specimen__device {
   display: grid;
   gap: var(--space-3);
@@ -328,6 +341,258 @@
   display: block;
   margin-top: var(--space-3);
   color: var(--cover-soft);
+}
+
+/* The four objects come alive once, as How it works scrolls into view: the leaf turns down onto the
+   hearing day, the mic ring breathes as it does while listening, and the meter fills cell by cell.
+   With reduced motion they simply rest. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing-steps--play .landing-steps__art--leaf .sb-stub {
+    transform-origin: 50% 0;
+    animation: sb-leaf-turn 640ms var(--ease-out) 150ms both;
+  }
+
+  .landing-steps--play .landing-steps__mic {
+    animation: sb-mic-ring 2400ms var(--ease-in-out) 350ms 2 both;
+  }
+
+  .landing-steps--play .landing-steps__score .sb-meter__fill {
+    transform-origin: left center;
+    animation: sb-fill 420ms var(--ease-out) both;
+  }
+
+  .landing-steps--play .landing-steps__score .sb-meter__cell:nth-child(1) .sb-meter__fill { animation-delay: 500ms; }
+  .landing-steps--play .landing-steps__score .sb-meter__cell:nth-child(2) .sb-meter__fill { animation-delay: 600ms; }
+  .landing-steps--play .landing-steps__score .sb-meter__cell:nth-child(3) .sb-meter__fill { animation-delay: 700ms; }
+  .landing-steps--play .landing-steps__score .sb-meter__cell:nth-child(4) .sb-meter__fill { animation-delay: 800ms; }
+}
+
+@keyframes sb-leaf-turn {
+  from {
+    opacity: 0;
+    transform: perspective(16rem) rotateX(-80deg);
+  }
+}
+
+@keyframes sb-mic-ring {
+  50% {
+    box-shadow: var(--shadow-control), 0 0 0 11px var(--you-tint);
+  }
+}
+
+/* Tablet: the cover spans the window over a wider column, two steps to a row, and the buttons
+   sit side by side. */
+@media (min-width: 600px) {
+  .shell__main--flush:has(> .landing),
+  .shell:has(.landing) > .sb-footer {
+    max-width: none;
+  }
+
+  .shell:has(.landing) > .sb-footer {
+    padding-inline: max(var(--space-5), (100% - 46rem) / 2);
+  }
+
+  .landing > .sb-masthead > .sb-appbar,
+  .landing > .sb-masthead > .sb-masthead__body {
+    padding-inline: max(var(--space-5), (100% - 46rem) / 2);
+  }
+
+  .landing > .specimen,
+  .landing > .page {
+    width: calc(100% - 2 * var(--space-5));
+    max-width: 46rem;
+    margin-inline: auto;
+  }
+
+  .landing > .page {
+    width: 100%;
+    padding-inline: max(var(--space-5), (100% - 46rem) / 2);
+    max-width: none;
+  }
+
+  /* On a wider screen the round is a card on the page, not a phone. */
+  .specimen__device {
+    padding: 0 0 var(--space-3);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 1px rgba(22, 23, 27, 0.3), 0 18px 40px -12px rgba(22, 23, 27, 0.45);
+  }
+
+  .specimen__cover {
+    margin: 0;
+    padding: var(--space-4) var(--space-4) var(--space-2);
+    border-radius: 0;
+    background: var(--cover-raise);
+  }
+
+  .specimen__device .sb-transcript {
+    max-width: none;
+    padding-inline: var(--space-3);
+  }
+
+  .hero__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .hero__ctas .sb-btn--full,
+  .ring .sb-btn--full {
+    width: auto;
+  }
+
+  .landing-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+
+  .landing-steps li {
+    grid-template-columns: none;
+    align-content: start;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4) var(--space-5);
+    border-radius: var(--radius-mark);
+    background: var(--paper);
+    box-shadow: var(--shadow-paper);
+  }
+
+  .landing-steps__art {
+    height: 8rem;
+    padding-left: var(--space-3);
+    place-items: center start;
+    border-radius: 0;
+    background: none;
+    box-shadow: inset 0 -1px 0 var(--rule);
+  }
+
+  .landing-steps__art > * {
+    transform: scale(1.25);
+    transform-origin: left center;
+  }
+
+  .ring .sb-btn--full {
+    justify-self: start;
+  }
+}
+
+/* Laptop: the cover spans the window, the round sits beside the headline and hangs over the
+   cover's edge onto the page, and How it works and The lines we hold use the width. */
+@media (min-width: 960px) {
+  .shell__main--flush:has(> .landing),
+  .shell:has(.landing) > .sb-footer {
+    max-width: none;
+  }
+
+  .shell:has(.landing) > .sb-footer {
+    padding-inline: max(var(--gutter-wide), (100% - var(--wide-max)) / 2);
+  }
+
+  .landing {
+    display: grid;
+    grid-template-columns:
+      [full-start] minmax(var(--gutter-wide), 1fr)
+      [text-start] minmax(0, calc(var(--wide-max) * 5 / 12))
+      [aside-start] minmax(0, calc(var(--wide-max) * 7 / 12))
+      [aside-end] minmax(var(--gutter-wide), 1fr) [full-end];
+  }
+
+  .landing > * {
+    grid-column: full;
+  }
+
+  .landing > .sb-masthead:first-child {
+    display: grid;
+    grid-row: 1;
+    grid-template-rows: auto 1fr;
+  }
+
+  .landing > .sb-masthead > .sb-appbar,
+  .landing > .sb-masthead > .sb-masthead__body {
+    padding-inline: max(var(--gutter-wide), (100% - var(--wide-max)) / 2);
+  }
+
+  .landing > .sb-masthead:first-child > .sb-masthead__body {
+    align-self: center;
+    padding-block: var(--space-6) var(--space-7);
+  }
+
+  .landing .hero {
+    max-width: calc(var(--wide-max) * 5 / 12);
+    padding-top: 0;
+  }
+
+  .landing .hero__title {
+    font-size: clamp(3rem, 4.4vw, 4.25rem);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+  }
+
+  .landing .hero__lead {
+    font-size: 1.1875rem;
+    line-height: 1.75rem;
+  }
+
+  .landing > .specimen {
+    grid-row: 1;
+    grid-column: aside;
+    align-self: end;
+    width: auto;
+    max-width: none;
+    margin: var(--space-7) 0 0 var(--space-7);
+    transform: translateY(6.5rem);
+  }
+
+  .landing > .page {
+    width: 100%;
+    max-width: calc(var(--wide-max) + 2 * var(--gutter-wide));
+    margin-inline: auto;
+    padding-inline: var(--gutter-wide);
+  }
+
+  .landing > .page--under {
+    padding-top: calc(6.5rem + var(--space-6));
+  }
+
+  .landing-how__head {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: var(--space-7);
+    align-items: start;
+    margin-bottom: var(--space-3);
+  }
+
+  .landing-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .landing-lines {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6);
+  }
+
+  .landing-lines > div {
+    padding-top: var(--space-4);
+    box-shadow: inset 0 3px 0 var(--ink);
+  }
+
+  .ring {
+    justify-items: center;
+    padding-block: var(--space-8);
+    text-align: center;
+  }
+
+  .ring .sb-btn--full {
+    justify-self: center;
+  }
+
+  .ring__line {
+    max-width: 30ch;
+    font-size: 2.5rem;
+    line-height: 1.2;
+  }
+
+  .landing > .page:last-child {
+    justify-items: center;
+  }
 }
 
 /* Moving between screens: forward slides in from the right, back from the left, both fade */

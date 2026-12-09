@@ -99,7 +99,10 @@ Three faces, each with one job. All are open-licensed and self-hosted from npm (
 ## Space and layout
 
 - Spacing is a 4px grid in rem: `space-1` (4) to `space-8` (64). Tight inside a group, generous between groups: `space-3` between turns, `space-5` between groups, `space-7` between sections.
-- One column, `page-max` wide (40rem), centered on tablets and computers so the binder sits in the middle of the desk, with `space-4` gutters on phones.
+- Three sizes (the reasons are in [brief.md](brief.md)):
+  - **Phone,** under 600px: one column, `page-max` wide (40rem), with `space-4` gutters.
+  - **Tablet,** 600 to 959px: covers run edge to edge over a 46rem column, and things that come in sets sit two to a row.
+  - **Laptop and up,** 960px and wider: covers run edge to edge and content uses `wide-max` (76rem) with `gutter-wide` gutters. The binder opens: what sat one under another on a phone sits side by side. On the landing page, the headline takes five twelfths of the cover and the round sits in the other seven, hanging over the cover's edge onto the page.
 - Almost everything you tap is `tap-min` (48px) in both directions, and nothing is under 44px: Apple asks for 44pt and Android for 48dp, and we meet both. The mic is `mic-size` (72px).
 - Key screens open on a cover (`Masthead`): the case, a round, between rounds, My cases, the landing page. Forms, like New case, open on a plain page. The first card under a cover may lift onto its edge by `space-7`.
 - The record has a 52px timecode margin set off by a hairline; every turn's text starts at the same edge, and notices that arrive in a round sit in that text column.
@@ -127,7 +130,7 @@ Three faces, each with one job. All are open-licensed and self-hosted from npm (
 | `ease-in-out` | cubic-bezier(0.77, 0, 0.175, 1) | Things moving while already on screen. |
 | `ease-sheet` | cubic-bezier(0.32, 0.72, 0, 1) | Sheets sliding up. |
 
-- Motion answers a tap or shows a change of state. Nothing moves on page load, and nothing moves to decorate.
+- Motion answers a tap or shows a change of state. Nothing moves on page load, and nothing moves to decorate. The one exception is the landing's How it works: as its four objects scroll into view they come alive once, each with its own motion from the product (the calendar leaf turns down onto the hearing day, the mic ring breathes as it does while listening, the meter fills cell by cell), then rest.
 - The one authored moment: when the person says a date, a highlighter stroke draws across it left to right; when they say an exhibit number, its sticker presses on, landing from a little larger. Play each once, the moment it is heard.
 - Press feedback is `scale(0.97)`. Never animate from `scale(0)`. Never use `transition: all`.
 - Exits are quicker than entrances: a sheet takes 320ms to arrive and 240ms to leave.

@@ -1,9 +1,9 @@
 /**
  * The landing page: the cover with the one headline and the two ways in, a practice round
- * pulled half out of it, how it works in four steps, the lines we hold, a second cover with
- * the founding line, and where to find free legal help.
+ * pulled half out of it (beside the headline on a laptop), how it works in four steps, the
+ * lines we hold, a second cover with the founding line, and where to find free legal help.
  */
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
 import { api } from "../api/client";
 import { ButtonLink } from "../components/Button";
@@ -20,7 +20,34 @@ const HELP_LINKS = [
   { label: "Steps to Justice", href: "https://stepstojustice.ca/legal-topic/housing-law/" },
 ];
 
+/**
+ * True once the element has scrolled into view, so its small objects can play their one-time
+ * motion then (the leaf turns, the mic ring breathes, the meter fills). The CSS skips it all
+ * for reduced motion, and without JavaScript the objects simply rest in place.
+ */
+function useSeenOnce<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        setSeen(true);
+        observer.disconnect();
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, seen] as const;
+}
+
 export function Landing() {
+  const [stepsRef, stepsSeen] = useSeenOnce<HTMLOListElement>();
+
   // The backend sleeps when nobody uses it. Wake it now, so the first real call is quick.
   useEffect(() => {
     const controller = new AbortController();
@@ -49,28 +76,31 @@ export function Landing() {
         </div>
       </Masthead>
 
-      <div className="page page--under">
-        <figure className="specimen sb-lift" aria-label="What a practice round looks like">
-          <div className="specimen__device">
-            <div className="specimen__cover">
-              <HearingTable speaking="user" listening />
-            </div>
-            <div className="sb-transcript">
-              <TurnEntry speaker="adjudicator" seconds={41} text="When did you first tell the landlord about the problem, and how?" />
-              <TurnEntry speaker="user" seconds={47} text="I texted the property manager on November 3. That text is Exhibit 1." fresh />
-            </div>
+      {/* Beside the headline on a laptop; pulled half out of the cover on a phone. */}
+      <figure className="specimen sb-lift" aria-label="What a practice round looks like">
+        <div className="specimen__device">
+          <div className="specimen__cover">
+            <HearingTable speaking="user" listening />
           </div>
-          <figcaption className="specimen__caption">
-            Say a date and it gets highlighted. Name an exhibit and it gets a sticker. They are two of the four things your Clarity score
-            counts.
-          </figcaption>
-        </figure>
+          <div className="sb-transcript">
+            <TurnEntry speaker="adjudicator" seconds={41} text="When did you first tell the landlord about the problem, and how?" />
+            <TurnEntry speaker="user" seconds={47} text="I texted the property manager on November 3. That text is Exhibit 1." fresh />
+          </div>
+        </div>
+      </figure>
 
-        <section className="page-section" aria-labelledby="how">
-          <h2 id="how">How it works</h2>
-          <ol className="landing-steps">
+      <div className="page page--under">
+        <section className="page-section landing-how" aria-labelledby="how">
+          <div className="landing-how__head">
+            <h2 id="how">How it works</h2>
+            <p className="specimen__caption">
+              Say a date and it gets highlighted. Name an exhibit and it gets a sticker. They are two of the four things your Clarity score
+              counts.
+            </p>
+          </div>
+          <ol ref={stepsRef} className={stepsSeen ? "landing-steps landing-steps--play" : "landing-steps"}>
             <li>
-              <div className="landing-steps__art" aria-hidden="true">
+              <div className="landing-steps__art landing-steps__art--leaf" aria-hidden="true">
                 <Stub date="2027-01-20" />
               </div>
               <div>

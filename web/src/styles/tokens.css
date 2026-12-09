@@ -114,6 +114,9 @@
   --icon-sm: 1.25rem;
   --icon-md: 1.5rem;
   --page-max: 40rem;
+  /* Laptops and up (960px and wider): content up to 76rem, with wider gutters (docs/design/brief.md) */
+  --wide-max: 76rem;
+  --gutter-wide: var(--space-6);
   --measure: 62ch;
 
   /* Borders */
