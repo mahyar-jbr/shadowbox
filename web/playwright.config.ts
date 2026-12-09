@@ -15,8 +15,11 @@ export default defineConfig({
   use: {
     ...devices["Desktop Chrome"],
     baseURL: process.env.BASE_URL, // required: the test stops at once without it
-    // Locally, PW_CHANNEL=chrome uses the Chrome you have instead of downloading Playwright's.
-    channel: process.env.PW_CHANNEL || undefined,
+    // Full Chromium in headless mode, as people run it. Playwright's default headless shell crashes
+    // when the Rehearse tab asks whether speech can be recognized on the device
+    // (SpeechRecognition.available), so the test died at Looks right. Locally, PW_CHANNEL=chrome
+    // uses the Chrome you have instead.
+    channel: process.env.PW_CHANNEL || "chromium",
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },
