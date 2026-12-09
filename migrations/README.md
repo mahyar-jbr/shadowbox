@@ -67,7 +67,56 @@ When wiring uploads, downloads, reads and deletion, Hono must authorize the case
 
 `GET /health` calls the read-only `database_health` RPC with the existing Amplify publishable key. The function reports whether PostgreSQL sees all six application tables and returns a boolean without reading case rows. Hono returns `503` if the RPC fails, reports a missing table, or returns an unexpected response.
 
-The database migration must be available on both Amplify backends before promoting the Lambda code that uses the RPC. The API code and database deploys have separate CI jobs, and the API job rolls the alias back if health fails. Verify the migration and RPC on each backend before promoting the API revision.
+The database and API deploy jobs have independent prerequisites and use separate GitHub environments. When both deploy flags are enabled, a merge can start both jobs in parallel. The API health check rolls back a failed alias after promotion. It does not order the migration and promotion.
+
+1. Verify all nine migrations and the Data API access matrix on a clean local Gen 3 backend. Record the results on PR #55.
+2. Have the release owner apply and verify the same migrations on `shadowbox-dev` / `preview`. Seed the dev proof hash and verify that the Data API health RPC answers JSON `true`. Use fictional accounts for the write tests and keep their test RPC out of the committed schema.
+3. Before merging, have Mahyar hold the `api-production` environment behind a required reviewer. Confirm that the gate covers the combined dev and production API promotion job. Leave that job waiting for approval.
+4. Once the verified PR is approved to merge, let the normal production Amplify CI job apply the migrations to `shadowbox` / `production`. Verify that the migration list has all nine entries applied, initialize the production proof hash, and confirm that the production Data API health RPC answers JSON `true`. Keep the API job held if either backend fails a check.
+5. Approve the held API job for the merged SHA. It promotes dev first and then production. Confirm that both Lambda health endpoints return `db: "ok"` and identify the expected build. If one fails, keep the previous live alias and investigate the backend before retrying.
+
+### Initialize the D77 proof hash
+
+Run this after the migrations and the approved Lambda proof configuration are present. Use the same AWS account and credentials that administer the target stack and database. Each environment has its own proof.
+
+| Environment | Lambda stack | Amplify app | Amplify environment |
+|---|---|---|---|
+| Dev | `shadowbox-dev-api` | `shadowbox-dev` | `preview` |
+| Production | `shadowbox-api` | `shadowbox` | `production` |
+
+The following Bash example defaults to dev. For the approved production step, replace its final invocation with `sb28_seed_proof shadowbox-api shadowbox production`. The proof goes straight from AWS CLI output into a hash process. The script rejects a missing or malformed value and sends only the digest to PostgreSQL.
+
+```bash
+(
+  set +x
+  set -euo pipefail
+
+  sb28_seed_proof() {
+    local sb28_stack="$1" sb28_app="$2" sb28_env="$3" sb28_function sb28_hash
+    sb28_function=$(aws cloudformation describe-stack-resource --region us-east-1 \
+      --stack-name "$sb28_stack" --logical-resource-id ApiFunction \
+      --query 'StackResourceDetail.PhysicalResourceId' --output text --no-cli-pager)
+
+    sb28_hash=$(aws lambda get-function-configuration --region us-east-1 \
+      --function-name "$sb28_function" --qualifier live \
+      --query 'Environment.Variables.WRITE_PROOF' --output text --no-cli-pager |
+      python3 -c 'import hashlib, re, sys
+proof = sys.stdin.buffer.read().strip()
+if not re.fullmatch(rb"[0-9A-Fa-f]{64}", proof):
+    sys.exit("WRITE_PROOF is missing or malformed on the live alias")
+print(hashlib.sha256(proof).hexdigest())')
+
+    aws amplifygen3 db query --app "$sb28_app" --env "$sb28_env" --no-cli-pager \
+      "insert into private.write_proof (hash) values (decode('$sb28_hash', 'hex')) on conflict do nothing"
+    aws amplifygen3 db query --app "$sb28_app" --env "$sb28_env" --no-cli-pager \
+      "select exists (select 1 from private.write_proof where hash = decode('$sb28_hash', 'hex')) as live_proof_ready"
+  }
+
+  sb28_seed_proof shadowbox-dev-api shadowbox-dev preview
+)
+```
+
+Expect `live_proof_ready = true` before continuing. If the live alias has no proof, finish the approved template configuration for that stack first. See the [API stack setup and rotation procedure](../infra/README.md#deploy).
 
 ### Standalone PostgreSQL verification
 
@@ -88,4 +137,18 @@ SB28_PG_SOCKET="$SB28_TMP/socket" SB28_PG_DRIVER="$SB28_TMP/node_modules/pg/lib/
 pg_ctl -D "$SB28_TMP/data" -m fast -w stop
 ```
 
-On a local Gen 3 backend, verify the actual Data API behavior for a signed-in writer, a browser-direct request, and the anonymous health RPC. PR #59 covers the Lambda's proof configuration.
+### Local Gen 3 verification
+
+Start a disposable backend with `aws amplifygen3 local run` and confirm that `aws amplifygen3 local migration list` shows all nine migrations applied. Create two fictional Better Auth users. In the disposable database, seed a generated proof's SHA-256 digest and use a temporary `SECURITY INVOKER` write RPC like the fixture in the native suite. Reload the Data API schema after adding the fixture.
+
+| Data API check | Expected result |
+|---|---|
+| Missing or invalid credentials on a protected data request | Denied |
+| Owner JWT and second user's JWT reading the same case | The owner sees the case and the second user sees zero rows |
+| Owner JWT calling the table directly | Insert denied and update/delete affect zero rows |
+| Test RPC with missing or incorrect proof | Denied |
+| Test RPC with correct proof | Only the owning JWT can change the case |
+| `GET /rest/rpc/database_health` with the publishable key | HTTP 200 with JSON `true` |
+| The health RPC through Hono | HTTP 200 with `db: "ok"` |
+
+Keep the test RPC, users and credentials in the disposable backend. PR #59 covers the Lambda's proof configuration.
