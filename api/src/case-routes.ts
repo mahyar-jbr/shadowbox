@@ -1,12 +1,12 @@
 import type { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { bodyLimit } from "hono/body-limit";
-import { readCase, replaceTimeline, type CaseAccess, type CaseTimelineTransport } from "../../db/case-timeline.ts";
+import { readCase, replaceTimeline, type CaseTimelineTransport } from "../../db/case-timeline.ts";
 import { sampleExhibitFile } from "../../db/guest.ts";
 import type { AppEnv } from "./app.ts";
 import { createUserRpc } from "./data-api.ts";
 import { createServiceRpc } from "./guest-data-api.ts";
-import { createUserVerifier } from "./user-auth.ts";
+import type { createRequestAccess } from "./user-auth.ts";
 
 const maxTimelineBytes = 256 * 1024;
 const tooLarge = { error: { code: "too_large", message: "The timeline is too large." } } as const;
@@ -16,8 +16,7 @@ const noStore = createMiddleware(async (c, next) => {
 });
 
 /** Register private case routes using the least-privileged transport for each identity. */
-export function registerCaseRoutes(app: Hono, env: AppEnv) {
-  const verify = createUserVerifier(env);
+export function registerCaseRoutes(app: Hono, env: AppEnv, access: ReturnType<typeof createRequestAccess>) {
   const guestRpc = createServiceRpc(env);
   const userRpc = createUserRpc(env);
   const transport: CaseTimelineTransport = {
@@ -30,16 +29,6 @@ export function registerCaseRoutes(app: Hono, env: AppEnv) {
     },
     sampleExhibitFile,
   };
-
-  async function access(headers: Headers): Promise<CaseAccess> {
-    const authorization = headers.get("Authorization");
-    if (authorization !== null) {
-      const user = await verify(authorization);
-      return user ? { kind: "signed-in", jwt: user.jwt } : null;
-    }
-    const token = headers.get("X-Guest-Token");
-    return token ? { kind: "guest", token } : null;
-  }
 
   app.get("/cases/:id", noStore, async (c) => {
     const result = await readCase(transport, await access(c.req.raw.headers), c.req.param("id"));

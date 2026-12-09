@@ -12,7 +12,7 @@ export type GuestRpc = (call:
   | { name: "owns_sample_guest_case"; args: { token_digest: string; case_id: string } }
 ) => Promise<unknown>;
 
-function tokenDigest(token: string): string {
+export function tokenDigest(token: string): string {
   // PostgREST accepts PostgreSQL's hex input format for bytea JSON arguments.
   return `\\x${createHash("sha256").update(token).digest("hex")}`;
 }

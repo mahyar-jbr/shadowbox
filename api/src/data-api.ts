@@ -4,6 +4,8 @@ type DataApiEnv = {
   fetch?: typeof fetch;
 };
 
+export type HearingRpcName = "start_hearing_round" | "hearing_turn_context" | "save_hearing_turn";
+
 /** The trusted Amplify origin. HTTP is supported only by the loopback emulator. */
 export function backendOrigin(value?: string): URL | undefined {
   if (!value) return;
@@ -29,7 +31,7 @@ export async function readRpcResponse<T>(response: Response): Promise<T> {
 /** The caller's original verified JWT is the only identity used for user RPCs. */
 export function createUserRpc({ backendUrl, publishableKey, fetch: send = fetch }: DataApiEnv) {
   const origin = backendOrigin(backendUrl);
-  return async <T>(name: "read_case_snapshot" | "replace_case_timeline", jwt: string, args: object): Promise<T> => {
+  return async <T>(name: "read_case_snapshot" | "replace_case_timeline" | HearingRpcName, jwt: string, args: object): Promise<T> => {
     if (!origin || !publishableKey) throw new Error("The user database is unavailable.");
     const response = await send(new URL(`/rest/rpc/${name}`, origin), {
       method: "POST",
