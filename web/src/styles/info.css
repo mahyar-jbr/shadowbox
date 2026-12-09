@@ -4,6 +4,10 @@
   margin-top: var(--space-6);
 }
 
+.info > p {
+  max-width: var(--measure);
+}
+
 .steps,
 .rules {
   display: grid;
@@ -64,4 +68,73 @@
 .keep-list dd {
   max-width: var(--measure);
   margin: var(--space-1) 0 0;
+}
+
+/* How it works and Privacy on a laptop: the title runs across, and each section's heading sits in
+   the left margin beside its content, under a heavy rule, like the tabs of a binder. */
+@media (min-width: 960px) {
+  .info--sections {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    column-gap: var(--space-7);
+    align-items: start;
+  }
+
+  /* Every block keeps the reading measure, so the section rules end at one edge. */
+  .info--sections > * {
+    grid-column: 2;
+    max-width: var(--measure);
+  }
+
+  .info--sections > h1 {
+    grid-column: 1 / -1;
+  }
+
+  .info--sections > h2 {
+    grid-column: 1;
+  }
+
+  .info--sections > h2,
+  .info--sections > h2 + * {
+    margin-top: var(--space-6);
+    padding-top: var(--space-4);
+    border-top: var(--border-hair) solid var(--rule);
+  }
+
+  .info--sections > h2 {
+    border-top: 2px solid var(--ink);
+  }
+
+  .info--sections > h2 + .keep-list > :first-child {
+    padding-top: 0;
+  }
+
+  /* Free legal help on a laptop: the services lie out as cards, three to a row, and the crisis
+     line's three ways to reach it sit side by side. */
+  .info--help .help-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .info--help .help-list__item {
+    padding: var(--space-2) var(--space-5) var(--space-5);
+    border-bottom: 0;
+    border-radius: var(--radius-card);
+    background: var(--paper);
+    box-shadow: var(--shadow-paper);
+  }
+
+  .info--help .sb-notice {
+    max-width: 46rem;
+  }
+
+  .info--help .sb-notice--crisis .sb-notice__actions {
+    grid-auto-flow: column;
+    justify-content: start;
+  }
+
+  .info--help .sb-notice--crisis .sb-btn--full {
+    width: auto;
+  }
 }

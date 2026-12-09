@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 export function Privacy() {
   return (
-    <div className="info">
+    <div className="info info--sections">
       <h1>Privacy</h1>
       <p>What Shadowbox keeps, where, and for how long.</p>
 

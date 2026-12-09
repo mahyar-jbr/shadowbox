@@ -123,16 +123,17 @@
   color: var(--ink);
 }
 
-/* From a tablet up, screens with a cover run edge to edge. Their covers, the pages under them
-   and the footer line up on one column: 46rem on a tablet, the wide grid on a laptop. Plain
-   pages keep the reading column, and their footer stays in line with it. */
+/* From a tablet up, every screen lines up on one column: 46rem on a tablet, the wide grid on a
+   laptop. Covers run edge to edge over it; the app bar, the pages and the footer keep to it. */
 @media (min-width: 600px) {
-  .shell__main--flush,
-  .shell__main--flush + .sb-footer {
+  .shell__main,
+  .shell > .sb-footer {
     max-width: none;
   }
 
-  .shell__main--flush + .sb-footer,
+  .shell > .sb-footer,
+  .shell > .sb-appbar,
+  .shell__main:not(.shell__main--flush),
   .shell__main--flush > * > .sb-appbar,
   .shell__main--flush > * > .sb-masthead > .sb-appbar,
   .shell__main--flush > * > .sb-masthead > .sb-masthead__body,
@@ -145,7 +146,9 @@
 }
 
 @media (min-width: 960px) {
-  .shell__main--flush + .sb-footer,
+  .shell > .sb-footer,
+  .shell > .sb-appbar,
+  .shell__main:not(.shell__main--flush),
   .shell__main--flush > * > .sb-appbar,
   .shell__main--flush > * > .sb-masthead > .sb-appbar,
   .shell__main--flush > * > .sb-masthead > .sb-masthead__body,
@@ -154,6 +157,10 @@
   .shell__main--flush > * > .sb-tabpanel,
   .shell__main--flush > * > .sb-actionbar {
     padding-inline: max(var(--gutter-wide), (100% - var(--wide-max)) / 2);
+  }
+
+  .shell__main:not(.shell__main--flush) {
+    padding-top: var(--space-7);
   }
 
   /* On a laptop an action bar sits where its content ends, not pinned to the window's edge. */

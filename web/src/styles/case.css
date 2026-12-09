@@ -64,11 +64,41 @@
 .case-form {
   display: grid;
   gap: var(--space-4);
-  max-width: var(--measure);
+  max-width: var(--page-max); /* the fields' width, so the button ends where they do */
 }
 
 .case-form h1 {
   margin-bottom: 0;
+}
+
+/* One column on a phone and a tablet: the two halves only group the form for a laptop. */
+.sign-in__intro,
+.sign-in__fields {
+  display: contents;
+}
+
+/* Sign in on a laptop: why you need an account on the left, the form on the right. */
+@media (min-width: 960px) {
+  .case-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--space-7);
+    align-items: start;
+    max-width: none;
+  }
+
+  .sign-in__intro,
+  .sign-in__fields {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .sign-in__intro {
+    max-width: var(--measure);
+  }
+
+  .sign-in__fields {
+    max-width: 28rem;
+  }
 }
 
 /* New case: a plain page, consent in the same form */
