@@ -2,6 +2,7 @@
 import { Route, Routes } from "react-router";
 import { RequireAuth } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
+import { Concepts } from "./concepts/Concepts";
 import { CaseScreen } from "./screens/CaseScreen";
 import { Landing } from "./screens/Landing";
 import { MyCases } from "./screens/MyCases";
@@ -19,6 +20,7 @@ import { Privacy } from "./screens/info/Privacy";
 export function App() {
   return (
     <Routes>
+      {import.meta.env.DEV && <Route path="concepts/*" element={<Concepts />} />}
       <Route element={<Layout cover />}>
         <Route index element={<Landing />} />
         <Route
