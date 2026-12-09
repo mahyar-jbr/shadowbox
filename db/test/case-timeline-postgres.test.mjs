@@ -1,8 +1,7 @@
 // Real PostgreSQL with fixture roles and JWT claims. Use a fresh local cluster.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import { after, before, test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -11,15 +10,13 @@ import seed from "../../sample/seed.json" with { type: "json" };
 
 const socket = process.env.SB30_PG_SOCKET;
 const driver = process.env.SB30_PG_DRIVER;
-const refs = [process.env.SB30_SB28_REF, process.env.SB30_SB29_REF];
 if (!socket || !isAbsolute(socket) || !/\/shadowbox-sb30\.\w+\/socket$/.test(socket) ||
-  !driver || !isAbsolute(driver) || !refs.every((ref) => ref && /^[a-f0-9]{40}$/.test(ref))) {
-  throw new Error("Set the private PostgreSQL socket, pg driver and dependency commit SHAs. See db/case-timeline.md.");
+  !driver || !isAbsolute(driver)) {
+  throw new Error("Set the private PostgreSQL socket and pg driver. See db/case-timeline.md.");
 }
 const { default: { Pool } } = await import(pathToFileURL(driver));
 const pool = new Pool({ host: socket, database: "postgres", user: "sb30_test_admin", port: 5432 });
-const repo = new URL("../../", import.meta.url);
-const git = (...args) => execFileSync("git", args, { cwd: repo, encoding: "utf8" });
+const schemaDir = new URL("../../migrations/", import.meta.url);
 const roles = new Set(["anon", "authenticated", "service_role", "sb30_migration_owner"]);
 
 async function as(role, sql, args = [], subject) {
@@ -41,11 +38,16 @@ async function as(role, sql, args = [], subject) {
 }
 
 const rpc = async (role, sql, args, subject) => (await as(role, sql, args, subject))[0].result;
+const proof = randomBytes(32).toString("hex");
+const replaceWithProof = (jwt, { case_id, events }, writeProof) => rpc("authenticated",
+  "select public.replace_case_timeline($1, $2, p_proof => $3) as result",
+  [case_id, JSON.stringify(events), writeProof], jwt);
 const transport = {
   readAsUser: (jwt, { case_id }) => rpc("authenticated", "select public.read_case_snapshot($1) as result", [case_id], jwt),
   readAsGuest: ({ case_id, token_digest }) => rpc("service_role", "select public.read_case_snapshot($1, $2) as result", [case_id, token_digest]),
   replaceAsGuest: ({ case_id, token_digest, events }) => rpc("service_role",
-    "select public.replace_guest_timeline($1, $2, $3) as result", [case_id, token_digest, JSON.stringify(events)]),
+    "select public.replace_case_timeline($1, $2, token_digest => $3) as result", [case_id, JSON.stringify(events), token_digest]),
+  replaceAsUser: (jwt, args) => replaceWithProof(jwt, args, proof),
   sampleExhibitFile: (number) => seed.exhibits.find((exhibit) => exhibit.number === number)?.file,
 };
 
@@ -79,14 +81,9 @@ before(async () => {
     $$;
     grant usage on schema auth to anon, authenticated, service_role, sb30_migration_owner;
   `);
-  for (const [index, ref] of refs.entries()) {
-    const files = git("ls-tree", "-r", "--name-only", ref, "migrations/").split("\n")
-      .filter((file) => /^migrations\/\d{14}_\w+\.sql$/.test(file)).sort();
-    assert.equal(files.length, index === 0 ? 7 : 1);
-    for (const file of files) await as("sb30_migration_owner", git("show", `${ref}:${file}`));
-  }
-  const migration = new URL("migrations/20261208203501_create_case_timeline_functions.sql", repo);
-  await as("sb30_migration_owner", await readFile(migration, "utf8"));
+  const files = (await readdir(schemaDir)).filter((file) => /^\d{14}_\w+\.sql$/.test(file)).sort();
+  for (const file of files) await as("sb30_migration_owner", await readFile(new URL(file, schemaDir), "utf8"));
+  await as("sb30_migration_owner", "insert into private.write_proof (hash) values ($1)", [createHash("sha256").update(proof).digest()]);
   [signedIn] = await as("service_role", `insert into public.cases (user_id, type, title, hearing_date, details, consent_at)
     values ($1, 'LTB_T6', 'Fictional case', '2099-06-01', '{"fileNumber":"SAMPLE","privateKey":"fixture"}', statement_timestamp()) returning id`, [alice.jwt]);
 });
@@ -188,13 +185,20 @@ test("concurrent replacements leave one complete timeline", async () => {
   assert.ok(results.some((result) => JSON.stringify(result.body.timeline) === JSON.stringify(final)));
 });
 
-test("browser roles cannot invoke the writer or mutate the events table", async () => {
+test("only a valid proof and the owner can replace a signed-in timeline", async () => {
   const guest = await guestCase();
-  const args = [guest.id, digest(guest.access), "[]"];
-  for (const role of ["anon", "authenticated"]) {
-    await assert.rejects(as(role, "select public.replace_guest_timeline($1, $2, $3)", args, alice.jwt), { code: "42501" });
-    await assert.rejects(as(role, "delete from public.events where case_id = $1", [signedIn.id], alice.jwt), { code: "42501" });
+  await assert.rejects(as("anon", "select public.replace_case_timeline($1, $2)", [guest.id, "[]"]), { code: "42501" });
+  assert.equal(await replaceWithProof(alice.jwt, { case_id: guest.id, events: [] }, proof), null);
+  const req = { events: [{ date: event.date, source: event.source, approved: event.approved, what: "Bank account number is 12345678." }] };
+  for (const badProof of [null, randomBytes(32).toString("hex")]) {
+    await assert.rejects(replaceWithProof(alice.jwt, { case_id: signedIn.id, ...req }, badProof), { code: "42501" });
   }
+  assert.equal((await replaceTimeline(transport, blake, signedIn.id, req)).status, 404);
+  const saved = await replaceTimeline(transport, alice, signedIn.id, req);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.timeline[0].what, "Bank account number is [hidden].");
+  assert.deepEqual(await as("authenticated", "delete from public.events where case_id = $1 returning id",
+    [signedIn.id], alice.jwt), []);
+  assert.deepEqual((await readCase(transport, alice, signedIn.id)).body.timeline, saved.body.timeline);
   await assert.rejects(as("anon", "select public.read_case_snapshot($1)", [guest.id]), { code: "42501" });
-  assert.equal((await replaceTimeline(transport, alice, signedIn.id, { events: [event] })).status, 403);
 });

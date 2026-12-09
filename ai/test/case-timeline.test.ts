@@ -12,6 +12,7 @@ function transport() {
   return {
     readAsUser: vi.fn<CaseTimelineTransport["readAsUser"]>().mockResolvedValue(null),
     readAsGuest: vi.fn<CaseTimelineTransport["readAsGuest"]>().mockResolvedValue(null),
+    replaceAsUser: vi.fn<CaseTimelineTransport["replaceAsUser"]>().mockResolvedValue({ timeline: [] }),
     replaceAsGuest: vi.fn<CaseTimelineTransport["replaceAsGuest"]>().mockResolvedValue({ timeline: [] }),
     sampleExhibitFile: vi.fn<CaseTimelineTransport["sampleExhibitFile"]>(),
   } satisfies CaseTimelineTransport;
@@ -32,9 +33,13 @@ describe("case and timeline service", () => {
     });
   });
 
-  it("prevents writes with signed-in, missing, or malformed credentials", async () => {
+  it("prevents writes with missing or malformed credentials and forwards a signed-in replacement", async () => {
     const db = transport();
-    expect((await replaceTimeline(db, user, id, { events: [event] })).status).toBe(403);
+    expect((await replaceTimeline(db, user, id, { events: [event] })).status).toBe(200);
+    expect(db.replaceAsUser).toHaveBeenCalledExactlyOnceWith(user.jwt, {
+      case_id: id,
+      events: [{ ...event, what: "Bank account number is [hidden]. Exhibit 1 cost $148.20." }],
+    });
     expect((await replaceTimeline(db, null, id, { events: [event] })).status).toBe(401);
     expect((await replaceTimeline(db, { kind: "guest", token: "malformed" }, id, { events: [event] })).status).toBe(401);
     expect((await replaceTimeline(db, guest, "invalid uuid", { events: [event] })).status).toBe(404);
@@ -57,11 +62,11 @@ describe("case and timeline service", () => {
     const db = transport();
     const invalid = [
       { date: "2026-02-29" }, { date: "0000-01-01" }, { date: "2026-12-02T12:00:00Z" },
-      { what: "  " }, { what: 42 }, { source: "system" }, { approved: "true" }, { approved: undefined },
+      { what: "  " }, { what: 42 }, { what: "x".repeat(2001) }, { source: "system" }, { approved: "true" }, { approved: undefined },
       { exhibitNumber: 0 }, { exhibitNumber: 2.5 }, { exhibitNumber: "1" }, { exhibitNumber: null }, { exhibitNumber: 2 ** 31 },
       { exhibitId: id }, { id },
     ];
-    for (const body of [null, [], {}, { events: null }, { events: [], caseId: id }, { events: [null] },
+    for (const body of [null, [], {}, { events: null }, { events: [], caseId: id }, { events: [null] }, { events: Array(201).fill(event) },
       ...invalid.map((fields) => ({ events: [event, { ...event, ...fields }] }))]) {
       expect((await replaceTimeline(db, guest, id, body)).status).toBe(400);
     }
@@ -72,11 +77,15 @@ describe("case and timeline service", () => {
     const db = transport();
     db.replaceAsGuest.mockRejectedValueOnce({ code: "23503", detail: "internal exhibit data" });
     db.replaceAsGuest.mockRejectedValueOnce(new Error("internal database text"));
+    db.replaceAsUser.mockRejectedValueOnce({ status: 409, code: "WRITE_CONFLICT" });
     expect(await replaceTimeline(db, guest, id, { events: [event] })).toEqual({
       status: 400, body: { error: { code: "invalid_input", message: "Choose exhibits from this case." } },
     });
     expect(await replaceTimeline(db, guest, id, { events: [event] })).toEqual({
       status: 500, body: { error: { code: "server_error", message: "Could not save the timeline." } },
+    });
+    expect(await replaceTimeline(db, user, id, { events: [event] })).toMatchObject({
+      status: 400, body: { error: { code: "invalid_input" } },
     });
   });
 });

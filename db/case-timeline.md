@@ -1,20 +1,22 @@
 # Case reads and timeline saving (SB-30)
 
-`case-timeline.ts` provides independently testable services for `GET /cases/:id` and `PUT /cases/:id/timeline`. The read function returns the case, exhibits by number, timeline by event date and round history by start time. It projects the fields in `CaseRes`. Guest exhibit URLs come from SB-29's `sampleExhibitFile` after the case is authorized.
+`case-timeline.ts` backs the Hono routes `GET /cases/:id` and `PUT /cases/:id/timeline`. Reads return the case, exhibits by number, timeline by event date and rounds by start time. The snapshot exposes the fields in `CaseRes`. Guest exhibit URLs resolve through SB-29's static seed. Signed-in exhibit file URLs await the private storage signer.
 
-The guest write function replaces the complete timeline. The service validates the `TimelineReq` fields and masks `what` through `maskNumbers` before calling PostgreSQL. Approval stays per event, and an empty array clears the timeline. The database matches the guest digest, case ID and expiry, locks the case for concurrent replacements, and resolves exhibit numbers within that case. An invalid reference or insertion failure rolls back the entire replacement.
+Timeline replacement validates the `TimelineReq` dates, sources, approvals and exhibit numbers and masks `what` through `maskNumbers` before sending it to PostgreSQL. Requests allow up to 256 KiB of JSON, 200 events, and 2,000 UTF-16 code units per event's text. Approval stays per event. An empty array clears the timeline. The database locks the authorized case to serialize replacements and resolves exhibit numbers only within that case. An invalid reference or insertion failure rolls back the whole replacement. Both routes send `Cache-Control: no-store`.
 
-## Hono integration
+## Authentication and the Data API
 
-Wire `CaseTimelineTransport` after [SB-46](https://github.com/mahyar-jbr/shadowbox/pull/17), [SB-28](https://github.com/mahyar-jbr/shadowbox/pull/55) and [SB-29](https://github.com/mahyar-jbr/shadowbox/pull/56) land. The SQL migration sorts after both dependency migrations and checks for the SB-29 guest ownership function.
+- The D79 verifier uses `jose`, ES256 and `/auth/jwks` on the configured `AMPLIFY_BACKEND_URL`. It requires a valid signature, unexpired token, matching issuer and audience, and a nonblank subject. In actual Gen 3 access tokens, both claims matched the backend origin on local Finch (`http://localhost:3001`) and dev (`https://source-upload-a7c54f--shadowbox-dev.backend.amplify.app`). Use the exact backend origin. An invalid Bearer header returns an uncached 401 even if a guest header is also supplied.
+- Signed-in RPCs forward that same JWT and the publishable key. `read_case_snapshot` reads through RLS. `replace_case_timeline` calls `private.authorize_write(p_proof)` with `WRITE_PROOF` from Hono, then uses the authenticated role and RLS to replace the owner's unexpired timeline. Missing or incorrect proof fails authorization.
+- Guest RPCs use the existing SigV4 transport. PostgreSQL checks the token digest, target case and expiry inside each operation. No new table grants are required. Tokens, proof, RPC bodies and database diagnostics stay out of logs and error responses.
 
-- Forward signed-in user JWTs to `read_case_snapshot` with `case_id` only. PostgreSQL uses the JWT role and RLS on the case and its children.
-- Use the existing server service-role transport for guest calls to `read_case_snapshot` and `replace_guest_timeline`. Send `case_id` and the SHA-256 digest as `token_digest`, and send the validated `events` on writes. The database functions run with the caller's existing table permissions. The API transport must pass through a Data API `401` status and PostgreSQL `23503` code so the service can return safe contract errors.
-- Keep signed-in timeline writes at `403 forbidden` until the trusted write mechanism is agreed. The `fileUrl` for signed-in exhibits is optional pending the private S3 signer in Hono. Filter credentials, RPC bodies and internal database errors from logs.
+## Dependency and rollout
+
+PR #57 is temporarily stacked on the verified [SB-29 branch](https://github.com/mahyar-jbr/shadowbox/pull/56) so its checks use all 11 migrations in order. After SB-29 is deployed and the release is cleared, rebase this ticket onto main and retarget PR #57. Apply the SB-30 RPC migration before promoting its Lambda revision. PR CI covers the combined code, unit tests and build. Native PostgreSQL and Finch tests run separately against a disposable local database.
 
 ## Verification
 
-The unit tests run with `npm --prefix ai test -- test/case-timeline.test.ts`. To run the native suite, use PostgreSQL 17, a `pg` Node driver installed outside the repo, and a new private Unix-socket cluster. The test reads dependency migrations straight from Git and creates local fixtures for the Amplify roles and JWT claims.
+Run `npm --prefix api test` for Hono routing and JWT cases and `npm --prefix ai test -- test/case-timeline.test.ts` for service validation. The native suite uses PostgreSQL 17, a `pg` Node driver installed outside the repo and a new private Unix-socket cluster. It applies the checked-out migrations and creates local fixtures for the Amplify roles and JWT claims.
 
 ```sh
 sb30_scratch=$(mktemp -d /tmp/shadowbox-sb30.XXXXXX)
@@ -25,7 +27,7 @@ pg_ctl -D "$sb30_scratch/data" -l "$sb30_scratch/postgres.log" \
 trap 'pg_ctl -D "$sb30_scratch/data" -m fast -w stop' EXIT
 SB30_PG_SOCKET="$sb30_scratch/socket" \
   SB30_PG_DRIVER=/absolute/path/to/node_modules/pg/lib/index.js \
-  SB30_SB28_REF=980a1414d1509963ecdb91cfbd774e33b690a1e1 \
-  SB30_SB29_REF=63805195638b0cb28e1aecefb02501cf27ce287f \
   node --test db/test/case-timeline-postgres.test.mjs
 ```
+
+For the full HTTP path, start a fresh local Gen 3 project with Finch and all checked-out migrations. Seed a disposable D77 proof hash with the migration runbook pattern and give the local Hono app the matching `WRITE_PROOF`. Use two fictional Gen 3 users and SB-29 guest sessions to check the owner, cross-user and cross-guest paths. Exercise a genuine JWT past expiry with a test clock, and verify a failed second insert leaves the old timeline intact.

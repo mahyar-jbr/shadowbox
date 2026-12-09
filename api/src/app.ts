@@ -3,6 +3,7 @@
 import { Hono } from "hono";
 import { createGuest } from "../../db/guest.ts";
 import type { HealthRes } from "../contract.ts";
+import { registerCaseRoutes } from "./case-routes.ts";
 import { createGuestRpc } from "./guest-data-api.ts";
 
 /** What the app needs from its environment; tests pass their own. */
@@ -44,6 +45,7 @@ export function createApp(env: AppEnv, registerLocalRoutes?: (app: Hono) => void
 
   if (registerLocalRoutes) registerLocalRoutes(app);
   else {
+    registerCaseRoutes(app, env);
     const guestRpc = createGuestRpc(env);
     app.post("/guest", async (c) => {
       c.header("Cache-Control", "no-store");

@@ -1,4 +1,4 @@
-/** Server-side case reads and guest timeline replacement. */
+/** Server-side case reads and timeline replacement. */
 import { createHash } from "node:crypto";
 import type { ApiError, CaseRes, TimelineReq, TimelineRes } from "../api/contract.ts";
 import { maskNumbers } from "./mask.ts";
@@ -8,6 +8,7 @@ type GuestCase = { case_id: string; token_digest: string };
 export type CaseTimelineTransport = {
   readAsUser(jwt: string, args: { case_id: string }): Promise<CaseRes | null>;
   readAsGuest(args: GuestCase): Promise<CaseRes | null>;
+  replaceAsUser(jwt: string, args: { case_id: string } & TimelineReq): Promise<TimelineRes | null>;
   replaceAsGuest(args: GuestCase & TimelineReq): Promise<TimelineRes | null>;
   sampleExhibitFile(number: number): string | undefined;
 };
@@ -18,6 +19,9 @@ const guestToken = /^[A-Za-z0-9_-]{43}$/;
 
 const unauthorized = { status: 401, body: { error: { code: "unauthorized", message: "Sign in or open the sample case." } } } as const;
 const notFound = { status: 404, body: { error: { code: "not_found", message: "We couldn't find that case." } } } as const;
+const invalidTimeline = { status: 400, body: { error: {
+  code: "invalid_input", message: "Check the dates, text, exhibits, sources and approvals in your timeline.",
+} } } as const;
 
 function validAccess(access: CaseAccess): access is NonNullable<CaseAccess> {
   return access !== null && (access.kind === "guest" ? guestToken.test(access.token) : Boolean(access.jwt.trim()));
@@ -38,13 +42,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function parseTimeline(body: unknown): TimelineReq | undefined {
-  if (!isRecord(body) || Object.keys(body).length !== 1 || !Array.isArray(body.events)) return;
+  if (!isRecord(body) || Object.keys(body).length !== 1 || !Array.isArray(body.events) || body.events.length > 200) return;
 
   const events: TimelineReq["events"] = [];
   for (const event of body.events) {
     if (!isRecord(event) || Object.keys(event).some((key) => !["date", "what", "source", "approved", "exhibitNumber"].includes(key))) return;
     const { date, what, source, approved, exhibitNumber } = event;
-    if (!isDate(date) || typeof what !== "string" || !what.trim() ||
+    if (!isDate(date) || typeof what !== "string" || !what.trim() || what.length > 2000 || what.includes("\0") ||
       (source !== "ai" && source !== "user") || typeof approved !== "boolean") return;
     if (exhibitNumber !== undefined && (typeof exhibitNumber !== "number" ||
       !Number.isInteger(exhibitNumber) || exhibitNumber < 1 || exhibitNumber > 2_147_483_647)) return;
@@ -87,24 +91,32 @@ export async function readCase(transport: CaseTimelineTransport, access: CaseAcc
   }
 }
 
-/** Replace a guest's complete timeline with validated and masked events. */
+/** Replace the complete timeline with validated and masked events. */
 export async function replaceTimeline(transport: CaseTimelineTransport, access: CaseAccess, caseId: string, body: unknown): Promise<Result<TimelineRes>> {
   if (!validAccess(access)) return unauthorized;
-  if (access.kind === "signed-in") {
-    return { status: 403, body: { error: { code: "forbidden", message: "Timeline saving is unavailable for signed-in cases." } } };
-  }
   if (!uuid.test(caseId)) return notFound;
   const request = parseTimeline(body);
-  if (!request) {
-    return { status: 400, body: { error: { code: "invalid_input", message: "Check the dates, text, sources and approvals in your timeline." } } };
-  }
+  if (!request) return invalidTimeline;
 
   try {
-    const result = await transport.replaceAsGuest({ ...guestArgs(caseId, access.token), events: request.events });
+    const { events } = request;
+    const result = access.kind === "guest"
+      ? await transport.replaceAsGuest({ ...guestArgs(caseId, access.token), events })
+      : await transport.replaceAsUser(access.jwt, { case_id: caseId, events });
     return result ? { status: 200, body: { timeline: result.timeline } } : notFound;
   } catch (error) {
-    if (isRecord(error) && error.code === "23503") {
-      return { status: 400, body: { error: { code: "invalid_input", message: "Choose exhibits from this case." } } };
+    if (isRecord(error)) {
+      if (error.code === "23503") {
+        return { status: 400, body: { error: { code: "invalid_input", message: "Choose exhibits from this case." } } };
+      }
+      // Gen 3 redacts owner-role constraint errors behind a generic write conflict.
+      if (error.code === "22023" || (error.status === 409 && error.code === "WRITE_CONFLICT")) return invalidTimeline;
+      if (access.kind === "signed-in") {
+        if (error.status === 401) return unauthorized;
+        if (error.code === "42501" || error.status === 403) {
+          return { status: 403, body: { error: { code: "forbidden", message: "Could not authorize the timeline save." } } };
+        }
+      }
     }
     return { status: 500, body: { error: { code: "server_error", message: "Could not save the timeline." } } };
   }
