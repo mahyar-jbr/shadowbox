@@ -1,7 +1,5 @@
-// The Shadowbox API: one Hono app, served by the Lambda's Function URL (and by plain
-// Node locally). The routes in contract.ts land here; this first version answers
-// /health so the stack can be deployed and checked.
-// CORS is set on the Function URL itself, so the app doesn't add its own headers.
+// The Shadowbox API serves /health behind the Lambda Function URL. The local
+// entry point can register its own routes. Lambda CORS is set on the Function URL.
 import { Hono } from "hono";
 import type { HealthRes } from "../contract.ts";
 
@@ -37,15 +35,18 @@ async function checkBackend(env: AppEnv): Promise<HealthRes["db"]> {
   }
 }
 
-/** The Hono app with every route. */
-export function createApp(env: AppEnv) {
+/** Create the Hono app, optionally registering routes supplied by the local server. */
+export function createApp(env: AppEnv, registerLocalRoutes?: (app: Hono) => void) {
   const app = new Hono();
 
-  app.get("/health", async (c) => {
-    const db = await checkBackend(env);
-    const body: HealthRes = { ok: db === "ok", version: env.version, db };
-    return c.json(body, db === "ok" ? 200 : 503);
-  });
+  if (registerLocalRoutes) registerLocalRoutes(app);
+  else {
+    app.get("/health", async (c) => {
+      const db = await checkBackend(env);
+      const body: HealthRes = { ok: db === "ok", version: env.version, db };
+      return c.json(body, db === "ok" ? 200 : 503);
+    });
+  }
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "That page doesn't exist." } }, 404));
   app.onError((_err, c) =>
@@ -60,6 +61,7 @@ export function envFromProcess(): AppEnv {
     backendUrl: process.env.AMPLIFY_BACKEND_URL,
     publishableKey: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY,
     writeProof: process.env.WRITE_PROOF,
-    version: process.env.APP_VERSION ?? "dev",
+    // The bundle's own commit first; the stack's APP_VERSION is set only by `sam deploy`.
+    version: process.env.BUILD_VERSION || process.env.APP_VERSION || "dev",
   };
 }

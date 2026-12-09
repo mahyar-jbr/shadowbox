@@ -20,14 +20,14 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 
 | Lane | Owner | Tickets | 🎯 | Done |
 |---|---|---|---|---|
-| 🧭 Setup and coordination | Mahyar | 8 | 6 | 6 of 8 |
+| 🧭 Setup and coordination | Mahyar | 8 | 6 | 7 of 8 |
 | 📋 Accounts and admin | Mahyar | 3 | 1 | 2 of 3 |
-| ☁️ Hosting | Mahyar | 7 | 6 | 3 of 7 |
+| ☁️ Hosting | Mahyar | 7 | 6 | 5 of 7 |
 | 🤖 AI | Mahyar | 7 | 6 | 4 of 7 |
 | 🎨 Front end | Mahyar | 10 | 5 | 9 of 10 |
-| 🗄️ Backend and data | Kasra | 9 | 6 | 1 of 9 |
+| 🗄️ Backend and data | Kasra | 9 | 6 | 2 of 9 |
 | 📣 Sample files and testers | Kasra | 2 | 0 | 1 of 2 |
-| **Total** | | **46** | **30** | **26 of 46** |
+| **Total** | | **46** | **30** | **30 of 46** |
 
 ## Who waits on whom
 
@@ -79,8 +79,8 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | 🔨 | SB-12 | 🎯 Check every "to verify" Gen 3 fact | M | none; skill rows need SB-10 | Dec 8 | Each "to verify" row in ARCHITECTURE section 14 marked confirmed or wrong, with a source; the plan changes written into ARCHITECTURE and the README cost section by the owner; the two rows that need a deploy (the 7-day pause, hours per awake hour) measured after SB-13 |
 | ✅ | SB-13 | 🎯 Deploy the dev and production apps | M | SB-11, SB-45 | Dec 9 | A `shadowbox-dev` app for previews, with its own 100 backend hours; the production app deploys only `main`, from CI after the checks and the guard set pass (deploy-on-push and pull-request previews off); both serve the web app and deep links work; rollback steps in ARCHITECTURE section 11 |
 | ✅ | SB-41 | 🎯 AWS Budgets alerts at $25, $50 and $100 | S | SB-45 | Dec 9 | The three alerts and AWS Cost Anomaly Detection email us, all set before the first Nova call |
-| ⬜ | SB-44 | Nightly check and usage watch | S | SB-46 | Dec 12 | A nightly Lambda in the API stack calls `/health` and reads backend hours, build compute and database size; it emails us when `/health` fails or a limit passes 50% or 80% (`/purge` joins it in Phase 2) |
-| ⏳ | SB-46 | 🎯 API stack on Lambda | M | SB-11, SB-45 | Dec 10 | One SAM template per app deploys the Hono API on a Lambda behind a Function URL (CORS for the app's addresses), the private S3 evidence bucket and the nightly Lambda; `/health` answers through it; rollback by Lambda alias; `api/contract.ts` updated for the API base URL and `Authorization: Bearer` with the user's token, signed off by Kasra; ARCHITECTURE sections 1, 3, 4, 8, 11 and 13 and the README build sections updated |
+| ✅ | SB-44 | Nightly check and usage watch | S | SB-46 | Dec 12 | A nightly Lambda in the API stack calls `/health` and reads backend hours, build compute and database size; it emails us when `/health` fails or a limit passes 50% or 80% (`/purge` joins it in Phase 2) |
+| ✅ | SB-46 | 🎯 API stack on Lambda | M | SB-11, SB-45 | Dec 10 | One SAM template per app deploys the Hono API on a Lambda behind a Function URL (CORS for the app's addresses), the private S3 evidence bucket and the nightly Lambda; `/health` answers through it; rollback by Lambda alias; `api/contract.ts` updated for the API base URL and `Authorization: Bearer` with the user's token, signed off by Kasra; ARCHITECTURE sections 1, 3, 4, 8, 11 and 13 and the README build sections updated |
 
 ## 🤖 Mahyar · AI
 
@@ -114,7 +114,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | ✅ | SB-26 | 🎯 Masking module | S | SB-4 | Dec 9 | SIN-like, card-like (Luhn) and bank-account-like numbers become `[hidden]`; unit tests for each, and for phone numbers and dates that must stay |
-| 🔨 | SB-27 | 🎯 Scripted route stubs | M | SB-5 | Dec 9 | The Hono app returns contract-shaped data for every route, run with plain Node locally, then on the API Lambda once SB-46 lands; scripted turns: "should I" gives the referral, "test distress" the crisis card, turn 2 two replies, turn 5 `roundDone`; `X-Guest-Token` works |
+| ✅ | SB-27 | 🎯 Scripted route stubs | M | SB-5 | Dec 9 | The Hono app serves all 16 contract routes over loopback in explicit local mode. Scripted turns support advice and crisis referrals, two replies on turn 2, `roundDone` on turn 5, and `X-Guest-Token`. The Lambda bundle excludes the local stubs. |
 | 🔨 | SB-28 | 🎯 Postgres tables and real `/health` | S | SB-5, SB-11 | Migrations in `migrations/` create cases, exhibits, events, rounds, turns (with `question_id`) and metrics as signed off in SB-5, each with its own grants and row-level security policies, and run on deploy in the dev and production apps; a database dump before any destructive one; `/health` returns the version and a real database check |
 | 🔨 | SB-29 | 🎯 Guest mode and the sample case | M | SB-28, SB-42 | Dec 11 | `POST /guest` returns a token and the guest's own copy of the sample case's rows from `sample/seed.json`, never copies of files; events start unapproved; guest rows are written with the Data API's service role and an explicit guest check, and set to delete after 24 hours |
 | 🔨 | SB-30 | 🎯 Read a case and save its timeline | S | SB-28 | Dec 11 | `GET /cases/:id` and `PUT /cases/:id/timeline`, through the Data API as the signed-in user, so row-level security checks ownership (guests: service role plus an explicit guest check) |
@@ -225,7 +225,7 @@ The official Terms ask for two things the plan didn't cover yet.
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| 🔨 | SB-66 | 🤖 Proof that the Amplify skill was used to build the app | S | SB-13 (capture it as it happens) | Dec 14 | The Terms ask us to install the Amplify skill "and use it to build the application". `docs/proof/` adds a screenshot or log of the skill guiding a real step of the build, such as creating the Gen 3 apps, and its README lists the steps that used the skill; the main README's Agent Toolkit lines say installed and used; no account IDs, keys or agent names show |
+| ✅ | SB-66 | 🤖 Proof that the Amplify skill was used to build the app | S | SB-13 (capture it as it happens) | Dec 14 | The Terms ask us to install the Amplify skill "and use it to build the application". `docs/proof/` adds a screenshot or log of the skill guiding a real step of the build, such as creating the Gen 3 apps, and its README lists the steps that used the skill; the main README's Agent Toolkit lines say installed and used; no account IDs, keys or agent names show |
 | ✅ | SB-67 | 🎨 Landing page readable without JavaScript | S | none | Dec 15 | The Terms' ship gate says the app must be "accessible to both the AI scoring system and human judges". Fetching the page without running scripts (locally now, on the live URL once SB-13 lands) returns the landing page's headline, what Shadowbox does, the three rules and a link to the sample case, plus a page title and description; nothing blocks bots; the app works as before once scripts run |
 
 ---

@@ -1,0 +1,190 @@
+# The Amplify skill guiding SB-13: creating Shadowbox's two Gen 3 apps, Dec 8, 2026.
+# Before each step, a "# Skill:" line names the skill file that guided it and the line
+# after it quotes that file; other # lines are our notes. Lines starting with $ are the
+# commands, followed by what they printed. Redacted: the AWS account ID and local folder
+# paths, shown as <...>. Trimmed: the build's list of asset files, marked [...].
+
+# Shadowbox, SB-13, 2026-12-08 18:15 (Toronto)
+# Source: a clean copy of main at 9c03670
+# Skill: aws-amplify v3; aws-cli/2.43.3 Python/3.15.2 Darwin/27.2.0 source/arm64
+
+## Step 1: check the credentials
+# Skill: SKILL.md, Critical Rule 1, and references/getting-started.md, Step 1
+# "Verify credentials first (cloud only): aws amplifygen3 app list."
+$ aws amplifygen3 app list
+No apps found in this account and region.
+Create one with 'aws amplifygen3 create'.
+[exit 0]
+
+## Step 2: make sure the name is ours before creating anything
+# Skill: references/getting-started.md, Option C
+# "Before a project's first deploy, aws amplifygen3 app get --app <name> shows whether that name is already an app this project didn't create."
+$ aws amplifygen3 app get --app shadowbox
+App 'shadowbox' not found.
+[exit 249]
+
+## Step 3: create the production app from our amplify.jsonc
+# Skill: references/getting-started.md and references/core-app.md
+# "With no amplify.jsonc, aws amplifygen3 create detects the framework and writes it; keep an existing one."
+# No --git: production deploys only from CI on main, after every check (D60).
+$ aws amplifygen3 create --name shadowbox
+No supported framework detected. Using standard npm build commands.
+Waiting for IAM role to become available...
+
+✓ App 'shadowbox' created successfully.
+
+Configuration file unchanged:
+    amplify.jsonc
+
+Website URL will be created after the first deployment.
+
+Environments created:
+  - preview  (default)
+  - production
+
+Next:
+  Deploy to preview:
+    aws amplifygen3 deploy
+  Deploy to production:
+    aws amplifygen3 deploy -e production
+  Change app settings (build commands, WAF):
+    aws amplifygen3 app edit
+
+Using an AI coding agent? Install the Amplify Gen 3 skill so the agent knows the Gen 3 commands and config:
+    aws agent-toolkit add-skill --skill-name aws-amplify
+[exit 0]
+
+## Step 3b: did create change our amplify.jsonc?
+$ git -C <repo> diff --no-index --stat <repo>/amplify.jsonc <clean copy of main>/amplify.jsonc
+[exit 0]
+
+## Step 4: confirm nothing deploys on a push or a pull request
+# Skill: references/core-env.md, Branch tracking
+# "Triggers need a tracked branch." With no Git connection no branch is tracked, so no trigger is on.
+# So we skip the env edit --deploy-on-push disable step we had planned, and read the settings back instead.
+$ aws amplifygen3 env get --env production --app shadowbox
+Environment: production
+App:         shadowbox
+URL:         -
+
+Active deployment:
+  ID:        -
+  Status:    -
+
+Settings:
+  Rollout:           Instant
+  Auto-promote:      Enabled
+  Permissions:       Scoped
+  Git branches:      None
+  Deploy on push:    Disabled
+  Deploy on PR:      Disabled
+  Deploy on fork PR: Disabled
+  Database logs:     Enabled
+[exit 0]
+$ aws amplifygen3 env get --env preview --app shadowbox
+Environment: preview
+App:         shadowbox
+URL:         -
+
+Active deployment:
+  ID:        -
+  Status:    -
+
+Settings:
+  Rollout:           Instant
+  Auto-promote:      Enabled
+  Permissions:       Scoped
+  Git branches:      None
+  Deploy on push:    Disabled
+  Deploy on PR:      Disabled
+  Deploy on fork PR: Disabled
+  Database logs:     Enabled
+[exit 0]
+
+# Shadowbox, SB-13, 2026-12-08 18:15 (Toronto)
+# Source: a clean copy of main at 9c03670
+# Skill: aws-amplify v3; aws-cli/2.43.3 Python/3.15.2 Darwin/27.2.0 source/arm64
+
+## Step 5: build locally first
+# Skill: SKILL.md, Critical Rule 2
+# "Recommend npm run build locally before deploying."
+$ npm ci --prefix web --no-audit --no-fund --loglevel=error
+
+added 238 packages in 1s
+[exit 0]
+$ npm run build --prefix web
+
+> shadowbox-web@0.1.0 build
+> tsc --noEmit && vite build && node scripts/prerender.mjs
+
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 2272 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                                1.05 kB │ gzip:   0.59 kB
+[... 14 more asset files ...]
+
+✓ built in 256ms
+Landing page written into dist/index.html (9.8 kB).
+[exit 0]
+
+## Step 6: create the dev app with its first preview deploy
+# Skill: references/agent-workflows.md, Sequencing Rules
+# "With --app it creates a missing app and its IAM roles without asking ... and the deploy that creates it writes no amplify.jsonc."
+# So amplify.jsonc keeps naming the production app, and the dev app gets its own backend and free hours.
+$ aws amplifygen3 deploy --app shadowbox-dev
+Deploying to App "shadowbox-dev"
+→ App "shadowbox-dev" not found in account <account ID>; creating it...
+→ Creating IAM roles for "shadowbox-dev"...
+Waiting for IAM role to become available...
+→ Uploading files
+✓ Files uploaded in 1.3s
+IAM role still propagating; retrying in 2s (attempt 2/6)
+IAM role still propagating; retrying in 3s (attempt 3/6)
+
+DeploymentID bmsvcrhmdq created in Environment preview!
+  Visit:    URL Pending
+  Monitor:  https://us-east-1.console.aws.amazon.com/amplifygen3/apps/shadowbox-dev/deployments/preview/bmsvcrhmdq
+The deployment URL will be shown once the deployment completes.
+  → Queued...
+  → In progress...
+  ✓ No migrations to apply in 21s
+  ✓ Built in 8.4s
+  ✓ Deployed in 1.5s
+  ✓ Deployment succeeded! (34s)
+
+DeploymentID bmsvcrhmdq created in Environment preview!
+  Visit:    https://preview-6yth--shadowbox-dev.amplify.app
+  Monitor:  https://us-east-1.console.aws.amazon.com/amplifygen3/apps/shadowbox-dev/deployments/preview/bmsvcrhmdq
+A new URL can take up to a minute to reach every edge location, so the first visitors may see intermittent errors. No action is needed.
+✓ Backend READY on branch source-upload: no migrations to apply; /health answers 200 after 1s
+✓ https://preview-6yth--shadowbox-dev.amplify.app answers 200 after 1s
+
+Using an AI coding agent? Install the Amplify Gen 3 skill so the agent knows the Gen 3 commands and config:
+  aws agent-toolkit add-skill --skill-name aws-amplify
+[exit 0]
+
+## Step 7: check the backend is ready and migrations ran
+# Skill: references/backend-add.md, step 7
+# "app get --app <name> --output json shows Backend.Status READY ... GET <AMPLIFY_BACKEND_URL>/health returns 200, and aws amplifygen3 migration list shows each migration applied."
+$ aws amplifygen3 app get --app shadowbox-dev --output json   (status and URLs only)
+{
+  "Backend": {
+    "Status": "READY"
+  },
+  "Environments": [
+    {
+      "name": "preview",
+      "url": "https://preview-6yth--shadowbox-dev.amplify.app"
+    },
+    {
+      "name": "production",
+      "url": "-"
+    }
+  ]
+}
+$ aws amplifygen3 migration list --app shadowbox-dev
+Migrations for environment 'preview' of app 'shadowbox-dev': 0 applied, 0 pending
+  Latest migration run: SUCCEEDED (deployment bmsvcrhmdq)
+[exit 0]

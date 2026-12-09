@@ -123,7 +123,7 @@ Your browser turns speech into text and reads replies aloud, so each turn of a p
 | Amazon S3 | Private storage for evidence and hearing packs, one folder per user |
 | Amazon EventBridge | Every night: starts a Lambda that checks the app is healthy and within the free plan's limits, emails us if not, and deletes expired cases |
 | AWS Budgets and Cost Anomaly Detection | Email alerts at $25, $50 and $100 a month, and for any unusual spend from $5 |
-| AWS Agent Toolkit, Amplify skill | Tested steps for building on Gen 3. Proof of the install goes in [docs/proof/](docs/proof/) |
+| AWS Agent Toolkit, Amplify skill | Installed and used to build the app: its tested steps set up the Gen 3 app, sign-in, migrations and deploys. Proof of the install and each step it guided: [docs/proof/](docs/proof/) |
 
 Gen 3 is new, so we checked every detail we rely on against the official docs on Dec 7, 2026. The results, and the few left to test, are in [ARCHITECTURE.md](ARCHITECTURE.md#14-to-verify).
 
@@ -233,7 +233,7 @@ docs/          Agent Toolkit proof, design notes
 - **Mahyar Jaberi:** front end, design, AI and hosting
 - **Kasra Bashizadeh:** backend and data
 
-Built for **AWS Amplify Your Ideas** (Dec 2026 to Jan 2027), category `#daily-life-enhancement`. Proof that we installed the Amplify skill in the AWS Agent Toolkit: [docs/proof/](docs/proof/) (lands with setup).
+Built for **AWS Amplify Your Ideas** (Dec 2026 to Jan 2027), category `#daily-life-enhancement`. Proof that we installed the Amplify skill in the AWS Agent Toolkit and used it to build the app: [docs/proof/](docs/proof/).
 
 ## License
 
