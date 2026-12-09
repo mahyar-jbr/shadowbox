@@ -99,8 +99,12 @@ async function watchUsage(usage: NonNullable<NightlyDeps["usage"]>, deps: Nightl
 
 const STATE_KEY = "ops/usage-alerts.json";
 
-/** Lambda's handler, started by EventBridge Scheduler. */
-export const handler = async (): Promise<NightlyResult> => {
+/**
+ * Lambda's handler, started by EventBridge Scheduler. A hand-run check passes
+ * `{"dryRun":true}`, so it logs what it would email instead of emailing us.
+ */
+export const handler = async (event?: { dryRun?: boolean }): Promise<NightlyResult> => {
+  const dryRun = event?.dryRun === true;
   const sns = new SNSClient({});
   const s3 = new S3Client({});
   const gen3 = new AmplifyGen3Client({});
@@ -110,6 +114,10 @@ export const handler = async (): Promise<NightlyResult> => {
     apiUrl: process.env.API_URL ?? "",
     fetch,
     alert: async (subject, message) => {
+      if (dryRun) {
+        console.log(JSON.stringify({ type: "alert", dryRun, subject }));
+        return;
+      }
       await sns.send(new PublishCommand({ TopicArn: process.env.ALERT_TOPIC_ARN, Subject: subject, Message: message }));
     },
     now: () => new Date(),
@@ -127,6 +135,7 @@ export const handler = async (): Promise<NightlyResult> => {
             }
           },
           saveState: async (state) => {
+            if (dryRun) return;
             await s3.send(new PutObjectCommand({ Bucket: bucket, Key: STATE_KEY, Body: JSON.stringify(state), ContentType: "application/json" }));
           },
         }

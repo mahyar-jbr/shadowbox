@@ -66,6 +66,19 @@ After every check passes on `main`, CI's "Deploy the API" job bundles `api/` and
 
 It never changes the template or the settings (backend, secrets, origins): those still go through `sam deploy` above, with its change set. `/health` reports the commit built into the bundle.
 
+### Run the nightly check by hand
+
+Pass `{"dryRun":true}`, so it logs what it would email instead of emailing:
+
+```bash
+FN=$(aws cloudformation describe-stack-resource --stack-name shadowbox-dev-api \
+  --logical-resource-id NightlyFunction --query StackResourceDetail.PhysicalResourceId --output text)
+aws lambda invoke --function-name "$FN" --cli-binary-format raw-in-base64-out \
+  --payload '{"dryRun":true}' /dev/stdout
+```
+
+Deploys never run it: only its 3 AM schedule does.
+
 ### Roll back the API
 
 ```bash
