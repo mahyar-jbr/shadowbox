@@ -1,12 +1,12 @@
 /** Tests for consent and the new case form. */
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useParams } from "react-router";
 import type { CreateCaseReq } from "../../../api/contract";
 import { configureApi } from "../api/client";
 import { createMockFetch } from "../api/mock";
 import { CONSENT_INTRO, CONSENT_POINTS } from "../copy";
-import { NewCase } from "./NewCase";
+import { NewCase, pointIcon } from "./NewCase";
 
 let sent: CreateCaseReq[];
 
@@ -111,4 +111,16 @@ it("asks for consent again for the next new case", async () => {
   first.unmount();
   renderNewCase();
   expect((screen.getByRole("checkbox", { name: "I understand" }) as HTMLInputElement).checked).toBe(false);
+});
+
+it("gives each consent promise its own icon, and any new one a plain check", () => {
+  const icons = CONSENT_POINTS.map((point) => pointIcon(point));
+  expect(new Set(icons).size).toBe(CONSENT_POINTS.length); // five promises, five icons
+  expect(icons).not.toContain(pointIcon("A promise not written yet."));
+  // The point naming the AI provider (D93) gets its own, wherever it lands in the list
+  expect(icons).not.toContain(pointIcon("Your words are processed by Claude in the United States."));
+  renderNewCase();
+  const promises = within(screen.getByRole("region", { name: CONSENT_INTRO })).getAllByRole("listitem");
+  expect(promises).toHaveLength(CONSENT_POINTS.length);
+  for (const li of promises) expect(li.querySelector("svg")).toBeTruthy();
 });

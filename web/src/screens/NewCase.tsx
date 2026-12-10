@@ -5,7 +5,7 @@
  */
 import { useRef, useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
-import { ChevronDown, Clock, Cloud, EyeOff, Lock, Shield } from "lucide-react";
+import { ChevronDown, CircleCheck, Clock, Cloud, Cpu, EyeOff, Lock, Shield } from "lucide-react";
 import type { CaseDetails } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { Button } from "../components/Button";
@@ -24,8 +24,19 @@ const DETAIL_FIELDS: { key: keyof CaseDetails; label: string }[] = [
   { key: "fileNumber", label: "LTB file number" },
 ];
 
-/** Each promise's own small icon, in CONSENT_POINTS' order: private, stored in the US, numbers hidden, deleted, no advice. */
-const POINT_ICONS = [Lock, Cloud, EyeOff, Clock, Shield] as const;
+/**
+ * Each promise's own small icon, by what it promises, so points can be added or reordered in
+ * CONSENT_POINTS without a layout change. A promise not known here gets a plain check.
+ */
+export function pointIcon(point: string) {
+  if (/\b(Claude|Anthropic)\b/i.test(point)) return Cpu; // where the AI runs, and that it isn't kept
+  if (/private to your account/i.test(point)) return Lock;
+  if (/\bstored\b/i.test(point)) return Cloud;
+  if (/\bhidden\b/i.test(point)) return EyeOff;
+  if (/\bdeleted\b/i.test(point)) return Clock;
+  if (/legal advice|predicts/i.test(point)) return Shield;
+  return CircleCheck;
+}
 
 export function NewCase() {
   const navigate = useNavigate();
@@ -152,8 +163,8 @@ export function NewCase() {
               {CONSENT_INTRO}
             </h2>
             <ul className="new-case__points">
-              {CONSENT_POINTS.map((point, i) => {
-                const Icon = POINT_ICONS[i]!;
+              {CONSENT_POINTS.map((point) => {
+                const Icon = pointIcon(point);
                 return (
                   <li key={point}>
                     <Icon className="sb-icon" />
