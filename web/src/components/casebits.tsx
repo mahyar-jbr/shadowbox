@@ -186,8 +186,8 @@ export function ExhibitItem(props: {
   /** The document's date, or other details, after its kind. */
   meta?: ReactNode;
   status: { tone: "neutral" | "working" | "done" | "alert"; text: string };
-  /** For a file that needs a hand: why, and the button that fixes it. */
-  failed?: { text: string; action: ReactNode };
+  /** For a file that needs a hand: why (when there's more to say than its chip), and the button that fixes it. */
+  failed?: { text?: string; action: ReactNode };
   /** How the file looks while it's on its way: faded with its bar, under the highlighter, or grey. */
   state?: "uploading" | "reading" | "failed";
   children?: ReactNode;
@@ -211,7 +211,7 @@ export function ExhibitItem(props: {
       {props.children}
       {props.failed && (
         <div className="sb-file__actions">
-          <p className="sb-file__meta">{props.failed.text}</p>
+          {props.failed.text && <p className="sb-file__meta">{props.failed.text}</p>}
           {props.failed.action}
         </div>
       )}

@@ -3,7 +3,7 @@
  * is, and Add a file. Photos are shrunk and stripped in the browser, files go up two at a
  * time, and each is read into the timeline. A file that fails says why and how to fix it.
  */
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Camera, EyeOff, FileText, Image, Info, Lock, Plus, RotateCcw, Upload } from "lucide-react";
 import type { CaseRes, Exhibit } from "../../../api/contract";
 import { LIMITS, UPLOAD_TYPES } from "../../../api/contract";
@@ -43,7 +43,13 @@ const ITEM_STATUS: Record<Item["step"], { tone: "neutral" | "working" | "done" |
   failed: { tone: "alert", text: "Didn't upload" },
 };
 
-export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSample: boolean }) {
+export function EvidencePanel(props: {
+  data: CaseRes;
+  reload: () => void;
+  isSample: boolean;
+  /** How many of the case's 10 slots are in use, files on their way included, so the tab says the same. */
+  onCount?: (used: number | null) => void;
+}) {
   const { data, reload, isSample } = props;
   const caseId = data.id;
   const [items, setItems] = useState<Item[]>([]);
@@ -113,6 +119,11 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
   const pending = items.filter((it) => !(it.step === "failed" && !it.exhibitId) && !(it.exhibitId && existingIds.has(it.exhibitId)));
   const used = existingIds.size + pending.length;
   const room = LIMITS.filesPerCase - used;
+  const { onCount } = props;
+  useEffect(() => {
+    onCount?.(used);
+  }, [onCount, used]);
+  useEffect(() => () => onCount?.(null), [onCount]);
 
   function addFiles(list: FileList | File[]) {
     const files = Array.from(list);
@@ -179,7 +190,7 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
           isSample
             ? undefined
             : {
-                text: busy && busy !== "Reading" ? busy : x.status === "failed" ? "Couldn't be read" : "Not read yet",
+                text: busy && busy !== "Reading" ? busy : x.status === "failed" ? undefined : "Not read yet",
                 action: tryAgain(() => void retryStuck(x), `exhibit ${x.number}`, busy === "Reading"),
               }
         }
