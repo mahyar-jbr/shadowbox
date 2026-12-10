@@ -62,8 +62,13 @@ export function Privacy() {
           <strong>Delete my case</strong> removes your files and everything saved about the case right away.
         </li>
         <li>
-          <strong>No transcripts in our logs.</strong> We log timings and counts, never what you say or write. AWS
-          says its AI service doesn't use what you send to train models.
+          <strong>No transcripts in our logs.</strong> We log timings and counts, never what you say or write.
+        </li>
+        <li>
+          <strong>The AI.</strong> Shadowbox's AI is Claude, made by Anthropic. To read your files and run your
+          practice, we send them and your answers to Anthropic, which processes them in the United States. Anthropic
+          says it doesn't keep them after it answers, unless its safety checks flag something, and doesn't use them to
+          train its AI.
         </li>
       </ul>
       <p>
