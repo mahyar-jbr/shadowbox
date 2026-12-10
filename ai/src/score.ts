@@ -15,7 +15,7 @@ import {
 } from "../../api/contract.ts";
 import { getBank, type BankItem } from "./bank.ts";
 import { checkReply } from "./guard.ts";
-import { callNovaJson, type ConverseFn } from "./nova.ts";
+import { callModelJson, type ConverseFn } from "./model.ts";
 import type { Logger } from "./log.ts";
 
 export type ScoreDeps = { converse: ConverseFn; log?: Logger };
@@ -172,7 +172,7 @@ async function answersCheck(ps: Pair[], found: Candidate[], deps?: ScoreDeps): P
   const rules = new Map(judged.map((p) => [p.index, ruleVerdict(p.asked!.text, p.answer.text)]));
   let verdicts = rules;
   if (deps) {
-    const { value, ok } = await callNovaJson({
+    const { value, ok } = await callModelJson({
       job: "scorer",
       system: [
         "You review a practice hearing transcript for delivery only.",

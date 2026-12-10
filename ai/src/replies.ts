@@ -15,9 +15,9 @@ import { checkInput, checkReply, isUnclear } from "./guard.ts";
 import * as hearing from "./hearing.ts";
 import type { Logger } from "./log.ts";
 import { CANADIAN_SPELLING } from "./config.ts";
-import { callNovaJson, type ConverseFn } from "./nova.ts";
+import { callModelJson, type ConverseFn } from "./model.ts";
 
-export type NovaDeps = {
+export type ModelDeps = {
   converse: ConverseFn;
   log?: Logger;
   /** Reads an uploaded file's bytes from S3. Without it, the reader stays canned. */
@@ -64,8 +64,8 @@ const Judgement = z.object({
 });
 
 /** Nova's verdict on whether an answer responded to the question; "yes" if Nova fails. */
-async function judgeAnswer(question: string, answer: string, deps: NovaDeps) {
-  const { value } = await callNovaJson<z.infer<typeof Judgement>>({
+async function judgeAnswer(question: string, answer: string, deps: ModelDeps) {
+  const { value } = await callModelJson<z.infer<typeof Judgement>>({
     job: "followup",
     system: [
       "You help run a practice hearing. You check one thing: whether the tenant's answer responds to the adjudicator's question.",
@@ -94,11 +94,11 @@ function followupFor(bank: Bank, missing: z.infer<typeof Judgement>["missing"]):
 }
 
 // 2. Which landlord positions fit?
-async function choosePositions(bank: Bank, facts: CaseFacts, deps: NovaDeps): Promise<BankItem[]> {
+async function choosePositions(bank: Bank, facts: CaseFacts, deps: ModelDeps): Promise<BankItem[]> {
   const pool = poolOf(bank, "position");
   const ids = pool.map((p) => p.id) as [string, ...string[]];
   const fallback = hearing.pickPositions(bank, facts).map((p) => p.id);
-  const { value } = await callNovaJson({
+  const { value } = await callModelJson({
     job: "other_side",
     system: [
       "You play the landlord's representative in a practice hearing at Ontario's Landlord and Tenant Board.",
@@ -134,8 +134,8 @@ const InputVerdict = z.object({
 });
 
 /** For a message the rules let through but that looks unclear: what is it really asking? */
-async function classifyInput(text: string, deps: NovaDeps): Promise<GuardFlag> {
-  const { value } = await callNovaJson<z.infer<typeof InputVerdict>>({
+async function classifyInput(text: string, deps: ModelDeps): Promise<GuardFlag> {
+  const { value } = await callModelJson<z.infer<typeof InputVerdict>>({
     job: "guard",
     system: [
       "You screen one message a tenant typed or said during a practice hearing. Classify it:",
@@ -163,9 +163,9 @@ async function classifyInput(text: string, deps: NovaDeps): Promise<GuardFlag> {
 const OutputVerdict = z.object({ allow: z.boolean() });
 
 /** For the landlord's free-text answer: does it break the line? A failed check blocks it. */
-async function replyAllowed(text: string, deps: NovaDeps): Promise<boolean> {
+async function replyAllowed(text: string, deps: ModelDeps): Promise<boolean> {
   if (!checkReply(text).allowed) return false;
-  const { value } = await callNovaJson<z.infer<typeof OutputVerdict>>({
+  const { value } = await callModelJson<z.infer<typeof OutputVerdict>>({
     job: "guard",
     system: [
       "You check one line said by the landlord's representative in a practice hearing.",
@@ -194,13 +194,13 @@ export async function answerTenantQuestion(
   facts: CaseFacts,
   turns: Turn[],
   question: string,
-  deps: NovaDeps,
+  deps: ModelDeps,
 ): Promise<string> {
   const used = new Set(turns.map((t) => t.questionId));
   const answers = poolOf(bank, "answer");
   const safe = (answers.find((a) => !used.has(a.id)) ?? answers[0]).text;
   const ask = async (retry: boolean) =>
-    callNovaJson({
+    callModelJson({
       job: "other_side",
       system: [
         "You play the landlord's representative in a practice hearing at Ontario's Landlord and Tenant Board. This is a rehearsal, not a real hearing.",
@@ -244,7 +244,7 @@ export async function turnWithNova(
   facts: CaseFacts,
   round: RoundState,
   userText: string,
-  deps: NovaDeps,
+  deps: ModelDeps,
 ): Promise<AiStep> {
   const bank = getBank(facts.caseType);
   // The rule guard answers first and needs no model. Nova takes a second look only
@@ -280,7 +280,7 @@ export async function turnWithNova(
 }
 
 /** The AI module with Nova. The routes use this once the API runs in AWS. */
-export function createNovaAi(deps: NovaDeps): AiModule {
+export function createModelAi(deps: ModelDeps): AiModule {
   return {
     openRound: async (facts, opts) => hearing.openRound(facts, opts),
     turn: (facts, round, userText) => turnWithNova(facts, round, userText, deps),

@@ -8,7 +8,7 @@ import { LIMITS, type ReadEvidenceInput, type ReadEvidenceResult } from "../../a
 import { CANADIAN_SPELLING } from "./config.ts";
 import type { Logger } from "./log.ts";
 import { maskNumbers } from "./mask.ts";
-import { callNovaJson, type ConverseFn } from "./nova.ts";
+import { callModelJson, type ConverseFn } from "./model.ts";
 
 export type ReaderDeps = {
   converse: ConverseFn;
@@ -85,7 +85,7 @@ export async function readEvidence(input: ReadEvidenceInput, deps: ReaderDeps): 
     throw new ReaderError("invalid_input", MESSAGES.type);
   }
 
-  const { value, ok } = await callNovaJson({
+  const { value, ok } = await callModelJson({
     job: "reader",
     system: SYSTEM,
     messages: [{ role: "user", content: [block, { text: `This is Exhibit ${input.exhibitNumber}. Read it and reply with the JSON.` }] }],

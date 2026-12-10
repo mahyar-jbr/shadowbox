@@ -1,13 +1,13 @@
-// Tests for callNovaJson: success, retry, fallback, logging without text, and the request it builds.
+// Tests for callModelJson: success, retry, fallback, logging without text, and the request it builds.
 import type { ConverseCommandInput, ConverseCommandOutput } from "@aws-sdk/client-bedrock-runtime";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { NOVA_MODEL_ID } from "../src/config.ts";
 import type { AiCallLog } from "../src/log.ts";
-import { buildConverseInput, callNovaJson, extractJson, NOVA_PAUSE_MS, resetNovaPause, type JsonCallOptions } from "../src/nova.ts";
+import { buildConverseInput, callModelJson, extractJson, MODEL_PAUSE_MS, resetModelPause, type JsonCallOptions } from "../src/model.ts";
 
 // The Nova pause is shared by every call in the module, so each test starts without one.
-beforeEach(() => resetNovaPause());
+beforeEach(() => resetModelPause());
 
 const Reply = z.object({ text: z.string().min(1), responseId: z.string() });
 type Reply = z.infer<typeof Reply>;
@@ -65,10 +65,10 @@ function setup(replies: (ConverseCommandOutput | Error)[], overrides: Partial<Js
   return { options, calls, logs };
 }
 
-describe("callNovaJson", () => {
+describe("callModelJson", () => {
   it("returns a valid answer on the first try and logs tokens and latency", async () => {
     const { options, calls, logs } = setup([toolReply({ text: "We sent someone.", responseId: "t6.other.booked_quickly" })]);
-    const res = await callNovaJson(options);
+    const res = await callModelJson(options);
     expect(res).toEqual({ value: { text: "We sent someone.", responseId: "t6.other.booked_quickly" }, ok: true, attempts: 1 });
     expect(calls).toHaveLength(1);
     expect(logs).toEqual([
@@ -78,7 +78,7 @@ describe("callNovaJson", () => {
 
   it("retries once with a note when the first answer doesn't match the schema", async () => {
     const { options, calls, logs } = setup([toolReply({ text: "" }), toolReply({ text: "Fixed on Dec 14.", responseId: "x" })]);
-    const res = await callNovaJson(options);
+    const res = await callModelJson(options);
     expect(res.ok).toBe(true);
     expect(res.attempts).toBe(2);
     const lastUser = calls[1].messages!.at(-1)!;
@@ -90,7 +90,7 @@ describe("callNovaJson", () => {
 
   it("returns the fallback after two bad answers", async () => {
     const { options, logs } = setup([toolReply({ nope: 1 }), toolReply("not an object")]);
-    const res = await callNovaJson(options);
+    const res = await callModelJson(options);
     expect(res).toEqual({ value: options.fallback, ok: false, attempts: 2 });
     expect(logs[0]).toMatchObject({ outcome: "fallback", attempts: 2 });
   });
@@ -98,17 +98,17 @@ describe("callNovaJson", () => {
   it("returns the fallback when Bedrock throws, and logs only the error's name", async () => {
     const err = Object.assign(new Error(`throttled while reading ${SECRET_USER}`), { name: "ThrottlingException" });
     const { options, logs } = setup([err, err]);
-    const res = await callNovaJson(options);
+    const res = await callModelJson(options);
     expect(res.ok).toBe(false);
     expect(logs[0]).toMatchObject({ outcome: "fallback", errorName: "ThrottlingException" });
   });
 
   it("never logs the prompt, the user's words or the reply", async () => {
     const { options, logs } = setup([toolReply({ text: "SECRET-REPLY", responseId: "x" })]);
-    await callNovaJson(options);
+    await callModelJson(options);
     const err = Object.assign(new Error(SECRET_USER), { name: "ValidationException" });
     const second = setup([err, err]);
-    await callNovaJson(second.options);
+    await callModelJson(second.options);
     const logged = JSON.stringify([...logs, ...second.logs]);
     for (const secret of [SECRET_PROMPT, SECRET_USER, "SECRET-REPLY"]) expect(logged).not.toContain(secret);
   });
@@ -117,7 +117,7 @@ describe("callNovaJson", () => {
     const { options } = setup([textReply('Here it is:\n```json\n{"text": "A text message.", "responseId": "r"}\n```')], {
       mode: "text",
     });
-    const res = await callNovaJson(options);
+    const res = await callModelJson(options);
     expect(res).toMatchObject({ ok: true, value: { text: "A text message.", responseId: "r" } });
   });
 });
@@ -168,21 +168,21 @@ describe("the Nova pause", () => {
     let t = 1_000;
     const now = () => t;
     const first = setup([throttle()], { now });
-    const res = await callNovaJson(first.options);
+    const res = await callModelJson(first.options);
     expect(res).toMatchObject({ ok: false, attempts: 1 });
     expect(first.calls).toHaveLength(1);
     expect(first.logs[0]).toMatchObject({ outcome: "fallback", attempts: 1, errorName: "ThrottlingException" });
-    expect(lines.map((l) => JSON.parse(l))).toEqual([{ type: "nova_paused", job: "other_side", errorName: "ThrottlingException", pausedForMs: NOVA_PAUSE_MS }]);
+    expect(lines.map((l) => JSON.parse(l))).toEqual([{ type: "model_paused", job: "other_side", errorName: "ThrottlingException", pausedForMs: MODEL_PAUSE_MS }]);
 
     t += 60_000;
     const during = setup([toolReply({ text: "x", responseId: "y" })], { now });
-    expect(await callNovaJson(during.options)).toEqual({ value: during.options.fallback, ok: false, attempts: 0 });
+    expect(await callModelJson(during.options)).toEqual({ value: during.options.fallback, ok: false, attempts: 0 });
     expect(during.calls).toHaveLength(0);
-    expect(during.logs[0]).toMatchObject({ outcome: "fallback", attempts: 0, errorName: "NovaPaused", latencyMs: 0 });
+    expect(during.logs[0]).toMatchObject({ outcome: "fallback", attempts: 0, errorName: "ModelPaused", latencyMs: 0 });
 
-    t += NOVA_PAUSE_MS;
+    t += MODEL_PAUSE_MS;
     const after = setup([toolReply({ text: "Back again.", responseId: "z" })], { now });
-    expect(await callNovaJson(after.options)).toMatchObject({ ok: true, attempts: 1 });
+    expect(await callModelJson(after.options)).toMatchObject({ ok: true, attempts: 1 });
     expect(after.calls).toHaveLength(1);
     spy.mockRestore();
   });
@@ -191,21 +191,21 @@ describe("the Nova pause", () => {
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});
     const notAllowed = Object.assign(new Error("Operation not allowed"), { name: "ValidationException" });
     const a = setup([notAllowed]);
-    expect(await callNovaJson(a.options)).toMatchObject({ attempts: 1 });
-    expect((await callNovaJson(setup([]).options)).attempts).toBe(0);
+    expect(await callModelJson(a.options)).toMatchObject({ attempts: 1 });
+    expect((await callModelJson(setup([]).options)).attempts).toBe(0);
 
-    resetNovaPause();
+    resetModelPause();
     const denied = Object.assign(new Error("no access"), { name: "AccessDeniedException" });
-    expect(await callNovaJson(setup([denied]).options)).toMatchObject({ attempts: 1 });
-    expect((await callNovaJson(setup([]).options)).attempts).toBe(0);
+    expect(await callModelJson(setup([denied]).options)).toMatchObject({ attempts: 1 });
+    expect((await callModelJson(setup([]).options)).attempts).toBe(0);
 
-    resetNovaPause();
+    resetModelPause();
     const badInput = Object.assign(new Error("The model returned an error"), { name: "ValidationException" });
     const c = setup([badInput, badInput]);
-    expect(await callNovaJson(c.options)).toMatchObject({ ok: false, attempts: 2 });
+    expect(await callModelJson(c.options)).toMatchObject({ ok: false, attempts: 2 });
     expect(c.calls).toHaveLength(2);
     const next = setup([toolReply({ text: "Still here.", responseId: "w" })]);
-    expect(await callNovaJson(next.options)).toMatchObject({ ok: true });
+    expect(await callModelJson(next.options)).toMatchObject({ ok: true });
     spy.mockRestore();
   });
 });

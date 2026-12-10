@@ -13,7 +13,7 @@
 // Results are counts, timings and dates only; every Nova call also logs its own line.
 import type { CaseFacts, ReadEvidenceInput, RoundState, SampleSeed, Turn, UploadType } from "../contract.ts";
 import seedJson from "../../sample/seed.json" with { type: "json" };
-import { bedrockConverse, consoleLogger, createNovaAi, type AiCallLog, type ConverseFn } from "../../ai/src/index.ts";
+import { consoleLogger, createModelAi, modelConverse, type AiCallLog, type ConverseFn } from "../../ai/src/index.ts";
 
 export type SelfTestEvent = { selfTest: "image" | "reader" | "turns"; siteUrl?: string; count?: number };
 
@@ -81,10 +81,10 @@ export async function runSelfTest(
     logs.push(entry);
     consoleLogger(entry);
   };
-  const converse = env.converse ?? bedrockConverse();
+  const converse = env.converse ?? modelConverse();
 
   if (event.selfTest === "turns") {
-    const ai = createNovaAi({ converse, log });
+    const ai = createModelAi({ converse, log });
     const facts = sampleFacts();
     const count = Math.min(Math.max(event.count ?? 20, 1), 60);
     const times: number[] = [];
@@ -129,7 +129,7 @@ export async function runSelfTest(
     if (!res.ok) throw new Error(`fetch ${key}: ${res.status}`);
     return new Uint8Array(await res.arrayBuffer());
   };
-  const ai = createNovaAi({ converse, log, getFile });
+  const ai = createModelAi({ converse, log, getFile });
   const exhibits = event.selfTest === "image" ? seed.exhibits.filter((x) => x.file.endsWith(".jpg")).slice(0, 1) : seed.exhibits;
 
   const results: { exhibit: number; seconds: number; events?: number; textChars?: number; problems: string[] }[] = [];

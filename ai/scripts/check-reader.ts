@@ -6,13 +6,13 @@
 //   node scripts/check-reader.ts
 import { readFileSync } from "node:fs";
 import type { SampleSeed, UploadType } from "../../api/contract.ts";
-import { bedrockConverse } from "../src/nova.ts";
+import { modelConverse } from "../src/provider.ts";
 import { readEvidence } from "../src/reader.ts";
 
 const root = new URL("../../", import.meta.url);
 const seed: SampleSeed = JSON.parse(readFileSync(new URL("sample/seed.json", root), "utf8"));
 const types: Record<string, UploadType> = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", pdf: "application/pdf" };
-const converse = bedrockConverse();
+const converse = modelConverse();
 let failed = 0;
 
 for (const ex of seed.exhibits) {
