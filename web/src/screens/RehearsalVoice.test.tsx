@@ -70,13 +70,16 @@ it("reads replies in the adjudicator's voice, with a Speaking label and Skip; th
   expect(line.text).toMatch(/Who is here for the tenant\?/);
   expect(line.voice?.name).toBe("Clara");
   expect(screen.getByText("Speaking")).toBeTruthy();
-  expect(screen.getByRole("img", { name: "The hearing room. The adjudicator is speaking." })).toBeTruthy();
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The adjudicator is speaking." })).toBeTruthy();
   expect((screen.getByRole("button", { name: "The mic is off while the reply plays" }) as HTMLButtonElement).disabled).toBe(true);
   expect((screen.getByRole("button", { name: "Type instead" }) as HTMLButtonElement).disabled).toBe(false); // typing still works
+
+  expect(document.querySelector(".round")?.hasAttribute("data-mood")).toBe(false); // the light is on the speaker
 
   await userEvent.click(screen.getByRole("button", { name: "Skip" }));
   expect(screen.queryByText("Speaking")).toBeNull();
   expect((screen.getByRole("button", { name: "Start answering" }) as HTMLButtonElement).disabled).toBe(false);
+  expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("yourturn"); // the warm pool on your seat
 });
 
 it("gives the other side a different voice", async () => {

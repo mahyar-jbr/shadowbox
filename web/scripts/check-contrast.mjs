@@ -49,6 +49,7 @@ const pairs = [
   ["ink-soft", "shade", TEXT, "secondary text on shade, disabled buttons"],
   ["ink-soft", "you-tint", TEXT, "secondary text on your band"],
   ["on-highlight", "highlight", TEXT, "a date you said"],
+  ["late", "late-tint", TEXT, "the timer once an answer runs over"],
   ["on-sticker", "sticker", TEXT, "an exhibit number"],
   ["on-action", "action", TEXT, "primary button label"],
   ["on-action", "action-hover", TEXT, "primary button label, hovered"],
