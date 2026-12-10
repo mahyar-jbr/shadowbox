@@ -235,6 +235,10 @@ docs/          Agent Toolkit proof, design notes
 
 Built for **AWS Amplify Your Ideas** (Dec 2026 to Jan 2027), category `#daily-life-enhancement`. Proof that we installed the Amplify skill in the AWS Agent Toolkit and used it to build the app: [docs/proof/](docs/proof/).
 
+## Credits
+
+Illustrations, generated images, fonts and icons, with their sources and licenses: [docs/design/credits.md](docs/design/credits.md).
+
 ## License
 
 [MIT](LICENSE)

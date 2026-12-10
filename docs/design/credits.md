@@ -10,7 +10,22 @@
   (textures/cloth.webp) and the brand mark were made for Shadowbox.
   The mark (you, in blue, from behind, facing a lit nameplate) is the favicon, the app icons and the link preview: web/public/favicon.svg,
   favicon-32.png, apple-touch-icon.png and web/public/art/brand/.
+- The empty desks before a round (web/public/art/room/seat-adjudicator-empty.svg and seat-rep-empty.svg) are our seat
+  drawings without their people, made for Shadowbox.
 - Sample exhibit thumbnails are made from our own fictional sample files.
+
+## Generated images
+Generated with Higgsfield (GPT Image 2.6) on Dec 10, 2026, on our Higgsfield plan, from our own drawings (the hearing room
+and its seats above). Higgsfield's Terms of Use (Oct 23, 2026), section 4.4, put no restriction on commercial use of the
+outputs, and the outputs are ours. They are illustrations, not photos of real people or places. The prompts, models and job
+ids are kept with the design files, outside this repo (design-wip/higgsfield/TALLY.md).
+
+| File | What it shows | Made from |
+|---|---|---|
+| web/public/art/room/room-lit-1200.webp and room-lit-2400.webp | The hearing room in morning light, behind the seat drawings | Our hearing room drawing, repainted, then upscaled with ByteDance Image Upscale |
+| web/public/art/scenes/mic-desk-phone-750.webp, mic-desk-phone-1500.webp, mic-desk-wide-1200.webp and mic-desk-wide-2400.webp | The mic check's close-up of your table, mic and binder | Crops of a generated close-up of our hearing room, repainted from our room drawing |
+
+Every generated image added later gets its entry here, in the same change that adds it.
 
 ## Fonts
 - Source Serif 4 by Frank Grießhammer for Adobe, SIL Open Font License 1.1.
