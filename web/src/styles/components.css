@@ -170,7 +170,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
     transform var(--duration-press, 120ms) var(--ease-out, ease-out);
 }
 .sb-check__input:active { transform: scale(0.9); }
-.sb-check__input:checked { background: var(--action); border-color: var(--action); }
+/* A box the person ticks is their own choice, so it's ticked in their blue */
+.sb-check__input:checked { background: var(--you); border-color: var(--you); }
 /* The check is drawn like a pen stroke, after the box fills */
 .sb-check__mark {
   grid-area: 1 / 1;
