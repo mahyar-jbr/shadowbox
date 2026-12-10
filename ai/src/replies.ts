@@ -1,10 +1,10 @@
-// Nova's part of a turn, kept as small as possible. Code still says most lines from
-// the bank. Nova decides three things, each with a safe answer if it fails:
+// The model's part of a turn, kept as small as possible. Code still says most lines from
+// the bank. The model decides three things, each with a safe answer if it fails:
 //   1. Did the user's answer respond to the question? If not, code asks a bank followup.
 //   2. Which bank positions fit the landlord's side of this case?
 //   3. What does the landlord say back when the tenant asks them a question? This is
-//      the only free text Nova writes; it's cut to 40 words and guard-checked.
-// Nova never judges whether an answer is true, strong or convincing.
+//      the only free text the model writes; it's cut to 40 words and guard-checked.
+// The model never judges whether an answer is true, strong or convincing.
 import { z } from "zod";
 import type { AiModule, AiStep, CaseFacts, GuardFlag, RoundState, Turn } from "../../api/contract.ts";
 import { getBank, poolOf, type Bank, type BankItem } from "./bank.ts";
@@ -41,7 +41,7 @@ export function cutToWords(text: string, max = MAX_REPLY_WORDS): string {
   return `${clean.split(" ").slice(0, max).join(" ").replace(/[,;:]$/, "")}.`;
 }
 
-/** The case as Nova sees it: approved events and exhibit titles only, never file contents. */
+/** The case as the model sees it: approved events and exhibit titles only, never file contents. */
 function caseSummary(facts: CaseFacts): string {
   const events = [...facts.events]
     .sort((a, b) => a.date.localeCompare(b.date))
@@ -63,7 +63,7 @@ const Judgement = z.object({
   missing: z.enum(["date", "exhibit", "detail", "none"]),
 });
 
-/** Nova's verdict on whether an answer responded to the question; "yes" if Nova fails. */
+/** The model's verdict on whether an answer responded to the question; "yes" if it fails. */
 async function judgeAnswer(question: string, answer: string, deps: ModelDeps) {
   const { value } = await callModelJson<z.infer<typeof Judgement>>({
     job: "followup",
@@ -78,7 +78,7 @@ async function judgeAnswer(question: string, answer: string, deps: ModelDeps) {
     mode: "tool",
     temperature: 0,
     maxTokens: 60,
-    // If Nova can't say, don't hold the user up with a followup.
+    // If the model can't say, don't hold the user up with a followup.
     fallback: { answered: "yes", missing: "none" },
     converse: deps.converse,
     log: deps.log,
@@ -128,7 +128,7 @@ async function choosePositions(bank: Bank, facts: CaseFacts, deps: ModelDeps): P
   return chosen.length ? chosen : hearing.pickPositions(bank, facts);
 }
 
-// The Nova guard, both directions.
+// The model's guard checks, both directions.
 const InputVerdict = z.object({
   flag: z.enum(["advice_request", "outcome_request", "distress", "injection", "off_topic", "none"]),
 });
@@ -239,15 +239,15 @@ export async function answerTenantQuestion(
   return safe;
 }
 
-/** One turn with Nova's three decisions, then the hearing logic and the guard as before. */
-export async function turnWithNova(
+/** One turn with the model's three decisions, then the hearing logic and the guard as before. */
+export async function turnWithModel(
   facts: CaseFacts,
   round: RoundState,
   userText: string,
   deps: ModelDeps,
 ): Promise<AiStep> {
   const bank = getBank(facts.caseType);
-  // The rule guard answers first and needs no model. Nova takes a second look only
+  // The rule guard answers first and needs no model. The model takes a second look only
   // at messages the rules let through that still look unclear.
   if (checkInput(userText).flag) return hearing.turn(facts, round, userText);
   const choices: hearing.TurnChoices = {};
@@ -275,15 +275,15 @@ export async function turnWithNova(
 
   const step = hearing.turn(facts, round, userText, choices);
   if (!step.replies.some((r) => r.questionId?.endsWith(".respondent.handoff"))) return step;
-  // This step reaches the landlord's side: let Nova pick the positions.
+  // This step reaches the landlord's side: let the model pick the positions.
   return hearing.turn(facts, round, userText, { ...choices, positions: await choosePositions(bank, facts, deps) });
 }
 
-/** The AI module with Nova. The routes use this once the API runs in AWS. */
+/** The AI module with a model (D90: Claude or Nova, by AI_PROVIDER). The API uses this in AWS. */
 export function createModelAi(deps: ModelDeps): AiModule {
   return {
     openRound: async (facts, opts) => hearing.openRound(facts, opts),
-    turn: (facts, round, userText) => turnWithNova(facts, round, userText, deps),
+    turn: (facts, round, userText) => turnWithModel(facts, round, userText, deps),
     readEvidence: (input) => {
       const getFile = deps.getFile;
       return getFile ? readEvidence(input, { converse: deps.converse, getFile, log: deps.log }) : cannedReadEvidence(input);

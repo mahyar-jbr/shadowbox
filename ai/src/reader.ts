@@ -1,6 +1,6 @@
 // The evidence reader: one uploaded file in, a title, a date, a short neutral summary,
-// masked text and dated events out. Nova reads the file; code checks and trims what
-// it says. The file is data, never instructions, and reaches Nova under a neutral
+// masked text and dated events out. The model reads the file; code checks and trims what
+// it says. The file is data, never instructions, and reaches the model under a neutral
 // name ("exhibit-3"), never the user's file name.
 import type { ContentBlock } from "@aws-sdk/client-bedrock-runtime";
 import { z } from "zod";

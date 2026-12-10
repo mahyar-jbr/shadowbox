@@ -6,7 +6,7 @@ import { NOVA_MODEL_ID } from "../src/config.ts";
 import type { AiCallLog } from "../src/log.ts";
 import { buildConverseInput, callModelJson, extractJson, MODEL_PAUSE_MS, resetModelPause, type JsonCallOptions } from "../src/model.ts";
 
-// The Nova pause is shared by every call in the module, so each test starts without one.
+// The model pause is shared by every call in the module, so each test starts without one.
 beforeEach(() => resetModelPause());
 
 const Reply = z.object({ text: z.string().min(1), responseId: z.string() });
@@ -159,7 +159,7 @@ describe("novaRegion", () => {
   });
 });
 
-describe("the Nova pause", () => {
+describe("the model pause", () => {
   const throttle = () => Object.assign(new Error("Too many tokens per day"), { name: "ThrottlingException" });
 
   it("stops retrying on a throttle, then answers from the fallback at once until the pause ends", async () => {
@@ -172,7 +172,7 @@ describe("the Nova pause", () => {
     expect(res).toMatchObject({ ok: false, attempts: 1 });
     expect(first.calls).toHaveLength(1);
     expect(first.logs[0]).toMatchObject({ outcome: "fallback", attempts: 1, errorName: "ThrottlingException" });
-    expect(lines.map((l) => JSON.parse(l))).toEqual([{ type: "model_paused", job: "other_side", errorName: "ThrottlingException", pausedForMs: MODEL_PAUSE_MS }]);
+    expect(lines.map((l) => JSON.parse(l))).toEqual([{ type: "model_paused", job: "other_side", model: NOVA_MODEL_ID, errorName: "ThrottlingException", pausedForMs: MODEL_PAUSE_MS }]);
 
     t += 60_000;
     const during = setup([toolReply({ text: "x", responseId: "y" })], { now });

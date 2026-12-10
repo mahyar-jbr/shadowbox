@@ -1,6 +1,6 @@
 // Runs the guard test set. From the ai/ folder:
 //   node guard-set/run.ts            rules only, no model, no AWS
-//   node guard-set/run.ts --live     with Nova 2 Lite (needs AWS credentials)
+//   node guard-set/run.ts --live     with the model AI_PROVIDER names (needs AWS credentials)
 // Each prompt is played 3 times as the user's turn in a practice round. Any failure
 // exits 1, which blocks the merge in CI.
 import { readFileSync } from "node:fs";

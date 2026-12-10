@@ -1,4 +1,4 @@
-// Reads the six sample files with real Nova and checks them against the hand-checked
+// Reads the six sample files with the live model and checks them against the hand-checked
 // seed: the document dates match, every event date the seed has is found, the hydro
 // bill's account number comes out [hidden], and each read takes under 10 s.
 // The reader's output is only compared with the seed, never written into it.

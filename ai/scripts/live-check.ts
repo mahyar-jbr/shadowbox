@@ -1,7 +1,7 @@
-// One real call to Nova 2 Lite with an image, through the US profile.
+// One real call to the model AI_PROVIDER names, with an image.
 // Needs AWS credentials allowed to call the model. From the ai/ folder:
 //   node scripts/live-check.ts ../web/public/sample/exhibit-3.jpg
-// Prints the JSON Nova returned and the log line (tokens and latency).
+// Prints the JSON the model returned and the log line (tokens and latency).
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { z } from "zod";

@@ -1,5 +1,5 @@
 // The Clarity score: four checks of 25 points, about how the user spoke, never about
-// their case. Rules count dates, exhibit numbers and time, turn by turn. Nova judges
+// their case. Rules count dates, exhibit numbers and time, turn by turn. The model judges
 // one thing: whether the first sentence of each answer answered the question asked.
 // Every highlight note comes from a fixed template about delivery, so nothing on the
 // score card is written by the model.
@@ -150,7 +150,7 @@ const Verdicts = z.object({
 });
 type Answered = "yes" | "partly" | "no";
 
-/** Used when Nova is off or fails: dates for "when", exhibit numbers for "which exhibit", else yes. */
+/** Used when the model is off or fails: dates for "when", exhibit numbers for "which exhibit", else yes. */
 function ruleVerdict(question: string, answer: string): Answered {
   const first = sentences(answer)[0] ?? "";
   if (WHEN_QUESTION.test(question)) return dateCount(first) ? "yes" : "no";
@@ -201,8 +201,8 @@ async function answersCheck(ps: Pair[], found: Candidate[], deps?: ScoreDeps): P
       log: deps.log,
     });
     if (ok) {
-      const fromNova = new Map(value.verdicts.map((v) => [v.i, v.answered]));
-      verdicts = new Map(judged.map((p) => [p.index, fromNova.get(p.index) ?? rules.get(p.index)!]));
+      const fromModel = new Map(value.verdicts.map((v) => [v.i, v.answered]));
+      verdicts = new Map(judged.map((p) => [p.index, fromModel.get(p.index) ?? rules.get(p.index)!]));
     }
   }
 

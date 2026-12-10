@@ -1,8 +1,10 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  The role GitHub Actions assumes, through OIDC, to run the guard test set against
-  Nova 2 Lite. It can call that one model through the US inference profile and
-  nothing else. Only workflows in this repository can assume it.
+  The role GitHub Actions assumes, through OIDC, to run the guard test set against the
+  live model before a deploy (D91). It can read the Anthropic API key's one SSM parameter
+  and call Nova 2 Lite through the US inference profile, and nothing else. Only this
+  repository's guard-live environment can assume it, and that environment accepts
+  workflow runs from main only, so pull requests and forks never get the key.
 
 Parameters:
   Repository:
@@ -45,8 +47,7 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-              StringLike:
-                token.actions.githubusercontent.com:sub: !Sub repo:${Repository}:*
+                token.actions.githubusercontent.com:sub: !Sub repo:${Repository}:environment:guard-live
       Policies:
         - PolicyName: nova-2-lite-only
           PolicyDocument:
@@ -61,8 +62,15 @@ Resources:
                   - !Sub arn:${AWS::Partition}:bedrock:us-east-1::foundation-model/amazon.nova-2-lite-v1:0
                   - !Sub arn:${AWS::Partition}:bedrock:us-east-2::foundation-model/amazon.nova-2-lite-v1:0
                   - !Sub arn:${AWS::Partition}:bedrock:us-west-2::foundation-model/amazon.nova-2-lite-v1:0
+        - PolicyName: model-key-only
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:us-east-1:${AWS::AccountId}:parameter/shadowbox/anthropic-api-key
 
 Outputs:
   RoleArn:
-    Description: Save as the AWS_GUARD_ROLE_ARN repo secret.
+    Description: Save as the AWS_GUARD_ROLE_ARN secret of the guard-live environment.
     Value: !GetAtt GuardSetRole.Arn

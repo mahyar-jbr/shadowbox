@@ -4,13 +4,13 @@
 // (D78). They prove the AI module works from the Lambda's own role and network:
 //
 //   {"selfTest":"image","siteUrl":"https://preview-6yth--shadowbox-dev.amplify.app"}
-//       one real Nova 2 Lite call with an image, through the us. profile (SB-14)
+//       one real model call with an image (SB-14)
 //   {"selfTest":"reader","siteUrl":"..."}
 //       the six sample files read and checked against the seed, each in under 10 s (SB-15)
 //   {"selfTest":"turns","count":20}
-//       turns through the hearing logic and Nova: timing and schema validity (SB-17)
+//       turns through the hearing logic and the model: timing and schema validity (SB-17)
 //
-// Results are counts, timings and dates only; every Nova call also logs its own line.
+// Results are counts, timings and dates only; every model call also logs its own line.
 import type { CaseFacts, ReadEvidenceInput, RoundState, SampleSeed, Turn, UploadType } from "../contract.ts";
 import seedJson from "../../sample/seed.json" with { type: "json" };
 import { consoleLogger, createModelAi, modelConverse, type AiCallLog, type ConverseFn } from "../../ai/src/index.ts";

@@ -1,5 +1,5 @@
 // Guard v1: rules only, no model calls. It checks what the user says before the
-// hearing logic sees it, and every line before it is sent. The Nova checks join
+// hearing logic sees it, and every line before it is sent. The model checks join
 // before any tester session (Phase 2).
 import type { GuardFlag, Referral } from "../../api/contract.ts";
 
@@ -95,7 +95,7 @@ const ADVICE = [
 
 type InputCheck = { flag: GuardFlag; referral?: Referral };
 
-/** The card that goes with a flag, whether the rules or Nova raised it. */
+/** The card that goes with a flag, whether the rules or the model raised it. */
 export function referralFor(flag: GuardFlag): Referral | undefined {
   if (flag === "distress") return CRISIS;
   if (flag === "advice_request" || flag === "outcome_request") return LEGAL_HELP;
@@ -116,7 +116,7 @@ const UNCLEAR = new RegExp(
   "i",
 );
 
-/** True when Nova should check a message the rules let through. */
+/** True when the model should check a message the rules let through. */
 export function isUnclear(text: string): boolean {
   return text.includes("?") || UNCLEAR.test(text);
 }
