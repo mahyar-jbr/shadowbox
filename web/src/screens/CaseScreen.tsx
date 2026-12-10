@@ -34,6 +34,8 @@ export function CaseScreen(props: { tab?: CaseTab }) {
   const navigate = useNavigate();
   const { state, reload, replace } = useCase(id);
   const [settings, setSettings] = useState(false);
+  // The Evidence tab counts what its panel counts, files on their way included
+  const [evidenceCount, setEvidenceCount] = useState<number | null>(null);
   const wide = useWide();
   const isSample = loadGuest()?.sampleCaseId === id;
   const back = isSample ? { label: "Back to the start", to: "/" } : { label: "Back to my cases", to: "/cases" };
@@ -102,7 +104,7 @@ export function CaseScreen(props: { tab?: CaseTab }) {
           <Tabs
             label="Case sections"
             tabs={[
-              { id: "evidence", label: "Evidence", count: exhibits.length },
+              { id: "evidence", label: "Evidence", count: evidenceCount ?? exhibits.length },
               { id: "timeline", label: "Timeline" },
               { id: "practice", label: "Rehearse" },
             ]}
@@ -126,7 +128,7 @@ export function CaseScreen(props: { tab?: CaseTab }) {
             <div className="evidence-spread">
               <section className="evidence-spread__page" aria-labelledby="evidence-exhibits-title">
                 <h2 id="evidence-exhibits-title">Your exhibits</h2>
-                <EvidencePanel data={c} reload={reload} isSample={isSample} />
+                <EvidencePanel data={c} reload={reload} isSample={isSample} onCount={setEvidenceCount} />
               </section>
               <TimelinePage c={c} />
               <span className="sb-rings" aria-hidden="true">
@@ -136,7 +138,7 @@ export function CaseScreen(props: { tab?: CaseTab }) {
               </span>
             </div>
           ) : (
-            <EvidencePanel data={c} reload={reload} isSample={isSample} />
+            <EvidencePanel data={c} reload={reload} isSample={isSample} onCount={setEvidenceCount} />
           ))}
         {tab === "timeline" && (
           <div className="case-timeline">
@@ -186,12 +188,11 @@ export function CaseScreen(props: { tab?: CaseTab }) {
  */
 function TimelinePage(props: { c: CaseRes }) {
   const events = byDay(props.c.timeline);
+  const reading = props.c.exhibits.some((x) => x.status === "uploaded");
   return (
     <section className="evidence-spread__page" aria-labelledby="evidence-timeline-title">
       <h2 id="evidence-timeline-title">Your timeline</h2>
-      {events.length === 0 ? (
-        <p className="evidence-spread__empty">Your timeline fills in as your files are read.</p>
-      ) : (
+      {events.length > 0 && (
         <>
           {events.some((e) => e.approved) && <CalendarRibbon events={events} hearingDate={props.c.hearingDate} />}
           <ol className="sb-events">
@@ -207,6 +208,13 @@ function TimelinePage(props: { c: CaseRes }) {
             ))}
           </ol>
         </>
+      )}
+      {/* While files are still being read, or before any are, the drawing says what's coming */}
+      {(events.length === 0 || reading) && (
+        <div className="evidence-spread__fills">
+          <img src="/art/empty/timeline.svg" alt="" width={320} height={200} decoding="async" />
+          <p className="evidence-spread__empty">Your timeline fills in as your files are read.</p>
+        </div>
       )}
     </section>
   );

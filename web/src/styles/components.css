@@ -716,6 +716,30 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 }
 .sb-file { position: relative; display: grid; align-content: start; justify-items: start; gap: 2px; min-width: 0; }
 .sb-file--fresh { animation: sb-arrive 260ms var(--ease-out, ease-out) both; }
+/* On its way: uploading fades the file with its bar under it; reading runs the highlighter down the
+   page, as Shadowbox marks what it finds; a failed read goes grey, its reason and fix beside it. */
+.sb-file--uploading > .sb-docsheet { opacity: 0.55; transition: opacity 300ms ease; }
+.sb-file__bar { appearance: none; display: block; width: 100%; height: 6px; margin-top: var(--space-2); border: 0; border-radius: 3px; background: var(--rule); color: var(--ink); overflow: hidden; }
+.sb-file__bar::-webkit-progress-bar { background: var(--rule); border-radius: 3px; }
+.sb-file__bar::-webkit-progress-value { background: var(--ink); border-radius: 3px; transition: width 200ms ease; }
+.sb-file__bar::-moz-progress-bar { background: var(--ink); border-radius: 3px; }
+.sb-file--reading > .sb-docsheet::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 22%;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--highlight) 75%, transparent) 50%, transparent);
+  pointer-events: none;
+  animation: sb-read-band 1800ms var(--ease-in-out, ease-in-out) infinite;
+}
+@keyframes sb-read-band {
+  0% { top: 0; opacity: 0; }
+  15%, 85% { opacity: 1; }
+  100% { top: 78%; opacity: 0; }
+}
+.sb-file--failed > .sb-docsheet { opacity: 0.55; filter: grayscale(1); }
 .sb-file > .sb-docsheet { justify-self: stretch; margin-bottom: var(--space-2); }
 /* The exhibit sticker presses onto the sheet's top right corner, always "Exhibit 3" in full */
 .sb-file__sticker {
@@ -1503,7 +1527,22 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   .sb-notice--done > .sb-icon path { animation: none; stroke-dashoffset: 0; }
   .sb-pageturn::after { animation: none; }
   .sb-skel { animation: none; }
+  .sb-file--reading > .sb-docsheet::after { animation: none; top: 39%; opacity: 1; }
   .sb-clarity--reveal .sb-ruler__ink, .sb-clarity--reveal .sb-ruler__mark, .sb-checks--reveal .sb-meter__fill { animation: none; }
 }
 @keyframes sb-fade { from { opacity: 0; } }
 @keyframes sb-fade-loop { 50% { opacity: 0.35; } }
+
+/* On a laptop a sheet is a dialog in the middle of the window: nothing to drag, no reaching down */
+@media (min-width: 960px) {
+  .sb-sheet-layer { align-items: center; padding: var(--space-5); }
+  .sb-sheet {
+    max-width: 520px;
+    padding: 22px 24px 24px;
+    border-radius: 20px;
+    animation-name: sb-dialog-in;
+    animation-duration: 220ms;
+  }
+  .sb-sheet__grabber { display: none; }
+  .sb-sheet-layer--closing .sb-sheet { transform: none; opacity: 0; transition: opacity 160ms ease; }
+}

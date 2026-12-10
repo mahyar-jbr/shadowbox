@@ -335,8 +335,27 @@
     font-size: var(--text-title-2);
   }
 
+  .evidence-spread__fills {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  .evidence-spread__fills img {
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+  }
+
   .evidence-spread__empty {
     color: var(--ink-soft);
+  }
+
+  .evidence-spread__fills .evidence-spread__empty {
+    margin: 0;
+    font-size: 1.0625rem;
+    text-align: center;
   }
 
   .evidence-spread .evidence .sb-files {
