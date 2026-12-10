@@ -26,7 +26,7 @@ ids are kept with the design files, outside this repo (design-wip/higgsfield/TAL
 | web/public/art/room/room-lit-1200.webp and room-lit-2400.webp | The hearing room in morning light, behind the seat drawings | Our hearing room drawing, repainted, then upscaled with ByteDance Image Upscale |
 | web/public/art/scenes/mic-desk-phone-750.webp, mic-desk-phone-1500.webp, mic-desk-wide-1200.webp and mic-desk-wide-2400.webp | The mic check's close-up of your table, mic and binder | Crops of a generated close-up of our hearing room, repainted from our room drawing |
 | web/public/art/scenes/hero-1280.webp and hero-2560.webp | The hearing room in morning light with everyone seated, on How it works | Our hearing room drawing and its Open Peeps people, repainted, then upscaled with ByteDance Image Upscale |
-| web/public/art/scenes/help-desk-1200.webp and help-desk-2400.webp | A community legal clinic's front counter, on Free legal help | Generated with our hearing pack picture (itself made from our printed pack) as its reference (job 5fe4931c) |
+| web/public/art/scenes/help-desk-1200.webp and help-desk-2400.webp | A community legal clinic's front counter, on Free legal help | Generated with our hearing pack picture (itself made from our printed pack) as its reference (job 5fe4931c), then upscaled with ByteDance Image Upscale (job e705e66f) |
 | web/public/art/scenes/binder-lock-1200.webp and binder-lock-2400.webp | A closed binder with a small padlock, on Privacy | Generated with our hearing pack picture (itself made from our printed pack) as its reference (job 041b8e6f), then upscaled with ByteDance Image Upscale (job dd2affa1) |
 
 Every generated image added later gets its entry here, in the same change that adds it.
