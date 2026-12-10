@@ -265,6 +265,16 @@ Mahyar's review of the live site: it looks like a phone app on a laptop, and the
 
 ---
 
+## Claude through the Anthropic API (Dec 10)
+
+AWS turned down Nova 2 Lite access twice (Dec 9 and Dec 10), and testers start Dec 16. D90 (Mahyar): the AI module calls Claude through the Anthropic API now, and Nova on Bedrock stays a provider for when AWS opens it.
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| 🔨 | SB-87 | 🎯 Claude as the AI module's provider | M | SB-14 | Dec 12 | One setting picks Claude (Anthropic API, US inference only) or Nova (Bedrock) behind the same interface, and the breaker and code-only answers still work. Claude Haiku 5.5 by default; a stronger model only where reader or scorer numbers show the need. The key lives only in an SSM SecureString that the API roles can read. All 58 guard prompts pass on Claude before any deploy. The live checks of SB-14, SB-15, SB-17, SB-52, SB-53 and SB-31's step 3 pass on dev, then production. Mahyar approves the consent and privacy wording; ARCHITECTURE and the README say what runs |
+
+---
+
 ## Design studio (Dec 9)
 
 Mahyar approved the A+ direction ("Ink and paper") and made the design tab the design studio for every screen. The studio designs each wave; FE builds it after the PM's review. Every wave keeps the line, approved copy word for word (new wording listed for Mahyar), licensed and credited assets, AA contrast and reduced motion.
