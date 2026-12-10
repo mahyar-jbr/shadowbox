@@ -1,4 +1,4 @@
-// Reads the six sample files with real Nova and checks them against the hand-checked
+// Reads the six sample files with the live model and checks them against the hand-checked
 // seed: the document dates match, every event date the seed has is found, the hydro
 // bill's account number comes out [hidden], and each read takes under 10 s.
 // The reader's output is only compared with the seed, never written into it.
@@ -6,13 +6,13 @@
 //   node scripts/check-reader.ts
 import { readFileSync } from "node:fs";
 import type { SampleSeed, UploadType } from "../../api/contract.ts";
-import { bedrockConverse } from "../src/nova.ts";
+import { modelConverse } from "../src/provider.ts";
 import { readEvidence } from "../src/reader.ts";
 
 const root = new URL("../../", import.meta.url);
 const seed: SampleSeed = JSON.parse(readFileSync(new URL("sample/seed.json", root), "utf8"));
 const types: Record<string, UploadType> = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", pdf: "application/pdf" };
-const converse = bedrockConverse();
+const converse = modelConverse();
 let failed = 0;
 
 for (const ex of seed.exhibits) {
