@@ -980,7 +980,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 /* It sizes itself from its column's width, so it always takes all of it */
 .sb-ribbon { position: relative; width: 100%; overflow-x: auto; padding: 0 0 6px; }
 .sb-ribbon__track { display: flex; align-items: flex-start; min-width: max-content; padding: 80px 4px 0 34px; }
-.sb-ribbon--narrow .sb-ribbon__track { padding-left: 12px; }
+/* Stacked rows start 16px in: room for a sticker on a month's first days beside its neighbour */
+.sb-ribbon--narrow .sb-ribbon__track { padding-left: 16px; }
 /* Stacked, each row's top padding fits its own pins (set inline) */
 .sb-ribbon--narrow .sb-ribbon__track + .sb-ribbon__track { margin-top: 6px; }
 .sb-ribbon--narrow .sb-ribbon__days { align-items: flex-end; }
@@ -1016,15 +1017,14 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   line-height: 1;
   font-weight: 700;
   white-space: nowrap;
-  transform: translateX(-50%) rotate(-4deg);
+  transform: translateX(calc(-50% + var(--sb-dx, 0px))) rotate(-4deg);
 }
-.sb-ribbon__pin::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 6px; background: var(--ink); }
-.sb-ribbon__pin--1 { bottom: calc(100% + 28px); }
-.sb-ribbon__pin--1::after { height: 28px; }
-.sb-ribbon__pin--2 { bottom: calc(100% + 50px); }
-.sb-ribbon__pin--2::after { height: 50px; }
-.sb-ribbon__pin--lean { transform: translateX(-10px) rotate(-4deg); }
-.sb-ribbon__pin--lean::after { left: 10px; }
+/* The stem stays on its day while the sticker slides (--sb-dx); rows sit 26px apart */
+.sb-ribbon__pin::after { content: ""; position: absolute; left: calc(50% - var(--sb-dx, 0px)); top: 100%; width: 1.5px; height: 6px; background: var(--ink); }
+.sb-ribbon__pin--1 { bottom: calc(100% + 32px); }
+.sb-ribbon__pin--1::after { height: 32px; }
+.sb-ribbon__pin--2 { bottom: calc(100% + 58px); }
+.sb-ribbon__pin--2::after { height: 58px; }
 .sb-ribbon__num {
   position: absolute;
   top: calc(100% + 7px);
@@ -1046,7 +1046,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 }
 .sb-ribbon__track > .sb-stub { margin: -10px 0 0 4px; transform: rotate(2deg); }
 .sb-ribbon__days > .sb-stub { flex: none; margin: 0 0 -8px 10px; transform: rotate(2deg); }
-.sb-ribbon__end { display: flex; align-items: center; gap: 4px; padding: 14px 0 6px 12px; }
+.sb-ribbon__end { display: flex; align-items: center; gap: 4px; padding: 14px 0 6px 16px; }
 .sb-ribbon__end .sb-ribbon__gap { align-self: center; height: 2px; margin: 0; }
 
 /* A read-only timeline: the date, what happened, and its exhibit's sticker */

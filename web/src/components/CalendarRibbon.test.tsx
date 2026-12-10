@@ -1,5 +1,5 @@
 import type { TimelineEvent } from "../../../api/contract";
-import { ribbonDayWidth, ribbonMonths } from "./CalendarRibbon";
+import { placePins, ribbonDayWidth, ribbonMonths, type PinPlace } from "./CalendarRibbon";
 
 const ev = (date: string, exhibitNumber?: number, approved = true): TimelineEvent => ({ id: date, date, what: "x", exhibitNumber, source: "ai", approved });
 const sample = [ev("2026-11-03", 1), ev("2026-11-10", 2), ev("2026-11-12", 3), ev("2026-11-17", 4), ev("2026-11-24", 5), ev("2026-12-02", 6), ev("2026-12-14")];
@@ -11,8 +11,6 @@ it("lays out every day from the first event's month to the day after the last, D
   expect(months[1]!.days.at(-1)!.date).toBe("2026-12-15");
   const pinned = months.flatMap((m) => m.days).filter((d) => d.event?.exhibit !== undefined);
   expect(pinned.map((d) => d.event!.exhibit)).toEqual([1, 2, 3, 4, 5, 6]);
-  // Heights take turns, so Nov 10 and Nov 12 never collide
-  expect(pinned.map((d) => d.event!.height)).toEqual([0, 1, 2, 0, 1, 2]);
   const dec14 = months[1]!.days.find((d) => d.date === "2026-12-14")!;
   expect(dec14.event).toBeTruthy(); // an event with no exhibit is inked without a pin
   expect(dec14.event!.exhibit).toBeUndefined();
@@ -62,8 +60,6 @@ it("stacks whole months through the hearing's month, which ends on the hearing d
     [2, 8, 14, 22, 29, 31],
     [1, 8, 15, 20],
   ]);
-  // Each row is as tall as its own pins: three heights in November and December, none in January
-  expect(months.map((m) => m.pins)).toEqual([3, 3, 0]);
 });
 
 it("runs the last month to its end when the hearing is further off, so no row stops short", () => {
@@ -93,4 +89,51 @@ it("fits the longest stacked row, with the leaf on the hearing's row", () => {
   const late = ribbonMonths([ev("2026-11-03", 1), ev("2026-12-02", 6)], { stacked: true, hearingDate: "2026-12-30" });
   expect(late.at(-1)!.leaf).toBe(true);
   expect(ribbonDayWidth(358, late, true)).toBe(7);
+});
+
+/** Checks the rule's promises for a placement: each sticker covers its own day with its stem at least
+ * 8px inside, stays within the track, keeps 4px from its row's neighbours, and no stem rises within
+ * 3px of a lower sticker. */
+function keepsTheRule(pins: { x: number; w: number }[], placed: PinPlace[], maxR: number) {
+  const left = pins.map((p, i) => p.x - p.w / 2 + placed[i]!.dx);
+  pins.forEach((p, i) => {
+    expect(left[i]! + 8 - 1e-6).toBeLessThanOrEqual(p.x);
+    expect(left[i]! + p.w - 8 + 1e-6).toBeGreaterThanOrEqual(p.x);
+    expect(left[i]!).toBeGreaterThanOrEqual(-1e-6);
+    expect(left[i]! + p.w).toBeLessThanOrEqual(maxR + 1e-6);
+    pins.forEach((_, j) => {
+      if (j <= i) return;
+      if (placed[j]!.row === placed[i]!.row) expect(left[j]! - (left[i]! + p.w)).toBeGreaterThanOrEqual(4 - 1e-6);
+    });
+    pins.forEach((q, j) => {
+      if (placed[j]!.row <= placed[i]!.row) return; // a stem rising past this sticker
+      expect(q.x < left[i]! - 3 + 1e-6 || q.x > left[i]! + p.w + 3 - 1e-6).toBe(true);
+    });
+  });
+}
+
+it("places a phone's November stickers by room: only Exhibit 3 rises, one row, and its stem passes clear", () => {
+  // Days 10px apart from 12px in, stickers about 58px wide: Nov 3, 10, 12, 17 and 24
+  const pins = [3, 10, 12, 17, 24].map((d) => ({ x: 12 + (d - 1) * 10 + 4.5, w: 58 }));
+  const placed = placePins(pins, 0, 358);
+  expect(placed.map((p) => p.row)).toEqual([0, 0, 1, 0, 0]);
+  keepsTheRule(pins, placed, 358);
+});
+
+it("keeps stickers centred on their days when there's room, all on the lowest row", () => {
+  const pins = [40, 140, 240].map((x) => ({ x, w: 58 }));
+  expect(placePins(pins, 0, 400)).toEqual(pins.map(() => ({ row: 0, dx: 0 })));
+});
+
+it("slides a sticker in from the track's edge instead of cutting it off", () => {
+  const pins = [{ x: 16.5, w: 58 }]; // a pin on the 1st of a month, 12px in
+  const [place] = placePins(pins, 0, 358);
+  expect(place!.row).toBe(0);
+  expect(place!.dx).toBeCloseTo(12.5); // its left edge lands on the track's, its stem still inside it
+  keepsTheRule(pins, [place!], 358);
+});
+
+it("falls back to taking turns when a track has more than 10 stickers", () => {
+  const pins = Array.from({ length: 11 }, (_, i) => ({ x: 20 + i * 30, w: 58 }));
+  expect(placePins(pins, 0, 400).map((p) => p.row)).toEqual([0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1]);
 });
