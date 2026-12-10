@@ -59,8 +59,14 @@ it("won't create the case until I understand is ticked", async () => {
   await userEvent.type(screen.getByLabelText("Short title"), "No heat");
   await create();
   expect(screen.getByText('Tick "I understand" to go on.')).toBeTruthy();
-  expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "I understand" }));
-  expect(sent).toHaveLength(0);
+  const box = screen.getByRole("checkbox", { name: "I understand" });
+  expect(document.activeElement).toBe(box);
+  // Read out politely as focus lands: the error is the box's own description, with no alert
+  expect(box.getAttribute("aria-invalid")).toBe("true");
+  const described = (box.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent);
+  expect(described).toContain('Tick "I understand" to go on.');
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(sent).toHaveLength(0); // no case, so nothing can be uploaded
   await tick();
   expect(screen.queryByText('Tick "I understand" to go on.')).toBeNull();
 });
