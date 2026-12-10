@@ -54,14 +54,14 @@ export function SignIn() {
   }
 
   return (
-    <div className="sign-in">
+    <div className="sign-in binder-screen">
       <Masthead bar={<AppBar brand={<Brand />} />}>
         <h1 className="sb-masthead__title">{creating ? "Create an account" : "Sign in"}</h1>
       </Masthead>
 
       {/* One column on a phone; on a laptop, two pages with rings on the spine */}
-      <form className="page sign-in__spread" onSubmit={submit} noValidate>
-        <div className="sign-in__page sign-in__page--why">
+      <form className="page binder-spread" onSubmit={submit} noValidate>
+        <div className="binder-spread__page binder-spread__page--left">
           <img className="sign-in__art" src="/art/scenes/sign-in.svg" alt="" width={320} height={200} decoding="async" />
           <p className="sb-lockline">
             <Lock className="sb-icon" />
@@ -69,7 +69,7 @@ export function SignIn() {
           </p>
         </div>
 
-        <div className="sign-in__page sign-in__page--form">
+        <div className="binder-spread__page binder-spread__page--right">
           <TextField
             label="Email"
             type="email"
@@ -124,7 +124,7 @@ export function SignIn() {
           )}
         </div>
 
-        <span className="sb-rings sign-in__rings" aria-hidden="true">
+        <span className="sb-rings binder-spread__rings" aria-hidden="true">
           <i />
           <i />
           <i />
