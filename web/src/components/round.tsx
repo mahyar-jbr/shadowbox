@@ -19,6 +19,14 @@ const SPEAKER_NAMES: Record<Speaker, string> = { adjudicator: "Adjudicator", oth
 /** Each speaker's place in the room's drawings. */
 const ROOM_SEAT: Record<Speaker, "adjudicator" | "other" | "you"> = { adjudicator: "adjudicator", other_side: "other", user: "you" };
 
+/**
+ * How the round feels, which the lit room shows in its light: your turn (a warm pool on your seat),
+ * thinking (the adjudicator considers), writing (you type), late (over time, a late-afternoon light),
+ * serious (an advice reply: plain light), hushed (paused: the lights go down) and care (the crisis
+ * pause: almost dark, and still).
+ */
+export type RoomMood = "yourturn" | "thinking" | "writing" | "late" | "serious" | "hushed" | "care";
+
 /** Who is speaking, in words: the room's name and its live region both say it. */
 function whoSpeaks(on: Speaker | null, listening: boolean): string {
   if (on === "user") return listening ? "You're answering." : "Your turn to answer.";
@@ -37,18 +45,30 @@ function whoSpeaks(on: Speaker | null, listening: boolean): string {
  *
  * `lit` sets it in morning light: a painted room behind the drawings, with light through the
  * window. `empty`, before a round, shows the desks without their people and only your seat ready.
+ * In the lit room the light follows the voice: the room dims a little away from whoever has the
+ * floor, and `mood` says how the round feels (see RoomMood).
  */
-export function HearingRoom(props: { speaking: Speaker | null; listening: boolean; voice?: boolean; lit?: boolean; empty?: boolean }) {
+export function HearingRoom(props: {
+  speaking: Speaker | null;
+  listening: boolean;
+  voice?: boolean;
+  lit?: boolean;
+  empty?: boolean;
+  mood?: RoomMood | null;
+}) {
   const on = props.empty ? null : props.speaking;
   const said = whoSpeaks(on, props.listening);
+  const mood = props.lit && !props.empty ? props.mood : null;
+  // Waiting and paused say so; the record and the dock say the rest
+  const now = mood === "thinking" ? "Getting the reply…" : mood === "hushed" || mood === "care" ? "The round is paused." : said;
   const label = props.lit
-    ? `The hearing room in morning light. ${props.empty ? "The seats are still empty." : said}`.trim()
+    ? `The hearing room in morning light. ${props.empty ? "The seats are still empty." : now}`.trim()
     : said
       ? `The hearing room. ${said}`
       : "The hearing room.";
   return (
     <div
-      className={props.lit ? "sb-room sb-room--lit" : "sb-room"}
+      className={["sb-room", props.lit && "sb-room--lit", mood && `sb-room--mood-${mood}`].filter(Boolean).join(" ")}
       data-speaking={on ? ROOM_SEAT[on] : "none"}
       data-voice={props.voice && !props.empty ? "on" : "off"}
       data-phase={props.empty ? "empty" : undefined}
@@ -108,6 +128,7 @@ export function HearingRoom(props: { speaking: Speaker | null; listening: boolea
         </div>
         {props.lit && (
           <>
+            {!props.empty && <span className="sb-room__focus" />}
             <svg className="sb-room__beams" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <linearGradient id="sb-room-beam" x1="1" y1="0" x2="0" y2="1">
@@ -174,25 +195,45 @@ export function PhaseTrack(props: { phase: Phase; before?: boolean }) {
   );
 }
 
-/** The person's own words with their dates and exhibit numbers marked. `fresh` draws the marks as they're heard. */
+/**
+ * The person's own words with their dates and exhibit numbers marked. `fresh` draws the marks as
+ * they're heard. A sticker keeps the full stop or comma after it on its line.
+ */
 export function Marked(props: { text: string; fresh?: boolean }) {
-  return (
-    <>
-      {markParts(props.text).map((p, i) =>
-        typeof p === "string" ? (
-          p
-        ) : "date" in p ? (
-          <mark key={i} className={props.fresh ? "date-mark date-mark--fresh" : "date-mark"}>
-            {p.date}
-          </mark>
-        ) : (
-          <span key={i} className={props.fresh ? "exhibit-tab exhibit-tab--fresh" : "exhibit-tab"}>
-            {p.exhibit}
-          </span>
-        ),
-      )}
-    </>
-  );
+  const parts = markParts(props.text);
+  const out: ReactNode[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i]!;
+    if (typeof p === "string") {
+      out.push(p);
+    } else if ("date" in p) {
+      out.push(
+        <mark key={i} className={props.fresh ? "date-mark date-mark--fresh" : "date-mark"}>
+          {p.date}
+        </mark>,
+      );
+    } else {
+      const sticker = (
+        <span key={i} className={props.fresh ? "exhibit-tab exhibit-tab--fresh" : "exhibit-tab"}>
+          {p.exhibit}
+        </span>
+      );
+      const after = parts[i + 1];
+      const stop = typeof after === "string" ? /^[.,;:!?)”"]+/.exec(after)?.[0] : undefined;
+      if (stop) {
+        out.push(
+          <span key={`keep-${i}`} className="sb-keep">
+            {sticker}
+            {stop}
+          </span>,
+        );
+        parts[i + 1] = (after as string).slice(stop.length);
+      } else {
+        out.push(sticker);
+      }
+    }
+  }
+  return <>{out}</>;
 }
 
 /**
@@ -276,7 +317,11 @@ function Clock(props: { left: number; limit: number }) {
   const over = props.left < 0;
   const shown = timecode(Math.abs(props.left));
   return (
-    <p className="sb-dock__time" role="timer" aria-label={over ? `${shown} over the ${timecode(props.limit)} limit` : `${shown} left`}>
+    <p
+      className={over ? "sb-dock__time sb-dock__time--over" : "sb-dock__time"}
+      role="timer"
+      aria-label={over ? `${shown} over the ${timecode(props.limit)} limit` : `${shown} left`}
+    >
       <span className="sb-dock__clock">{over ? `+${shown}` : shown}</span>
       <span className="sb-dock__limit">{over ? "over" : "left"}</span>
     </p>

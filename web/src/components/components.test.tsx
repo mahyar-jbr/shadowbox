@@ -236,6 +236,7 @@ it("counts the answer time over the limit without stopping anyone, and names the
   rerender(dock("listening", -12));
   expect(screen.getByRole("timer").textContent).toBe("+0:12over");
   expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("0:12 over the 1:00 limit");
+  expect(screen.getByRole("timer").className).toContain("sb-dock__time--over"); // the ochre pill, never red
   expect(screen.getByRole("button", { name: "Stop and send your answer" }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByText("Listening. Tap again when you're done.")).toBeTruthy();
 });
@@ -274,4 +275,43 @@ it("shows a file on its way as the state it's in: faded while uploading, under t
     </ul>,
   );
   expect(item().className).not.toMatch(/sb-file--(failed|reading|uploading)/);
+});
+
+it("lights the room for how the round feels, and says waiting and paused in its name", async () => {
+  const { HearingRoom } = await import("./round");
+  const room = (mood: "yourturn" | "thinking" | "hushed" | "care" | null, speaking: "adjudicator" | null = null) => (
+    <HearingRoom speaking={speaking} listening={false} voice={speaking !== null} lit mood={mood} />
+  );
+  const { container, rerender } = render(room("yourturn"));
+  const root = () => container.querySelector(".sb-room")!;
+  expect(root().className).toContain("sb-room--mood-yourturn");
+  expect(root().querySelector(".sb-room__focus")).not.toBeNull(); // the light follows the voice
+  expect(screen.getByRole("img", { name: "The hearing room in morning light." })).toBeTruthy();
+  rerender(room("thinking"));
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. Getting the reply…" })).toBeTruthy();
+  rerender(room(null, "adjudicator"));
+  expect(root().getAttribute("data-speaking")).toBe("adjudicator");
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The adjudicator is speaking." })).toBeTruthy();
+  rerender(room("hushed"));
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The round is paused." })).toBeTruthy();
+  rerender(room("care"));
+  expect(root().className).toContain("sb-room--mood-care");
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The round is paused." })).toBeTruthy();
+
+  // Before a round the room has no moods and no focus: only the empty seats and yours
+  rerender(<HearingRoom speaking={null} listening={false} lit empty mood="yourturn" />);
+  expect(root().className).not.toContain("sb-room--mood");
+  expect(root().querySelector(".sb-room__focus")).toBeNull();
+});
+
+it("keeps an exhibit's sticker and the full stop after it on one line", async () => {
+  const { Marked } = await import("./round");
+  const { container } = render(
+    <p>
+      <Marked text="My text to him is Exhibit 1. The reply is Exhibit 2, then the photo." />
+    </p>,
+  );
+  const kept = Array.from(container.querySelectorAll(".sb-keep")).map((k) => k.textContent);
+  expect(kept).toEqual(["Exhibit 1.", "Exhibit 2,"]);
+  expect(container.textContent).toBe("My text to him is Exhibit 1. The reply is Exhibit 2, then the photo.");
 });

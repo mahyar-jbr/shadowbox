@@ -53,6 +53,8 @@
   --speaker-you: var(--you);
 
   /* Free legal help, and errors. The crisis card is ink, not red */
+  --late: #7a4a00;
+  --late-tint: #fff3d6;
   --help: #0b6b5b;
   --help-tint: #e5f2ee;
   --alert: #b3261e;

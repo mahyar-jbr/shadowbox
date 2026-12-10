@@ -14,7 +14,7 @@ import { type AnswerMode, savedMode } from "../components/BeforeRound";
 import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Button";
 import { ExhibitItem, ExhibitList, exhibitLook } from "../components/casebits";
 import { AppBar, Masthead } from "../components/frame";
-import { AnswerDock, CasePage, HearingRoom, PhaseTrack, Transcript, Turn as TurnEntry } from "../components/round";
+import { AnswerDock, CasePage, HearingRoom, PhaseTrack, Transcript, Turn as TurnEntry, type RoomMood } from "../components/round";
 import { useWide } from "../components/useWide";
 import { Checkbox } from "../components/fields";
 import { Loading, Notice } from "../components/notices";
@@ -460,10 +460,30 @@ export function Rehearsal() {
   const speakingTurn = items.find((it) => it.key === speakingKey);
   const lit = crisis ? null : listening ? "user" : speakingTurn && "turn" in speakingTurn ? speakingTurn.turn.speaker : null;
   const dockState = status === "sending" ? "waiting" : listening ? "listening" : speakingKey ? "speaking" : "ready";
+  // How the round feels, which the room shows in its light. An advice reply stays serious until the next question.
+  const last = items.at(-1);
+  const advising = last !== undefined && "referral" in last && last.referral.kind !== "crisis";
+  const late = listening && next !== null && elapsed > next.timeLimitSec;
+  const mood: RoomMood | null = crisis
+    ? "care"
+    : status === "paused"
+      ? "hushed"
+      : status === "sending"
+        ? "thinking"
+        : advising
+          ? "serious"
+          : late
+            ? "late"
+            : status === "active" && mode === "typed"
+              ? "writing"
+              : status === "active" && dockState === "ready"
+                ? "yourturn"
+                : null;
+  const held = moreOpen || exhibitsOpen || leaveOpen;
   // The room and the parts of the hearing: in the cover on a phone, at the top of the right page on a laptop.
   const stage = (
     <>
-      <HearingRoom speaking={lit} listening={listening} voice={lit !== null} />
+      <HearingRoom speaking={lit} listening={listening} voice={lit !== null} lit mood={mood} />
       {status !== "starting" && status !== "failed" && !crisis && <PhaseTrack phase={phase} />}
     </>
   );
@@ -475,7 +495,7 @@ export function Rehearsal() {
   };
 
   return (
-    <div className="round">
+    <div className={held ? "round round--held" : "round"} data-mood={mood ?? undefined}>
       <Masthead
         bar={
           <AppBar

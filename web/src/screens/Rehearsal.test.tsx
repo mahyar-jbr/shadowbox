@@ -127,6 +127,9 @@ it("answers advice with the referral card, word for word", async () => {
   const lso = within(notice).getByRole("link", { name: /^Law Society Referral Service/ });
   expect(lso.textContent).toBe("Law Society Referral Service (opens in a new tab)");
   expect(screen.getByRole("textbox")).toBeTruthy(); // the round goes on
+  expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("serious"); // plain light until the next question
+  await say("I'm the tenant.");
+  await vi.waitFor(() => expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("writing"));
 });
 
 it("pauses the round on distress, with the crisis card focused", async () => {
@@ -143,7 +146,8 @@ it("pauses the round on distress, with the crisis card focused", async () => {
   expect(screen.queryByRole("navigation", { name: "Parts of the hearing" })).toBeNull();
   expect(screen.getByText("Paused")).toBeTruthy(); // the cover says so
   expect(screen.queryByRole("button", { name: "More" })).toBeNull();
-  expect(screen.getByRole("img", { name: "The hearing room." })).toBeTruthy(); // nobody lit
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The round is paused." })).toBeTruthy();
+  expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("care"); // the room steps back almost to dark
   await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
   await vi.waitFor(() => expect(screen.getByRole("textbox")).toBe(document.activeElement));
 });
@@ -351,8 +355,10 @@ describe("extras", () => {
     await approveTimeline();
     await startRound();
     await userEvent.type(screen.getByRole("textbox"), "Half an answer");
+    expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("writing"); // typing: the light rests on your seat
     await userEvent.click(screen.getByRole("button", { name: "Pause the round" }));
     expect(screen.getByText("The round is paused. Take the time you need.")).toBeTruthy();
+    expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("hushed"); // the lights go down
     expect(screen.queryByRole("textbox")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Half an answer");
