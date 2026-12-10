@@ -605,6 +605,28 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-empty__text { font-size: 1.125rem; line-height: 1.75rem; color: var(--ink-soft); max-width: var(--measure); }
 .sb-empty__text p { margin: 0; }
 .sb-empty__action { margin-top: var(--space-2); }
+.sb-empty__body { display: contents; }
+/* With a drawing: no pocket, the drawing over the words on a phone, beside them on a laptop */
+.sb-empty--art { gap: 18px; max-width: none; padding: 0; border: 0; border-radius: 0; }
+.sb-empty__art { justify-self: center; width: 100%; max-width: 340px; height: auto; }
+.sb-empty--art .sb-empty__body { display: grid; justify-items: start; gap: var(--space-3); width: 100%; }
+.sb-empty--art .sb-empty__title { font-size: 1.4375rem; line-height: 1.75rem; }
+.sb-empty--art h1.sb-empty__title { font-size: 2rem; line-height: 2.25rem; letter-spacing: -0.01em; }
+.sb-empty--art .sb-empty__action { display: grid; gap: 10px; width: 100%; margin-top: var(--space-1); }
+@media (min-width: 960px) {
+  .sb-empty--art { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 56px; max-width: 65rem; }
+  .sb-empty__art { max-width: none; }
+  .sb-empty--art h1.sb-empty__title { font-size: 2.5rem; line-height: 2.75rem; }
+  .sb-empty--art .sb-empty__action { grid-template-columns: repeat(2, max-content); width: auto; }
+}
+
+/* A promise kept, with its lock */
+.sb-lockline { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; margin: 0; font-size: 0.9375rem; line-height: 1.45; color: var(--ink-soft); }
+.sb-lockline .sb-icon { width: 20px; height: 20px; margin-top: 1px; }
+
+/* A word between two rules: "Just looking?" */
+.sb-divider { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); max-width: none; margin: 0; color: var(--ink-soft); font-size: 0.9375rem; }
+.sb-divider::before, .sb-divider::after { content: ""; height: 1px; background: var(--rule); }
 
 
 /* ---------- Footer ---------- */
@@ -834,26 +856,46 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 
 /* ---------- Case rows ---------- */
 
-.sb-cases { margin: 0; padding: 0; list-style: none; max-width: var(--page-max); border-radius: var(--radius-card); background: var(--paper); box-shadow: var(--shadow-paper); }
-.sb-caserow + .sb-caserow { box-shadow: inset 0 1px 0 var(--rule); }
-.sb-caserow__link {
-  display: flex;
+/* My cases: each case a binder on the shelf. Cloth with a stitched edge, a light down its spine,
+   the case's name in a metal label holder, and the hearing day's leaf at its foot. */
+.sb-shelf { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; max-width: var(--page-max); }
+.sb-binder {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-4);
-  min-height: 4.5rem;
-  padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4);
-  color: inherit;
+  gap: 10px 14px;
+  min-height: 64px;
+  padding: 16px 16px 16px 22px;
+  border-radius: 8px;
+  background: var(--cover) url("/art/textures/cloth.webp") 0 0 / 128px 128px;
+  color: var(--on-cover);
+  box-shadow: var(--shadow-lift);
   text-decoration: none;
-  border-radius: var(--radius-card);
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out);
 }
-.sb-caserow__link > .sb-icon { width: var(--icon-md); height: var(--icon-md); color: var(--ink-soft); }
-@media (hover: hover) and (pointer: fine) { .sb-caserow__link:hover { background: var(--shade); } }
-.sb-caserow__link:active { background: var(--shade); }
-.sb-caserow__body { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.sb-caserow__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.625rem; font-weight: 600; letter-spacing: -0.01em; }
-.sb-caserow__title .sb-chip { font-family: var(--font-sans); letter-spacing: 0; }
-.sb-caserow__meta { font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.sb-binder::before { content: ""; position: absolute; inset: 6px; border: 1.5px dashed rgba(255, 255, 255, 0.2); border-radius: 5px; pointer-events: none; }
+.sb-binder::after { content: ""; position: absolute; top: 14px; bottom: 14px; left: 8px; width: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); }
+.sb-binder:focus-visible { outline-offset: 3px; }
+.sb-binder__holder { position: relative; z-index: 1; display: grid; gap: 4px; padding: 10px 12px; border-radius: 4px; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 2.5px #c4c6cc, 0 1px 0 rgba(255, 255, 255, 0.25); }
+.sb-binder__title { font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; }
+.sb-binder__when { font-size: 0.875rem; line-height: 1.375rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.sb-binder__practice { position: relative; z-index: 1; grid-column: 1 / -1; font-size: 0.875rem; line-height: 1.375rem; color: var(--cover-soft); }
+.sb-binder__foot { position: relative; z-index: 1; grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sb-binder__foot .sb-stub { transform: rotate(3deg); }
+.sb-binder .sb-chip { background: var(--cover-raise); color: var(--on-cover); }
+@media (hover: hover) and (pointer: fine) { .sb-binder:not(.sb-binder--new):hover { box-shadow: var(--shadow-pop); } }
+/* The empty slot at the end of the shelf */
+.sb-binder--new { display: flex; justify-content: center; align-items: center; gap: 10px; background: none; color: var(--ink); box-shadow: none; border: 2px dashed var(--rule-strong); font-size: 1.0625rem; line-height: 1; font-weight: 640; }
+.sb-binder--new::before, .sb-binder--new::after { display: none; }
+@media (hover: hover) and (pointer: fine) { .sb-binder--new:hover { background: var(--shade); } }
+/* A laptop stands the binders up on a shelf */
+@media (min-width: 960px) {
+  .sb-shelf { grid-template-columns: repeat(4, minmax(0, 220px)); align-items: end; gap: 22px; max-width: none; padding-bottom: 18px; border-bottom: 12px solid #d7d4cc; box-shadow: 0 14px 0 -6px #c4c0b6; }
+  .sb-binder { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-items: start; height: 360px; padding: 22px 20px 22px 26px; }
+  .sb-binder__practice { grid-column: 1; }
+  .sb-binder__foot { grid-column: 1; grid-row: 3; align-self: end; flex-direction: row; justify-content: space-between; align-items: flex-end; }
+  .sb-binder--new { flex-direction: column; align-items: center; height: 360px; }
+}
 
 .sb-masthead .sb-casehead__kind { color: var(--cover-soft); }
 .sb-masthead .sb-casehead__date { color: var(--on-cover); }

@@ -5,7 +5,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { Exhibit } from "../../../api/contract";
-import { ChevronRight } from "lucide-react";
+import { Plus } from "lucide-react";
 import { hearingLine, leafParts } from "../lib/dates";
 import { markMove } from "../lib/nav";
 import { StatusChip } from "./notices";
@@ -45,23 +45,30 @@ export function CaseHeader(props: { kind: ReactNode; title: string; hearingDate?
   );
 }
 
-/** One case on My cases. The whole row is one link; the chevron is hidden from screen readers. */
-export function CaseRow(props: { to: string; title: string; hearingDate?: string; today: string; rounds: number; lastClarity?: number; sample?: boolean }) {
+/**
+ * A case as a binder on the shelf: cloth with a stitched edge, its name on the label holder with
+ * when the hearing is, the practice so far, and the hearing day's leaf at its foot.
+ */
+export function CaseBinder(props: {
+  to: string;
+  title: string;
+  hearingDate?: string;
+  today: string;
+  rounds: number;
+  lastClarity?: number;
+  sample?: boolean;
+}) {
   const line = props.hearingDate ? hearingLine(props.hearingDate, props.today, true) : null;
   const practice = props.rounds
     ? `${props.rounds} ${props.rounds === 1 ? "round" : "rounds"}${props.lastClarity !== undefined ? `, latest Clarity ${props.lastClarity}` : ""}`
     : "No rounds yet";
   return (
-    <li className="sb-caserow">
-      <Link className="sb-caserow__link" to={props.to} viewTransition onClick={() => markMove("forward")}>
-        {props.hearingDate ? <Stub date={props.hearingDate} small /> : <span className="sb-stub sb-stub--sm sb-stub--blank" aria-hidden="true" />}
-        <span className="sb-caserow__body">
-          <span className="sb-caserow__title">
-            {props.title}
-            {props.sample && <StatusChip>Sample</StatusChip>}
-          </span>
+    <li>
+      <Link className="sb-binder" to={props.to} viewTransition onClick={() => markMove("forward")}>
+        <span className="sb-binder__holder">
+          <span className="sb-binder__title">{props.title}</span>
           {line && (
-            <span className="sb-caserow__meta">
+            <span className="sb-binder__when">
               {line.text}
               {line.chip && (
                 <>
@@ -70,19 +77,28 @@ export function CaseRow(props: { to: string; title: string; hearingDate?: string
               )}
             </span>
           )}
-          <span className="sb-caserow__meta">{practice}</span>
         </span>
-        <ChevronRight className="sb-icon" />
+        <span className="sb-binder__practice">{practice}</span>
+        <span className="sb-binder__foot">
+          {props.hearingDate && <Stub date={props.hearingDate} />}
+          {props.sample && <StatusChip>Sample</StatusChip>}
+        </span>
       </Link>
     </li>
   );
 }
 
-/** The ruled card holding the case rows. */
-export function CaseList(props: { children: ReactNode }) {
+/** The shelf the binders stand on, ending with an empty slot to start a new case. */
+export function CaseShelf(props: { children: ReactNode }) {
   return (
-    <ul className="sb-cases" aria-label="My cases">
+    <ul className="sb-shelf" aria-label="My cases">
       {props.children}
+      <li>
+        <Link className="sb-binder sb-binder--new" to="/cases/new" viewTransition onClick={() => markMove("forward")}>
+          <Plus className="sb-icon" />
+          Start a new case
+        </Link>
+      </li>
     </ul>
   );
 }
