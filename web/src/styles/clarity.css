@@ -179,22 +179,3 @@
   font-weight: var(--weight-strong);
 }
 
-.round-list {
-  margin: var(--space-4) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.round-list__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--tap-min);
-  border-bottom: var(--border-hair) solid var(--rule);
-  font-variant-numeric: tabular-nums;
-}
-
-.round-list__none {
-  color: var(--ink-soft);
-  font-size: var(--text-label);
-}
