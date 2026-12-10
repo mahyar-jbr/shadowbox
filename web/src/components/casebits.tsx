@@ -116,17 +116,6 @@ function DocArt(props: { kind: DocKind }) {
   );
 }
 
-/** A small drawing of a kind of file, as on the landing page's steps. Decorative. */
-export function Doc(props: { kind: DocKind }) {
-  return (
-    <span className={`sb-doc sb-doc--${props.kind}`} aria-hidden="true">
-      <span className="sb-doc__page">
-        <DocArt kind={props.kind} />
-      </span>
-    </span>
-  );
-}
-
 /**
  * The file on its sheet, drawn as the thing it is: a screenshot in a phone's frame, a photo as a
  * print with a white border, a PDF as its first page with a folded corner and a sheet behind.
@@ -193,7 +182,12 @@ export function ExhibitItem(props: {
       <p className="sb-file__title">{props.title}</p>
       <p className="sb-file__meta">
         {KIND_WORDS[props.kind]}
-        {props.meta && <>, {props.meta}</>}
+        {/* The date stays in one piece: "Nov 10, 2026" never breaks after "Nov" */}
+        {props.meta && (
+          <>
+            , <span className="sb-file__date">{props.meta}</span>
+          </>
+        )}
       </p>
       <StatusChip tone={props.status.tone}>{props.status.text}</StatusChip>
       {props.children}

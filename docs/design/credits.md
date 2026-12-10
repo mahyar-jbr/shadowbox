@@ -3,8 +3,10 @@
 ## Illustrations
 - People: Open Peeps by Pablo Stanley (https://www.openpeeps.com/), CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
   Busts generated with DiceBear's open-peeps style (https://www.dicebear.com/styles/open-peeps/), DiceBear by Florian Körner, MIT.
-  Files: web/public/art/people/*.svg (each keeps its credit in its metadata), and the seats in web/public/art/room/.
-- The hearing room, spot drawings, empty states, the "you" silhouette, the textures and the brand mark were made for Shadowbox.
+  Files: web/public/art/people/*.svg (each keeps its credit in its metadata; the landing's closing cover shows person-1 to
+  person-6), and the seats in web/public/art/room/.
+- The hearing room, spot drawings (web/public/art/spots/), empty states, the "you" silhouette (people/you.svg), the textures
+  (textures/cloth.webp) and the brand mark were made for Shadowbox.
   The mark (you, in blue, from behind, facing a lit nameplate) is the favicon, the app icons and the link preview: web/public/favicon.svg,
   favicon-32.png, apple-touch-icon.png and web/public/art/brand/.
 - Sample exhibit thumbnails are made from our own fictional sample files.
