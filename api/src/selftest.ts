@@ -4,16 +4,16 @@
 // (D78). They prove the AI module works from the Lambda's own role and network:
 //
 //   {"selfTest":"image","siteUrl":"https://preview-6yth--shadowbox-dev.amplify.app"}
-//       one real Nova 2 Lite call with an image, through the us. profile (SB-14)
+//       one real model call with an image (SB-14)
 //   {"selfTest":"reader","siteUrl":"..."}
 //       the six sample files read and checked against the seed, each in under 10 s (SB-15)
 //   {"selfTest":"turns","count":20}
-//       turns through the hearing logic and Nova: timing and schema validity (SB-17)
+//       turns through the hearing logic and the model: timing and schema validity (SB-17)
 //
-// Results are counts, timings and dates only; every Nova call also logs its own line.
+// Results are counts, timings and dates only; every model call also logs its own line.
 import type { CaseFacts, ReadEvidenceInput, RoundState, SampleSeed, Turn, UploadType } from "../contract.ts";
 import seedJson from "../../sample/seed.json" with { type: "json" };
-import { bedrockConverse, consoleLogger, createNovaAi, type AiCallLog, type ConverseFn } from "../../ai/src/index.ts";
+import { consoleLogger, createModelAi, modelConverse, type AiCallLog, type ConverseFn } from "../../ai/src/index.ts";
 
 export type SelfTestEvent = { selfTest: "image" | "reader" | "turns"; siteUrl?: string; count?: number };
 
@@ -61,7 +61,7 @@ function percentile(values: number[], p: number): number {
 
 function summarize(logs: AiCallLog[]) {
   return {
-    novaCalls: logs.length,
+    modelCalls: logs.length,
     retried: logs.filter((l) => l.attempts > 1).length,
     fallbacks: logs.filter((l) => l.outcome === "fallback").length,
     errors: [...new Set(logs.map((l) => l.errorName).filter(Boolean))],
@@ -81,10 +81,10 @@ export async function runSelfTest(
     logs.push(entry);
     consoleLogger(entry);
   };
-  const converse = env.converse ?? bedrockConverse();
+  const converse = env.converse ?? modelConverse();
 
   if (event.selfTest === "turns") {
-    const ai = createNovaAi({ converse, log });
+    const ai = createModelAi({ converse, log });
     const facts = sampleFacts();
     const count = Math.min(Math.max(event.count ?? 20, 1), 60);
     const times: number[] = [];
@@ -129,7 +129,7 @@ export async function runSelfTest(
     if (!res.ok) throw new Error(`fetch ${key}: ${res.status}`);
     return new Uint8Array(await res.arrayBuffer());
   };
-  const ai = createNovaAi({ converse, log, getFile });
+  const ai = createModelAi({ converse, log, getFile });
   const exhibits = event.selfTest === "image" ? seed.exhibits.filter((x) => x.file.endsWith(".jpg")).slice(0, 1) : seed.exhibits;
 
   const results: { exhibit: number; seconds: number; events?: number; textChars?: number; problems: string[] }[] = [];

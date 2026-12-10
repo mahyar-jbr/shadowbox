@@ -1,4 +1,4 @@
-// The AI module. The API routes call these four functions; nothing else calls Nova.
+// The AI module. The API routes call these four functions; nothing else calls a model.
 // The hearing logic (openRound, turn) is plain code over the question bank. The
 // scorer uses rules only here; the reader is still canned until its ticket lands.
 import type { AiModule } from "../../api/contract.ts";
@@ -16,9 +16,10 @@ export function createAi(): AiModule {
   };
 }
 
-export { createNovaAi, type NovaDeps } from "./replies.ts";
+export { createModelAi, type ModelDeps } from "./replies.ts";
 export { ReaderError } from "./reader.ts";
 export { maskNumbers } from "./mask.ts";
-export { NOVA_MODEL_ID, NOVA_REGION } from "./config.ts";
-export { bedrockConverse, callNovaJson, type ConverseFn, type JsonCallOptions, type JsonCallResult } from "./nova.ts";
+export { AI_PROVIDER, NOVA_MODEL_ID, NOVA_REGION, modelFor, type AiProvider } from "./config.ts";
+export { callModelJson, type ConverseFn, type JsonCallOptions, type JsonCallResult } from "./model.ts";
+export { modelConverse } from "./provider.ts";
 export { consoleLogger, type AiCallLog, type AiJob, type Logger } from "./log.ts";

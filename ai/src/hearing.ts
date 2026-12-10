@@ -30,7 +30,7 @@ export type TurnChoices = {
   landlordAnswer?: string;
   /** The landlord's positions, picked from the bank to fit the facts. */
   positions?: BankItem[];
-  /** What Nova's input check found, for a message the rules let through. */
+  /** What the model's input check found, for a message the rules let through. */
   flag?: GuardFlag;
 };
 
@@ -193,7 +193,7 @@ export function openRound(facts: CaseFacts, opts: { startPhase?: Phase } = {}): 
 
 /**
  * One user turn. `round.turns` are the saved turns before this one; `userText` is the
- * user's masked answer. The rule guard runs on both sides; Nova's checks, followups and
+ * user's masked answer. The rule guard runs on both sides; the model's checks, followups and
  * wording join in later tickets.
  */
 export function turn(facts: CaseFacts, round: RoundState, userText: string, choices: TurnChoices = {}): AiStep {
