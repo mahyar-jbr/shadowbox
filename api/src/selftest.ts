@@ -61,7 +61,7 @@ function percentile(values: number[], p: number): number {
 
 function summarize(logs: AiCallLog[]) {
   return {
-    novaCalls: logs.length,
+    modelCalls: logs.length,
     retried: logs.filter((l) => l.attempts > 1).length,
     fallbacks: logs.filter((l) => l.outcome === "fallback").length,
     errors: [...new Set(logs.map((l) => l.errorName).filter(Boolean))],
