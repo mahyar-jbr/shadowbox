@@ -146,17 +146,33 @@ export function StatusChip(props: { tone?: "neutral" | "working" | "done" | "ale
   );
 }
 
-/** What a place is for before anything is in it, and the one action that fills it. */
-export function EmptyState(props: { icon: ReactNode; title: ReactNode; children?: ReactNode; action?: ReactNode; level?: 2 | 3 }) {
-  const Title = props.level === 3 ? "h3" : "h2";
+/**
+ * What a place is for before anything is in it, and the one action that fills it. With `art`, a
+ * drawing of the moment instead of the small blank page (decorative: the words say the same).
+ */
+export function EmptyState(props: {
+  icon?: ReactNode;
+  art?: string;
+  title: ReactNode;
+  children?: ReactNode;
+  action?: ReactNode;
+  level?: 1 | 2 | 3;
+}) {
+  const Title = props.level === 1 ? "h1" : props.level === 3 ? "h3" : "h2";
   return (
-    <div className="sb-empty">
-      <span className="sb-empty__icon" aria-hidden="true">
-        {props.icon}
-      </span>
-      <Title className="sb-empty__title">{props.title}</Title>
-      {props.children && <div className="sb-empty__text">{props.children}</div>}
-      {props.action && <div className="sb-empty__action">{props.action}</div>}
+    <div className={props.art ? "sb-empty sb-empty--art" : "sb-empty"}>
+      {props.art ? (
+        <img className="sb-empty__art" src={props.art} alt="" width={320} height={200} decoding="async" />
+      ) : (
+        <span className="sb-empty__icon" aria-hidden="true">
+          {props.icon}
+        </span>
+      )}
+      <div className="sb-empty__body">
+        <Title className="sb-empty__title">{props.title}</Title>
+        {props.children && <div className="sb-empty__text">{props.children}</div>}
+        {props.action && <div className="sb-empty__action">{props.action}</div>}
+      </div>
     </div>
   );
 }

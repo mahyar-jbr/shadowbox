@@ -75,45 +75,81 @@
   font-weight: var(--weight-strong);
 }
 
-/* Sign in */
+/* Sign in: the binder open on two pages. One column on a phone, the drawing first. */
+.sign-in__spread {
+  position: relative;
+  gap: 22px;
+}
 
-.case-form {
+.sign-in__page {
   display: grid;
+  align-content: start;
   gap: var(--space-4);
-  max-width: var(--page-max); /* the fields' width, so the button ends where they do */
+  max-width: var(--page-max);
 }
 
-.case-form h1 {
-  margin-bottom: 0;
+.sign-in__art {
+  justify-self: center;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
 }
 
-/* One column on a phone and a tablet: the two halves only group the form for a laptop. */
-.sign-in__intro,
-.sign-in__fields {
-  display: contents;
+.sign-in__switch {
+  margin: 0;
+  color: var(--ink-soft);
 }
 
-/* Sign in on a laptop: why you need an account on the left, the form on the right. */
+.sign-in__rings {
+  display: none;
+}
+
+/* A laptop opens it on the desk: why on the left (five parts), the form on the right (seven),
+   rings on the spine. */
 @media (min-width: 960px) {
-  .case-form {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: var(--space-7);
-    align-items: start;
+  .sign-in {
+    flex: 1 0 auto;
+    padding-bottom: var(--space-8);
+    background: var(--shade);
+  }
+
+  .shell__main--flush > .sign-in > .sign-in__spread {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 0;
+    width: min(100% - 2 * var(--gutter-wide), var(--wide-max));
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  .sign-in__page {
+    gap: 18px;
+    max-width: none;
+    padding: 36px 40px 40px;
+    background: var(--paper);
+  }
+
+  .sign-in__page--why {
+    border-radius: 0 0 0 10px;
+    box-shadow: inset -10px 0 18px -14px rgba(22, 23, 27, 0.25);
+  }
+
+  .sign-in__page--form {
+    border-radius: 0 0 10px 0;
+    box-shadow: inset 10px 0 18px -14px rgba(22, 23, 27, 0.25);
+  }
+
+  .sign-in__art {
     max-width: none;
   }
 
-  .sign-in__intro,
-  .sign-in__fields {
-    display: grid;
-    gap: var(--space-4);
-  }
-
-  .sign-in__intro {
-    max-width: var(--measure);
-  }
-
-  .sign-in__fields {
-    max-width: 28rem;
+  .sign-in__rings {
+    display: flex;
+    top: 30px;
+    bottom: auto;
+    left: calc(100% * 5 / 12 - 14px);
+    width: 28px;
+    height: min(420px, calc(100% - 60px));
   }
 }
 
@@ -408,29 +444,6 @@
     max-width: 46rem;
     margin-inline: auto;
     padding-inline: 0;
-  }
-}
-
-/* My cases on a laptop: each case its own card, two to a row; no cases yet spans the column. */
-@media (min-width: 960px) {
-  .my-cases .sb-cases {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-    max-width: none;
-    background: none;
-    box-shadow: none;
-  }
-
-  .my-cases .sb-caserow,
-  .my-cases .sb-caserow + .sb-caserow {
-    border-radius: var(--radius-card);
-    background: var(--paper);
-    box-shadow: var(--shadow-paper);
-  }
-
-  .my-cases .sb-empty {
-    max-width: none;
   }
 }
 

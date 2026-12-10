@@ -44,14 +44,14 @@ export function App() {
         <Route path="cases/:id/rehearse" element={<Rehearsal />} />
         <Route path="cases/:id/rounds/:roundId" element={<ScoreScreen />} />
         <Route path="cases/:id/pack" element={<Pack />} />
+        <Route path="sign-in" element={<SignIn />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
       <Route element={<Layout />}>
         <Route path="sample" element={<OpenSample />} />
-        <Route path="sign-in" element={<SignIn />} />
         <Route path="how-it-works" element={<HowItWorks />} />
         <Route path="free-legal-help" element={<FreeLegalHelp />} />
         <Route path="privacy" element={<Privacy />} />
-        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

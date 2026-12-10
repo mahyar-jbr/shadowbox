@@ -60,7 +60,7 @@ export function leafParts(day: string): { month: string; date: number; weekday: 
 }
 
 /** Whole days from one calendar day to another: 1 when `to` is tomorrow, negative when it's past. */
-export function daysBetween(from: string, to: string): number {
+function daysBetween(from: string, to: string): number {
   return Math.round((utcDate(to).getTime() - utcDate(from).getTime()) / 86_400_000);
 }
 
