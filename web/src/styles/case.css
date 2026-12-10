@@ -443,20 +443,6 @@
   font-weight: var(--weight-strong);
 }
 
-.sb-brief__more summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  font-weight: var(--weight-strong);
-  text-decoration: underline;
-  text-underline-offset: 0.22em;
-  cursor: pointer;
-}
-
-.sb-brief__more[open] summary {
-  margin-bottom: var(--space-3);
-}
-
 .practice__status {
   margin: 0;
 }

@@ -930,6 +930,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   background: #f1f0eb; /* the room's wall, under the drawings while they load */
 }
 .sb-room__art > img,
+.sb-room__stage,
+.sb-room__stage > img,
 .sb-room__light { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sb-room__seat { transition: opacity 300ms var(--ease-out); }
 /* The landlord's rep sits a little in from the room's edge, so her desk isn't cut off */
@@ -993,6 +995,18 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room[data-speaking="other"] .sb-room__voice { display: flex; left: 19.3%; top: 60.6%; color: var(--ink-soft); }
 .sb-room[data-speaking="you"] .sb-room__voice { display: flex; left: 45.6%; top: 86%; color: var(--you); }
 
+
+/* In morning light: the painted room behind the drawings, the seats warmed to it and set a little
+   lower to stand on its floor, light falling through the window, the corners softly shaded. Empty,
+   before a round: the desks without their people, your seat ready, the room a little darker. */
+.sb-room--lit .sb-room__art { background: #2a241f; }
+.sb-room--lit .sb-room__back { object-fit: cover; transition: filter 900ms var(--ease-out); }
+.sb-room--lit .sb-room__stage { transform: translateY(6.667%); }
+.sb-room--lit .sb-room__seat { filter: sepia(0.16) saturate(1.12); }
+.sb-room__beams { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0.55; filter: blur(1cqw); pointer-events: none; animation: sb-beams 14s ease-in-out infinite alternate; }
+.sb-room__vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 62% 38%, transparent 55%, rgba(40, 24, 10, 0.28) 100%); mix-blend-mode: multiply; pointer-events: none; }
+@keyframes sb-beams { from { transform: translateX(-0.4%); opacity: 0.46; } to { transform: translateX(0.6%); opacity: 0.62; } }
+.sb-room[data-phase="empty"] .sb-room__back { filter: brightness(0.92) saturate(0.9); }
 
 /* ---------- The parts of the hearing ---------- */
 
@@ -1344,42 +1358,121 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-casepage__exhibit { grid-column: 3; }
 
 
-/* ---------- Round brief ---------- */
+/* ---------- What the score listens for ---------- */
 
-.sb-brief { display: grid; gap: var(--space-4); max-width: var(--page-max); }
-.sb-brief__title { margin: 0; font-family: var(--font-serif); font-size: 1.75rem; line-height: 2.125rem; font-weight: 600; letter-spacing: -0.015em; }
-.sb-brief__lead { margin: 0; font-size: 1.125rem; line-height: 1.75rem; max-width: var(--measure); text-wrap: pretty; }
-.sb-brief__sub { margin: var(--space-2) 0 0; font-size: 1.125rem; line-height: 1.625rem; font-weight: 680; }
-.sb-brief__list { display: grid; margin: 0; border-radius: var(--radius-card); background: var(--paper); box-shadow: var(--shadow-paper); }
-.sb-brief__item { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--space-3); padding: var(--space-4); }
-.sb-brief__item + .sb-brief__item { box-shadow: inset 0 1px 0 var(--rule); }
-.sb-brief__item dt { font-size: 1.125rem; line-height: 1.75rem; font-weight: 680; }
-.sb-brief__item dd { display: grid; gap: var(--space-2); margin: 0; font-size: 1.125rem; line-height: 1.75rem; }
-.sb-brief__eg { color: var(--you); }
-.sb-brief__note { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
-.sb-brief__note .sb-icon { width: var(--icon-sm); height: var(--icon-sm); margin-top: 2px; color: var(--ink); }
-.sb-brief__actions { display: grid; justify-items: center; gap: var(--space-2); margin-top: var(--space-2); }
-
-
-/* ---------- Mic check ---------- */
-
-.sb-miccheck { display: grid; gap: var(--space-3); }
-.sb-miccheck__text { margin: 0; font-size: 1.125rem; line-height: 1.75rem; max-width: var(--measure); }
-/* The stage looks like one of your turns: you-tint, your words in blue as they settle */
-.sb-miccheck__stage {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--you-tint);
+/* Four cards behind divider tabs, like a binder's index: on a phone each tab sits a little further
+   along than the last; on a laptop the cards stand two by two. The examples carry the real marks:
+   a highlighted date, a stickered exhibit. */
+.sb-brief__list { display: grid; gap: 40px; margin: 30px 0 0; }
+.sb-brief__item { position: relative; padding: 18px 18px 16px; border-radius: 12px; background: var(--paper); box-shadow: var(--shadow-paper); }
+.sb-brief__item:first-child { border-radius: 0 12px 12px 12px; }
+.sb-brief__item dt {
+  position: absolute;
+  top: -30px;
+  left: calc(var(--i, 0) * 23%);
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 9px 9px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -1px 0 rgba(22, 23, 27, 0.06), -1px 0 0 rgba(22, 23, 27, 0.04), 1px 0 0 rgba(22, 23, 27, 0.04);
+  font-size: 0.9375rem;
+  line-height: 30px;
+  font-weight: 700;
 }
-.sb-miccheck__words { margin: 0; min-height: 3.5rem; font-size: 1.3125rem; line-height: 1.75rem; font-weight: 640; color: var(--you); text-wrap: pretty; overflow-wrap: anywhere; }
-.sb-miccheck__words--empty { font-weight: 400; color: var(--ink-soft); }
-.sb-miccheck__interim { color: var(--ink-soft); font-weight: 400; }
-.sb-miccheck__heard { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: 1.125rem; line-height: 1.75rem; font-weight: 640; }
-.sb-miccheck__heard .sb-icon { width: var(--icon-md); height: var(--icon-md); }
+.sb-brief__item dd { display: grid; gap: var(--space-2); margin: 0; font-size: 1rem; line-height: 1.5rem; }
+.sb-brief__eg { font-size: 1.0625rem; line-height: 1.625rem; }
+.sb-brief__note { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
+.sb-brief__note .sb-icon { width: var(--icon-sm); height: var(--icon-sm); margin-top: 2px; color: var(--ink); flex: none; }
+@media (min-width: 960px) {
+  .sb-brief__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 20px; }
+  .sb-brief__item, .sb-brief__item:first-child { border-radius: 0 12px 12px 12px; }
+  .sb-brief__item dt { left: 0; }
+}
+
+
+/* ---------- Mic check: a sound check at your table ---------- */
+
+/* The scene on the cover: your table and the mic in morning light, a ring around the mic and
+   thirteen ink bars beside it in your blue. Flat until the mic opens; a slow breathe while it
+   listens; up when the recognizer hears sound or speech, a pulse for each piece of words; grey and
+   dimmed when nothing came or the mic can't be used. Never a loudness meter, never red. */
+.sb-micscene { position: relative; overflow: hidden; aspect-ratio: 3 / 2; border-radius: 8px; background: #2a241f; container-type: inline-size; }
+.sb-micscene__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter 600ms var(--ease-out); }
+.sb-micscene__ring { position: absolute; left: 42.5%; top: 47.5%; width: 12cqw; height: 12cqw; margin: -6cqw 0 0 -6cqw; border: 0.6cqw solid var(--you); border-radius: 50%; opacity: 0; }
+.sb-micscene__bars { position: absolute; left: 49%; top: 36%; display: flex; align-items: center; gap: 1.1cqw; height: 20%; }
+.sb-micscene__bars i { display: block; width: 1.1cqw; height: calc(var(--h) * 2%); min-height: 4%; border-radius: 99px; background: var(--you); opacity: 0.9; transform: scaleY(0.12); transform-origin: 50% 50%; transition: transform 80ms linear, background-color 300ms var(--ease-out); }
+.sb-micscene--listen .sb-micscene__ring { animation: sb-ping 1.6s var(--ease-out) infinite; }
+.sb-micscene--listen .sb-micscene__bars i,
+.sb-micscene--heard .sb-micscene__bars i { animation: sb-breathe 1.4s ease-in-out var(--d) infinite alternate both; }
+.sb-micscene--heard .sb-micscene__ring { opacity: 0.5; transform: scale(1.15); }
+.sb-micscene--voice .sb-micscene__bars i { animation: none; transform: scaleY(0.45); }
+.sb-micscene--voice .sb-micscene__bars[data-beat="a"] i { animation: sb-beat-a 420ms var(--ease-out) var(--db) both; }
+.sb-micscene--voice .sb-micscene__bars[data-beat="b"] i { animation: sb-beat-b 420ms var(--ease-out) var(--db) both; }
+.sb-micscene--off .sb-micscene__art { filter: saturate(0.35) brightness(0.78); }
+.sb-micscene--off .sb-micscene__bars i { background: #8c8a85; transform: scaleY(0.1); }
+@keyframes sb-ping { 0% { opacity: 0.75; transform: scale(0.7); } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes sb-breathe { from { transform: scaleY(0.1); } to { transform: scaleY(0.28); } }
+@keyframes sb-beat-a { 0% { transform: scaleY(0.45); } 35% { transform: scaleY(1); } 100% { transform: scaleY(0.45); } }
+@keyframes sb-beat-b { 0% { transform: scaleY(0.45); } 35% { transform: scaleY(1); } 100% { transform: scaleY(0.45); } }
+.sb-masthead .sb-micscene { margin-top: var(--space-1); }
+
+/* The page under it: one centred column */
+.sb-miccheck { display: grid; justify-items: center; gap: var(--space-4); padding-top: var(--space-5); padding-bottom: var(--space-7); text-align: center; }
+.sb-miccheck__title { margin: 0; font-family: var(--font-serif); font-size: var(--text-title-1); line-height: 2.375rem; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.sb-miccheck__lead { margin: 0; font-size: 1.0625rem; line-height: 1.625rem; color: var(--ink-soft); text-wrap: pretty; }
+.sb-miccheck .sb-lockline { justify-self: stretch; text-align: start; }
 .sb-miccheck__fine { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
-.sb-miccheck__actions { display: grid; justify-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+.sb-miccheck__actions { display: grid; justify-items: center; gap: var(--space-2); width: 100%; }
+.sb-miccheck__status { margin: 0; font-size: 1.25rem; line-height: 1.625rem; font-weight: 680; text-wrap: balance; }
+.sb-miccheck__status small { display: block; margin-top: 4px; font-size: 1rem; line-height: 1.5rem; font-weight: 400; color: var(--ink-soft); }
+.sb-miccheck__status--long { justify-self: stretch; font-size: 1.0625rem; line-height: 1.65; font-weight: 400; text-align: start; text-wrap: pretty; }
+
+.sb-switchrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px var(--space-3); justify-self: stretch; text-align: start; }
+.sb-switchrow__label { grid-column: 1; font-weight: 640; line-height: 1.375rem; cursor: pointer; }
+.sb-switchrow__hint { grid-column: 1; margin: 0; font-size: var(--text-label); line-height: 1.375rem; color: var(--ink-soft); }
+.sb-switch {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border-radius: var(--radius-round);
+  background: var(--rule-strong);
+  cursor: pointer;
+  appearance: none;
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out);
+}
+.sb-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform var(--duration-state, 200ms) var(--ease-out, ease-out);
+}
+.sb-switch:checked { background: var(--you); }
+.sb-switch:checked::after { transform: translateX(20px); }
+.sb-switch:disabled { cursor: progress; opacity: 0.7; }
+
+/* What the mic heard, on a slip of paper taped to the page, in your blue */
+.sb-slip { position: relative; justify-self: stretch; min-height: 92px; margin: 6px 0 2px; padding: 20px 18px 16px; border-radius: 3px; background: var(--paper); box-shadow: 0 1px 2px rgba(22, 23, 27, 0.08), 0 10px 22px -12px rgba(22, 23, 27, 0.3); transform: rotate(-0.7deg); text-align: start; }
+.sb-slip::before { content: ""; position: absolute; left: 50%; top: -9px; width: 72px; height: 18px; margin-left: -36px; background: rgba(240, 226, 196, 0.82); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); transform: rotate(1.5deg); }
+.sb-slip__words { margin: 0; font-size: 1.125rem; line-height: 1.5; font-weight: 500; color: var(--you); text-wrap: pretty; overflow-wrap: anywhere; }
+.sb-slip__words--empty { color: #5a6bb8; }
+.sb-slip__guess { color: var(--ink-soft); }
+
+@media (min-width: 960px) {
+  .sb-micscene { max-width: 960px; margin-inline: auto; aspect-ratio: 1.93 / 1; }
+  .sb-micscene__ring { left: 31.3%; top: 48%; width: 7cqw; height: 7cqw; margin: -3.5cqw 0 0 -3.5cqw; border-width: 0.35cqw; }
+  .sb-micscene__bars { left: 36.5%; top: 39%; height: 18%; gap: 0.7cqw; }
+  .sb-micscene__bars i { width: 0.7cqw; }
+  .sb-miccheck__actions { justify-items: stretch; }
+}
 
 /* ---------- Clarity card and its ruler ---------- */
 
@@ -1497,6 +1590,11 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 /* ---------- Motion preferences ---------- */
 
 @media (prefers-reduced-motion: reduce) {
+  /* The sound check holds still: no ping, the bars at one level, the words are the feedback */
+  .sb-micscene__ring, .sb-micscene__bars i { animation: none !important; transition: none; }
+  .sb-micscene--listen .sb-micscene__ring { opacity: 0.5; }
+  .sb-micscene--heard .sb-micscene__bars i { transform: scaleY(0.7); }
+  .sb-room__beams { animation: none; }
   .sb-check__input:active, .sb-icon-btn:active, .sb-choice__label:active { transform: none; }
   .sb-check__mark path { transition: none; }
   .sb-spinner { animation: sb-fade-loop 1.6s ease-in-out infinite; border-right-color: currentColor; }

@@ -215,3 +215,75 @@
     border-radius: 0 0 6px 0;
   }
 }
+
+/* Before you start: the room in morning light before anyone sits down, on the cover (a phone,
+   edge to edge) or the left page (a laptop), the parts of the hearing along the cover's edge, then
+   the way in. The four checks are on the right page. */
+.before .sb-masthead .sb-room {
+  margin-inline: calc(var(--space-4) * -1);
+}
+
+.before .sb-masthead .sb-room__art {
+  border-radius: 0;
+}
+
+.before__left,
+.before__right {
+  gap: var(--space-4);
+}
+
+.before__left > h1,
+.before__right > h2 {
+  margin: 0;
+}
+
+.before__lead {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.625rem;
+  color: var(--ink-soft);
+}
+
+.before__right > h2 {
+  margin-top: var(--space-3);
+}
+
+.before__ways {
+  display: grid;
+  gap: 10px;
+  margin-top: var(--space-2);
+}
+
+.before__quiet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin-top: 4px;
+}
+
+.mic-screen .sb-masthead__body {
+  padding-bottom: var(--space-4);
+}
+
+/* The check's page is one centred column, about 35rem at most */
+@media (min-width: 600px) {
+  .shell__main--flush > .mic-screen > .sb-miccheck {
+    padding-inline: max(var(--space-5), (100% - 35rem) / 2);
+  }
+}
+
+@media (min-width: 960px) {
+  .before__right > h2 {
+    margin-top: 0;
+  }
+
+  .before__left .sb-room {
+    margin: 2px 0 4px;
+  }
+
+  .before__left .sb-room__art {
+    border-radius: 8px;
+    box-shadow: var(--shadow-paper);
+  }
+}
