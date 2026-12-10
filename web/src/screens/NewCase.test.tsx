@@ -121,10 +121,11 @@ it("asks for consent again for the next new case", async () => {
 
 it("gives each consent promise its own icon, and any new one a plain check", () => {
   const icons = CONSENT_POINTS.map((point) => pointIcon(point));
-  expect(new Set(icons).size).toBe(CONSENT_POINTS.length); // five promises, five icons
+  expect(new Set(icons).size).toBe(CONSENT_POINTS.length); // six promises, six icons
   expect(icons).not.toContain(pointIcon("A promise not written yet."));
-  // The point naming the AI provider (D93) gets its own, wherever it lands in the list
-  expect(icons).not.toContain(pointIcon("Your words are processed by Claude in the United States."));
+  // The point naming the AI provider (D93) has its own icon, and only that point uses it
+  const aiIcon = pointIcon("Your words are processed by Claude in the United States.");
+  expect(icons.filter((icon) => icon === aiIcon)).toHaveLength(1);
   renderNewCase();
   const promises = within(screen.getByRole("region", { name: CONSENT_INTRO })).getAllByRole("listitem");
   expect(promises).toHaveLength(CONSENT_POINTS.length);
