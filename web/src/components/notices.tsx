@@ -84,15 +84,24 @@ export function Notice(props: {
  * What's loading, in words, beside a page that turns: never a bare spinner. After 10 seconds it
  * says it's still working, so a slow connection doesn't look stuck.
  */
-export function Loading(props: { children: ReactNode; className?: string }) {
+export function Loading(props: { children: ReactNode; className?: string; ruler?: boolean }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), 10_000);
     return () => clearTimeout(timer);
   }, []);
   return (
-    <p className={["sb-loading", props.className].filter(Boolean).join(" ")} role="status">
-      <span className="sb-pageturn" aria-hidden="true" />
+    <p className={["sb-loading", props.ruler && "sb-loading--ruler", props.className].filter(Boolean).join(" ")} role="status">
+      {props.ruler ? (
+        // A ruler measuring: its ticks draw in from left to right, again and again
+        <span className="sb-measure" aria-hidden="true">
+          {Array.from({ length: 21 }, (_, i) => (
+            <i key={i} style={{ ["--sb-i" as string]: i }} />
+          ))}
+        </span>
+      ) : (
+        <span className="sb-pageturn" aria-hidden="true" />
+      )}
       <span>
         {props.children}
         {slow && " Still working on it."}
