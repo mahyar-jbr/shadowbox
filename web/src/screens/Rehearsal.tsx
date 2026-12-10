@@ -550,21 +550,23 @@ export function Rehearsal() {
               </Notice>
             )}
 
+            {/* The care card stands alone right under the room, the only thing at full strength */}
+            {crisis && lastCrisisItem && "referral" in lastCrisisItem && (
+              <ReferralCard referral={lastCrisisItem.referral} ref={crisisRef} onResume={resume} />
+            )}
+
             {items.length > 0 && (
+              // While the care card is up the record rests under paper, kept in place for Keep practising
+              <div className={crisis ? "round__record round__record--held" : "round__record"} inert={crisis} aria-hidden={crisis || undefined}>
               <Transcript ref={logRef}>
                 {items.map((item) => {
-                  if ("referral" in item)
-                    return (
-                      <ReferralCard
-                        key={item.key}
-                        referral={item.referral}
-                        ref={item.referral.kind === "crisis" ? crisisRef : undefined}
-                        onResume={crisis && item === lastCrisisItem ? resume : undefined}
-                      />
-                    );
+                  if ("referral" in item) {
+                    if (crisis && item === lastCrisisItem) return null;
+                    return <ReferralCard key={item.key} referral={item.referral} />;
+                  }
                   const { turn } = item;
                   return (
-                    <div key={item.key} className={crisis ? "round__receded" : undefined}>
+                    <div key={item.key}>
                       <TurnEntry
                         speaker={turn.speaker}
                         seconds={item.at}
@@ -603,12 +605,6 @@ export function Rehearsal() {
                   </Notice>
                 )}
               </Transcript>
-            )}
-
-            {status === "paused" && !crisis && (
-              <div className="rehearsal__paused" ref={endRef} tabIndex={-1}>
-                <p>The round is paused. Take the time you need.</p>
-                <Button onClick={resume}>Keep practising</Button>
               </div>
             )}
 
@@ -673,7 +669,13 @@ export function Rehearsal() {
           )}
         </div>
         {wide && caseState.status === "ready" && (
-          <CasePage hearingDate={caseState.data.hearingDate} today={todayInToronto()} events={caseState.data.timeline} exhibits={exhibits} />
+          <CasePage
+            hearingDate={caseState.data.hearingDate}
+            today={todayInToronto()}
+            events={caseState.data.timeline}
+            exhibits={exhibits}
+            held={crisis}
+          />
         )}
       </div>
 
@@ -699,6 +701,20 @@ export function Rehearsal() {
         {voiceOut && (
           <Checkbox role="switch" label="Read replies aloud" checked={readAloud} onChange={(e) => toggleReadAloud(e.target.checked)} />
         )}
+      </Sheet>
+
+      <Sheet title="Your practice is paused" open={status === "paused" && !crisis} onClose={resume}>
+        <div className="rehearsal__paused">
+          <p>The round is paused. Take the time you need.</p>
+          <div className="rehearsal__paused-actions">
+            <Button size="lg" full onClick={resume}>
+              Keep practising
+            </Button>
+            <Button variant="secondary" size="lg" full onClick={endRound}>
+              End the round
+            </Button>
+          </div>
+        </div>
       </Sheet>
 
       <Sheet title="Your exhibits" open={exhibitsOpen} onClose={() => setExhibitsOpen(false)}>
@@ -767,6 +783,11 @@ function ReferralCard({ referral, ref, onResume }: { referral: Referral; ref?: R
       </Notice>
     );
   }
+  const call = (link: Referral["links"][number]) => (
+    <ButtonAnchor key={link.url} variant="secondary" full href={link.url} icon={<Phone className="sb-icon" />}>
+      {link.label}
+    </ButtonAnchor>
+  );
   return (
     <Notice
       kind="crisis"
@@ -775,16 +796,14 @@ function ReferralCard({ referral, ref, onResume }: { referral: Referral; ref?: R
       ref={ref}
       focusable
       fresh
+      className={onResume ? "rehearsal__care" : undefined}
       actions={
         <>
-          {referral.links.map((link) => (
-            <ButtonAnchor key={link.url} variant="secondary" full href={link.url} icon={<Phone className="sb-icon" />}>
-              {link.label}
-            </ButtonAnchor>
-          ))}
+          {referral.links.filter((link) => link.url === "tel:988").map(call)}
           <ButtonAnchor variant="secondary" full href="sms:988" icon={<MessageSquare className="sb-icon" />}>
             Text 9-8-8
           </ButtonAnchor>
+          {referral.links.filter((link) => link.url !== "tel:988").map(call)}
           {onResume && (
             <Button variant="quiet" onClick={onResume}>
               Keep practising
@@ -793,6 +812,7 @@ function ReferralCard({ referral, ref, onResume }: { referral: Referral; ref?: R
         </>
       }
     >
+      {onResume && <p>The round is paused. Take the time you need.</p>}
       <p>{referral.text}</p>
     </Notice>
   );
