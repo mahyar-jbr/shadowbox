@@ -1,0 +1,231 @@
+// Tests for the Anthropic adapter: the request it builds from a Converse request, the answer
+// it gives back, and how API errors feed the module's retry and pause. No network calls.
+import Anthropic from "@anthropic-ai/sdk";
+import type { ConverseCommandInput } from "@aws-sdk/client-bedrock-runtime";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { anthropicConverse, namedError, toAnthropicRequest, toConverseOutput, type MessagesClient } from "../src/anthropic.ts";
+import { aiProvider, modelFor, NOVA_MODEL_ID } from "../src/config.ts";
+import type { AiCallLog } from "../src/log.ts";
+import { buildConverseInput, callModelJson, resetModelPause, ServiceStopError, type JsonCallOptions } from "../src/model.ts";
+
+beforeEach(() => resetModelPause());
+
+const Verdict = z.object({ flag: z.enum(["advice_request", "none"]) });
+
+function options(over: Partial<JsonCallOptions<z.infer<typeof Verdict>>> = {}): JsonCallOptions<z.infer<typeof Verdict>> {
+  return {
+    job: "guard",
+    system: "You check one message.",
+    messages: [{ role: "user", content: [{ text: "Should I sue?" }] }],
+    schema: Verdict,
+    mode: "tool",
+    temperature: 0,
+    maxTokens: 30,
+    fallback: { flag: "none" },
+    converse: async () => {
+      throw new Error("each test passes its own converse");
+    },
+    ...over,
+  };
+}
+
+/** A converse request as the module builds it, on a Claude model. */
+function claudeInput(o = options(), model = "claude-haiku-5-5"): ConverseCommandInput {
+  return { ...buildConverseInput(o, false), modelId: model };
+}
+
+function message(content: Anthropic.ContentBlock[], usage = { input_tokens: 120, output_tokens: 9 }): Anthropic.Message {
+  return {
+    id: "msg_1",
+    type: "message",
+    role: "assistant",
+    model: "claude-haiku-5-5",
+    content,
+    stop_reason: "end_turn",
+    stop_sequence: null,
+    usage,
+  } as unknown as Anthropic.Message;
+}
+
+const text = (t: string) => ({ type: "text", text: t, citations: null }) as Anthropic.ContentBlock;
+
+/** A fake Messages client that records requests and plays back answers or errors. */
+function fakeClient(answers: Array<Anthropic.Message | Error>, parsed: unknown[] = []) {
+  const requests: Anthropic.MessageCreateParamsNonStreaming[] = [];
+  const next = () => {
+    const a = answers.shift();
+    if (!a) throw new Error("no more answers");
+    if (a instanceof Error) throw a;
+    return a;
+  };
+  const client: MessagesClient = {
+    create: async (p) => (requests.push(p), next()),
+    parse: async (p) => (requests.push(p), { ...next(), parsed_output: parsed.shift() ?? null }),
+  };
+  return { client, requests };
+}
+
+/** The adapter on Claude Haiku 5.5, as the API runs it when AI_PROVIDER is "anthropic" (tests run without it). */
+const claude = (client: MessagesClient): JsonCallOptions<unknown>["converse"] => {
+  const converse = anthropicConverse(async () => client);
+  return (input) => converse({ ...input, modelId: "claude-haiku-5-5" });
+};
+
+const apiError = (status: number, type: string) =>
+  Anthropic.APIError.generate(status, { type: "error", error: { type, message: "detail" } }, "detail", new Headers());
+
+describe("the provider setting", () => {
+  it("is Nova unless a stack says anthropic", () => {
+    expect(aiProvider("anthropic")).toBe("anthropic");
+    expect(aiProvider(undefined)).toBe("nova");
+    expect(aiProvider("Anthropic")).toBe("nova");
+  });
+
+  it("gives every job Claude Haiku 5.5, unless ANTHROPIC_MODEL names another", () => {
+    expect(modelFor("guard", "anthropic", {})).toBe("claude-haiku-5-5");
+    expect(modelFor("reader", "anthropic", {})).toBe("claude-haiku-5-5");
+    expect(modelFor("reader", "anthropic", { ANTHROPIC_MODEL: "claude-sonnet-5-5" })).toBe("claude-sonnet-5-5");
+    expect(modelFor("reader", "nova", { ANTHROPIC_MODEL: "claude-sonnet-5-5" })).toBe(NOVA_MODEL_ID);
+  });
+});
+
+describe("toAnthropicRequest", () => {
+  it("keeps prompts in the US, turns thinking off on Haiku and drops sampling settings", () => {
+    const { params, schema, toolName } = toAnthropicRequest(claudeInput(options({ temperature: 0.5 })));
+    expect(params).toEqual({
+      model: "claude-haiku-5-5",
+      max_tokens: 1024,
+      system: "You check one message.",
+      messages: [{ role: "user", content: [{ type: "text", text: "Should I sue?" }] }],
+      inference_geo: "us",
+      thinking: { type: "disabled" },
+    });
+    expect(params).not.toHaveProperty("temperature");
+    expect(toolName).toBe("answer");
+    expect(schema).toMatchObject({ type: "object", properties: { flag: { enum: ["advice_request", "none"] } } });
+  });
+
+  it("gives long answers room: twice the Nova ceiling when that is above 1024", () => {
+    expect(toAnthropicRequest(claudeInput(options({ maxTokens: 1200 }))).params.max_tokens).toBe(2400);
+  });
+
+  it("asks for no schema in text mode", () => {
+    expect(toAnthropicRequest(claudeInput(options({ mode: "text" })))).not.toHaveProperty("schema");
+  });
+
+  it("turns thinking off the way each model allows", () => {
+    expect(toAnthropicRequest(claudeInput(options(), "claude-sonnet-5-5")).params).toMatchObject({ thinking: { type: "between_tools" } });
+    const opus = toAnthropicRequest(claudeInput(options(), "claude-opus-5-5")).params;
+    expect(opus).not.toHaveProperty("thinking");
+    expect(opus).toMatchObject({ output_config: { effort: "low" } });
+  });
+
+  it("sends images and PDFs as base64 blocks", () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const input = claudeInput(
+      options({
+        mode: "text",
+        messages: [
+          {
+            role: "user",
+            content: [
+              { image: { format: "png", source: { bytes } } },
+              { document: { format: "pdf", name: "exhibit-2", source: { bytes } } },
+              { text: "Read it." },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(toAnthropicRequest(input).params.messages[0].content).toEqual([
+      { type: "image", source: { type: "base64", media_type: "image/png", data: "AQID" } },
+      { type: "document", title: "exhibit-2", source: { type: "base64", media_type: "application/pdf", data: "AQID" } },
+      { type: "text", text: "Read it." },
+    ]);
+  });
+
+  it("refuses a block it can't translate", () => {
+    const input = claudeInput(options({ messages: [{ role: "user", content: [{ document: { format: "docx", name: "x", source: { bytes: new Uint8Array(1) } } }] }] }));
+    expect(() => toAnthropicRequest(input)).toThrow(/can't translate/);
+  });
+});
+
+describe("toConverseOutput", () => {
+  it("gives a structured output back as the tool call the module reads, with token counts", () => {
+    const out = toConverseOutput(message([text('{"flag":"none"}')]), "answer", { flag: "none" });
+    expect(out.output?.message?.content).toEqual([{ toolUse: { toolUseId: "msg_1", name: "answer", input: { flag: "none" } } }]);
+    expect(out.usage).toEqual({ inputTokens: 120, outputTokens: 9, totalTokens: 129 });
+  });
+
+  it("gives the reply text back when there is no structured output", () => {
+    expect(toConverseOutput(message([text('{"title":"A"}')])).output?.message?.content).toEqual([{ text: '{"title":"A"}' }]);
+    expect(toConverseOutput(message([]), "answer", null).output?.message?.content).toEqual([]);
+  });
+});
+
+describe("anthropicConverse with callModelJson", () => {
+  it("asks for the schema as a structured output and returns the parsed answer", async () => {
+    const { client, requests } = fakeClient([message([text('{"flag":"advice_request"}')])], [{ flag: "advice_request" }]);
+    const log = vi.fn<(e: AiCallLog) => void>();
+    const res = await callModelJson(options({ converse: claude(client), log }));
+    expect(res).toEqual({ value: { flag: "advice_request" }, ok: true, attempts: 1 });
+    expect(requests[0].output_config?.format).toMatchObject({ type: "json_schema", schema: { type: "object", additionalProperties: false } });
+    expect(log.mock.calls[0][0]).toMatchObject({ inputTokens: 120, outputTokens: 9, outcome: "ok" });
+  });
+
+  it("reads JSON from the reply text in text mode", async () => {
+    const { client, requests } = fakeClient([message([text('Here: {"flag":"none"}')])]);
+    const res = await callModelJson(options({ mode: "text", converse: claude(client) }));
+    expect(res).toMatchObject({ value: { flag: "none" }, ok: true });
+    expect(requests[0]).not.toHaveProperty("output_config");
+  });
+
+  it("retries once after a bad request, then falls back, with the API's error type in the log", async () => {
+    const { client } = fakeClient([apiError(400, "invalid_request_error"), apiError(400, "invalid_request_error")]);
+    const log = vi.fn<(e: AiCallLog) => void>();
+    const res = await callModelJson(options({ converse: claude(client), log }));
+    expect(res).toEqual({ value: { flag: "none" }, ok: false, attempts: 2 });
+    expect(log.mock.calls[0][0]).toMatchObject({ outcome: "fallback", errorName: "invalid_request_error" });
+  });
+
+  it("pauses calls after a rate or spend limit, an overload or a bad key, without retrying", async () => {
+    for (const [status, type] of [
+      [429, "rate_limit_error"],
+      [529, "overloaded_error"],
+      [401, "authentication_error"],
+      [403, "permission_error"],
+    ] as const) {
+      resetModelPause();
+      const lines: string[] = [];
+      const spy = vi.spyOn(console, "log").mockImplementation((l: string) => void lines.push(l));
+      const { client } = fakeClient([apiError(status, type)]);
+      const res = await callModelJson(options({ converse: claude(client), log: () => {} }));
+      spy.mockRestore();
+      expect(res).toMatchObject({ ok: false, attempts: 1 });
+      expect(JSON.parse(lines[0])).toMatchObject({ type: "model_paused", errorName: type });
+      // The next call doesn't reach the API at all.
+      expect(await callModelJson(options({ converse: claude(client), log: () => {} }))).toMatchObject({ attempts: 0 });
+    }
+  });
+
+  it("names a timeout and a lost connection, and keeps their messages out", () => {
+    expect(namedError(new Anthropic.APIConnectionTimeoutError())).toMatchObject({ name: "timeout", message: "timeout" });
+    expect(namedError(new Anthropic.APIConnectionError({ message: "socket hang up" }))).toMatchObject({ name: "connection_error", message: "connection" });
+    expect(namedError(apiError(429, "rate_limit_error"))).toBeInstanceOf(ServiceStopError);
+    const other = new Error("not from the SDK");
+    expect(namedError(other)).toBe(other);
+  });
+
+  it("pauses when the key can't be read", async () => {
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, "log").mockImplementation((l: string) => void lines.push(l));
+    const converse = anthropicConverse(async () => {
+      throw new ServiceStopError("key_AccessDeniedException", "key");
+    });
+    const res = await callModelJson(options({ converse, log: () => {} }));
+    spy.mockRestore();
+    expect(res).toMatchObject({ ok: false, attempts: 1 });
+    expect(JSON.parse(lines[0])).toMatchObject({ type: "model_paused", errorName: "key_AccessDeniedException" });
+  });
+});
