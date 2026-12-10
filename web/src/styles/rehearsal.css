@@ -9,7 +9,6 @@
 
 .round__page > .loading,
 .round__page > .sb-notice,
-.round__page > .rehearsal__paused,
 .round__page > .rehearsal__end {
   margin-inline: max(var(--space-4), env(safe-area-inset-left));
 }
@@ -19,9 +18,29 @@
   scroll-margin-bottom: 15rem;
 }
 
-/* Behind a crisis card, earlier turns recede so the person keeps their place */
-.round__receded {
-  opacity: 0.45;
+/* While the care card is up, the record (and a laptop's case page) rests under opaque paper, kept
+   in place for Keep practising. Nothing is faded, so nothing reads at low contrast. */
+.round__record {
+  position: relative;
+}
+
+.round__record--held::after,
+.sb-casepage--held::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--paper);
+}
+
+.sb-casepage--held {
+  position: relative;
+}
+
+/* The care card: the only thing at full strength, right under the dark room */
+.round__page > .rehearsal__care {
+  margin-top: var(--space-2);
+  box-shadow: 0 0 0 2px var(--ink), 0 14px 32px -14px rgba(22, 23, 27, 0.35);
 }
 
 /* One thing pins to the bottom at a time: the dock, padded for the home indicator */
@@ -41,9 +60,24 @@
   font-weight: var(--weight-strong);
 }
 
-.rehearsal__paused,
 .rehearsal__end {
   margin-top: var(--space-4);
+}
+
+/* Paused: a sheet with the way back in and the way out */
+.rehearsal__paused {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.rehearsal__paused p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.rehearsal__paused-actions {
+  display: grid;
+  gap: 10px;
 }
 
 .rehearsal__end:focus {
@@ -62,10 +96,6 @@
 
 .rehearsal__retry-hint {
   margin: 0;
-}
-
-.rehearsal__paused:focus {
-  outline: none;
 }
 
 /* Phones and tablets: one page at a time, so the spread's wrappers add no box. (The line now

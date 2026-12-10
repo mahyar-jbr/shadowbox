@@ -142,14 +142,28 @@ it("pauses the round on distress, with the crisis card focused", async () => {
   expect(screen.getByRole("link", { name: "Call 9-1-1" }).getAttribute("href")).toBe("tel:911");
   expect(screen.getByRole("link", { name: "Text 9-8-8" }).getAttribute("href")).toBe("sms:988");
   expect(screen.getByRole("heading", { name: "Your practice is paused" })).toBeTruthy();
+  const card = text.closest(".sb-notice") as HTMLElement;
+  expect(card.textContent).toContain("The round is paused. Take the time you need.");
+  // The ways to reach someone: the 9-8-8 ones first, then 9-1-1, then Keep practising
+  expect(within(card).getAllByRole("link").map((l) => l.textContent)).toEqual(["Call or text 9-8-8", "Text 9-8-8", "Call 9-1-1"]);
+  // The record rests under paper, out of the way, and the card stands alone outside it
+  const record = document.querySelector(".round__record")!;
+  expect(record.hasAttribute("inert")).toBe(true);
+  expect(record.getAttribute("aria-hidden")).toBe("true");
+  expect(record.contains(card)).toBe(false);
   expect(screen.queryByRole("textbox")).toBeNull(); // the crisis card takes the dock's place
   expect(screen.queryByRole("navigation", { name: "Parts of the hearing" })).toBeNull();
-  expect(screen.getByText("Paused")).toBeTruthy(); // the cover says so
+  expect(within(document.querySelector(".sb-appbar") as HTMLElement).getByText("Paused")).toBeTruthy(); // the cover says so
   expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Leave the round" })).toBeTruthy(); // the way out stays open
   expect(screen.getByRole("img", { name: "The hearing room in morning light. The round is paused." })).toBeTruthy();
   expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("care"); // the room steps back almost to dark
   await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
   await vi.waitFor(() => expect(screen.getByRole("textbox")).toBe(document.activeElement));
+  // Everything comes back as it was, the help still in the record
+  expect(document.querySelector(".round__record")?.hasAttribute("inert")).toBe(false);
+  expect(within(log()).getByText(CRISIS_TEXT)).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Your practice is paused" })).toBeNull();
 });
 
 it("marks the person's own dates and exhibits, never the other side's", async () => {
@@ -357,7 +371,9 @@ describe("extras", () => {
     await userEvent.type(screen.getByRole("textbox"), "Half an answer");
     expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("writing"); // typing: the light rests on your seat
     await userEvent.click(screen.getByRole("button", { name: "Pause the round" }));
-    expect(screen.getByText("The round is paused. Take the time you need.")).toBeTruthy();
+    const sheet = await screen.findByRole("dialog", { name: "Your practice is paused" });
+    expect(within(sheet).getByText("The round is paused. Take the time you need.")).toBeTruthy();
+    expect(within(sheet).getAllByRole("button").map((b) => b.textContent || b.getAttribute("aria-label"))).toEqual(["Close", "Keep practising", "End the round"]);
     expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("hushed"); // the lights go down
     expect(screen.queryByRole("textbox")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));

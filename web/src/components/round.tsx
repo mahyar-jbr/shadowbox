@@ -5,7 +5,7 @@
  * case's own page beside it.
  */
 import { useId, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import { Check, Keyboard, Mic, MicOff, SkipForward, Square } from "lucide-react";
+import { Check, Keyboard, Mic, MicOff, Pause, SkipForward, Square } from "lucide-react";
 import type { Exhibit, Phase, Speaker, TimelineEvent } from "../../../api/contract";
 import { byDay, hearingLine, shortDay } from "../lib/dates";
 import { PHASES, markParts, timecode } from "../lib/hearing";
@@ -126,6 +126,12 @@ export function HearingRoom(props: {
             </span>
           )}
         </div>
+        {(mood === "hushed" || mood === "care") && (
+          <span className="sb-room__paused">
+            <Pause className="sb-icon" />
+            Paused
+          </span>
+        )}
         {props.lit && (
           <>
             {!props.empty && <span className="sb-room__focus" />}
@@ -442,12 +448,18 @@ export function AnswerDock(props: {
  * to glance at while answering, as the open binder shows them. It follows the record in reading
  * order; on a phone the exhibits are a tap away in More instead.
  */
-export function CasePage(props: { hearingDate?: string; today: string; events: TimelineEvent[]; exhibits: Exhibit[] }) {
+export function CasePage(props: { hearingDate?: string; today: string; events: TimelineEvent[]; exhibits: Exhibit[]; held?: boolean }) {
   const titleId = useId();
   const events = byDay(props.events.filter((e) => e.approved));
   return (
     // Shown only on a laptop, where it scrolls on its own: focusable, so the keys can scroll it.
-    <aside className="sb-casepage" aria-labelledby={titleId} tabIndex={0}>
+    <aside
+      className={props.held ? "sb-casepage sb-casepage--held" : "sb-casepage"}
+      aria-labelledby={titleId}
+      tabIndex={0}
+      inert={props.held}
+      aria-hidden={props.held || undefined}
+    >
       <h2 id={titleId} className="sb-visually-hidden">
         Your case
       </h2>
