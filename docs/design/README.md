@@ -15,7 +15,7 @@ Shadowbox lets someone rehearse their Landlord and Tenant Board (and later Small
 
 These are what make a screen look like Shadowbox and nothing else. Each one comes from the hearing binder or the hearing room, and each one carries meaning, so none of them is decoration.
 
-- **The cover** (`Masthead`). Key screens open on a dark, faintly grained cover: the case, a round, the results, the landing page. Its title is set in Source Serif, like the label on a binder. The first card on the page can lift onto the cover's lower edge, like a page pulled half out.
+- **The cover** (`Masthead`). Key screens open on a dark cover of woven binder cloth, with a stitched edge (a 1.5px dashed line at 20% white, 10px in): the case, a round, the results, the landing page. Binder tabs hang over the stitching. Its title is set in Source Serif, like the label on a binder. The first card on the page can lift onto the cover's lower edge, like a page pulled half out.
 - **Binder tabs** (`Tabs`). Evidence, Timeline and Rehearse hang from the bottom of the cover as dividers; the chosen tab is the white page itself.
 - **The calendar leaf** (`Stub`). The hearing day as a tear-off calendar leaf, on the case's cover, in every case row and on the printed pack. It's the date that everything else counts down to.
 - **The hearing room** (`HearingRoom`). The room seen from your seat, drawn in ink: the adjudicator at a raised desk, the landlord's rep at a side table, and you in blue from behind at your own table. Same-size drawings stacked in one 2:1 box (`public/art/room/`), with the names as tent-card placards in HTML over them: solid ink, outlined, solid blue. Whoever is speaking keeps full colour and their speaking face under a pool of light, with voice bars over their placard while a voice plays; the others dim. It is one image named by who is speaking, and a polite live region says each change. 358 by 179 on a phone's cover, up to 560 by 280 on a laptop's right page.
@@ -118,7 +118,7 @@ Three faces, each with one job. All are open-licensed and self-hosted from npm (
 - Never put a bar down one side of a box. To set something apart, use a full edge, a tinted ground or a nameplate.
 - Depth is physical and short. A sheet rests on the page with `shadow-paper`, a 1px edge and a tight shadow. Small objects on a sheet (documents, the calendar leaf, the action tiles) carry `shadow-lift`. Keys (primary buttons, the mic) carry `shadow-control`: a light top edge and a short shadow. Only what floats casts a longer shadow: `shadow-dock` for the dock and the action bar, `shadow-sheet` for sheets, `shadow-pop` for dialogs. Never a large soft glow.
 - Pinned bars are frosted: the paper color at 90% with a blur behind, so the page slides visibly underneath.
-- The cover carries a faint grain, like book cloth. It is the only texture in the system.
+- The cover is binder cloth (`/art/textures/cloth.webp`, a 128px tile over `cover`) with its stitched edge. It is the only texture in the system.
 
 ## Motion
 
@@ -132,7 +132,7 @@ Three faces, each with one job. All are open-licensed and self-hosted from npm (
 | `ease-in-out` | cubic-bezier(0.77, 0, 0.175, 1) | Things moving while already on screen. |
 | `ease-sheet` | cubic-bezier(0.32, 0.72, 0, 1) | Sheets sliding up. |
 
-- Motion answers a tap or shows a change of state. Nothing moves on page load, and nothing moves to decorate. The one exception is the landing's How it works: as its four objects scroll into view they come alive once, each with its own motion from the product (the calendar leaf turns down onto the hearing day, the mic ring breathes as it does while listening, the meter fills cell by cell), then rest.
+- Motion answers a tap or shows a change of state. Nothing moves on page load, and nothing moves to decorate. The landing's How it works is drawn, not animated: each step is a divider in the binder, its number on a tab, with a spot drawing of its own (the notice, your evidence, the mic, the four checks over a ruler). No step shows a score number, since a number alone reads as a grade. The lines we hold each have a drawing under a heavy rule, and the closing cover shows the people it's for, overlapping, with you among them in blue.
 - The one authored moment: when the person says a date, a highlighter stroke draws across it left to right; when they say an exhibit number, its sticker presses on, landing from a little larger. Play each once, the moment it is heard.
 - Press feedback is `scale(0.97)`. Never animate from `scale(0)`. Never use `transition: all`.
 - Exits are quicker than entrances: a sheet takes 320ms to arrive and 240ms to leave.

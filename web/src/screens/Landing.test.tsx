@@ -105,6 +105,31 @@ it("shows the lines we hold, how it works, and where to find free legal help", (
   expect(within(help).getAllByRole("link")).toHaveLength(3);
 });
 
+it("draws each step and each line, with no score number standing alone in How it works", () => {
+  renderLanding();
+  const steps = within(screen.getByRole("heading", { name: "How it works" }).closest("section")!).getAllByRole("listitem");
+  expect(steps.map((li) => li.querySelector("img")?.getAttribute("src"))).toEqual([
+    "/art/spots/notice.svg",
+    "/art/spots/evidence.svg",
+    "/art/spots/rehearse.svg",
+    "/art/spots/clarity.svg",
+  ]);
+  // A score on its own reads like a grade: the only bare numbers are the tabs, 1 to 4
+  const bare = steps.flatMap((li) => [...li.querySelectorAll("*")].filter((el) => /^\s*\d+\s*$/.test(el.textContent ?? "")));
+  expect(bare.map((el) => [el.className, el.textContent])).toEqual([1, 2, 3, 4].map((n) => ["landing-step__tab", String(n)]));
+  expect(steps[3]!.querySelector("p")?.textContent).not.toMatch(/\d/);
+  const lines = screen.getByRole("heading", { name: "The lines we hold" }).closest("section")!;
+  expect([...lines.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual([
+    "/art/spots/help.svg",
+    "/art/spots/ruler.svg",
+    "/art/spots/private.svg",
+  ]);
+  // Drawings and the crowd are decorative: the words beside them say the same
+  for (const img of document.querySelectorAll("img")) expect(img.getAttribute("alt")).toBe("");
+  expect(document.querySelector(".crowd")?.getAttribute("aria-hidden")).toBe("true");
+  expect(document.querySelectorAll(".crowd img")).toHaveLength(7);
+});
+
 it("sends Start my own to My cases", async () => {
   renderLanding();
   await userEvent.click(screen.getByRole("link", { name: "Start my own" }));

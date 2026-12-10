@@ -274,8 +274,8 @@
   background: var(--cover);
 }
 
+/* The round's own timecode margin, so the hairline sits in the gap, not on the words */
 .specimen__device .sb-turn {
-  grid-template-columns: 2.75rem minmax(0, 1fr);
   padding-right: var(--space-3);
 }
 
@@ -299,33 +299,53 @@
   letter-spacing: -0.015em;
 }
 
-/* How it works: four steps, each with a small object from the product */
+/* How it works: four steps, each a divider in the binder: a tab with its number, then a drawing */
 .landing-steps {
   display: grid;
-  gap: var(--space-6);
+  gap: 30px;
   margin: 0;
-  padding: 0;
+  padding: 22px 0 0;
   list-style: none;
 }
 
-.landing-steps li {
+.landing-step {
+  position: relative;
   display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
+  grid-template-columns: 120px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+  padding: var(--space-4) 18px var(--space-5);
+  border-radius: 4px 10px 10px 10px;
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
 }
 
-.landing-steps__art {
-  display: grid;
-  place-items: center;
-  height: 5rem;
-  border-radius: var(--radius-card);
-  background: var(--shade);
+.landing-step__tab {
+  position: absolute;
+  top: -22px;
+  left: 0;
+  height: 22px;
+  padding: 0 14px;
+  border-radius: 8px 8px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -1px 0 rgba(22, 23, 27, 0.07), -1px 0 0 rgba(22, 23, 27, 0.07), 1px 0 0 rgba(22, 23, 27, 0.07);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 22px;
+  font-weight: 700;
 }
 
-.landing-steps h3,
-.landing-lines h3 {
-  margin: 0 0 var(--space-1);
+.landing-step__art {
+  grid-row: span 2;
+  width: 120px;
+  height: auto;
+}
+
+.landing-step h3,
+.landing-line h3 {
+  margin: 0;
   font-family: var(--font-serif);
   font-size: 1.375rem;
   line-height: 1.75rem;
@@ -333,85 +353,86 @@
   letter-spacing: -0.01em;
 }
 
-.landing-steps h3 span {
-  margin-right: 6px;
-  color: var(--ink-soft);
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  font-weight: 500;
+.landing-step h3 {
+  align-self: end;
 }
 
-.landing-steps p,
-.landing-lines p {
+.landing-step p,
+.landing-line p {
+  align-self: start;
   margin: 0;
   color: var(--ink-soft);
 }
 
-.landing-steps__docs {
-  position: relative;
-  width: 3.5rem;
-  height: 3.875rem;
-}
-
-.landing-steps__docs .sb-doc {
-  position: absolute;
-}
-
-.landing-steps__docs .sb-doc:first-child {
-  left: -6px;
-  top: 4px;
-  transform: rotate(-8deg);
-}
-
-.landing-steps__docs .sb-doc:last-child {
-  left: 14px;
-  top: 0;
-  transform: rotate(5deg);
-}
-
-.landing-steps__mic {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--you);
-  color: var(--on-you);
-  box-shadow: var(--shadow-control), 0 0 0 5px var(--you-tint);
-}
-
-.landing-steps__score {
-  display: grid;
-  justify-items: center;
-  font-size: var(--text-title-1);
-  line-height: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-
-.landing-steps__score .sb-meter {
-  width: 52px;
-  margin-top: 6px;
-  gap: 3px;
-}
-
-/* At this size rounded cells read as dots: keep them square */
-.landing-steps__score .sb-meter__cell,
-.landing-steps__score .sb-meter__fill {
-  border-radius: 1px;
-}
-
+/* The lines we hold: each under a heavy rule, with its drawing */
 .landing-lines {
   display: grid;
-  gap: var(--space-5);
+  gap: 22px;
 }
 
-/* The second cover: the founding line */
+.landing-line {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: var(--space-1) 14px;
+  align-items: start;
+  padding-top: 14px;
+  box-shadow: inset 0 2px 0 var(--ink);
+}
+
+.landing-line__art {
+  grid-row: span 2;
+  width: 96px;
+  height: auto;
+}
+
+.landing-line h3 {
+  font-size: 1.3125rem;
+}
+
+/* The second cover: the people it's for, and the founding line, centred */
 .ring {
   display: grid;
+  justify-items: center;
   gap: var(--space-5);
   padding: var(--space-7) max(var(--space-4), env(safe-area-inset-right)) var(--space-7) max(var(--space-4), env(safe-area-inset-left));
+  text-align: center;
+}
+
+.ring .sb-btn--full {
+  width: auto;
+}
+
+/* Seven people practising, overlapping like a crowd, and you among them in blue */
+.crowd {
+  display: flex;
+  justify-content: center;
+  justify-self: stretch;
+  width: 100%;
+}
+
+/* Each face grows to 72px and shrinks to fit a narrow phone; a width of 0 keeps the row from
+   insisting on its full width */
+.crowd__face {
+  flex: 0 1 72px;
+  min-width: 0;
+  width: 0;
+  height: auto;
+  aspect-ratio: 1;
+  margin-left: -12px;
+  border-radius: 50%;
+  background: var(--cover-raise);
+  box-shadow: 0 0 0 3px var(--cover);
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+.crowd__face:first-child {
+  margin-left: 0;
+}
+
+.crowd__face--you {
+  background: var(--you-tint);
 }
 
 .ring__line {
@@ -429,43 +450,6 @@
   display: block;
   margin-top: var(--space-3);
   color: var(--cover-soft);
-}
-
-/* The four objects come alive once, as How it works scrolls into view: the leaf turns down onto the
-   hearing day, the mic ring breathes as it does while listening, and the meter fills cell by cell.
-   With reduced motion they simply rest. */
-@media (prefers-reduced-motion: no-preference) {
-  .landing-steps--play .landing-steps__art--leaf .sb-stub {
-    transform-origin: 50% 0;
-    animation: sb-leaf-turn 640ms var(--ease-out) 150ms both;
-  }
-
-  .landing-steps--play .landing-steps__mic {
-    animation: sb-mic-ring 2400ms var(--ease-in-out) 350ms 2 both;
-  }
-
-  .landing-steps--play .landing-steps__score .sb-meter__fill {
-    transform-origin: left center;
-    animation: sb-fill 420ms var(--ease-out) both;
-  }
-
-  .landing-steps--play .landing-steps__score .sb-meter__cell:nth-child(1) .sb-meter__fill { animation-delay: 500ms; }
-  .landing-steps--play .landing-steps__score .sb-meter__cell:nth-child(2) .sb-meter__fill { animation-delay: 600ms; }
-  .landing-steps--play .landing-steps__score .sb-meter__cell:nth-child(3) .sb-meter__fill { animation-delay: 700ms; }
-  .landing-steps--play .landing-steps__score .sb-meter__cell:nth-child(4) .sb-meter__fill { animation-delay: 800ms; }
-}
-
-@keyframes sb-leaf-turn {
-  from {
-    opacity: 0;
-    transform: perspective(16rem) rotateX(-80deg);
-  }
-}
-
-@keyframes sb-mic-ring {
-  50% {
-    box-shadow: var(--shadow-control), 0 0 0 11px var(--you-tint);
-  }
 }
 
 /* Tablet: the cover spans the window over a wider column, two steps to a row, and the buttons
@@ -503,42 +487,34 @@
     gap: var(--space-3);
   }
 
-  .hero__ctas .sb-btn--full,
-  .ring .sb-btn--full {
+  .hero__ctas .sb-btn--full {
     width: auto;
   }
 
+  /* Two dividers a row, the drawing on top */
   .landing-steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-5);
+    gap: 46px var(--space-5);
   }
 
-  .landing-steps li {
-    grid-template-columns: none;
+  .landing-step {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    align-items: start;
     align-content: start;
-    gap: var(--space-3);
-    padding: var(--space-4) var(--space-4) var(--space-5);
-    border-radius: var(--radius-mark);
-    background: var(--paper);
-    box-shadow: var(--shadow-paper);
+    padding: 18px var(--space-5) var(--space-5);
   }
 
-  .landing-steps__art {
-    height: 8rem;
-    padding-left: var(--space-3);
-    place-items: center start;
-    border-radius: 0;
-    background: none;
-    box-shadow: inset 0 -1px 0 var(--rule);
+  .landing-step__art {
+    grid-row: auto;
+    width: 100%;
+    max-width: 220px;
+    margin: var(--space-1) 0 10px;
   }
 
-  .landing-steps__art > * {
-    transform: scale(1.25);
-    transform-origin: left center;
-  }
-
-  .ring .sb-btn--full {
-    justify-self: start;
+  .landing-step h3 {
+    font-size: 1.5rem;
+    line-height: 1.875rem;
   }
 }
 
@@ -621,19 +597,25 @@
     gap: var(--space-6);
   }
 
-  .landing-lines > div {
-    padding-top: var(--space-4);
-    box-shadow: inset 0 3px 0 var(--ink);
+  .landing-line {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+
+  .landing-line__art {
+    width: 110px;
+  }
+
+  .landing-line h3 {
+    font-size: 1.4375rem;
   }
 
   .ring {
-    justify-items: center;
     padding-block: var(--space-8);
-    text-align: center;
   }
 
-  .ring .sb-btn--full {
-    justify-self: center;
+  .crowd__face {
+    flex-basis: 104px;
+    margin-left: -18px;
   }
 
   .ring__line {
