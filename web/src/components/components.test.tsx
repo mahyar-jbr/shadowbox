@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router";
 import { Upload } from "lucide-react";
 import { FOOTER_NOTE } from "../copy";
 import { Button } from "./Button";
+import { ExhibitItem } from "./casebits";
 import { Checkbox, Choice, TextField } from "./fields";
 import { ActionBar, AppBar, Footer, Masthead, TabPanel, Tabs } from "./frame";
 import { EmptyState, Notice, StatusChip } from "./notices";
@@ -237,4 +238,40 @@ it("counts the answer time over the limit without stopping anyone, and names the
   expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("0:12 over the 1:00 limit");
   expect(screen.getByRole("button", { name: "Stop and send your answer" }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByText("Listening. Tap again when you're done.")).toBeTruthy();
+});
+
+it("shows a file on its way as the state it's in: faded while uploading, under the highlighter while read, grey when it failed", () => {
+  const { container, rerender } = render(
+    <ul>
+      <ExhibitItem kind="photo" title="thermostat.jpg" status={{ tone: "working", text: "Uploading…" }} state="uploading" />
+    </ul>,
+  );
+  const item = () => container.querySelector("li")!;
+  expect(item().className).toContain("sb-file--uploading");
+  rerender(
+    <ul>
+      <ExhibitItem kind="photo" title="thermostat.jpg" status={{ tone: "working", text: "Reading…" }} state="reading" />
+    </ul>,
+  );
+  expect(item().className).toContain("sb-file--reading");
+  rerender(
+    <ul>
+      <ExhibitItem
+        kind="pdf"
+        title="Hydro bill"
+        status={{ tone: "alert", text: "Couldn't read" }}
+        state="failed"
+        failed={{ text: "Couldn't be read", action: <button type="button">Try again</button> }}
+      />
+    </ul>,
+  );
+  expect(item().className).toContain("sb-file--failed");
+  expect(item().textContent).toContain("Couldn't be read");
+  // A file waiting to be read isn't grey: it hasn't failed
+  rerender(
+    <ul>
+      <ExhibitItem kind="pdf" title="Hydro bill" status={{ tone: "neutral", text: "Uploaded" }} failed={{ text: "Not read yet", action: null }} />
+    </ul>,
+  );
+  expect(item().className).not.toMatch(/sb-file--(failed|reading|uploading)/);
 });

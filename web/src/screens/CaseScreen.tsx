@@ -186,12 +186,11 @@ export function CaseScreen(props: { tab?: CaseTab }) {
  */
 function TimelinePage(props: { c: CaseRes }) {
   const events = byDay(props.c.timeline);
+  const reading = props.c.exhibits.some((x) => x.status === "uploaded");
   return (
     <section className="evidence-spread__page" aria-labelledby="evidence-timeline-title">
       <h2 id="evidence-timeline-title">Your timeline</h2>
-      {events.length === 0 ? (
-        <p className="evidence-spread__empty">Your timeline fills in as your files are read.</p>
-      ) : (
+      {events.length > 0 && (
         <>
           {events.some((e) => e.approved) && <CalendarRibbon events={events} hearingDate={props.c.hearingDate} />}
           <ol className="sb-events">
@@ -207,6 +206,13 @@ function TimelinePage(props: { c: CaseRes }) {
             ))}
           </ol>
         </>
+      )}
+      {/* While files are still being read, or before any are, the drawing says what's coming */}
+      {(events.length === 0 || reading) && (
+        <div className="evidence-spread__fills">
+          <img src="/art/empty/timeline.svg" alt="" width={320} height={200} decoding="async" />
+          <p className="evidence-spread__empty">Your timeline fills in as your files are read.</p>
+        </div>
       )}
     </section>
   );

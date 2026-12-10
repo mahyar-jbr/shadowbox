@@ -186,13 +186,15 @@ export function ExhibitItem(props: {
   /** The document's date, or other details, after its kind. */
   meta?: ReactNode;
   status: { tone: "neutral" | "working" | "done" | "alert"; text: string };
-  /** For a failed file: why, and the button that fixes it. */
+  /** For a file that needs a hand: why, and the button that fixes it. */
   failed?: { text: string; action: ReactNode };
+  /** How the file looks while it's on its way: faded with its bar, under the highlighter, or grey. */
+  state?: "uploading" | "reading" | "failed";
   children?: ReactNode;
   fresh?: boolean;
 }) {
   return (
-    <li className={["sb-file", props.failed && "sb-file--failed", props.fresh && "sb-file--fresh"].filter(Boolean).join(" ")}>
+    <li className={["sb-file", props.state && `sb-file--${props.state}`, props.fresh && "sb-file--fresh"].filter(Boolean).join(" ")}>
       <DocSheet kind={props.kind} src={props.thumb} />
       {props.number !== undefined && <span className="exhibit-tab sb-file__sticker">Exhibit {props.number}</span>}
       <p className="sb-file__title">{props.title}</p>

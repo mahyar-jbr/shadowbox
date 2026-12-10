@@ -174,6 +174,7 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
         title={x.title}
         meta={meta}
         status={busy === "Reading" ? { tone: "working", text: "Reading…" } : x.status === "failed" ? { tone: "alert", text: "Couldn't read" } : { tone: "neutral", text: "Uploaded" }}
+        state={busy === "Reading" ? "reading" : x.status === "failed" ? "failed" : undefined}
         failed={
           isSample
             ? undefined
@@ -194,6 +195,7 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
         kind={docKind(it.name)}
         title={it.title ?? it.name}
         status={ITEM_STATUS[it.step]}
+        state={it.step === "failed" ? "failed" : it.step === "reading" ? "reading" : it.step === "done" ? undefined : "uploading"}
         fresh
         failed={it.step === "failed" ? { text: it.message ?? MESSAGES.server, action: tryAgain(() => enqueue([it.key]), it.name) } : undefined}
       >
@@ -227,7 +229,7 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
       )}
 
       {empty ? (
-        <EmptyState icon={<Upload className="sb-icon" />} title="No files yet" action={isSample ? undefined : addButton}>
+        <EmptyState art="/art/empty/files.svg" title="No files yet" action={isSample ? undefined : addButton}>
           <p>Photos, screenshots of texts, emails and PDFs. Up to 10 files for each case.</p>
         </EmptyState>
       ) : (
