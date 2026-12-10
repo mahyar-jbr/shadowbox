@@ -35,18 +35,23 @@ const TICKS = Array.from({ length: 51 }, (_, i) => i * 2).map((x) => {
   return <line key={x} x1={x} x2={x} y1={0} y2={major ? 18 : 9} className={major ? "sb-ruler__tick sb-ruler__tick--major" : "sb-ruler__tick"} />;
 });
 
+/** The reveal's stages, on one clock for the whole page: the caption, then the checks and the ruler, the number last. */
+export type RevealStage = "a" | "b" | "c" | "d";
+
 /**
  * A ruler from 0 to 100: an ink bar along it up to this round's score, a solid pointer over it,
- * and a hollow one where the last round landed. No grade and no color. When the score arrives,
- * the pointer and the bar travel from the last round's place (or 0) to this one.
+ * and a hollow one where the last round landed. No grade and no color. While the reveal plays, the
+ * ink travels from the last round's place (or 0), halfway at stage b and all the way at c.
  */
-function Ruler(props: { value: number; previous: number | null; round: number }) {
+function Ruler(props: { value: number; previous: number | null; round: number; stage?: RevealStage }) {
   const v = clamp(props.value, 100);
   const p = props.previous === null ? null : clamp(props.previous, 100);
+  const from = p ?? 0;
+  const shown = props.stage === "a" ? from : props.stage === "b" ? from + (v - from) / 2 : v;
   const label = `${v} out of 100${p !== null ? `, ${v >= p ? `up ${v - p}` : `down ${p - v}`} from round ${props.round - 1}` : ""}`;
   const at = (n: number) => ({ ["--sb-p" as string]: n }) as CSSProperties;
   return (
-    <div className="sb-ruler" role="img" aria-label={label} style={{ ["--sb-v" as string]: v, ["--sb-from" as string]: p ?? 0 } as CSSProperties}>
+    <div className="sb-ruler" role="img" aria-label={label} style={{ ["--sb-v" as string]: v, ["--sb-show" as string]: shown } as CSSProperties}>
       {p !== null && p !== v && (
         <>
           <span className="sb-ruler__ghost-label" style={at(p)}>{`Round ${props.round - 1}`}</span>
@@ -85,14 +90,14 @@ export function ClarityCard(props: {
   previous?: number | null;
   /** Round 1's Clarity, when this is a later round. */
   firstRound?: number | null;
-  /** Play the arrival once, when the round has just ended. */
-  reveal?: boolean;
+  /** While the reveal plays, where it has got to. The card is complete in the page throughout. */
+  stage?: RevealStage;
 }) {
   const { score, firstRound } = props;
   const ownId = useId();
   const titleId = props.titleId ?? ownId;
   return (
-    <section className={props.reveal ? "sb-clarity sb-clarity--reveal" : "sb-clarity"} aria-labelledby={titleId}>
+    <section className="sb-clarity" aria-labelledby={titleId}>
       <div className="sb-clarity__head">
         <h2 id={titleId} className="sb-clarity__title">
           Clarity
@@ -104,7 +109,7 @@ export function ClarityCard(props: {
         <span className="sb-clarity__of"> out of 100</span>
       </p>
       <p className="sb-clarity__caption">{score.caption}</p>
-      <Ruler value={score.clarity} previous={props.previous ?? null} round={props.round ?? 1} />
+      <Ruler value={score.clarity} previous={props.previous ?? null} round={props.round ?? 1} stage={props.stage} />
       {firstRound != null && (
         <p className="sb-clarity__trend">
           Round 1: {firstRound}. This round: {score.clarity}.
@@ -115,9 +120,9 @@ export function ClarityCard(props: {
 }
 
 /** The four checks behind the number, each out of 25 and drawn as five cells. */
-export function ClarityChecks(props: { score: ScoreRes; titleId?: string; reveal?: boolean }) {
+export function ClarityChecks(props: { score: ScoreRes; titleId?: string }) {
   return (
-    <ul className={props.reveal ? "sb-checks sb-checks--reveal" : "sb-checks"} aria-labelledby={props.titleId}>
+    <ul className="sb-checks" aria-labelledby={props.titleId}>
       {CHECKS.map((c, i) => (
         <li key={c.key} className="sb-crow">
           <div className="sb-crow__head">
@@ -136,7 +141,10 @@ export function ClarityChecks(props: { score: ScoreRes; titleId?: string; reveal
   );
 }
 
-/** The scorer's notes for next time, each quoting the person's own words. */
+/** The slips' slight turns, one each, so they read as paper laid down by hand. */
+const TURNS = ["-0.7deg", "0.6deg", "-0.4deg"];
+
+/** The scorer's notes for next time: the person's own words on taped slips, and what to change under each. */
 export function ClarityNotes(props: { score: ScoreRes; round?: number }) {
   const titleId = useId();
   if (props.score.highlights.length === 0) return null;
@@ -147,8 +155,8 @@ export function ClarityNotes(props: { score: ScoreRes; round?: number }) {
       </h2>
       {props.score.highlights.slice(0, 3).map((h, i) => (
         // Two notes can quote the same answer, so the position is the key.
-        <figure key={i} className="sb-quote">
-          <blockquote>
+        <figure key={i} className="sb-quote" style={{ ["--sb-t" as string]: TURNS[i] } as CSSProperties}>
+          <blockquote className="sb-slip">
             “<Marked text={h.quote} />”
           </blockquote>
           <figcaption>{h.note}</figcaption>

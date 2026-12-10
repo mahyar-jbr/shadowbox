@@ -22,10 +22,10 @@ const ROOM_SEAT: Record<Speaker, "adjudicator" | "other" | "you"> = { adjudicato
 /**
  * How the round feels, which the lit room shows in its light: your turn (a warm pool on your seat),
  * thinking (the adjudicator considers), writing (you type), late (over time, a late-afternoon light),
- * serious (an advice reply: plain light), hushed (paused: the lights go down) and care (the crisis
- * pause: almost dark, and still).
+ * serious (an advice reply: plain light), hushed (paused: the lights go down), care (the crisis
+ * pause: almost dark, and still) and rest (after a round: the room empty, the light low).
  */
-export type RoomMood = "yourturn" | "thinking" | "writing" | "late" | "serious" | "hushed" | "care";
+export type RoomMood = "yourturn" | "thinking" | "writing" | "late" | "serious" | "hushed" | "care" | "rest";
 
 /** Who is speaking, in words: the room's name and its live region both say it. */
 function whoSpeaks(on: Speaker | null, listening: boolean): string {
@@ -58,7 +58,8 @@ export function HearingRoom(props: {
 }) {
   const on = props.empty ? null : props.speaking;
   const said = whoSpeaks(on, props.listening);
-  const mood = props.lit && !props.empty ? props.mood : null;
+  // Before a round the room has no mood; after one it rests (Between rounds)
+  const mood = !props.lit ? null : props.empty ? (props.mood === "rest" ? "rest" : null) : props.mood;
   // Waiting and paused say so; the record and the dock say the rest
   const now = mood === "thinking" ? "Getting the reply…" : mood === "hushed" || mood === "care" ? "The round is paused." : said;
   const label = props.lit
