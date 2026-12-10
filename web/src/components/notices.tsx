@@ -133,8 +133,11 @@ export function OfflineLine() {
   );
 }
 
-/** One to three words saying what state something is in. Every tone but neutral has an icon. */
-export function StatusChip(props: { tone?: "neutral" | "working" | "done" | "alert" | "you"; children: ReactNode }) {
+/**
+ * One to three words saying what state something is in. Working, done and alert carry an icon;
+ * check is the highlighter's yellow, as on anything still to check, and you is what you added.
+ */
+export function StatusChip(props: { tone?: "neutral" | "working" | "done" | "alert" | "check" | "you"; children: ReactNode }) {
   const tone = props.tone ?? "neutral";
   return (
     <span className={`sb-chip sb-chip--${tone}`}>

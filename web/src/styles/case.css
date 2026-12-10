@@ -25,23 +25,51 @@
   background: var(--shade);
 }
 
-/* The Timeline tab */
+/* The Timeline tab. A phone reads down: the lead, the events, Add an event, then Looks right. On a
+   laptop the same parts lie on two pages (timeline__page). */
 
-.timeline {
+.timeline,
+.timeline__page {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.timeline > h2,
+.timeline > p,
+.timeline__page > h2,
+.timeline__page > p {
+  margin: 0;
+}
+
+.timeline > .sb-ribbon,
+.timeline > .sb-timeline {
+  margin-top: var(--space-4);
+}
+
+.timeline > .sb-timeline {
+  margin-bottom: var(--space-3);
+}
+
+.timeline .sb-timeline,
+.timeline .sb-notice,
+.timeline__page .sb-timeline,
+.timeline__page .sb-notice,
+.timeline__check {
+  width: 100%;
+}
+
+.timeline__check {
   display: grid;
   justify-items: start;
   gap: var(--space-3);
 }
 
-.timeline > h2,
-.timeline > p {
+.timeline__hint {
   margin: 0;
-}
-
-.timeline .sb-timeline,
-.timeline .sb-notice,
-.timeline .sb-actionbar {
-  width: 100%;
+  color: var(--ink-soft);
+  font-size: var(--text-label);
 }
 
 .timeline__done {
@@ -49,7 +77,7 @@
 }
 
 .timeline__status {
-  margin: var(--space-3) 0 0;
+  margin: 0;
 }
 
 .event-form {
@@ -58,10 +86,10 @@
   gap: var(--space-4);
 }
 
+/* Save over Cancel on a phone, side by side in the laptop's dialog */
 .event-form__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  display: grid;
+  gap: 10px;
 }
 
 .event-form__confirm {
@@ -73,6 +101,22 @@
 .event-form__confirm p {
   margin: 0;
   font-weight: var(--weight-strong);
+}
+
+.event-form__confirm .event-form__actions {
+  width: 100%;
+}
+
+/* Delete this event: red, as it can't be undone, and quiet, as it asks first */
+.event-form__delete {
+  color: var(--alert);
+  text-decoration: none;
+}
+
+@media (min-width: 960px) {
+  .event-form__actions {
+    grid-template-columns: repeat(2, max-content);
+  }
 }
 
 /* Sign in: the drawing and why on the left page, the form on the right (binder-spread) */
@@ -242,11 +286,19 @@
   accent-color: var(--ink);
 }
 
-/* The Rehearse tab: the round brief, the rounds so far and the hearing pack */
+/* The Rehearse tab: the hearing room over the round brief, then the rounds so far and the hearing
+   pack card. On a laptop the two halves are the binder's two pages (case-spread). */
 
 .practice {
   display: grid;
   gap: var(--space-6);
+}
+
+.practice__page {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  min-width: 0;
 }
 
 .practice section {
@@ -258,6 +310,137 @@
 .practice h2,
 .practice p {
   margin: 0;
+}
+
+.practice__room {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.practice__room--empty {
+  opacity: 0.85;
+}
+
+/* Before the timeline is checked: the lock, the reason and the way there, on the desk's shade */
+.practice--locked {
+  gap: var(--space-5);
+}
+
+.practice__locked {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: 14px;
+  background: var(--shade);
+}
+
+.practice__locked > .sb-icon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+/* The rounds so far: Round 1: Clarity 62. See the score */
+.practice__rounds {
+  gap: var(--space-2);
+}
+
+.round-list {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.round-list__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  padding: var(--space-2) 0;
+  border-top: var(--border-hair) solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+
+.round-list__n {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-fine);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.round-list__score {
+  color: var(--ink-soft);
+  font-size: var(--text-label);
+}
+
+.round-list__score b {
+  color: var(--ink);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.round-list__item a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
+}
+
+.round-list__none {
+  color: var(--ink-soft);
+  font-size: var(--text-label);
+}
+
+/* The hearing pack: its drawing beside what it is and the way to it */
+.practice .pack-card {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
+}
+
+.pack-card img {
+  display: block;
+  width: 96px;
+  height: auto;
+}
+
+.pack-card__body {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.practice .pack-card h2 {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+
+.practice .pack-card p {
+  color: var(--ink-soft);
+  font-size: var(--text-label);
+  line-height: 1.4;
+}
+
+.pack-card a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  margin-bottom: calc(var(--space-2) * -1);
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
 }
 
 .sb-brief__more summary {
@@ -290,49 +473,75 @@
   }
 }
 
-/* Laptop: the case uses the width. Evidence lies out as documents in a grid, each its own sheet;
-   the timeline has the exhibits beside it, to check each exhibit number against its file; and the
-   Rehearse tab puts the brief beside the rounds so far and the hearing pack. */
+/* The rings of the case spread show only where the binder lies open */
+.case-spread__rings {
+  display: none;
+}
+
+/* Laptop: the case uses the width. Each tab opens the binder on the desk's shade: two pages with
+   the rings between them. Evidence and Timeline share it evenly; Rehearse gives the room's page five
+   parts to seven. A tab with one page's worth (Rehearse before the timeline is checked) stays one
+   page. */
 @media (min-width: 960px) {
   /* The hearing day's stub sits at the column's right edge, over the pages it belongs to. */
   .case .sb-casehead {
     max-width: none;
   }
 
-  /* The evidence tab opens the binder: your exhibits on the left page, three to a row, and your
-     timeline on the right, with the rings between them, on the shade of the desk. */
-  .case > .sb-tabpanel:has(> .evidence-spread) {
+  .case > .sb-tabpanel:has(> .case-spread) {
     padding-top: 0;
     padding-bottom: var(--space-7);
     background: var(--shade);
   }
 
-  .evidence-spread {
+  .case-spread {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0;
   }
 
-  .evidence-spread__page {
+  .case-spread--5-7 {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .case-spread__page {
     min-width: 0;
-    padding: var(--space-6) var(--space-6) var(--space-7);
+    padding: 36px 40px 40px;
     background: var(--paper);
   }
 
-  .evidence-spread__page:first-of-type {
-    border-radius: 0 0 0 8px;
+  .case-spread > .case-spread__page:first-child {
+    border-radius: 0 0 0 10px;
     box-shadow: inset -10px 0 18px -14px rgba(22, 23, 27, 0.25);
   }
 
-  .evidence-spread__page + .evidence-spread__page {
-    border-radius: 0 0 8px 0;
+  .case-spread__page + .case-spread__page {
+    border-radius: 0 0 10px 0;
     box-shadow: inset 10px 0 18px -14px rgba(22, 23, 27, 0.25);
   }
 
-  .evidence-spread__page > h2 {
-    margin: 0 0 var(--space-5);
+  .case-spread__page > h2 {
     font-family: var(--font-serif);
     font-size: var(--text-title-2);
+  }
+
+  .case-spread__rings {
+    display: flex;
+    top: 30px;
+    bottom: auto;
+    left: calc(50% - 14px);
+    width: 28px;
+    height: min(420px, calc(100% - 60px));
+  }
+
+  .case-spread--5-7 > .case-spread__rings {
+    left: calc(100% * 5 / 12 - 14px);
+  }
+
+  /* Evidence: your exhibits on the left page, three to a row; your timeline on the right */
+  .evidence-spread .case-spread__page > h2 {
+    margin: 0 0 var(--space-5);
   }
 
   .evidence-spread__fills {
@@ -362,45 +571,30 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .case-timeline {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    align-items: start;
-    gap: var(--space-7);
+  /* Timeline: the lead, the ribbon and Looks right on the left page; the events on the right */
+  .timeline__page {
+    gap: 18px;
   }
 
-  .case-timeline__exhibits {
-    position: sticky;
-    top: var(--space-5);
-    display: grid;
-    gap: var(--space-3);
+  .timeline__page > .sb-timeline {
+    margin-bottom: var(--space-2);
   }
 
-  .case-timeline__exhibits h2 {
-    margin: 0;
-    font-family: var(--font-serif);
-    font-size: var(--text-title-3);
-    font-weight: var(--weight-title);
+  .timeline__page .sb-event {
+    --sb-event-bleed: 18px;
   }
 
-  .practice {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    align-items: start;
-    column-gap: var(--space-7);
+  /* Rehearse: the room and the brief on the left page; the rounds and the pack on the right */
+  .practice.case-spread {
+    gap: 0;
   }
 
-  .practice > * {
-    grid-column: 2;
+  .practice__page {
+    gap: var(--space-5);
   }
 
-  .practice > .practice__status {
-    grid-column: 1 / -1;
-  }
-
-  .practice > .sb-brief,
-  .practice > section:first-of-type:not([aria-labelledby="pack-title"]) {
-    grid-column: 1;
-    grid-row: span 3;
+  .practice--locked {
+    max-width: 40rem;
   }
 }
 
