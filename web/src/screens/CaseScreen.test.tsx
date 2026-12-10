@@ -86,9 +86,8 @@ it("saves the timeline with Looks right, then opens Rehearse and offers practice
   expect(screen.queryByText("To check")).toBeNull();
   expect(screen.queryByRole("button", { name: "Looks right" })).toBeNull();
   await userEvent.click(screen.getByRole("tab", { name: "Rehearse" }));
-  expect(await screen.findByRole("button", { name: "Start round 1" })).toBeTruthy();
-  await userEvent.click(screen.getByRole("button", { name: "Type my answers instead" }));
-  expect(await screen.findByText("Rehearsal")).toBeTruthy();
+  const start = await screen.findByRole("link", { name: "Start a new round" });
+  expect(start.getAttribute("href")).toBe(`/cases/${sampleId}/before`); // Before you start, every round
 });
 
 it("edits an event in a sheet, which then needs checking again", async () => {
@@ -188,7 +187,7 @@ it("keeps Rehearse to the way to the timeline until the timeline is checked", as
   renderCase(`/cases/${sampleId}/practice`);
   expect(await screen.findByText("Check your timeline first, then you can practise.")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Go to your timeline" }).getAttribute("href")).toBe(`/cases/${sampleId}/timeline`);
-  expect(screen.queryByRole("button", { name: /^Start round/ })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Start a new round" })).toBeNull();
   expect(screen.queryByRole("link", { name: "See your hearing pack" })).toBeNull();
 });
 
@@ -204,7 +203,7 @@ it("lists each round with its Clarity and the way to its score, beside the heari
   expect(within(rounds).getByRole("listitem").textContent).toBe(`Round 1:Clarity ${clarity}.See the score`);
   const link = within(rounds).getByRole("link", { name: `Round 1: Clarity ${clarity}. See the score` });
   expect(link.getAttribute("href")).toBe(`/cases/${sampleId}/rounds/${round.roundId}`);
-  expect(screen.getByRole("button", { name: "Start round 2" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Start a new round" })).toBeTruthy();
   const pack = screen.getByRole("region", { name: "Hearing pack" });
   expect(within(pack).getByRole("link", { name: "See your hearing pack" }).getAttribute("href")).toBe(`/cases/${sampleId}/pack`);
 });

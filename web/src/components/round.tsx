@@ -34,40 +34,100 @@ function whoSpeaks(on: Speaker | null, listening: boolean): string {
  * full colour under a pool of light and shows their speaking face; the others dim. Voice bars
  * rise over the speaker's placard and move only while a voice plays. The room is one image named
  * by who is speaking, and a polite live region says each change in words.
+ *
+ * `lit` sets it in morning light: a painted room behind the drawings, with light through the
+ * window. `empty`, before a round, shows the desks without their people and only your seat ready.
  */
-export function HearingRoom(props: { speaking: Speaker | null; listening: boolean; voice?: boolean }) {
-  const on = props.speaking;
+export function HearingRoom(props: { speaking: Speaker | null; listening: boolean; voice?: boolean; lit?: boolean; empty?: boolean }) {
+  const on = props.empty ? null : props.speaking;
   const said = whoSpeaks(on, props.listening);
+  const label = props.lit
+    ? `The hearing room in morning light. ${props.empty ? "The seats are still empty." : said}`.trim()
+    : said
+      ? `The hearing room. ${said}`
+      : "The hearing room.";
   return (
-    <div className="sb-room" data-speaking={on ? ROOM_SEAT[on] : "none"} data-voice={props.voice ? "on" : "off"}>
-      <div className="sb-room__art" role="img" aria-label={said ? `The hearing room. ${said}` : "The hearing room."}>
-        <img src="/art/room/room.svg" alt="" decoding="async" />
-        <span className="sb-room__light" />
-        <img className="sb-room__seat sb-room__seat--other" src="/art/room/seat-rep-listening.svg" alt="" decoding="async" />
-        <img className="sb-room__seat sb-room__seat--other sb-room__face--speaking" src="/art/room/seat-rep-speaking.svg" alt="" decoding="async" />
-        <img className="sb-room__seat sb-room__seat--adjudicator" src="/art/room/seat-adjudicator-listening.svg" alt="" decoding="async" />
-        <img
-          className="sb-room__seat sb-room__seat--adjudicator sb-room__face--speaking"
-          src="/art/room/seat-adjudicator-speaking.svg"
-          alt=""
-          decoding="async"
-        />
-        <img className="sb-room__seat sb-room__seat--you" src="/art/room/seat-you.svg" alt="" decoding="async" />
-        {SEATS.map((k) => (
-          <span key={k} className={`sb-room__placard sb-room__placard--${ROOM_SEAT[k]}`}>
-            {SEAT_NAMES[k]}
-          </span>
-        ))}
-        <span className="sb-room__voice">
-          <span />
-          <span />
-          <span />
-          <span />
-        </span>
+    <div
+      className={props.lit ? "sb-room sb-room--lit" : "sb-room"}
+      data-speaking={on ? ROOM_SEAT[on] : "none"}
+      data-voice={props.voice && !props.empty ? "on" : "off"}
+      data-phase={props.empty ? "empty" : undefined}
+    >
+      <div className="sb-room__art" role="img" aria-label={label}>
+        {props.lit ? (
+          <img
+            className="sb-room__back"
+            src="/art/room/room-lit-1200.webp"
+            srcSet="/art/room/room-lit-1200.webp 1200w, /art/room/room-lit-2400.webp 2400w"
+            sizes="(min-width: 960px) 600px, 100vw"
+            alt=""
+            decoding="async"
+          />
+        ) : (
+          <img src="/art/room/room.svg" alt="" decoding="async" />
+        )}
+        <div className="sb-room__stage">
+          <span className="sb-room__light" />
+          {props.empty ? (
+            <>
+              <img className="sb-room__seat sb-room__seat--empty" src="/art/room/seat-rep-empty.svg" alt="" decoding="async" />
+              <img className="sb-room__seat sb-room__seat--empty" src="/art/room/seat-adjudicator-empty.svg" alt="" decoding="async" />
+            </>
+          ) : (
+            <>
+              <img className="sb-room__seat sb-room__seat--other" src="/art/room/seat-rep-listening.svg" alt="" decoding="async" />
+              <img
+                className="sb-room__seat sb-room__seat--other sb-room__face--speaking"
+                src="/art/room/seat-rep-speaking.svg"
+                alt=""
+                decoding="async"
+              />
+              <img className="sb-room__seat sb-room__seat--adjudicator" src="/art/room/seat-adjudicator-listening.svg" alt="" decoding="async" />
+              <img
+                className="sb-room__seat sb-room__seat--adjudicator sb-room__face--speaking"
+                src="/art/room/seat-adjudicator-speaking.svg"
+                alt=""
+                decoding="async"
+              />
+            </>
+          )}
+          <img className="sb-room__seat sb-room__seat--you" src="/art/room/seat-you.svg" alt="" decoding="async" />
+          {SEATS.filter((k) => !props.empty || k === "user").map((k) => (
+            <span key={k} className={`sb-room__placard sb-room__placard--${ROOM_SEAT[k]}`}>
+              {SEAT_NAMES[k]}
+            </span>
+          ))}
+          {!props.empty && (
+            <span className="sb-room__voice">
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
+          )}
+        </div>
+        {props.lit && (
+          <>
+            <svg className="sb-room__beams" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="sb-room-beam" x1="1" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#ffd9a0" stopOpacity=".9" />
+                  <stop offset=".55" stopColor="#ffcf8a" stopOpacity=".35" />
+                  <stop offset="1" stopColor="#ffcf8a" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <polygon points="900,90 980,90 560,600 380,600" fill="url(#sb-room-beam)" />
+              <polygon points="1000,90 1060,90 760,600 640,600" fill="url(#sb-room-beam)" opacity=".8" />
+            </svg>
+            <span className="sb-room__vignette" />
+          </>
+        )}
       </div>
-      <p className="sb-visually-hidden" aria-live="polite">
-        {said}
-      </p>
+      {!props.empty && (
+        <p className="sb-visually-hidden" aria-live="polite">
+          {said}
+        </p>
+      )}
     </div>
   );
 }
@@ -75,9 +135,10 @@ export function HearingRoom(props: { speaking: Speaker | null; listening: boolea
 /**
  * The parts of the hearing, in order: done ones ticked, the current one filled. On a phone's
  * cover they are chips (the current part and what comes next); on a laptop, a list beside the
- * room. Screen readers get the part and what's next in one sentence, then the list.
+ * room. Screen readers get the part and what's next in one sentence, then the list. `before`, on
+ * Before you start, marks the first part without saying it's under way.
  */
-export function PhaseTrack(props: { phase: Phase }) {
+export function PhaseTrack(props: { phase: Phase; before?: boolean }) {
   const index = Math.max(
     0,
     PHASES.findIndex((p) => p.id === props.phase),
@@ -86,7 +147,10 @@ export function PhaseTrack(props: { phase: Phase }) {
   const next = PHASES[index + 1];
   return (
     <nav className="sb-phases" aria-label="Parts of the hearing">
-      <p className="sb-visually-hidden">{`Part ${index + 1} of ${PHASES.length}: ${current.label}. ${next ? `Next: ${next.label}.` : "Last part."}`}</p>
+      {/* Before the round no part is under way yet: the list says the order, the first one marked */}
+      {!props.before && (
+        <p className="sb-visually-hidden">{`Part ${index + 1} of ${PHASES.length}: ${current.label}. ${next ? `Next: ${next.label}.` : "Last part."}`}</p>
+      )}
       <p className="sb-phases__title" aria-hidden="true">
         Parts of the hearing
       </p>
@@ -94,7 +158,11 @@ export function PhaseTrack(props: { phase: Phase }) {
         {PHASES.map((p, i) => {
           const state = i < index ? "done" : i === index ? "current" : "next";
           return (
-            <li key={p.id} className={`sb-phases__part sb-phases__part--${state}`} aria-current={state === "current" ? "step" : undefined}>
+            <li
+              key={p.id}
+              className={`sb-phases__part sb-phases__part--${state}`}
+              aria-current={state === "current" && !props.before ? "step" : undefined}
+            >
               {state === "done" && <Check className="sb-icon" aria-hidden="true" />}
               {p.label}
               {state === "done" && <span className="sb-visually-hidden">, done</span>}

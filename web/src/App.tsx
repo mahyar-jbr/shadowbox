@@ -2,8 +2,10 @@
 import { Route, Routes } from "react-router";
 import { RequireAuth } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
+import { BeforeStart } from "./screens/BeforeStart";
 import { CaseScreen } from "./screens/CaseScreen";
 import { Landing } from "./screens/Landing";
+import { MicCheckScreen } from "./screens/MicCheckScreen";
 import { MyCases } from "./screens/MyCases";
 import { NewCase } from "./screens/NewCase";
 import { NotFound } from "./screens/NotFound";
@@ -41,6 +43,8 @@ export function App() {
         <Route path="cases/:id/evidence" element={<CaseScreen tab="evidence" />} />
         <Route path="cases/:id/timeline" element={<CaseScreen tab="timeline" />} />
         <Route path="cases/:id/practice" element={<CaseScreen tab="practice" />} />
+        <Route path="cases/:id/before" element={<BeforeStart />} />
+        <Route path="cases/:id/mic" element={<MicCheckScreen />} />
         <Route path="cases/:id/rehearse" element={<Rehearsal />} />
         <Route path="cases/:id/rounds/:roundId" element={<ScoreScreen />} />
         <Route path="cases/:id/pack" element={<Pack />} />

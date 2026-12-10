@@ -8,7 +8,6 @@ import { useCase } from "../api/useCase";
 import { Button, ButtonLink, IconButton } from "../components/Button";
 import { CalendarRibbon } from "../components/CalendarRibbon";
 import { CaseData } from "../components/CaseData";
-import { type AnswerMode, MicSetup, RoundBrief, savedMode } from "../components/BeforeRound";
 import { CaseHeader } from "../components/casebits";
 import { EvidencePanel } from "../components/EvidencePanel";
 import { AppBar, Masthead, TabPanel, Tabs } from "../components/frame";
@@ -17,8 +16,6 @@ import { Sheet } from "../components/overlays";
 import { Timeline } from "../components/Timeline";
 import { useWide } from "../components/useWide";
 import { byDay, mediumDay, todayInToronto } from "../lib/dates";
-import { markMove } from "../lib/nav";
-import { canSpeak, unlockSpeech } from "../voice/voice";
 
 export type CaseTab = "evidence" | "timeline" | "practice";
 
@@ -201,16 +198,15 @@ function TimelinePage(props: { c: CaseRes }) {
 }
 
 /**
- * The Rehearse tab. Once the timeline is checked: the hearing room over the round brief and Start
- * round N, then the rounds so far and the hearing pack card; on a laptop the binder lies open, the
- * room on the left page. Before that, one page: the empty room and the way to the timeline.
+ * The Rehearse tab. Once the timeline is checked: the hearing room and Start a new round, which
+ * opens Before you start, then the rounds so far and the hearing pack card; on a laptop the binder
+ * lies open, the room on the left page. Before that, one page: the empty room and the way to the
+ * timeline.
  */
 function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
   const { c, isSample } = props;
-  const navigate = useNavigate();
   const checked = (useLocation().state as { checked?: boolean } | null)?.checked === true;
   const statusRef = useRef<HTMLElement>(null);
-  const [micSetup, setMicSetup] = useState(false);
   const canPractice = c.timeline.some((e) => e.approved);
   const rounds = [...c.rounds].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
 
@@ -218,20 +214,6 @@ function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
   useEffect(() => {
     if (checked) statusRef.current?.focus();
   }, [checked]);
-
-  function go(mode: AnswerMode) {
-    setMicSetup(false);
-    markMove("forward");
-    navigate(`/cases/${c.id}/rehearse`, { state: { mode }, viewTransition: true });
-  }
-
-  /** iPhone reads replies aloud only after a tap, so the tap that starts the round unlocks it. */
-  function start() {
-    if (canSpeak()) unlockSpeech();
-    const mode = savedMode();
-    if (mode) go(mode);
-    else setMicSetup(true);
-  }
 
   const roundList = rounds.length > 0 && (
     <section className="practice__rounds" aria-labelledby="rounds-title">
@@ -283,7 +265,9 @@ function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
           </Notice>
         )}
         <img className="practice__room" src="/art/room/hearing-room.svg" alt="" width={1200} height={600} decoding="async" />
-        <RoundBrief round={rounds.length + 1} isGuest={isSample} compact={rounds.length > 0} onStart={start} onType={() => go("typed")} />
+        <ButtonLink size="lg" full to={`/cases/${c.id}/before`} viewTransition>
+          Start a new round
+        </ButtonLink>
       </div>
       <div className="case-spread__page practice__page">
         {roundList}
@@ -302,7 +286,6 @@ function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
         <i />
         <i />
       </span>
-      <MicSetup key={String(micSetup)} open={micSetup} onClose={() => setMicSetup(false)} onDone={go} />
     </div>
   );
 }

@@ -22,6 +22,11 @@ export class FakeRecognition implements RecognitionLike {
   onresult: RecognitionLike["onresult"] = null;
   onerror: RecognitionLike["onerror"] = null;
   onend: RecognitionLike["onend"] = null;
+  onaudiostart: RecognitionLike["onaudiostart"] = null;
+  onsoundstart: RecognitionLike["onsoundstart"] = null;
+  onspeechstart: RecognitionLike["onspeechstart"] = null;
+  onspeechend: RecognitionLike["onspeechend"] = null;
+  onsoundend: RecognitionLike["onsoundend"] = null;
   started = false;
   private results: Result[] = [];
 
@@ -54,6 +59,12 @@ export class FakeRecognition implements RecognitionLike {
   }
   fail(error: string) {
     this.onerror?.({ error });
+  }
+  /** The browser's sound events: the mic opened, speech began, or it stopped. */
+  sound(event: "audiostart" | "speechstart" | "speechend") {
+    if (event === "audiostart") this.onaudiostart?.();
+    else if (event === "speechstart") this.onspeechstart?.();
+    else this.onspeechend?.();
   }
 
   static reset() {
