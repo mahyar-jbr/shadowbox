@@ -77,8 +77,9 @@ const pairs = [
   ["paper", "you", TEXT, "your placard in the hearing room"],
   ["you-on-cover", "cover", TEXT, "you on the cover"],
   // My cases' lit wall (#e9d4ba at its darkest corner) and a binder's light streak (#3b362f where it's brightest)
-  ["ink", "#e9d4ba", TEXT, "the empty shelf's title on the wall"],
-  ["ink-soft", "#e9d4ba", TEXT, "the empty shelf's line on the wall"],
+  // My cases' lit wall is also the evidence table, under the files
+  ["ink", "#e9d4ba", TEXT, "the empty shelf's title on the wall; a file's title on the evidence table"],
+  ["ink-soft", "#e9d4ba", TEXT, "the empty shelf's line on the wall; a file's kind and date on the evidence table"],
   ["#d6d6d2", "#3b362f", TEXT, "the practice line on a binder, in its light streak"],
   ["rule-strong", "desk", NON_TEXT, "input and checkbox edges on the page"],
   ["rule-strong", "paper", NON_TEXT, "input edges on a card"],
@@ -96,7 +97,7 @@ const pairs = [
   ["focus", "help-tint", NON_TEXT, "focus ring in the help card"],
   ["focus", "alert-tint", NON_TEXT, "focus ring in an error"],
   ["you-on-cover", "cover", NON_TEXT, "focus ring on the cover"],
-  ["focus", "#e9d4ba", NON_TEXT, "focus ring on My cases' wall"],
+  ["focus", "#e9d4ba", NON_TEXT, "focus ring on My cases' wall and on the evidence table"],
 ];
 
 let failed = 0;

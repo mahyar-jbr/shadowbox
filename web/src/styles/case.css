@@ -167,6 +167,13 @@
   }
 }
 
+/* With reduced motion on, a new upload is simply on the table */
+@media (prefers-reduced-motion: reduce) {
+  .evidence .sb-file--uploading > .sb-docsheet {
+    animation: none;
+  }
+}
+
 /* New case: the facts on the left page, the consent card on the right (binder-spread) */
 
 /* A shaded box in the form: the kind of hearing, and the roll call's details */
@@ -308,6 +315,51 @@
 
 .evidence__full {
   font-weight: var(--weight-strong);
+}
+
+/* The evidence lies on a lit table: My cases' warm wall, its sunbeams blended in as a background
+   layer, so no new markup. The files sit on it with warm shadows; reading passes a band of warm
+   light down a file; a new upload slides up onto the table; the empty sleeve waits, paler. The
+   words stay in ink: 12:1 and up on the table's darkest corner, ink-soft 5.5:1 and up. */
+.evidence .sb-files {
+  position: relative;
+  margin: 4px -8px 0;
+  padding: 26px 14px 18px;
+  border-radius: 12px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 600' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd9a0' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23ffcf8a' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23ffcf8a' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='980,0 1080,0 520,600 330,600' fill='url(%23g)'/%3E%3Cpolygon points='1120,0 1190,0 760,600 640,600' fill='url(%23g)' opacity='.8'/%3E%3C/svg%3E") 50% 0 / 100% 100% no-repeat,
+    radial-gradient(120% 90% at 82% 0%, #fbeedb 0%, #f3e2ca 48%, #e9d4ba 100%);
+  background-blend-mode: screen, normal;
+  box-shadow: inset 0 0 0 1px rgba(120, 80, 30, 0.08);
+}
+
+.evidence .sb-docsheet__file {
+  box-shadow: -6px 8px 14px -8px rgba(70, 40, 12, 0.45), 0 1px 2px rgba(70, 40, 12, 0.18);
+}
+
+/* Warm light, blended normally: screened onto a white sheet it would vanish */
+.evidence .sb-file--reading > .sb-docsheet::after {
+  background: linear-gradient(to bottom, rgba(255, 214, 150, 0), rgba(255, 214, 150, 0.6) 50%, rgba(255, 214, 150, 0));
+}
+
+.evidence .sb-file--uploading > .sb-docsheet {
+  animation: sb-slide-onto var(--duration-turn) var(--ease-move) both;
+}
+
+@keyframes sb-slide-onto {
+  from {
+    opacity: 0;
+    transform: translateY(22px) rotate(2deg);
+  }
+  to {
+    opacity: 0.55;
+    transform: none;
+  }
+}
+
+.evidence .sb-file__sleeve {
+  border-color: rgba(70, 45, 20, 0.45);
+  background: rgba(255, 255, 255, 0.4);
 }
 
 .sb-file__bar {
