@@ -32,6 +32,9 @@ function renderCase(path = `/cases/${sampleId}`) {
 }
 
 const timelineItems = () => within(screen.getByRole("list", { name: "Timeline" })).getAllByRole("listitem");
+/** Looks right inks the rows in where you can see them, then the case opens Rehearse. */
+const rehearseOpens = () =>
+  vi.waitFor(() => expect(screen.getByRole("tab", { name: "Rehearse" }).getAttribute("aria-selected")).toBe("true"), { timeout: 3000 });
 
 /** Checks the sample's events through the API, those `approved` picks by their place in date order. */
 async function checkTimeline(approved: (i: number) => boolean = () => true) {
@@ -77,8 +80,8 @@ it("shows the sample timeline oldest first, with Toronto dates and exhibit numbe
 it("saves the timeline with Looks right, then opens Rehearse and offers practice", async () => {
   renderCase();
   await userEvent.click(await screen.findByRole("button", { name: "Looks right" }));
-  expect(await screen.findByText("Timeline saved. You can start practising.")).toBeTruthy();
-  expect(screen.getByRole("tab", { name: "Rehearse" }).getAttribute("aria-selected")).toBe("true");
+  await rehearseOpens();
+  expect(screen.getByText("Timeline saved. You can start practising.")).toBeTruthy();
   // Focus moves in an effect just after the message appears, so wait for it rather than race it.
   await vi.waitFor(() => expect(document.activeElement?.textContent).toBe("Timeline saved. You can start practising."));
   await userEvent.click(screen.getByRole("tab", { name: "Timeline" }));
@@ -93,7 +96,8 @@ it("saves the timeline with Looks right, then opens Rehearse and offers practice
 it("edits an event in a sheet, which then needs checking again", async () => {
   renderCase();
   await userEvent.click(await screen.findByRole("button", { name: "Looks right" }));
-  await userEvent.click(await screen.findByRole("tab", { name: "Timeline" }));
+  await rehearseOpens();
+  await userEvent.click(screen.getByRole("tab", { name: "Timeline" }));
   await screen.findByText("Your timeline is checked.");
 
   await userEvent.click(screen.getByRole("button", { name: "Edit the event on November 12, 2026" }));
@@ -143,26 +147,39 @@ it("adds an event, and says what's missing first", async () => {
   expect(items[4]?.textContent).toContain("Added by you");
 });
 
-it("marks each event still to check, and on a phone shows the ribbon over the list only once all are checked", async () => {
+it("puts each event still to check in pencil, sketches the ribbon from the first event, and inks them in turn", async () => {
   renderCase();
   await screen.findByRole("heading", { name: "Check your timeline" });
-  expect(timelineItems().every((item) => item.classList.contains("sb-event--check"))).toBe(true);
-  expect(document.querySelector(".sb-ribbon")).toBeNull(); // checking comes first
+  const rows = timelineItems();
+  expect(rows.every((item) => item.classList.contains("sb-event--check"))).toBe(true);
+  // The ribbon is there from the first event; on a phone the work comes first, the sketch after it
+  const ribbonIs = (where: "over" | "under") => {
+    const ribbon = document.querySelector(".sb-ribbon");
+    expect(ribbon).not.toBeNull();
+    const list = screen.getByRole("list", { name: "Timeline" });
+    const after = ribbon!.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_PRECEDING;
+    expect(after ? "under" : "over").toBe(where);
+  };
+  ribbonIs("under");
 
+  // Looks right inks the rows in where you can see them, each waiting its turn, then opens Rehearse
   await userEvent.click(screen.getByRole("button", { name: "Looks right" }));
-  await userEvent.click(await screen.findByRole("tab", { name: "Timeline" }));
-  await screen.findByText("Your timeline is checked.");
-  const ribbon = document.querySelector(".sb-ribbon");
-  expect(ribbon).not.toBeNull();
-  expect(ribbon!.compareDocumentPosition(screen.getByRole("list", { name: "Timeline" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(document.querySelector(".sb-event--check")).toBeNull();
+  await vi.waitFor(() => expect(document.querySelector(".sb-event--check")).toBeNull());
+  expect(timelineItems().map((item) => item.style.getPropertyValue("--sb-ink"))).toEqual(rows.map((_, i) => String(i)));
+  ribbonIs("under"); // it stays put while the ink goes in
+  await rehearseOpens();
 
-  // An edit puts that event back to check, and the list first again
+  await userEvent.click(screen.getByRole("tab", { name: "Timeline" }));
+  await screen.findByText("Your timeline is checked.");
+  ribbonIs("over"); // all checked: the inked ribbon on top
+  expect(timelineItems().every((item) => item.style.getPropertyValue("--sb-ink") === "")).toBe(true); // nothing left waiting
+
+  // An edit puts that event back in pencil, and the list first again
   await userEvent.click(screen.getByRole("button", { name: "Edit the event on November 12, 2026" }));
   await userEvent.click(within(screen.getByRole("dialog", { name: "Edit the event" })).getByRole("button", { name: "Save" }));
   await screen.findByText("Event saved. Check it, then tap Looks right.");
   expect(document.querySelectorAll(".sb-event--check")).toHaveLength(1);
-  expect(document.querySelector(".sb-ribbon")).toBeNull();
+  ribbonIs("under");
 });
 
 it("says so in the sheet when an edit doesn't save, and keeps what was typed", async () => {
