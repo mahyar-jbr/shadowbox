@@ -304,6 +304,21 @@ it("lights the room for how the round feels, and says waiting and paused in its 
   expect(root().querySelector(".sb-room__focus")).toBeNull();
 });
 
+it("keeps the name cards above the room's light, so each keeps its own colours whoever speaks", async () => {
+  const { HearingRoom } = await import("./round");
+  const { container, rerender } = render(<HearingRoom speaking="adjudicator" listening={false} voice lit />);
+  const art = () => container.querySelector(".sb-room__art")!;
+  const layers = () => [...art().children].map((el) => el.getAttribute("class"));
+  const names = () => [...container.querySelectorAll(".sb-room__names > .sb-room__placard")].map((el) => el.textContent);
+  // Painted after the focus, the beams and the shading, and outside the stage those lie over
+  expect(layers().indexOf("sb-room__names")).toBeGreaterThan(layers().indexOf("sb-room__vignette"));
+  expect(container.querySelector(".sb-room__stage .sb-room__placard")).toBeNull();
+  expect(names()).toEqual(["Landlord's rep", "Adjudicator", "You"]);
+  // Before a round, only your card
+  rerender(<HearingRoom speaking={null} listening={false} lit empty />);
+  expect(names()).toEqual(["You"]);
+});
+
 it("keeps an exhibit's sticker and the full stop after it on one line", async () => {
   const { Marked } = await import("./round");
   const { container } = render(

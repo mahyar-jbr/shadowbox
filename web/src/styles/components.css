@@ -992,6 +992,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room__art > img,
 .sb-room__stage,
 .sb-room__stage > img,
+.sb-room__names,
 .sb-room__light { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sb-room__seat { transition: opacity var(--duration-fast) var(--ease-move); }
 /* The landlord's rep sits a little in from the room's edge, so her desk isn't cut off */
@@ -1056,7 +1057,9 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room[data-speaking="adjudicator"] .sb-room__light { --sb-light-x: 50%; --sb-light-y: 36%; opacity: 1; }
 .sb-room[data-speaking="other"] .sb-room__light { --sb-light-x: 19%; --sb-light-y: 48%; --sb-light-w: 22%; --sb-light-h: 36%; opacity: 1; }
 .sb-room[data-speaking="you"] .sb-room__light { --sb-light-x: 84%; --sb-light-y: 82%; --sb-light-w: 34%; --sb-light-h: 40%; opacity: 1; }
-/* Placards are text laid over the drawing: solid ink, outlined, solid blue, as the nameplates are */
+/* Placards are text laid over the drawing: solid ink, outlined, solid blue, as the nameplates are.
+   They sit above the light, the focus, the beams and the shading, so every name keeps its own
+   colours (AA) whoever is speaking; the light shows who has the floor. Only a pause dims them. */
 .sb-room__placard,
 .sb-room__voice { position: absolute; font: 700 clamp(11px, 2.1cqw, 17px) / 1 var(--font-sans); }
 .sb-room__placard {
@@ -1078,10 +1081,6 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
 }
 .sb-room__placard--you { left: 45.6%; top: 86%; background: var(--you); color: var(--paper); }
-.sb-room:not([data-speaking="none"]) .sb-room__placard { opacity: 0.72; }
-.sb-room[data-speaking="adjudicator"] .sb-room__placard--adjudicator,
-.sb-room[data-speaking="other"] .sb-room__placard--other,
-.sb-room[data-speaking="you"] .sb-room__placard--you { opacity: 1; }
 /* Voice bars over the speaker's placard; they move only while a voice plays */
 .sb-room__voice { display: none; align-items: flex-end; gap: 0.22em; height: 1.1em; transform: translate(-50%, calc(-100% - 2.4em)); }
 .sb-room__voice span { width: 0.22em; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.7); transform-origin: 50% 100%; }
@@ -1099,7 +1098,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
    before a round: the desks without their people, your seat ready, the room a little darker. */
 .sb-room--lit .sb-room__art { background: #2a241f; }
 .sb-room--lit .sb-room__back { object-fit: cover; transition: filter var(--duration-slow) var(--ease-move); }
-.sb-room--lit .sb-room__stage { transform: translateY(6.667%); }
+.sb-room--lit :is(.sb-room__stage, .sb-room__names) { transform: translateY(6.667%); }
 .sb-room--lit .sb-room__seat { filter: sepia(0.16) saturate(1.12); }
 .sb-room__beams { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0.55; filter: blur(1cqw); pointer-events: none; animation: sb-beams 14s ease-in-out infinite alternate; }
 .sb-room__vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 62% 38%, transparent 55%, rgba(40, 24, 10, 0.28) 100%); mix-blend-mode: multiply; pointer-events: none; }
@@ -1164,15 +1163,12 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room--mood-yourturn .sb-room__light,
 .sb-room--mood-writing .sb-room__light { --sb-light-x: 84%; --sb-light-y: 82%; --sb-light-w: 34%; --sb-light-h: 40%; opacity: 0.7; }
 .sb-room--mood-yourturn .sb-room__light { animation: sb-turn 3.2s ease-in-out infinite; }
-.sb-room--mood-yourturn .sb-room__placard--you,
-.sb-room--mood-writing .sb-room__placard--you { opacity: 1; }
 @keyframes sb-turn { 0%, 100% { opacity: 0.42; } 50% { opacity: 0.86; } }
 .round[data-mood="yourturn"] .sb-mic[data-state="ready"]::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--you); opacity: 0; animation: sb-call 3.2s ease-out infinite; pointer-events: none; }
 @keyframes sb-call { 0% { opacity: 0.6; transform: scale(0.9); } 55%, 100% { opacity: 0; transform: scale(1.22); } }
 
 /* Waiting: the adjudicator considers. A small speech bubble beside their head holds three dots */
 .sb-room--mood-thinking .sb-room__light { --sb-light-x: 50%; --sb-light-y: 36%; opacity: 0.4; animation: sb-turn 2.4s ease-in-out infinite; }
-.sb-room--mood-thinking .sb-room__placard--adjudicator { opacity: 1; }
 .sb-room--mood-thinking .sb-room__voice { display: flex; align-items: center; gap: 0.24em; left: 59.5%; top: 33%; height: auto; padding: 0.42em 0.55em; border-radius: 0.9em 0.9em 0.9em 0.15em; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink), 0 2px 4px rgba(22, 23, 27, 0.18); transform: translate(0, -100%); }
 .sb-room--mood-thinking .sb-room__voice span { width: 0.32em; height: 0.32em; border-radius: 50%; background: var(--ink); transform: none; animation: sb-think 1.2s ease-in-out infinite; }
 .sb-room--mood-thinking .sb-room__voice span:nth-child(2) { animation-delay: 0.18s; }
@@ -1196,11 +1192,11 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 /* Paused: the lights go down, the faces rest, nothing moves until you come back */
 .sb-room--mood-hushed .sb-room__back { filter: brightness(0.55) saturate(0.45); }
 .sb-room--mood-hushed .sb-room__beams { opacity: 0; animation: none; }
-.sb-room--mood-hushed .sb-room__stage { opacity: 0.72; }
+.sb-room--mood-hushed :is(.sb-room__stage, .sb-room__names) { opacity: 0.72; }
 
 /* The crisis pause: the room steps back almost to dark and stops, even with motion on */
 .sb-room--mood-care .sb-room__back { filter: brightness(0.32) saturate(0.25); }
-.sb-room--mood-care .sb-room__stage { opacity: 0.3; }
+.sb-room--mood-care :is(.sb-room__stage, .sb-room__names) { opacity: 0.3; }
 .sb-room--mood-care .sb-room__beams { opacity: 0; }
 .sb-room--mood-care, .sb-room--mood-care * { animation: none !important; transition: none !important; }
 
