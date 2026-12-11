@@ -110,6 +110,8 @@ After every check passes on `main`, CI's "Deploy the API" job bundles `api/` and
 
 It never changes the template or the settings (backend, secrets, origins): those still go through `sam deploy` above, with its change set. `/health` reports the commit built into the bundle.
 
+**A release window** (a migration the new API code needs): pause API deploys (`gh variable set DEPLOY_API --body off`) before the merge. The merge's run deploys production's site and applies the migration; its "Deploy production" log says how many were applied. Then `gh variable set DEPLOY_API --body on` and press "Run workflow" on `main` (`gh workflow run ci.yml --ref main`): the live guard set runs on it too, then the API goes to dev and production. "Run workflow" also redeploys production's site, which takes a few build minutes.
+
 ### Run the nightly check by hand
 
 Pass `{"dryRun":true}`, so it logs what it would email instead of emailing:
