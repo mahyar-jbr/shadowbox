@@ -43,8 +43,9 @@ function contrast(a, b) {
 const TEXT = 4.5;
 const NON_TEXT = 3;
 
-// [foreground, background, minimum, where it's used, options]. Options: island (real paper keeps
-// Day's colors at night, so it's checked in Day's in both themes); only ("day" or "night")
+// [foreground, background, minimum, where it's used, options]. Options: island (a Day island: both
+// colors are Day's in both themes); dayInk (real paper at night: its words keep Day's ink, while the
+// paper takes the theme's own shade); only ("day" or "night")
 const pairs = [
   ["ink", "desk", TEXT, "body text on the page"],
   ["ink", "paper", TEXT, "body text on cards and inputs"],
@@ -54,12 +55,17 @@ const pairs = [
   ["ink", "alert-tint", TEXT, "error message body"],
   ["ink-soft", "desk", TEXT, "hints and meta lines on the page"],
   ["ink-soft", "paper", TEXT, "hints and meta lines on cards; a timeline row still to check, in pencil"],
-  ["ink-soft", "sticker", TEXT, "a to-check day's exhibit on its outlined pin", { island: true }],
+  ["ink-soft", "sticker-bg", TEXT, "a to-check day's exhibit on its outlined pin", { dayInk: true }],
   ["ink-soft", "shade", TEXT, "secondary text on shade, disabled buttons"],
   ["ink-soft", "you-tint", TEXT, "secondary text on your band"],
   ["on-highlight", "highlight", TEXT, "a date you said"],
   ["late", "late-tint", TEXT, "the timer once an answer runs over"],
-  ["on-sticker", "sticker", TEXT, "an exhibit number"],
+  ["on-sticker", "sticker-bg", TEXT, "an exhibit number on its sticker", { dayInk: true }],
+  ["ink", "leaf-bg", TEXT, "the calendar leaf's day, the label in a binder's holder, and the words on a slip", { dayInk: true }],
+  ["ink-soft", "leaf-bg", TEXT, "the leaf's weekday, and a slip's guess", { dayInk: true }],
+  ["you", "leaf-bg", TEXT, "your words on the mic check's slip and on a quote's slip", { dayInk: true }],
+  ["slip-hint", "leaf-bg", TEXT, "the mic check slip's hint, before you speak"],
+  ["now-soft", "ink", TEXT, "the current part's line, on its ink pill"],
   ["on-action", "action", TEXT, "primary button label"],
   ["on-action", "action-hover", TEXT, "primary button label, hovered"],
   ["you", "desk", TEXT, "your words on the page"],
@@ -86,7 +92,8 @@ const pairs = [
   // The lit wall at its darkest corner (wall-3), and a binder's light streak (#3b362f where it's brightest)
   // My cases' lit wall is also the evidence table, under the files
   ["ink", "wall-3", TEXT, "the empty shelf's title on the wall; a file's title on the evidence table"],
-  ["ink-soft", "wall-3", TEXT, "the empty shelf's line on the wall; a file's kind and date on the evidence table"],
+  ["on-wall-soft", "wall-3", TEXT, "the empty shelf's line on the lit wall"],
+  ["ink-soft", "wall-3", TEXT, "a file's kind and date on the evidence table"],
   ["on-scene-soft", "#3b362f", TEXT, "the practice line on a binder, in its light streak"],
   ["rule-strong", "desk", NON_TEXT, "input and checkbox edges on the page"],
   ["rule-strong", "paper", NON_TEXT, "input edges on a card"],
@@ -94,7 +101,7 @@ const pairs = [
   ["rule-strong", "shade", NON_TEXT, "edges on shade"],
   ["highlight-edge", "desk", NON_TEXT, "the highlighter's bottom edge"],
   ["sticker-edge", "desk", NON_TEXT, "the sticker's printed rule", { only: "day" }],
-  ["sticker", "desk", NON_TEXT, "a sticker's paper against the page at night", { only: "night" }],
+  ["sticker-bg", "desk", NON_TEXT, "a sticker's paper against the page at night", { only: "night" }],
   ["action", "desk", NON_TEXT, "a primary button on the page"],
   ["alert", "paper", NON_TEXT, "the Delete my case edge"],
   ["ink", "paper", NON_TEXT, "the crisis card's edge"],
@@ -117,8 +124,9 @@ for (const [theme, tokens] of Object.entries(themes)) {
     // A color written out is a Day drawing; it becomes a token when its surface gets a Night value
     if (theme !== "day" && (fg.startsWith("#") || bg.startsWith("#"))) continue;
     checked++;
-    const use = options.island ? themes.day : tokens;
-    const ratio = contrast(resolve(fg, use), resolve(bg, use));
+    const ink = options.island || options.dayInk ? themes.day : tokens;
+    const paper = options.island ? themes.day : tokens;
+    const ratio = contrast(resolve(fg, ink), resolve(bg, paper));
     const ok = ratio >= min;
     if (!ok) failed++;
     const name = (c) => (c.startsWith("#") ? c : `--${c}`);
