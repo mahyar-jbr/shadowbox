@@ -149,6 +149,17 @@ aws lambda update-alias --function-name <ApiFunction name> --name live --functio
 
 The Function URL serves the `live` alias, so this takes effect at once. The next `sam deploy` moves the alias forward again.
 
+## Auth email limits
+
+Gen 3's backend sends sign-in emails (password reset, for us) from a shared no-reply address, with these limits ([quotas](https://docs.aws.amazon.com/amplify/latest/userguide/quotas-chapter.html), [auth emails](https://docs.aws.amazon.com/amplify/latest/userguide/backend-auth-email.html), checked Dec 11):
+
+- 5 requests a minute for emails to one address. The 6th gets `429` `over_request_rate_limit` with an `X-Retry-After` header, in seconds.
+- One reset email a minute to the same address. A faster request still answers `200` ("check your email"), but no email goes out.
+- 100 auth emails a day per AWS account, across all backends, so dev and production share them. After that, none until the next UTC day.
+- None to domains reserved for testing, such as example.com.
+
+So in the tester week (Dec 16 to 21), run at most one reset check on dev. To test resets, use a real inbox you can read; the fictional `@example.com` accounts never get mail.
+
 ## Set up the CI roles
 
 Once, with the account's admin profile:
