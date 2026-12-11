@@ -972,6 +972,30 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   .sb-wall__plank { left: 48px; right: 48px; bottom: 40px; }
 }
 
+/* New case: a fresh binder on the lit wall, labelled as you type (decoration only; the fields say it
+   all). The title writes itself onto the label holder, left to right; a picked hearing date clips the
+   leaf on. On a phone it lies on a plank under the cover; on a laptop it stands on the right page.
+   It never leans when you point at it: it isn't a link. */
+.sb-fresh { position: relative; isolation: isolate; overflow: hidden; border-radius: 10px; padding: 18px 16px 14px; background: radial-gradient(120% 90% at 82% 0%, #fbeedb 0%, #f3e2ca 48%, #e9d4ba 100%); box-shadow: var(--shadow-paper); }
+.sb-fresh__plank { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: linear-gradient(180deg, #d6aa70, #b0814c 40%, #8f6234); }
+.sb-binder--fresh { min-height: 104px; margin-bottom: 14px; grid-template-rows: auto; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 14px 14px 22px; }
+.sb-binder.sb-binder--fresh:hover { transform: none; box-shadow: -10px 6px 16px -8px rgba(70, 40, 12, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.04); }
+.sb-binder--fresh .sb-binder__foot { align-self: center; }
+.sb-binder__blank { display: block; height: 9px; margin: 7px 0; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--rule-strong) 0 5px, transparent 5px 9px); opacity: 0.6; }
+.sb-binder__blank--short { width: 58%; }
+.sb-leafslot { display: block; width: 52px; height: 60px; border: 2px dashed rgba(255, 255, 255, 0.28); border-radius: 6px; }
+.sb-binder--fresh .sb-binder__title { animation: sb-write var(--duration-turn) var(--ease-move) both; }
+.sb-binder--fresh .sb-stub { animation: sb-clip var(--duration-mid) var(--ease-settle) both; }
+@keyframes sb-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes sb-clip { from { opacity: 0; transform: translateY(-16px) rotate(-8deg) scale(0.82); } to { opacity: 1; transform: rotate(3deg) scale(0.82); } }
+@keyframes sb-clip-stand { from { opacity: 0; transform: translateY(-16px) rotate(-8deg); } to { opacity: 1; transform: rotate(3deg); } }
+@media (min-width: 960px) {
+  .sb-fresh--stand { display: grid; justify-items: center; padding: 30px 24px 0; margin-bottom: 26px; }
+  .sb-fresh--stand .sb-binder--fresh { width: 220px; height: 300px; min-height: 0; grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; align-items: stretch; padding: 22px 18px 18px 26px; }
+  .sb-fresh--stand .sb-binder--fresh .sb-binder__foot { align-self: end; }
+  .sb-fresh--stand .sb-binder--fresh .sb-stub { animation-name: sb-clip-stand; }
+}
+
 .sb-masthead .sb-casehead__kind { color: var(--cover-soft); }
 .sb-masthead .sb-casehead__date { color: var(--on-cover); }
 
@@ -1870,6 +1894,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 /* ---------- Motion preferences ---------- */
 
 @media (prefers-reduced-motion: reduce) {
+  .sb-binder--fresh .sb-binder__title, .sb-binder--fresh .sb-stub { animation: none; }
   /* The sound check holds still: no ping, the bars at one level, the words are the feedback */
   .sb-micscene__ring, .sb-micscene__bars i { animation: none !important; transition: none; }
   .sb-micscene--listen .sb-micscene__ring { opacity: 0.5; }

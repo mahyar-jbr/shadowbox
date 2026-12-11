@@ -106,6 +106,46 @@ function WallBeams() {
   );
 }
 
+/**
+ * New case: a fresh binder on the lit wall that labels itself as you type. Your short title writes
+ * itself onto its label holder (two blank lines until then), and a picked hearing date clips its
+ * leaf on, with the same hearing line as the shelf. Decoration only: the fields say it all. On a
+ * phone it lies on a plank; `stand`, on a laptop's right page, it stands up like the shelf's.
+ */
+export function FreshBinder(props: { title: string; hearingDate?: string; today: string; stand?: boolean }) {
+  const title = props.title.trim();
+  const line = props.hearingDate ? hearingLine(props.hearingDate, props.today, true) : null;
+  return (
+    <div className={props.stand ? "sb-fresh sb-fresh--stand" : "sb-fresh"} aria-hidden="true">
+      <WallBeams />
+      <span className="sb-binder sb-binder--fresh">
+        <span className="sb-binder__holder">
+          {title ? (
+            <span className="sb-binder__title">{title}</span>
+          ) : (
+            <>
+              <span className="sb-binder__blank" />
+              <span className="sb-binder__blank sb-binder__blank--short" />
+            </>
+          )}
+          {line && (
+            <span className="sb-binder__when">
+              {line.text}
+              {line.chip && (
+                <>
+                  , <span className="sb-nowrap">{line.chip}</span>
+                </>
+              )}
+            </span>
+          )}
+        </span>
+        <span className="sb-binder__foot">{props.hearingDate ? <Stub date={props.hearingDate} /> : <span className="sb-leafslot" />}</span>
+      </span>
+      <span className="sb-fresh__plank" />
+    </div>
+  );
+}
+
 /** The shelf the binders stand on, on the lit wall, ending with an empty slot to start a new case. */
 export function CaseShelf(props: { children: ReactNode }) {
   return (

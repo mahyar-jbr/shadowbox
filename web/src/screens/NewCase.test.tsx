@@ -1,5 +1,5 @@
 /** Tests for consent and the new case form. */
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useParams } from "react-router";
 import type { CreateCaseReq } from "../../../api/contract";
@@ -69,6 +69,26 @@ it("won't create the case until I understand is ticked", async () => {
   expect(sent).toHaveLength(0); // no case, so nothing can be uploaded
   await tick();
   expect(screen.queryByText('Tick "I understand" to go on.')).toBeNull();
+});
+
+it("labels a fresh binder as you type, out of a screen reader's way", async () => {
+  const { container } = renderNewCase();
+  const binder = container.querySelector(".sb-fresh") as HTMLElement;
+  expect(binder.getAttribute("aria-hidden")).toBe("true"); // the fields say it all
+  // Blank to start: two empty lines on the label, and an empty slot where the leaf goes
+  expect(binder.querySelectorAll(".sb-binder__blank")).toHaveLength(2);
+  expect(binder.querySelector(".sb-leafslot")).not.toBeNull();
+  await userEvent.type(screen.getByRole("textbox", { name: "Short title" }), "No heat in winter");
+  expect(binder.querySelector(".sb-binder__title")?.textContent).toBe("No heat in winter");
+  expect(binder.querySelector(".sb-binder__blank")).toBeNull();
+  // A real day clips the leaf on, with the same hearing line as the shelf
+  const date = screen.getByLabelText("Hearing date, if you know it");
+  fireEvent.change(date, { target: { value: "2030-06-1" } }); // not a day yet
+  expect(binder.querySelector(".sb-stub")).toBeNull();
+  fireEvent.change(date, { target: { value: "2030-06-14" } });
+  expect(binder.querySelector(".sb-binder__when")?.textContent).toMatch(/^Hearing on Jun 14, 2030, in \d+ days$/);
+  expect(binder.querySelector(".sb-stub__day")?.textContent).toBe("14");
+  expect(binder.querySelector(".sb-leafslot")).toBeNull();
 });
 
 it("names T6 as the hearing, and Small Claims as coming later", () => {
