@@ -127,6 +127,7 @@ A few speeds and two curves, used the same way on every screen (the A++ craft to
 | Token | Value | Use |
 | --- | --- | --- |
 | `duration-press` | 90ms | A button or tab giving under a finger: 1px down and 98.5%. Never links. |
+| `duration-face` | 160ms | The cast's expressions crossfading. Mouths and blinks cut. |
 | `duration-fast` | 200ms | Fades, hovers, every fade with reduced motion. (`duration-state` is the same.) |
 | `duration-mark` | 300ms | A sticker stamping on; pencil turning to ink, rows 60ms apart. |
 | `duration-sheet` | 320ms | Sheets and the exhibit drawer arriving. |
@@ -161,7 +162,9 @@ Loops and clocks, which aren't moves: the sunbeams drift over 14s (28s while you
 | Your words are heard | Captions settle from `ink-soft` to ink; dates get the highlighter, exhibit numbers the sticker | `duration-mark`, once each |
 | A reply arrives | The new turn settles in from 6px below; while it's read aloud its nameplate shows moving bars | 200ms |
 | The dock changes mode or state | Its body cross-fades and settles in | 220ms |
-| Someone starts speaking | Their seat in the hearing room lights and shows their speaking face, a pool of light opens over them and voice bars rise over their placard; the others dim. Reduced motion: bars hold still and the fades take 150ms | 300ms |
+| Someone starts speaking | Their seat in the hearing room lights, a pool of light opens over them and voice bars rise over their placard; the others dim. Reduced motion: bars hold still and the fades take 150ms | 300ms |
+| The adjudicator or the rep talks (SB-89) | The mouth follows the voice's loudness (closed, open, wide, round, each held at least 90ms), or the line's letters at about 15 a second when there's no sound (up to 8s when replies are muted); the head moves about 1.2 degrees on a 2.4s loop and settles when the line ends. Faces come from the part of the hearing and who speaks, never from an answer (web/src/lib/cast.ts). Reduced motion: a still open mouth for the line, no head movement, no blinks | mouths cut; head settles 300ms |
+| Between lines | Each speaker blinks on their own clock (120ms, every 2.5 to 6s); a new expression crossfades its eyes and brows. Paused, the crisis pause and the advice line: quiet faces, nothing moves | `duration-face` |
 | A round ends | The score settles in; the pointer and the ruler's ink bar travel from where the last round landed (or from 0) to this round; then the four meters fill cell by cell, one check after another. With reduced motion only the number fades in | 320ms; ruler 700ms after 200ms; cells 420ms each, 120ms apart from 900ms |
 | A file is added or read | The new row settles in; its chip changes from "Uploading…" to "Reading…" to "Read" with a drawn check | 260ms; chip 200ms |
 | Help or the crisis card appears | It settles into the transcript where it was triggered, never as a pop-up | 280ms |

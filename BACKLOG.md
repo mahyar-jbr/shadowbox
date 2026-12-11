@@ -125,11 +125,11 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | 🧭 Setup and coordination | Mahyar | 3 | 2 | 0 of 3 |
 | 📋 Accounts and admin | Mahyar | 1 | 0 | 1 of 1 |
 | ☁️ Hosting | Mahyar | 1 | 1 | 1 of 1 |
-| 🤖 AI | Mahyar | 2 | 2 | 2 of 2 |
+| 🤖 AI | Mahyar | 3 | 2 | 2 of 3 |
 | 🎨 Front end | Mahyar | 5 | 1 | 5 of 5 |
 | 🗄️ Backend and data | Kasra | 4 | 2 | 1 of 4 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **17** | **9** | **10 of 17** |
+| **Total** | | **18** | **9** | **10 of 18** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
@@ -168,6 +168,7 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 |---|---|---|---|---|---|---|
 | ✅ | SB-51 | 🎯 Clarity scorer | M | SB-14 | Dec 14 | `ai.score` returns the four checks and up to 3 highlights: rules count dates, exhibit numbers and time per turn (mic time, or words at 150 a minute); Nova judges only whether each question was answered; highlights are about delivery only; tests on sample transcripts, including one that fishes for a "strong case" note |
 | ✅ | SB-52 | 🎯 Model guard check and the full test set | M | SB-18 | Dec 15 | A model check on unclear input and on every model reply, with one regeneration and then a safe line; 58 prompts, 12 of them allowed questions, each run 3 times, all pass |
+| ⬜ | SB-93 | The scorer pairs each answer with its own question | S | SB-55 | Dec 14 | The Answers check credits real answers (a controlled production round scored 19 of 25; the earlier zeros came from test answers that didn't answer the question). The bug: answers are paired with the last AI line before them, so the card's note quoted "No, I don't have any questions." against a later "when" question ("You were asked when. Start with the date."). Each answer is scored and quoted against the question it answered, with tests from that transcript; the check stays about delivery only, never case strength |
 
 ### 🎨 Mahyar · Front end
 
@@ -274,6 +275,7 @@ Mahyar approved the A+ direction ("Ink and paper") and made the design tab the d
 | ✅ | SB-85 | 🎨 Build design wave 1: every remaining screen and state | L | SB-82 | Dec 15 | First, the A+ pieces not yet live from SB-82: the landing's spot drawings in How it works (no bare score number in step 4), the drawings on The lines we hold, the row of people in the closing band, the cloth texture on the covers, and the collision-free ribbon pins. Then Sign-in, My cases, New case, every Evidence and Timeline state, the brief, mic check, every round state (advice line, crisis pause, leave dialog), Between rounds, the pack on the phone and in print, info pages, errors, offline and loading match the studio's wave 1; favicon, app icon and share image ship; before and after shots at 390 and 1440 in each PR |
 | ✅ | SB-86 | 🎨 Build design wave 2 and the A++ plan: cast, character moments, craft | M | SB-85 | Dec 18 | The recurring cast, character moments per hearing part, the illustrated part track and micro-interactions from wave 2 are live, with the studio's A++ plan (hero, lit round, round start, Between rounds, pack, guides, craft tokens). The submission visuals moved to SB-90 |
 | ⬜ | SB-90 | 🎨 Final submission visuals | S | SB-89 | Jan 7 | The Builder Center card, the article's cover and section art, and the video's title, hook and end cards from wave 2 show the final cast, faces and screens, and the end card's "Built on" line matches the README. Saved in docs/design/submission/, credited in docs/design/credits.md. The studio makes them once the app settles (after the Dec 21 gate); FE commits them |
+| 🔨 | SB-94 | 🎨 A++ upgrade passes: new case, evidence, timeline | M | SB-86 | Dec 14 | Built to the studio's aplus3 frames, with no new words. 2a: on New case, a blank binder labels itself as you type (short title on its label holder, hearing date on its leaf, the same "Hearing on …, in N days" line as My cases), decorative and aria-hidden. 2b: Evidence on a lit table, a band of warm light while files are read, and the exhibit sticker pressed on with the stamp token. 2c: Timeline rows that still need a look in pencil with outline pins, checked rows in ink, and Looks right inks the rest, at once with reduced motion. Matches the frames at 390 and 1440 with before and after shots, axe clean, with pencil text at 4.5:1 and outline pins at 3:1 added to the contrast check. If it isn't merged by Dec 14, it waits until after Gate 2 (Dec 21) so testers see a stable app |
 
 ---
 
@@ -284,7 +286,7 @@ The adjudicator and the landlord's representative speak with natural voices and 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | 🔨 | SB-88 | 🤖 Natural voices with Amazon Polly | M | SB-87 | Dec 18 | Mahyar picked the voices by ear: Polly generative Matthew for the adjudicator and Danielle for the rep (D104). Replies are spoken by them from a server route, with captions always shown, Skip, and the on-device browser voices as fallback; no transcript in logs; guest caps apply, plus a daily Polly cap (14,000 characters in production, 2,000 on dev; live since #128) that falls back to the browser voice (D105); costs logged; the privacy page and the consent card name the voice service in Mahyar's approved wording, and say AWS may keep the lines (no opt-out, D104) |
-| 🔨 | SB-89 | 🎨 An expressive, talking cast | M | SB-86, SB-88 | Dec 20 | The adjudicator and the rep each have an expression set (respectful: never angry or mocking) and talking mouths in sync with the voice; expressions follow the role and the moment, never the quality of an answer; the crisis and advice states stay still; reduced motion swaps faces without mouth movement |
+| ✅ | SB-89 | 🎨 An expressive, talking cast | M | SB-86, SB-88 | Dec 20 | The adjudicator and the rep each have an expression set (respectful: never angry or mocking) and talking mouths in sync with the voice; expressions follow the role and the moment, never the quality of an answer; the crisis and advice states stay still; reduced motion swaps faces without mouth movement |
 
 ---
 

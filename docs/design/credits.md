@@ -12,6 +12,9 @@
 - The empty desks before a round (web/public/art/room/seat-adjudicator-empty.svg and seat-rep-empty.svg) are our seat
   drawings without their people, made for Shadowbox.
 - The parts of a hearing drawn over the room on How it works (web/public/art/room/moment-*.svg) were made for Shadowbox.
+- The talking cast in a round (web/src/components/castArt.ts): the same two seat drawings in layers, with each expression's
+  eyes and brows taken from Open Peeps faces (CC0, via DiceBear's open-peeps style, MIT). The four talking mouths and the two
+  resting ones were drawn for Shadowbox in the same style (design-wip/tools/build_cast.py).
 - Sample exhibit thumbnails are made from our own fictional sample files.
 
 ## Generated images
