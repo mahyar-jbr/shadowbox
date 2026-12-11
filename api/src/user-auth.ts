@@ -1,5 +1,4 @@
 import { createRemoteJWKSet, customFetch, jwtVerify } from "jose";
-import type { CaseAccess } from "../../db/case-timeline.ts";
 import { backendOrigin } from "./data-api.ts";
 
 type UserAuthEnv = { backendUrl?: string; publishableKey?: string; fetch?: typeof fetch };
@@ -35,13 +34,13 @@ export function createUserVerifier({ backendUrl, publishableKey, fetch }: UserAu
 /** Resolve either a verified Bearer token or a well-formed guest credential. */
 export function createRequestAccess(env: UserAuthEnv) {
   const verify = createUserVerifier(env);
-  return async (headers: Headers): Promise<CaseAccess> => {
+  return async (headers: Headers) => {
     const authorization = headers.get("Authorization");
     if (authorization !== null) {
       const user = await verify(authorization);
-      return user ? { kind: "signed-in", jwt: user.jwt } : null;
+      return user ? { kind: "signed-in" as const, ...user } : null;
     }
     const token = headers.get("X-Guest-Token");
-    return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? { kind: "guest", token } : null;
+    return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? { kind: "guest" as const, token } : null;
   };
 }
