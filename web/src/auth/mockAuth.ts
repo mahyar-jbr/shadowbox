@@ -1,5 +1,5 @@
 /** Sign-in for local work: accounts live in memory, and any password of 8+ characters works for new ones. */
-import { AuthError, MIN_PASSWORD, type AuthClient, type User } from "./authClient";
+import { AuthError, MIN_PASSWORD, ResetLinkError, type AuthClient, type User } from "./authClient";
 
 /**
  * `fixtureToken` is the local scripted API's fixture user token (api/stubs/README.md). With it, every
@@ -7,6 +7,8 @@ import { AuthError, MIN_PASSWORD, type AuthClient, type User } from "./authClien
  */
 export function createMockAuth(fixtureToken?: string): AuthClient {
   const accounts = new Map<string, { user: User; password: string }>();
+  /** Reset links not used yet: their token, and whose account they open. */
+  const resets = new Map<string, string>();
   let current: User | null = null;
 
   return {
@@ -33,6 +35,23 @@ export function createMockAuth(fixtureToken?: string): AuthClient {
     },
     async getToken() {
       return current ? (fixtureToken ?? `mock-token-${current.id}`) : null;
+    },
+    async requestReset(email, redirectTo) {
+      const key = email.trim().toLowerCase();
+      // No account, no link: but the answer is the same, as the real backend's is
+      if (!accounts.has(key)) return;
+      const token = crypto.randomUUID();
+      resets.set(token, key);
+      // There's no email on this device, so the link the email would carry goes to the console
+      console.info(`Reset link: ${redirectTo}?token=${token}`);
+    },
+    async resetPassword(token, newPassword) {
+      const account = accounts.get(resets.get(token) ?? "");
+      if (!account) throw new ResetLinkError();
+      if (newPassword.length < MIN_PASSWORD) throw new AuthError("Use at least 8 characters for your password.");
+      resets.delete(token);
+      account.password = newPassword;
+      current = null;
     },
   };
 }

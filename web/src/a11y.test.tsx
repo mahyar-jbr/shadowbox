@@ -101,6 +101,24 @@ it("sign in, with errors showing", async () => {
   await expectAccessible(c);
 });
 
+it("a forgotten password: the request with its error, the email sent, and the new password and a dead link", async () => {
+  const c = await renderAt("/forgot-password");
+  await userEvent.click(await screen.findByRole("button", { name: "Send the link" }));
+  await expectAccessible(c);
+  await userEvent.type(screen.getByLabelText("Email"), "sam@example.test");
+  await userEvent.click(screen.getByRole("button", { name: "Send the link" }));
+  await screen.findByRole("status", { name: "Check your email" });
+  await expectAccessible(c);
+  c.unmount();
+  const reset = await renderAt("/reset-password?token=one-time");
+  await userEvent.click(await screen.findByRole("button", { name: "Save new password" }));
+  await expectAccessible(reset);
+  reset.unmount();
+  const dead = await renderAt("/reset-password");
+  await screen.findByRole("link", { name: "Get a new link" });
+  await expectAccessible(dead);
+});
+
 it("my cases and a new case, consent and form with errors", async () => {
   const c = await renderAt("/cases/new", true);
   await userEvent.click(await screen.findByRole("button", { name: "Create my case" }));
