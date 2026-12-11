@@ -2,7 +2,7 @@
 
 Every ticket for the current phase: who owns it, what it needs first, and where it stands. For phases and gates, see [ROADMAP.md](ROADMAP.md). For how the parts fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Gate 1 passed on Dec 9**, five days early: a typed round of the sample case runs on the live URL from the timeline to the replies. **Next:** the before-testers check on Dec 15. **On track, with three risks:** Nova access (our new account's Nova limits are still zero; a smaller request is with AWS, and the app answers from code until then), the score and feedback routes before testers (SB-55), and the design build load (SB-85, SB-86).
+> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Gate 1 passed on Dec 9**, five days early: a typed round of the sample case runs on the live URL from the timeline to the replies. The AI runs on Claude Haiku 5.5 through the Anthropic API, live since Dec 10, so the Nova risk is closed. **Next:** the before-testers check on Dec 15. **On track, with two risks:** Kasra's routes before testers (SB-55 score and feedback, SB-40 My cases, SB-32 sign-in, SB-33 uploads; if they slip past Dec 13, testers use the sample case as guests), and the voices and talking cast by Dec 20 (SB-88, SB-89).
 
 **State:** ⬜ To do · 🔨 Doing · 👀 In review · ✅ Done · ⏳ Waiting · 🚫 Blocked
 **🎯 Gate 1 path:** do these first. Everything else can slip into next week without missing the gate.
@@ -282,7 +282,8 @@ Mahyar approved the A+ direction ("Ink and paper") and made the design tab the d
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | ✅ | SB-85 | 🎨 Build design wave 1: every remaining screen and state | L | SB-82 | Dec 15 | First, the A+ pieces not yet live from SB-82: the landing's spot drawings in How it works (no bare score number in step 4), the drawings on The lines we hold, the row of people in the closing band, the cloth texture on the covers, and the collision-free ribbon pins. Then Sign-in, My cases, New case, every Evidence and Timeline state, the brief, mic check, every round state (advice line, crisis pause, leave dialog), Between rounds, the pack on the phone and in print, info pages, errors, offline and loading match the studio's wave 1; favicon, app icon and share image ship; before and after shots at 390 and 1440 in each PR |
-| 🔨 | SB-86 | 🎨 Build design wave 2: cast, character moments, submission visuals | M | SB-85 | Dec 18 | The recurring cast, character moments per hearing part, the illustrated part track and micro-interactions from wave 2 are live; the Builder Center card, article art and video cards are saved in docs/design/submission/ |
+| 🔨 | SB-86 | 🎨 Build design wave 2 and the A++ plan: cast, character moments, craft | M | SB-85 | Dec 18 | The recurring cast, character moments per hearing part, the illustrated part track and micro-interactions from wave 2 are live, with the studio's A++ plan (hero, lit round, round start, Between rounds, pack, guides, craft tokens). The submission visuals moved to SB-90 |
+| ⬜ | SB-90 | 🎨 Final submission visuals | S | SB-89 | Jan 7 | The Builder Center card, the article's cover and section art, and the video's title, hook and end cards from wave 2 show the final cast, faces and screens, and the end card's "Built on" line matches the README. Saved in docs/design/submission/, credited in docs/design/credits.md. The studio makes them once the app settles (after the Dec 21 gate); FE commits them |
 
 ---
 
