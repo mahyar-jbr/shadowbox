@@ -2,7 +2,7 @@
 
 Every ticket for the current phase: who owns it, what it needs first, and where it stands. For phases and gates, see [ROADMAP.md](ROADMAP.md). For how the parts fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Gate 1 passed on Dec 9**, five days early: a typed round of the sample case runs on the live URL from the timeline to the replies. The AI runs on Claude Haiku 5.5 through the Anthropic API, live since Dec 10, so the Nova risk is closed. **Next:** the before-testers check on Dec 15. **On track, with two risks:** Kasra's remaining pieces before testers (the score and feedback routes went live Dec 11; still open are SB-40 My cases, SB-32 sign-in, SB-33 uploads and SB-35 booking testers; if they slip past Dec 13, testers use the sample case as guests), and the voices and talking cast by Dec 20 (SB-88, SB-89).
+> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Gate 1 passed on Dec 9**, five days early: a typed round of the sample case runs on the live URL from the timeline to the replies. The AI runs on Claude Haiku 5.5 through the Anthropic API, live since Dec 10, so the Nova risk is closed. **Next:** the before-testers check on Dec 15. **On track, with two risks:** Kasra's remaining pieces before testers (the score and feedback routes and the rate limits went live Dec 11; still open are SB-40 My cases, SB-32 sign-in, SB-33 uploads and SB-35 booking testers; if they slip past Dec 13, testers use the sample case as guests), and the voices and talking cast by Dec 20 (SB-88, SB-89).
 
 **State:** ⬜ To do · 🔨 Doing · 👀 In review · ✅ Done · ⏳ Waiting · 🚫 Blocked
 **🎯 Gate 1 path:** do these first. Everything else can slip into next week without missing the gate.
