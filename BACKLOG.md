@@ -138,7 +138,7 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | Signed-in users (My cases fails on the live site) | Create, list and edit cases | SB-40 | Kasra | Dec 13 |
 | Testers using their own cases | Sign-in; evidence upload and read | SB-32; SB-33 | Kasra | Dec 12; Dec 13 |
 | Gate 2 (10 tester rounds) | Wave 1 testers booked | SB-35 | Kasra | Dec 13 |
-| FE, to finish the talking cast (#126) | Polly on in dev, with VITE_NATURAL_VOICES=1 there | SB-88 | Mahyar (AI tab) | Dec 11 |
+| FE, to finish the talking cast (#126) | VITE_NATURAL_VOICES=1 on dev and the 57 voice lines (both wait on Mahyar's AWS sign-in) | SB-88 | Mahyar (AI tab) | Dec 11 |
 | FE, for the Night theme | The studio's night design | SB-73 | Mahyar (studio) | Dec 21 |
 
 ### 🧭 Mahyar · Setup and coordination
@@ -281,7 +281,7 @@ The adjudicator and the landlord's representative speak with natural voices and 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| 🔨 | SB-88 | 🤖 Natural voices with Amazon Polly | M | SB-87 | Dec 18 | Mahyar picked the voices by ear: Polly generative Matthew for the adjudicator and Danielle for the rep (D104). Replies are spoken by them from a server route, with captions always shown, Skip, and the on-device browser voices as fallback; no transcript in logs; guest caps apply, plus a daily Polly cap of 15,000 characters that falls back to the browser voice (D105); costs logged; the privacy page and the consent card name the voice service in Mahyar's approved wording, and say AWS may keep the lines (no opt-out, D104) |
+| 🔨 | SB-88 | 🤖 Natural voices with Amazon Polly | M | SB-87 | Dec 18 | Mahyar picked the voices by ear: Polly generative Matthew for the adjudicator and Danielle for the rep (D104). Replies are spoken by them from a server route, with captions always shown, Skip, and the on-device browser voices as fallback; no transcript in logs; guest caps apply, plus a daily Polly cap (14,000 characters in production, 2,000 on dev; live since #128) that falls back to the browser voice (D105); costs logged; the privacy page and the consent card name the voice service in Mahyar's approved wording, and say AWS may keep the lines (no opt-out, D104) |
 | 🔨 | SB-89 | 🎨 An expressive, talking cast | M | SB-86, SB-88 | Dec 20 | The adjudicator and the rep each have an expression set (respectful: never angry or mocking) and talking mouths in sync with the voice; expressions follow the role and the moment, never the quality of an answer; the crisis and advice states stay still; reduced motion swaps faces without mouth movement |
 
 ---
