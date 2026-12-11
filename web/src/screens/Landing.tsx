@@ -1,16 +1,16 @@
 /**
- * The landing page: the cover with the one headline and the two ways in, a practice round
- * pulled half out of it (beside the headline on a laptop), how it works in four steps, the
- * lines we hold, a second cover with the founding line and the people it's for, and where to
- * find free legal help.
+ * The landing page: the hearing room from your seat in morning light, with the one headline and
+ * the two ways in; how it works, with a practice round's two turns as its proof (on a laptop the
+ * card rises onto the room's foot) and four steps; the lines we hold; a second cover with the
+ * founding line and the people it's for; and where to find free legal help.
  */
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { ButtonLink } from "../components/Button";
 import { AppBar, Masthead } from "../components/frame";
 import { AccountLinks, Brand } from "../components/Layout";
 import { Notice } from "../components/notices";
-import { HearingRoom, Turn as TurnEntry } from "../components/round";
+import { Turn as TurnEntry } from "../components/round";
 
 /** The free services named on the landing page, at the addresses we've checked. */
 const HELP_LINKS = [
@@ -45,6 +45,134 @@ const LINES = [
 /** People practising, and you among them in blue. Decorative. */
 const CROWD = ["person-4", "person-1", "person-3", "you", "person-2", "person-5", "person-6"];
 
+const reducedMotion = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** The lit room: wide for a tablet or laptop (1x and 2x), square for a phone, each with its five-second loop. */
+const ROOM = {
+  wide: { still: "/art/scenes/hero-1280.webp", still2x: "/art/scenes/hero-2560.webp", webm: "/art/scenes/hero-1280.webm", mp4: "/art/scenes/hero-1280.mp4" },
+  square: { still: "/art/scenes/hero-phone-720.webp", webm: "/art/scenes/hero-phone-720.webm", mp4: "/art/scenes/hero-phone-720.mp4" },
+};
+
+/**
+ * The hearing room from your seat, in morning light, behind the cover's words. The still comes
+ * first. Once the page has loaded, the room's loop plays while it's on screen and pauses when it
+ * leaves; it never loads with reduced motion or Save-Data on. Decorative: the words say it all.
+ */
+function HeroRoom() {
+  const wide = useRef<HTMLVideoElement>(null);
+  const square = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState<"wide" | "square" | null>(null);
+
+  useEffect(() => {
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (saveData || typeof IntersectionObserver === "undefined" || typeof window.matchMedia !== "function") return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const videos = [wide.current, square.current].filter((v): v is HTMLVideoElement => v !== null);
+    let watch: IntersectionObserver | null = null;
+    const start = () => {
+      if (watch || motion.matches) return;
+      watch = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const video = entry.target as HTMLVideoElement;
+            if (entry.isIntersecting) video.play().catch(() => {});
+            else video.pause();
+          }
+        },
+        { threshold: 0.2 },
+      );
+      for (const video of videos) watch.observe(video);
+    };
+    const stop = () => {
+      watch?.disconnect();
+      watch = null;
+      for (const video of videos) video.pause();
+      setPlaying(null);
+    };
+    const onMotion = () => (motion.matches ? stop() : start());
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    motion.addEventListener("change", onMotion);
+    return () => {
+      window.removeEventListener("load", start);
+      motion.removeEventListener("change", onMotion);
+      stop();
+    };
+  }, []);
+
+  const loop = (shape: "wide" | "square", ref: typeof wide) => (
+    <video
+      ref={ref}
+      className={`landing-hero__loop landing-hero__loop--${shape}${playing === shape ? " is-playing" : ""}`}
+      muted
+      loop
+      playsInline
+      preload="none"
+      disablePictureInPicture
+      tabIndex={-1}
+      onPlaying={() => setPlaying(shape)}
+    >
+      <source src={ROOM[shape].webm} type="video/webm" />
+      <source src={ROOM[shape].mp4} type="video/mp4" />
+    </video>
+  );
+
+  return (
+    <div className="landing-hero__room" aria-hidden="true">
+      <picture>
+        <source
+          media="(min-width: 600px)"
+          srcSet={`${ROOM.wide.still} 1280w, ${ROOM.wide.still2x} 2560w`}
+          sizes="(min-width: 960px) 62vw, 100vw"
+          width={1280}
+          height={720}
+        />
+        <img className="landing-hero__still" src={ROOM.square.still} alt="" width={720} height={720} fetchPriority="high" />
+      </picture>
+      {loop("wide", wide)}
+      {loop("square", square)}
+    </div>
+  );
+}
+
+/**
+ * The proof of How it works' line: a practice round's two turns, with the date you said
+ * highlighted and the exhibit you named on its sticker. The first time the card is seen, the
+ * highlight swipes in and the sticker presses on, as in a round. With reduced motion, or before
+ * the app starts, they're simply there.
+ */
+function Proof() {
+  const card = useRef<HTMLElement>(null);
+  const [stage, setStage] = useState<"still" | "waiting" | "seen">(() =>
+    typeof IntersectionObserver !== "undefined" && !reducedMotion() ? "waiting" : "still",
+  );
+
+  useEffect(() => {
+    const el = card.current;
+    if (stage !== "waiting" || !el) return;
+    const watch = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        watch.disconnect();
+        setStage("seen");
+      },
+      { threshold: 0.6 },
+    );
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [stage]);
+
+  return (
+    <figure ref={card} className={`landing-proof landing-proof--${stage}`} aria-label="What a practice round looks like">
+      <div className="sb-transcript">
+        <TurnEntry speaker="adjudicator" seconds={41} text="When did you first tell the landlord about the problem, and how?" />
+        <TurnEntry speaker="user" seconds={47} text="I texted the property manager on November 3. That text is Exhibit 1." />
+      </div>
+    </figure>
+  );
+}
+
 /** A drawing from the binder: decorative, since the words beside it say the same. */
 function Spot(props: { art: string; className: string }) {
   return <img className={props.className} src={`/art/spots/${props.art}.svg`} alt="" width={240} height={160} loading="lazy" decoding="async" />;
@@ -60,7 +188,7 @@ export function Landing() {
 
   return (
     <div className="landing">
-      <Masthead deep bar={<AppBar brand={<Brand />} actions={<AccountLinks />} />}>
+      <Masthead className="landing-hero" backdrop={<HeroRoom />} bar={<AppBar brand={<Brand />} actions={<AccountLinks />} />}>
         <div className="hero">
           <h1 className="hero__title">Rehearse your hearing out loud.</h1>
           <p className="hero__lead">
@@ -79,28 +207,16 @@ export function Landing() {
         </div>
       </Masthead>
 
-      {/* Beside the headline on a laptop; pulled half out of the cover on a phone. */}
-      <figure className="specimen sb-lift" aria-label="What a practice round looks like">
-        <div className="specimen__device">
-          <div className="specimen__cover">
-            <HearingRoom speaking="user" listening />
-          </div>
-          <div className="sb-transcript">
-            <TurnEntry speaker="adjudicator" seconds={41} text="When did you first tell the landlord about the problem, and how?" />
-            <TurnEntry speaker="user" seconds={47} text="I texted the property manager on November 3. That text is Exhibit 1." fresh />
-          </div>
-        </div>
-      </figure>
-
       <div className="page page--under">
         <section className="page-section landing-how" aria-labelledby="how">
           <div className="landing-how__head">
             <h2 id="how">How it works</h2>
-            <p className="specimen__caption">
+            <p className="landing-how__lead">
               Say a date and it gets highlighted. Name an exhibit and it gets a sticker. They are two of the four things your Clarity score
               counts.
             </p>
           </div>
+          <Proof />
           <ol className="landing-steps">
             {STEPS.map((step, i) => (
               <li key={step.art} className="landing-step">

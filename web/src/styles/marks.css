@@ -75,6 +75,18 @@
   }
 }
 
+/* A sticker pressed on by hand: it lands a little large and turned, then settles flat */
+@keyframes sb-press {
+  from {
+    opacity: 0;
+    transform: rotate(-6deg) scale(1.3);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .date-mark--fresh,
   .exhibit-tab--fresh {

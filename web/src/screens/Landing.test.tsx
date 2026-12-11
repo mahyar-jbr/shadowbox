@@ -1,5 +1,5 @@
 /** Tests for the landing page. */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuthProvider } from "../auth/AuthContext";
 import { createMockAuth } from "../auth/mockAuth";
@@ -134,4 +134,92 @@ it("sends Start my own to My cases", async () => {
   renderLanding();
   await userEvent.click(screen.getByRole("link", { name: "Start my own" }));
   expect(await screen.findByText("My cases")).toBeTruthy();
+});
+
+/** An IntersectionObserver the test drives: `show` says an element came on screen or left it. */
+class FakeWatch {
+  static all: FakeWatch[] = [];
+  targets: Element[] = [];
+  constructor(private readonly callback: IntersectionObserverCallback) {
+    FakeWatch.all.push(this);
+  }
+  observe(el: Element) {
+    this.targets.push(el);
+  }
+  unobserve() {}
+  disconnect() {
+    this.targets = [];
+  }
+  takeRecords() {
+    return [];
+  }
+  show(el: Element, onScreen: boolean) {
+    this.callback([{ target: el, isIntersecting: onScreen } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+  }
+  static watching(el: Element) {
+    return FakeWatch.all.find((w) => w.targets.includes(el));
+  }
+}
+
+describe("the lit room and the proof card", () => {
+  function motion(reduce: boolean) {
+    FakeWatch.all = [];
+    vi.stubGlobal("IntersectionObserver", FakeWatch);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("reduced-motion") ? reduce : false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows the room's still first, and plays its loop only while it's on screen", () => {
+    motion(false);
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    renderLanding();
+    const room = document.querySelector(".landing-hero__room")!;
+    expect(room.getAttribute("aria-hidden")).toBe("true"); // the words say it all
+    expect(room.querySelector("img")!.getAttribute("src")).toBe("/art/scenes/hero-phone-720.webp");
+    expect(room.querySelector("source")!.getAttribute("srcset")).toBe("/art/scenes/hero-1280.webp 1280w, /art/scenes/hero-2560.webp 2560w");
+    const loops = [...room.querySelectorAll("video")];
+    expect(loops.map((v) => [v.getAttribute("preload"), v.muted, v.autoplay])).toEqual([
+      ["none", true, false],
+      ["none", true, false],
+    ]);
+
+    const square = loops[1]!;
+    const watch = FakeWatch.watching(square)!;
+    expect(play).not.toHaveBeenCalled();
+    act(() => watch.show(square, true));
+    expect(play).toHaveBeenCalledTimes(1);
+    act(() => watch.show(square, false));
+    expect(pause).toHaveBeenCalled();
+  });
+
+  it("never loads the loop with reduced motion, and shows the marks as they are", () => {
+    motion(true);
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    renderLanding();
+    for (const video of document.querySelectorAll("video")) expect(FakeWatch.watching(video)).toBeUndefined();
+    expect(play).not.toHaveBeenCalled();
+    expect(document.querySelector(".landing-proof")!.classList.contains("landing-proof--still")).toBe(true);
+  });
+
+  it("proves How it works' line with a round's two turns, marked once when the card is first seen", () => {
+    motion(false);
+    renderLanding();
+    const how = screen.getByRole("region", { name: "How it works" });
+    const proof = within(how).getByRole("figure", { name: "What a practice round looks like" });
+    expect(proof.compareDocumentPosition(within(how).getByRole("list")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // before step 1
+    expect(proof.querySelector("mark.date-mark")?.textContent).toBe("November 3");
+    expect(proof.querySelector(".exhibit-tab")?.textContent).toBe("Exhibit 1");
+
+    expect(proof.classList.contains("landing-proof--waiting")).toBe(true);
+    const watch = FakeWatch.watching(proof)!;
+    act(() => watch.show(proof, true));
+    expect(proof.classList.contains("landing-proof--seen")).toBe(true);
+    expect(FakeWatch.watching(proof)).toBeUndefined(); // once: it stops watching
+  });
 });

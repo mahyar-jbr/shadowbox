@@ -1,14 +1,173 @@
-/* Info pages and the footer menu. */
+/*
+  The guide pages (How it works, Free legal help, Privacy) as illustrated pages: the cover with the
+  title and lead, a lit picture overlapping its foot, then a reading column of numbered sections.
+  On a laptop a section's heading sits in the left third and its content in the right two.
+*/
 
-.info h2 {
-  margin-top: var(--space-6);
+.guide .sb-masthead {
+  padding-bottom: 44px;
 }
 
-.info > p {
+.guide__title {
+  margin: 0 0 12px;
+  color: var(--on-cover);
+  font-family: var(--font-serif);
+  font-size: 2.375rem;
+  line-height: 1.04;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.guide__lead {
+  max-width: 34em;
+  margin: 0;
+  color: #d6d6d2;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+/* The lit picture, overlapping the cover's foot */
+.guide__art {
+  position: relative;
+  z-index: 2;
+  aspect-ratio: 16 / 10;
+  margin: -44px 14px 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #2a241f;
+  box-shadow: var(--shadow-pop);
+}
+
+.guide__art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.guide__body {
+  padding: 8px max(var(--space-4), env(safe-area-inset-right)) var(--space-8) max(var(--space-4), env(safe-area-inset-left));
+}
+
+.guide__body p {
   max-width: var(--measure);
+  line-height: 1.55;
 }
 
-.steps,
+.guide__body a:not(.sb-btn) {
+  color: var(--you);
+  font-weight: var(--weight-strong);
+}
+
+.guide__sec {
+  margin: 38px 0 0;
+}
+
+.guide__kicker {
+  margin: 0 0 6px;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.guide__head h2 {
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.guide__source {
+  margin: 16px 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-fine);
+}
+
+.guide__end {
+  margin: 34px 0 0;
+}
+
+/* How it works: five steps with big serif numerals and the spot drawings */
+.guide-steps {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-steps li {
+  display: grid;
+  grid-template-columns: 40px 72px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.guide-steps__num {
+  font-family: var(--font-serif);
+  font-size: 2.75rem;
+  line-height: 0.9;
+  font-weight: 600;
+}
+
+.guide-steps img {
+  width: 72px;
+  height: 60px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.guide-steps p {
+  margin: 0;
+}
+
+/* The order of a hearing: the lit room in miniature, six moments */
+.guide-film {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-film__room {
+  display: block;
+  margin-bottom: 10px;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: var(--shadow-paper);
+}
+
+.guide-film p {
+  margin: 0;
+  font-size: 0.90625rem;
+  line-height: 1.45;
+}
+
+/* The room in miniature: the name cards and voice bars are too small to read; the words carry it */
+.sb-room--mini .sb-room__placard,
+.sb-room--mini .sb-room__voice {
+  display: none;
+}
+
+.sb-room__moment {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Never: the three rules, each on a card with its drawing */
 .rules {
   display: grid;
   gap: var(--space-3);
@@ -17,39 +176,186 @@
   padding-left: var(--space-5);
 }
 
-.info__source {
-  color: var(--ink-soft);
-  font-size: var(--text-label);
+.guide-never {
+  gap: 18px;
+  padding: 0;
+  list-style: none;
 }
 
+.guide-never li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
+}
+
+.guide-never img {
+  width: 64px;
+  height: auto;
+}
+
+.guide-never p {
+  margin: 0;
+}
+
+/* Free legal help: a directory of index cards, each with a firm green rule */
 .help-list {
-  margin: var(--space-4) 0;
+  display: grid;
+  gap: 14px;
+  margin: 30px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .help-list__item {
-  padding: var(--space-3) 0;
-  border-bottom: var(--border-hair) solid var(--rule);
+  padding: 16px 16px 14px;
+  border-radius: 4px var(--radius-card) var(--radius-card) 4px;
+  background: var(--paper);
+  box-shadow: inset 4px 0 0 var(--help), var(--shadow-paper);
 }
 
-.help-list__name {
+.guide__body a.help-list__name {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 6px;
   min-height: var(--tap-min);
-  font-size: var(--text-title-3);
-  font-weight: var(--weight-strong);
+  margin: -10px 0 -8px;
+  color: var(--help);
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.help-list__name svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 .help-list__by {
   display: block;
+  margin: 4px 0 6px;
   color: var(--ink-soft);
-  font-size: var(--text-label);
+  font-family: var(--font-mono);
+  font-size: 0.78125rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .help-list__what {
-  margin: var(--space-1) 0 0;
+  margin: 0;
+  font-size: 0.96875rem;
+}
+
+/* The Duty Counsel line, pulled out */
+.guide-pull {
+  margin: 34px 0 0;
+  padding: 4px 0 4px 18px;
+  border-left: 3px solid var(--ink);
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  line-height: 1.35;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+/* The crisis line: a plain card, still, with no picture near it */
+.guide-care {
+  display: grid;
+  gap: 14px;
+  max-width: 46rem;
+  margin: 34px 0 0;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.guide-care p {
+  margin: 0;
+}
+
+.guide-care__ways {
+  display: grid;
+  gap: 10px;
+}
+
+.guide-care__ways .sb-btn {
+  justify-content: flex-start;
+}
+
+/* Privacy: how long things are kept, on a ruler (for the eye only) */
+.guide-keep {
+  position: relative;
+  height: 96px;
+  margin: 4px 8px 18px;
+}
+
+.guide-keep__line {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  left: 0;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fbfbf8, #f1f1ec);
+  box-shadow: inset 0 0 0 1.5px var(--rule-strong);
+}
+
+.guide-keep__mark {
+  position: absolute;
+  top: 0;
+  left: calc(var(--sb-p) * 1%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 80px;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.guide-keep__mark::before {
+  content: "";
+  order: 2;
+  width: 2px;
+  height: 26px;
+  margin: 2px 0;
+  background: var(--ink);
+}
+
+.guide-keep__mark b {
+  order: 1;
+  font-family: var(--font-mono);
+  font-size: 0.84375rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.guide-keep__mark i {
+  order: 3;
+  max-width: 96px;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-style: normal;
+  line-height: 1.25;
+}
+
+.guide-keep__mark:first-of-type {
+  left: 0;
+  justify-items: start;
+  text-align: left;
+  transform: none;
+}
+
+.guide-keep__mark--end {
+  justify-items: end;
+  text-align: right;
+  transform: translateX(-88%);
 }
 
 .keep-list {
@@ -57,84 +363,105 @@
 }
 
 .keep-list__item {
-  padding: var(--space-3) 0;
+  padding: 14px 0;
   border-bottom: var(--border-hair) solid var(--rule);
 }
 
 .keep-list dt {
+  margin: 0 0 4px;
+  font-size: 1.0625rem;
+  line-height: 1.3;
   font-weight: var(--weight-strong);
 }
 
 .keep-list dd {
   max-width: var(--measure);
-  margin: var(--space-1) 0 0;
+  margin: 0;
 }
 
-/* How it works and Privacy on a laptop: the title runs across, and each section's heading sits in
-   the left margin beside its content, under a heavy rule, like the tabs of a binder. */
+.guide-protect {
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-protect li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.guide-protect__ic {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--shade);
+}
+
+.guide-protect__ic .sb-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.guide-protect p {
+  margin: 0;
+}
+
+/* On a laptop: the picture runs wide (21:8), each section's heading sits in the left third and its
+   content in the right two, and the services lie out as cards, three to a row */
 @media (min-width: 960px) {
-  .info--sections {
+  .guide .sb-masthead {
+    padding-bottom: 120px;
+  }
+
+  .guide__title {
+    max-width: 14em;
+    font-size: 4rem;
+  }
+
+  .guide__art {
+    max-width: var(--wide-max);
+    aspect-ratio: 21 / 8;
+    margin: -96px auto 0;
+  }
+
+  .guide__body {
+    max-width: calc(var(--wide-max) + 2 * var(--gutter-wide));
+    margin: 0 auto;
+    padding: 24px var(--gutter-wide) var(--space-8);
+  }
+
+  .guide__sec {
     display: grid;
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     column-gap: var(--space-7);
     align-items: start;
+    margin-top: 56px;
   }
 
-  /* Every block keeps the reading measure, so the section rules end at one edge. */
-  .info--sections > * {
-    grid-column: 2;
-    max-width: var(--measure);
+  .guide__head h2 {
+    font-size: 2.25rem;
   }
 
-  .info--sections > h1 {
-    grid-column: 1 / -1;
+  .guide-film {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 26px 18px;
   }
 
-  .info--sections > h2 {
-    grid-column: 1;
-  }
-
-  .info--sections > h2,
-  .info--sections > h2 + * {
-    margin-top: var(--space-6);
-    padding-top: var(--space-4);
-    border-top: var(--border-hair) solid var(--rule);
-  }
-
-  .info--sections > h2 {
-    border-top: 2px solid var(--ink);
-  }
-
-  .info--sections > h2 + .keep-list > :first-child {
-    padding-top: 0;
-  }
-
-  /* Free legal help on a laptop: the services lie out as cards, three to a row, and the crisis
-     line's three ways to reach it sit side by side. */
-  .info--help .help-list {
-    display: grid;
+  .help-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-4);
   }
 
-  .info--help .help-list__item {
-    padding: var(--space-2) var(--space-5) var(--space-5);
-    border-bottom: 0;
-    border-radius: var(--radius-card);
-    background: var(--paper);
-    box-shadow: var(--shadow-paper);
+  .guide-care__ways {
+    grid-template-columns: repeat(3, max-content);
   }
 
-  .info--help .sb-notice {
+  .guide__body > .guide-pull,
+  .guide__body > .guide-care {
     max-width: 46rem;
-  }
-
-  .info--help .sb-notice--crisis .sb-notice__actions {
-    grid-auto-flow: column;
-    justify-content: start;
-  }
-
-  .info--help .sb-notice--crisis .sb-btn--full {
-    width: auto;
   }
 }

@@ -1,10 +1,10 @@
 /**
  * Sign in, or create an account, with email and password: the title on the cover, then the binder
- * open on two pages, why you need an account on the left and the form on the right.
+ * open on two pages, the locked binder and why you need an account on the left, the form on the
+ * right. While you sign in, the lock in the lock line lifts.
  */
 import { useState, type SubmitEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
-import { Lock } from "lucide-react";
 import { AuthError, MIN_PASSWORD } from "../auth/authClient";
 import { useAuth } from "../auth/AuthContext";
 import { MESSAGES } from "../api/client";
@@ -17,6 +17,25 @@ import { Notice } from "../components/notices";
 /** Only paths inside the app, so a link can't send someone elsewhere after sign-in. */
 function safeNext(next: string | null): string {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/cases";
+}
+
+/** The lock from the icon set, with its shackle drawn on its own so it can lift while you sign in. */
+function LockIcon() {
+  return (
+    <svg
+      className="lucide sb-icon sign-in__lock"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x={3} y={11} width={18} height={11} rx={2} ry={2} />
+      <path className="sign-in__shackle" d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  );
 }
 
 export function SignIn() {
@@ -54,7 +73,7 @@ export function SignIn() {
   }
 
   return (
-    <div className="sign-in binder-screen">
+    <div className={busy ? "sign-in binder-screen is-busy" : "sign-in binder-screen"}>
       <Masthead bar={<AppBar brand={<Brand />} />}>
         <h1 className="sb-masthead__title">{creating ? "Create an account" : "Sign in"}</h1>
       </Masthead>
@@ -62,9 +81,20 @@ export function SignIn() {
       {/* One column on a phone; on a laptop, two pages with rings on the spine */}
       <form className="page binder-spread" onSubmit={submit} noValidate>
         <div className="binder-spread__page binder-spread__page--left">
-          <img className="sign-in__art" src="/art/scenes/sign-in.svg" alt="" width={320} height={200} decoding="async" />
+          <figure className="sign-in__art" aria-hidden="true">
+            <img
+              src="/art/scenes/binder-lock-1200.webp"
+              srcSet="/art/scenes/binder-lock-1200.webp 1200w, /art/scenes/binder-lock-2400.webp 2400w"
+              sizes="(min-width: 960px) 560px, 100vw"
+              alt=""
+              width={1200}
+              height={514}
+              fetchPriority="high"
+              decoding="async"
+            />
+          </figure>
           <p className="sb-lockline">
-            <Lock className="sb-icon" />
+            <LockIcon />
             <span>Your own cases need an account, so only you can see them. We use your email only to sign you in.</span>
           </p>
         </div>

@@ -1,7 +1,7 @@
 /**
- * My cases: the signed-in person's cases as binders on a shelf (standing up on a laptop), each with
- * its hearing day, and an empty slot to start a new case. With no cases yet, a drawing and the two
- * ways in.
+ * My cases: the signed-in person's cases as binders standing on a shelf in the lit room, each with
+ * its hearing day, and an empty slot to start a new case. With no cases yet, the empty plank and
+ * the two ways in.
  */
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
@@ -9,10 +9,10 @@ import { Lock, Plus } from "lucide-react";
 import type { CaseListRes } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { Button, ButtonLink } from "../components/Button";
-import { CaseBinder, CaseShelf } from "../components/casebits";
+import { CaseBinder, CaseShelf, EmptyShelf } from "../components/casebits";
 import { AppBar, Masthead } from "../components/frame";
 import { AccountLinks, Brand } from "../components/Layout";
-import { EmptyState, Loading, Notice } from "../components/notices";
+import { Loading, Notice } from "../components/notices";
 import { DELETE_EXTENSION, DELETE_RULE } from "../copy";
 import { todayInToronto } from "../lib/dates";
 
@@ -74,22 +74,14 @@ export function MyCases() {
         )}
         {state.status === "ready" &&
           (cases.length === 0 ? (
-            <EmptyState
-              art="/art/scenes/new-case.svg"
-              title="No cases yet"
-              action={
-                <>
-                  <ButtonLink size="lg" icon={<Plus className="sb-icon" />} to="/cases/new" viewTransition>
-                    Start a new case
-                  </ButtonLink>
-                  <ButtonLink variant="secondary" size="lg" to="/sample" viewTransition>
-                    Try the sample case
-                  </ButtonLink>
-                </>
-              }
-            >
-              <p>Start one with your Notice of Hearing nearby.</p>
-            </EmptyState>
+            <EmptyShelf title="No cases yet" lead="Start one with your Notice of Hearing nearby.">
+              <ButtonLink size="lg" icon={<Plus className="sb-icon" />} to="/cases/new" viewTransition>
+                Start a new case
+              </ButtonLink>
+              <ButtonLink variant="secondary" size="lg" to="/sample" viewTransition>
+                Try the sample case
+              </ButtonLink>
+            </EmptyShelf>
           ) : (
             <CaseShelf>
               {cases.map((c) => (
