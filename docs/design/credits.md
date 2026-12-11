@@ -28,6 +28,7 @@ ids are kept with the design files, outside this repo (design-wip/higgsfield/TAL
 | web/public/art/scenes/hero-1280.webm, hero-1280.mp4, hero-phone-720.webp, hero-phone-720.webm and hero-phone-720.mp4 | The landing's lit room: its five-second loop, and the phone's square still and loop | The still above, animated with MAGI-2 (job bccacfef); the phone's files are a square crop of the still and the loop |
 | web/public/art/scenes/help-desk-1200.webp and help-desk-2400.webp | A community legal clinic's front counter, on Free legal help | Generated with our hearing pack picture (itself made from our printed pack) as its reference (job 5fe4931c), then upscaled with ByteDance Image Upscale (job e705e66f) |
 | web/public/art/scenes/binder-lock-1200.webp and binder-lock-2400.webp | A closed binder with a small padlock, on Privacy and Sign in | Generated with our hearing pack picture (itself made from our printed pack) as its reference (job 041b8e6f), then upscaled with ByteDance Image Upscale (job dd2affa1) |
+| web/public/art/scenes/pack-800.webp and pack-1600.webp | A hearing pack ready by the door, on the landing's closing band | Generated with our printed pack and the hearing room still as references (job b29d23ae), then upscaled with ByteDance Image Upscale (job 5e853649) |
 
 Every generated image added later gets its entry here, in the same change that adds it.
 

@@ -166,3 +166,14 @@ it("leaves out the LTB checklist for a Small Claims case", async () => {
   ]);
   expect(await openSection(binder, "4 Free legal help", "Free legal help")).toBeTruthy();
 });
+
+it("prints the cover with the index's numbers as tabs on the edge, and the note at its foot", async () => {
+  renderPack(await sampleWithTimelineChecked());
+  const binder = await screen.findByRole("article", { name: "Pack preview" });
+  const cover = binder.querySelector(".pack-page--cover")!;
+  // On paper only, so hidden from screen readers: one tab per section, numbered as the index is
+  const edge = cover.querySelector(".pack-page__edge")!;
+  expect(edge.getAttribute("aria-hidden")).toBe("true");
+  expect(Array.from(edge.querySelectorAll("li")).map((li) => li.textContent)).toEqual(["1", "2", "3", "4", "5"]);
+  expect(cover.querySelector(".pack-page__printfoot")?.textContent).toBe(FOOTER_NOTE);
+});

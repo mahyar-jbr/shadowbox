@@ -183,6 +183,13 @@ export function Pack() {
           </li>
         ))}
       </ol>
+      {/* On paper only: the index's numbers as tabs on the page's edge, and the note at its foot */}
+      <ol className="pack-page__edge" aria-hidden="true">
+        {sections.map((s, i) => (
+          <li key={s.id}>{i + 1}</li>
+        ))}
+      </ol>
+      <p className="pack-page__printfoot">{FOOTER_NOTE}</p>
     </>
   );
 
