@@ -57,12 +57,12 @@ const crisis: Referral = {
 const SAMPLE_ID = "00000000-0000-4000-8000-000000000001";
 
 const exhibits: Exhibit[] = [
-  { id: "ex-1", number: 1, title: "Text to the property manager", date: "2026-11-03", status: "read", fileUrl: "/sample/exhibit-1.png" },
-  { id: "ex-2", number: 2, title: "Reply from the property manager", date: "2026-11-10", status: "read", fileUrl: "/sample/exhibit-2.png" },
-  { id: "ex-3", number: 3, title: "Photo of the thermostat", date: "2026-11-12", status: "read", fileUrl: "/sample/exhibit-3.jpg" },
-  { id: "ex-4", number: 4, title: "Follow-up email", date: "2026-11-17", status: "read", fileUrl: "/sample/exhibit-4.pdf" },
-  { id: "ex-5", number: 5, title: "City inspection notice", date: "2026-11-24", status: "read", fileUrl: "/sample/exhibit-5.pdf" },
-  { id: "ex-6", number: 6, title: "Hydro bill", date: "2026-12-02", status: "read", fileUrl: "/sample/exhibit-6.pdf" },
+  { id: "ex-1", number: 1, title: "Text to the property manager", date: "2026-11-03", status: "read", contentType: "image/png", fileUrl: "/sample/exhibit-1.png" },
+  { id: "ex-2", number: 2, title: "Reply from the property manager", date: "2026-11-10", status: "read", contentType: "image/png", fileUrl: "/sample/exhibit-2.png" },
+  { id: "ex-3", number: 3, title: "Photo of the thermostat", date: "2026-11-12", status: "read", contentType: "image/jpeg", fileUrl: "/sample/exhibit-3.jpg" },
+  { id: "ex-4", number: 4, title: "Follow-up email", date: "2026-11-17", status: "read", contentType: "application/pdf", fileUrl: "/sample/exhibit-4.pdf" },
+  { id: "ex-5", number: 5, title: "City inspection notice", date: "2026-11-24", status: "read", contentType: "application/pdf", fileUrl: "/sample/exhibit-5.pdf" },
+  { id: "ex-6", number: 6, title: "Hydro bill", date: "2026-12-02", status: "read", contentType: "application/pdf", fileUrl: "/sample/exhibit-6.pdf" },
 ];
 
 const seedEvents: Omit<TimelineEvent, "id">[] = [
@@ -180,6 +180,7 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
   }
   const uploads: MockUpload[] = [];
   const readAttempts = new Map<string, number>();
+  const reserved = new Map<string, string>();
   const feedback: FeedbackReq[] = [];
 
   const findExhibit = (exhibitId: string) => {
@@ -196,10 +197,15 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
     if (!c) return fail(404, "not_found", "We couldn't find that case.");
     if (!(UPLOAD_TYPES as readonly string[]).includes(req.contentType)) return fail(400, "invalid_input", "Shadowbox takes photos, screenshots and PDFs.");
     if (req.sizeBytes > LIMITS.maxFileBytes) return fail(413, "too_large", "This file is over 10 MB.");
-    if (c.exhibits.length >= LIMITS.filesPerCase) return fail(400, "invalid_input", "This case already has 10 files.");
-    const number = Math.max(0, ...c.exhibits.map((x) => x.number)) + 1;
-    const exhibitId = crypto.randomUUID();
-    c.exhibits.push({ id: exhibitId, number, title: "Untitled", status: "uploaded" });
+    const retryKey = `${req.caseId}:${req.sha256}`;
+    const existing = req.sha256 && c.exhibits.find((exhibit) => exhibit.id === reserved.get(retryKey));
+    if (!existing && c.exhibits.length >= LIMITS.filesPerCase) return fail(400, "invalid_input", "This case already has 10 files.");
+    const number = existing ? existing.number : Math.max(0, ...c.exhibits.map((x) => x.number)) + 1;
+    const exhibitId = existing ? existing.id : crypto.randomUUID();
+    if (!existing) {
+      c.exhibits.push({ id: exhibitId, number, title: "Untitled", status: "uploaded", contentType: req.contentType });
+      reserved.set(retryKey, exhibitId);
+    }
     const res: UploadUrlRes = {
       exhibitId,
       exhibitNumber: number,
@@ -223,6 +229,7 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
     const words = stored.fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || "File";
     found.exhibit.title = words.charAt(0).toUpperCase() + words.slice(1);
     found.exhibit.status = "read";
+    delete found.exhibit.failReason;
     const res: ReadRes = { exhibit: { ...found.exhibit }, summary: "A file you added.", events: [] };
     return json(200, res);
   }

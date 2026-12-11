@@ -9,7 +9,7 @@ import type { CaseRes, Exhibit } from "../../../api/contract";
 import { LIMITS, UPLOAD_TYPES } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api, uploadFile } from "../api/client";
 import { mediumDay } from "../lib/dates";
-import { FileProblem, prepareFile } from "../lib/photos";
+import { FileProblem, fileSha256, prepareFile } from "../lib/photos";
 import { Button, ButtonLink } from "./Button";
 import { ExhibitItem, ExhibitList, docKind, exhibitLook } from "./casebits";
 import { EmptyState, Notice } from "./notices";
@@ -28,11 +28,21 @@ type Item = {
   /** Set once the server knows the file, so a retry only reads it again. */
   exhibitId?: string;
   uploaded?: boolean;
+  prepared?: Awaited<ReturnType<typeof prepareFile>> & { sha256: string };
   exhibitNumber?: number;
   title?: string;
 };
 
 const messageOf = (e: unknown) => (e instanceof FileProblem || e instanceof ApiRequestError ? e.message : MESSAGES.server);
+
+const readFailure = (exhibit: Exhibit): string => {
+  switch (exhibit.failReason) {
+    case "too_many_pages": return "This PDF has more than 10 pages. Split it into smaller files.";
+    case "unreadable": return "We couldn't read this file. Try a readable copy or add the events yourself.";
+    case "network": return "We couldn't reach the file or the reader. Try again.";
+    default: return "We couldn't read this file. Try again.";
+  }
+};
 
 const ITEM_STATUS: Record<Item["step"], { tone: "neutral" | "working" | "done" | "alert"; text: string }> = {
   waiting: { tone: "neutral", text: "Waiting" },
@@ -76,9 +86,14 @@ export function EvidencePanel(props: {
       let { exhibitId } = item;
       if (!exhibitId || !item.uploaded) {
         patch(key, { step: "preparing", message: undefined, progress: 0 });
-        const prepared = await prepareFile(item.file);
+        let prepared = item.prepared;
+        if (!prepared) {
+          const file = await prepareFile(item.file);
+          prepared = { ...file, sha256: await fileSha256(file.blob) };
+          patch(key, { prepared });
+        }
         const link = await api("POST /evidence/upload-url", {
-          body: { caseId, fileName: prepared.name, contentType: prepared.type, sizeBytes: prepared.blob.size },
+          body: { caseId, fileName: prepared.name, contentType: prepared.type, sizeBytes: prepared.blob.size, sha256: prepared.sha256 },
         });
         exhibitId = link.exhibitId;
         patch(key, { step: "uploading", exhibitId, exhibitNumber: link.exhibitNumber });
@@ -87,7 +102,8 @@ export function EvidencePanel(props: {
       }
       patch(key, { step: "reading", message: undefined });
       const read = await api("POST /evidence/:exhibitId/read", { params: { exhibitId: exhibitId! } });
-      patch(key, { step: "done", exhibitNumber: read.exhibit.number, title: read.exhibit.title });
+      if (read.exhibit.status === "failed") throw new FileProblem(readFailure(read.exhibit));
+      patch(key, { step: "done", prepared: undefined, exhibitNumber: read.exhibit.number, title: read.exhibit.title });
       setAnnouncement(`${item.name} added as Exhibit ${read.exhibit.number}.`);
     } catch (e) {
       patch(key, { step: "failed", message: messageOf(e) });
@@ -152,8 +168,8 @@ export function EvidencePanel(props: {
   async function retryStuck(exhibit: Exhibit) {
     setStuckBusy((b) => ({ ...b, [exhibit.id]: "Reading" }));
     try {
-      await api("POST /evidence/:exhibitId/read", { params: { exhibitId: exhibit.id } });
-      setStuckBusy((b) => ({ ...b, [exhibit.id]: "" }));
+      const result = await api("POST /evidence/:exhibitId/read", { params: { exhibitId: exhibit.id } });
+      setStuckBusy((b) => ({ ...b, [exhibit.id]: result.exhibit.status === "failed" ? readFailure(result.exhibit) : "" }));
       reload();
     } catch (e) {
       setStuckBusy((b) => ({ ...b, [exhibit.id]: messageOf(e) }));
@@ -161,7 +177,7 @@ export function EvidencePanel(props: {
   }
 
   const live = new Map(items.filter((it) => it.exhibitId).map((it) => [it.exhibitId!, it]));
-  const unlisted = pending.filter((it) => !it.exhibitId || !existingIds.has(it.exhibitId));
+  const unlisted = items.filter((it) => !it.exhibitId || !existingIds.has(it.exhibitId));
   const allDone = items.length > 0 && items.every((it) => it.step === "done");
   // Its spoken name starts with the words it shows, "Try again for exhibit 2", so it works by voice too (WCAG 2.5.3).
   const tryAgain = (onClick: () => void, file: string, disabled = false) => (
@@ -176,7 +192,11 @@ export function EvidencePanel(props: {
     if (it && it.step !== "done") return itemRow(it, x.number);
     const busy = stuckBusy[x.id];
     if (x.status === "read")
-      return <ExhibitItem key={x.id} number={x.number} {...exhibitLook(x)} title={x.title} meta={meta} status={{ tone: "done", text: "Read" }} />;
+      return (
+        <ExhibitItem key={x.id} number={x.number} {...exhibitLook(x)} title={x.title} meta={meta} status={{ tone: "done", text: "Read" }}>
+          {!isSample && x.fileUrl && <a href={x.fileUrl} rel="noreferrer" aria-label={`Download exhibit ${x.number}`}>Download</a>}
+        </ExhibitItem>
+      );
     return (
       <ExhibitItem
         key={x.id}
@@ -190,7 +210,7 @@ export function EvidencePanel(props: {
           isSample
             ? undefined
             : {
-                text: busy && busy !== "Reading" ? busy : x.status === "failed" ? undefined : "Not read yet",
+                text: busy && busy !== "Reading" ? busy : x.status === "failed" ? (x.failReason ? readFailure(x) : undefined) : "Not read yet",
                 action: tryAgain(() => void retryStuck(x), `exhibit ${x.number}`, busy === "Reading"),
               }
         }
@@ -205,7 +225,7 @@ export function EvidencePanel(props: {
         number={number}
         kind={docKind(it.name)}
         title={it.title ?? it.name}
-        status={ITEM_STATUS[it.step]}
+        status={it.step === "failed" && it.uploaded ? { tone: "alert", text: "Couldn't read" } : ITEM_STATUS[it.step]}
         state={it.step === "failed" ? "failed" : it.step === "reading" ? "reading" : it.step === "done" ? undefined : "uploading"}
         fresh
         failed={it.step === "failed" ? { text: it.message ?? MESSAGES.server, action: tryAgain(() => enqueue([it.key]), it.name) } : undefined}
