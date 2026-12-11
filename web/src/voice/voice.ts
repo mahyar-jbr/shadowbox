@@ -241,18 +241,20 @@ const join = (a: string, b: string) => tidy(`${a} ${b}`);
 // Speaking: two distinct voices, Skip, and nothing heard twice
 // ---------------------------------------------------------------------------
 
-export type Voicing = { voice: SpeechSynthesisVoice | null; pitch: number; rate: number };
+export type Voicing = { voice: SpeechSynthesisVoice; pitch: number; rate: number };
 
 /**
- * Two voices that sound different. Prefers voices on the device, then Canadian,
- * US and British English. With one voice, pitch and rate carry the difference.
+ * Two voices that sound different, from the voices on this device only. A network voice (Chrome's
+ * "Google US English", for one) would send the AI's lines, which can hold case details, to the
+ * browser's maker. Prefers Canadian, then US and British English. With one voice, pitch and rate
+ * carry the difference. With none, null: the browser reads nothing, as if it couldn't speak.
  */
-export function pickVoices(all: readonly SpeechSynthesisVoice[]): Record<AiSpeaker, Voicing> {
-  const rank = (v: SpeechSynthesisVoice) =>
-    (v.localService ? 0 : 10) + (v.lang === "en-CA" ? 0 : v.lang === "en-US" ? 1 : v.lang === "en-GB" ? 2 : 3);
-  const english = all.filter((v) => v.lang.toLowerCase().startsWith("en")).sort((a, b) => rank(a) - rank(b));
-  const first = english[0] ?? null;
-  const second = english.find((v) => v.name !== first?.name) ?? null;
+export function pickVoices(all: readonly SpeechSynthesisVoice[]): Record<AiSpeaker, Voicing> | null {
+  const rank = (v: SpeechSynthesisVoice) => (v.lang === "en-CA" ? 0 : v.lang === "en-US" ? 1 : v.lang === "en-GB" ? 2 : 3);
+  const english = all.filter((v) => v.localService && v.lang.toLowerCase().startsWith("en")).sort((a, b) => rank(a) - rank(b));
+  const first = english[0];
+  if (!first) return null;
+  const second = english.find((v) => v.name !== first.name);
   return {
     adjudicator: { voice: first, pitch: 0.95, rate: 1 },
     other_side: second ? { voice: second, pitch: 1.05, rate: 1.03 } : { voice: first, pitch: 1.3, rate: 1.08 },
@@ -290,8 +292,14 @@ export function speak(text: string, voicing: Voicing): Promise<void> {
   if (!synth) return Promise.resolve();
   return new Promise((resolve) => {
     const u = makeUtterance(text);
-    u.lang = voicing.voice?.lang ?? LANG;
-    if (voicing.voice) u.voice = voicing.voice;
+    // Always a voice on the device: left unset, some browsers would pick a network voice
+    try {
+      u.voice = voicing.voice;
+    } catch {
+      resolve(); // a voice the browser won't take: read nothing rather than risk another
+      return;
+    }
+    u.lang = voicing.voice.lang;
     u.pitch = voicing.pitch;
     u.rate = voicing.rate;
     u.onend = () => resolve();

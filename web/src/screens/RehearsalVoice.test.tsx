@@ -6,6 +6,7 @@ import type { TurnReq } from "../../../api/contract";
 import { api, configureApi, ensureGuest } from "../api/client";
 import { createMockFetch } from "../api/mock";
 import { FakeRecognition, fakeRecognitionCtor, fakeSynth } from "../voice/fakes";
+import { configurePlayer } from "../voice/player";
 import { configureVoice } from "../voice/voice";
 import { Rehearsal } from "./Rehearsal";
 
@@ -16,16 +17,22 @@ const voices = [
 
 let now: number;
 let turns: TurnReq[];
+let spoken: unknown[];
 let caseId: string;
 
-async function setup(opts: { manualSpeech?: boolean; recognition?: boolean; readAloud?: boolean; typed?: boolean } = {}) {
+afterEach(() => configurePlayer({ enabled: false }));
+
+async function setup(
+  opts: { manualSpeech?: boolean; recognition?: boolean; readAloud?: boolean; typed?: boolean; voices?: Partial<SpeechSynthesisVoice>[] } = {},
+) {
   localStorage.clear();
   if (opts.typed) localStorage.setItem("shadowbox.answerMode", "typed");
   if (opts.readAloud === false) localStorage.setItem("shadowbox.readAloud", "off");
   FakeRecognition.reset();
   now = 0;
   turns = [];
-  const speech = fakeSynth(voices, opts.manualSpeech);
+  spoken = [];
+  const speech = fakeSynth(opts.voices ?? voices, opts.manualSpeech);
   configureVoice({
     Recognition: opts.recognition === false ? null : fakeRecognitionCtor,
     synth: speech.synth,
@@ -38,6 +45,7 @@ async function setup(opts: { manualSpeech?: boolean; recognition?: boolean; read
     getAuthToken: async () => null,
     fetch: (input, init) => {
       if (String(input).endsWith("/turn")) turns.push(JSON.parse(String(init?.body)));
+      if (String(input).endsWith("/speech")) spoken.push(JSON.parse(String(init?.body)));
       return mock(input, init);
     },
   });
@@ -191,4 +199,73 @@ it("opens the exhibits from the dock while speaking your answers, and keeps More
   const more = await screen.findByRole("dialog", { name: "More" });
   expect(within(more).getByRole("button", { name: /^End the round/ })).toBeTruthy();
   expect(within(more).queryByRole("button", { name: /^Exhibits/ })).toBeNull();
+});
+
+it("reads replies only in voices on the device: with only network voices, nothing goes to them", async () => {
+  const speech = await setup({ voices: [{ name: "Google US English", lang: "en-US", localService: false }] });
+  await startRound();
+  await new Promise((r) => setTimeout(r, 20));
+  expect(speech.spoken.filter((u) => u.text)).toHaveLength(0);
+  expect(screen.queryByText("Speaking")).toBeNull();
+  expect((screen.getByRole("button", { name: "Start answering" }) as HTMLButtonElement).disabled).toBe(false);
+  // As in a browser that can't speak: no switch for something that can't happen
+  await userEvent.click(screen.getByRole("button", { name: "More" }));
+  await screen.findByRole("dialog", { name: "More" });
+  expect(screen.queryByRole("switch", { name: "Read replies aloud" })).toBeNull();
+});
+
+/** The cast's drawing for a seat, once it has loaded. */
+const cast = (seat: "adjudicator" | "other") => document.querySelector<SVGElement>(`.sb-room__cast.sb-room__seat--${seat}`);
+
+it("gives the cast the moment's faces: the adjudicator talks while a reply plays, then listens; paused, both are quiet", async () => {
+  const speech = await setup({ manualSpeech: true });
+  await startRound();
+  await vi.waitFor(() => expect(cast("adjudicator")).not.toBeNull());
+  await vi.waitFor(() => expect(speech.isSpeaking()).toBe(true));
+  expect(cast("adjudicator")!.dataset.expression).toBe("speaking");
+  expect(cast("adjudicator")!.hasAttribute("data-talking")).toBe(true);
+  // Without a way to ask about motion the round stays calm: a still open mouth for the length of the line
+  expect(cast("adjudicator")!.dataset.mouth).toBe("open");
+  expect(cast("other")!.dataset.expression).toBe("neutral");
+
+  speech.finish();
+  await vi.waitFor(() => expect(cast("adjudicator")!.dataset.expression).toBe("attentive")); // your turn
+  expect(cast("adjudicator")!.hasAttribute("data-talking")).toBe(false);
+  expect(cast("adjudicator")!.dataset.mouth).toBe("closed");
+
+  await userEvent.click(screen.getByRole("button", { name: "Pause the round" }));
+  expect(cast("adjudicator")!.dataset.eyes).toBe("eyesClosed");
+  expect(cast("other")!.dataset.eyes).toBe("eyesClosed");
+});
+
+it("with replies muted, the mouths still say the line, and the person can answer at once", async () => {
+  const speech = await setup({ readAloud: false });
+  await startRound();
+  await vi.waitFor(() => expect(cast("adjudicator")?.hasAttribute("data-talking")).toBe(true));
+  expect(speech.spoken.filter((u) => u.text)).toHaveLength(0);
+  expect(screen.queryByText("Speaking")).toBeNull();
+  expect((screen.getByRole("button", { name: "Start answering" }) as HTMLButtonElement).disabled).toBe(false);
+});
+
+it("asks for the natural voice by the line's number, and reads with the device's voice when it can't be had", async () => {
+  const context = {
+    state: "running",
+    resume: async () => {},
+    suspend: async () => {},
+    decodeAudioData: async () => ({}),
+    createBuffer: () => ({}),
+    createBufferSource: () => ({ connect() {}, start() {} }),
+    destination: {},
+  };
+  configurePlayer({
+    enabled: true,
+    makeContext: () => context as unknown as AudioContext,
+    fetch: async () => new Response("", { status: 404 }), // no list of static lines yet
+  });
+  const speech = await setup({ manualSpeech: true });
+  await startRound();
+  await vi.waitFor(() => expect(speech.isSpeaking()).toBe(true)); // the mock has no voice service: 503
+  expect(speech.spoken.at(-1)!.text).toMatch(/Who is here for the tenant\?/);
+  expect(spoken).toHaveLength(1);
+  expect(spoken[0]).toEqual({ roundId: expect.any(String), seq: 1 });
 });

@@ -10,6 +10,8 @@ import { Keyboard, Lock, Mic, RotateCcw } from "lucide-react";
 import { VOICE_NOTICE } from "../copy";
 import { markMove } from "../lib/nav";
 import { Listener, canListen, canSpeak, installOnDevice, listenProblem, onDeviceStatus, unlockSpeech, type OnDevice } from "../voice/voice";
+import { unlockAudio } from "../voice/player";
+import { loadCastArt } from "./cast";
 import { Button } from "./Button";
 import { AppBar, Masthead } from "./frame";
 
@@ -43,6 +45,8 @@ export function useStartRound(caseId: string, label?: RoundLabel) {
   const navigate = useNavigate();
   return (mode: AnswerMode, opts: { replace?: boolean } = {}) => {
     if (canSpeak()) unlockSpeech();
+    unlockAudio(); // the natural voices, where they're on
+    loadCastArt().catch(() => {}); // the cast's drawings, ready as the room settles
     markMove("forward");
     // The round's bar knows the case's name and the round's number from its first frame
     navigate(`/cases/${caseId}/rehearse`, { state: { mode, ...label }, replace: opts.replace, viewTransition: true });
