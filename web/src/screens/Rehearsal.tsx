@@ -20,7 +20,7 @@ import { Checkbox } from "../components/fields";
 import { Loading, Notice } from "../components/notices";
 import { ActionList, Dialog, Sheet } from "../components/overlays";
 import { formatDay, todayInToronto } from "../lib/dates";
-import { answerLabel, budgetLine, wordBudget, wordCount } from "../lib/hearing";
+import { PHASES, answerLabel, budgetLine, wordBudget, wordCount } from "../lib/hearing";
 import { markMove } from "../lib/nav";
 import {
   Listener,
@@ -480,11 +480,14 @@ export function Rehearsal() {
                 ? "yourturn"
                 : null;
   const held = moreOpen || exhibitsOpen || leaveOpen;
+  // Under way: the parts show, and the current part's moment is drawn over the room
+  const underway = status !== "starting" && status !== "failed" && !crisis;
+  const part = PHASES.find((p) => p.id === phase) ?? PHASES[0]!;
   // The room and the parts of the hearing: in the cover on a phone, at the top of the right page on a laptop.
   const stage = (
     <>
-      <HearingRoom speaking={lit} listening={listening} voice={lit !== null} lit mood={mood} />
-      {status !== "starting" && status !== "failed" && !crisis && <PhaseTrack phase={phase} />}
+      <HearingRoom speaking={lit} listening={listening} voice={lit !== null} lit mood={mood} moment={underway ? part.moment : undefined} />
+      {underway && <PhaseTrack phase={phase} />}
     </>
   );
   const roundNumber = caseState.status === "ready" ? caseState.data.rounds.filter((r) => r.id !== roundId).length + 1 : 1;

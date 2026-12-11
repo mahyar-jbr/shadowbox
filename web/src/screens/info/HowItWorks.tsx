@@ -2,29 +2,20 @@
  * How it works: the five steps, the order of a hearing as the lit room in miniature (each part's
  * moment drawn over it), and what Shadowbox will never do.
  */
-import type { Speaker } from "../../../../api/contract";
+import type { Phase, Speaker } from "../../../../api/contract";
 import { GuidePage, GuideSection } from "../../components/Guide";
 import { NeverDo } from "../../components/NeverDo";
 import { HearingRoom } from "../../components/round";
 import { PHASES } from "../../lib/hearing";
 
-const WHO_SPEAKS: Record<string, string> = {
-  roll_call: "The adjudicator confirms the file, the address and who is there.",
-  procedure: "The adjudicator explains the order and asks if you have questions.",
-  applicant_case: "You explain the problem. The adjudicator asks one question at a time.",
-  respondent_case: "The landlord's representative gives their side. You can ask them questions.",
-  questions: "The adjudicator can ask either side about dates and exhibits.",
-  closing: "Each side gives a short summary.",
-};
-
-/** Each part's moment over the room, and who has the floor in it. */
-const PART_ROOM: Record<string, { moment: string; speaking: Speaker }> = {
-  roll_call: { moment: "roll-call", speaking: "adjudicator" },
-  procedure: { moment: "procedure", speaking: "adjudicator" },
-  applicant_case: { moment: "tenant", speaking: "user" },
-  respondent_case: { moment: "landlord", speaking: "other_side" },
-  questions: { moment: "questions", speaking: "adjudicator" },
-  closing: { moment: "closing", speaking: "user" },
+/** Who is lit in each part's miniature room. */
+const SPEAKING: Record<Phase, Speaker> = {
+  roll_call: "adjudicator",
+  procedure: "adjudicator",
+  applicant_case: "user",
+  respondent_case: "other_side",
+  questions: "adjudicator",
+  closing: "user",
 };
 
 const STEPS = [
@@ -68,20 +59,17 @@ export function HowItWorks() {
 
       <GuideSection n={2} title="The order of a practice hearing" id="how-order">
         <ol className="guide-film">
-          {PHASES.map((p) => {
-            const room = PART_ROOM[p.id]!;
-            return (
-              <li key={p.id}>
-                {/* The room in miniature; the words below carry it */}
-                <span className="guide-film__room" aria-hidden="true">
-                  <HearingRoom speaking={room.speaking} listening={false} lit mini moment={room.moment} />
-                </span>
-                <p>
-                  <strong>{p.label}.</strong> {WHO_SPEAKS[p.id]}
-                </p>
-              </li>
-            );
-          })}
+          {PHASES.map((p) => (
+            <li key={p.id}>
+              {/* The room in miniature; the words below carry it */}
+              <span className="guide-film__room" aria-hidden="true">
+                <HearingRoom speaking={SPEAKING[p.id]} listening={false} lit mini moment={p.moment} />
+              </span>
+              <p>
+                <strong>{p.label}.</strong> {p.line}
+              </p>
+            </li>
+          ))}
         </ol>
         <p className="guide__source">The same order as the Landlord and Tenant Board's public guide to a video hearing.</p>
       </GuideSection>

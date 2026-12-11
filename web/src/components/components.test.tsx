@@ -1,9 +1,9 @@
 /** Tests for the shared components: roles, names, states and keyboard use. */
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { useState } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { Upload } from "lucide-react";
 import { FOOTER_NOTE } from "../copy";
 import { Button } from "./Button";
@@ -314,4 +314,82 @@ it("keeps an exhibit's sticker and the full stop after it on one line", async ()
   const kept = Array.from(container.querySelectorAll(".sb-keep")).map((k) => k.textContent);
   expect(kept).toEqual(["Exhibit 1.", "Exhibit 2,"]);
   expect(container.textContent).toBe("My text to him is Exhibit 1. The reply is Exhibit 2, then the photo.");
+});
+
+it("hangs each part by its icon, and brings a new part's card for three seconds with its words read out", async () => {
+  vi.useFakeTimers();
+  try {
+    const { PhaseTrack } = await import("./round");
+    const { rerender } = render(<PhaseTrack phase="roll_call" />);
+    const parts = screen.getByRole("navigation", { name: "Parts of the hearing" });
+    const item = (name: string) => within(within(parts).getByRole("list")).getByText(name).closest("li")!;
+    // Every part has its divider icon, hidden from screen readers; the current one is the step, with who has the floor
+    expect(parts.querySelectorAll("li > svg")).toHaveLength(6);
+    for (const icon of parts.querySelectorAll("li > svg")) expect(icon.getAttribute("aria-hidden")).toBe("true");
+    expect(item("Roll call").getAttribute("aria-current")).toBe("step");
+    expect(item("Roll call").textContent).toContain("The adjudicator confirms the file, the address and who is there.");
+    // The first part brings no card: the round's start is its own moment
+    expect(document.querySelector(".sb-partcard")).toBeNull();
+    const live = within(parts).getByRole("status");
+    expect(live.textContent).toBe("");
+
+    rerender(<PhaseTrack phase="applicant_case" />);
+    expect(item("Roll call").textContent).toBe("Roll call, done"); // ticked, in words too
+    expect(item("Tenant's side").getAttribute("aria-current")).toBe("step");
+    const card = document.querySelector(".sb-partcard")!;
+    expect(card.getAttribute("aria-hidden")).toBe("true"); // for the eye; the live region says it once
+    expect(card.textContent).toContain("Tenant's side");
+    expect(live.textContent).toBe("Tenant's side. You explain the problem. The adjudicator asks one question at a time.");
+
+    act(() => vi.advanceTimersByTime(3000));
+    expect(document.querySelector(".sb-partcard")?.className).toContain("sb-partcard--folding");
+    expect(live.textContent).toBe("");
+    act(() => vi.advanceTimersByTime(280));
+    expect(document.querySelector(".sb-partcard")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("on Before you start, lists the parts with none under way and no card", async () => {
+  const { PhaseTrack } = await import("./round");
+  render(<PhaseTrack phase="roll_call" before />);
+  const parts = screen.getByRole("navigation", { name: "Parts of the hearing" });
+  expect(parts.querySelector("[aria-current]")).toBeNull();
+  expect(parts.textContent).not.toContain("The adjudicator confirms the file");
+  expect(document.querySelector(".sb-partcard")).toBeNull();
+});
+
+it("draws the part's moment over the room, and a new one when the part changes", async () => {
+  const { HearingRoom } = await import("./round");
+  const { container, rerender } = render(<HearingRoom speaking="adjudicator" listening={false} lit moment="roll-call" />);
+  const moment = () => container.querySelector(".sb-room__moment");
+  expect(moment()?.getAttribute("src")).toBe("/art/room/moment-roll-call.svg");
+  expect(moment()?.getAttribute("alt")).toBe(""); // inside the room's picture, which has the words
+  const first = moment();
+  rerender(<HearingRoom speaking="user" listening={false} lit moment="tenant" />);
+  expect(moment()?.getAttribute("src")).toBe("/art/room/moment-tenant.svg");
+  expect(moment()).not.toBe(first); // a fresh layer, so it pops in
+  rerender(<HearingRoom speaking="user" listening={false} lit />);
+  expect(moment()).toBeNull();
+});
+
+it("leaves the site footer off a round, so the answer dock rests at the foot of the screen", async () => {
+  const { Layout } = await import("./Layout");
+  const at = (path: string) => (
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route element={<Layout cover />}>
+          <Route path="cases/:id/rehearse" element={<p>The round</p>} />
+          <Route path="cases/:id/practice" element={<p>Rehearse</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  );
+  const { unmount } = render(at("/cases/c-1/rehearse"));
+  expect(screen.getByText("The round")).toBeTruthy();
+  expect(screen.queryByRole("contentinfo")).toBeNull();
+  unmount();
+  render(at("/cases/c-1/practice"));
+  expect(within(screen.getByRole("contentinfo")).getByText(FOOTER_NOTE)).toBeTruthy(); // the binder's pages keep it
 });

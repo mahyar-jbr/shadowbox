@@ -5,14 +5,32 @@
 import type { CaseType, ClarityChecks, NextTurn, NextTurnInfo, Phase, Speaker } from "../../../api/contract";
 import { TYPED_WORDS_PER_MINUTE } from "../../../api/contract";
 
-/** The LTB's public order, as the user sees it. */
-export const PHASES: { id: Phase; label: string }[] = [
-  { id: "roll_call", label: "Roll call" },
-  { id: "procedure", label: "How the hearing will run" },
-  { id: "applicant_case", label: "Tenant's side" },
-  { id: "respondent_case", label: "Landlord's side" },
-  { id: "questions", label: "Questions" },
-  { id: "closing", label: "Closing" },
+/**
+ * The LTB's public order, as the user sees it: each part's name, who has the floor in it (How it
+ * works' words), and its moment drawn over the room (public/art/room/moment-*.svg).
+ */
+export const PHASES: { id: Phase; label: string; line: string; moment: string }[] = [
+  { id: "roll_call", label: "Roll call", line: "The adjudicator confirms the file, the address and who is there.", moment: "roll-call" },
+  {
+    id: "procedure",
+    label: "How the hearing will run",
+    line: "The adjudicator explains the order and asks if you have questions.",
+    moment: "procedure",
+  },
+  {
+    id: "applicant_case",
+    label: "Tenant's side",
+    line: "You explain the problem. The adjudicator asks one question at a time.",
+    moment: "tenant",
+  },
+  {
+    id: "respondent_case",
+    label: "Landlord's side",
+    line: "The landlord's representative gives their side. You can ask them questions.",
+    moment: "landlord",
+  },
+  { id: "questions", label: "Questions", line: "The adjudicator can ask either side about dates and exhibits.", moment: "questions" },
+  { id: "closing", label: "Closing", line: "Each side gives a short summary.", moment: "closing" },
 ];
 
 /** What each speaker is called on screen, for each kind of hearing. */
