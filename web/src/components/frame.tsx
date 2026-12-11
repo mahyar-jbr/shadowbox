@@ -6,6 +6,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { Link } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { FOOTER_NOTE } from "../copy";
+import { DayNight } from "./DayNight";
 import { markMove } from "../lib/nav";
 import { OfflineLine } from "./notices";
 
@@ -168,6 +169,7 @@ export function Footer() {
           </li>
         </ul>
       </nav>
+      <DayNight className="sb-footer__daynight" />
     </footer>
   );
 }

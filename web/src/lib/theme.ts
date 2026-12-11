@@ -85,8 +85,14 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** The choice and the theme on show, and a way to change them; `available` is false where Night is off. */
+const unsubscribed = () => () => {};
+
+/**
+ * The choice and the theme on show, and a way to change them. `available` is false where Night is
+ * off, and while the landing is rendered to HTML at build time: a page without JavaScript can't switch.
+ */
 export function useTheme() {
-  const state = useSyncExternalStore(subscribe, () => current);
-  return { ...state, choose: chooseTheme, available: nightThemeOn() };
+  const state = useSyncExternalStore(subscribe, () => current, () => current);
+  const building = useSyncExternalStore(unsubscribed, () => false, () => true);
+  return { ...state, choose: chooseTheme, available: nightThemeOn() && !building };
 }

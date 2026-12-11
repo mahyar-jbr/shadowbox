@@ -263,6 +263,7 @@ test("proof hashes are private and the helpers have only their intended privileg
     where p.pronamespace = 'private'::regnamespace order by p.proname
   `)).rows, [
     { proname: "authorize_write", prosecdef: false, proconfig: ['search_path=""'] },
+    { proname: "case_management_summary", prosecdef: false, proconfig: ['search_path=""'] },
     { proname: "proof_ok", prosecdef: true, proconfig: ['search_path=""'] },
   ]);
   assert.equal(single(await db.query("select to_regprocedure('public.proof_ok(text)') is null as hidden")).hidden, true);

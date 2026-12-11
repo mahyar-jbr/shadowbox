@@ -180,7 +180,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   width: 16px; height: 16px;
   pointer-events: none;
   fill: none;
-  stroke: var(--on-action);
+  stroke: var(--on-you);
   stroke-width: 3.2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -655,6 +655,49 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-footer__line { margin: 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-soft); }
 .sb-footer__links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; }
 .sb-footer__links a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--ink); }
+/* Day or night sits under the links on a phone, and at the right end of the footer's row on a laptop */
+.sb-footer__daynight { margin-top: var(--space-2); }
+.sb-footer__daynight .sb-daynight__label { font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-soft); }
+@media (min-width: 960px) {
+  .sb-footer:has(> .sb-footer__daynight) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-6); align-items: end; }
+  .sb-footer:has(> .sb-footer__daynight) > :not(.sb-footer__daynight) { grid-column: 1; }
+  .sb-footer__daynight { grid-column: 2; grid-row: 1 / span 2; min-width: 23.75rem; margin-top: 0; }
+}
+
+/* Day or night (SB-73): three choices on a track. The chosen one sits higher (lighter at night) and is
+   edged, so the choice shows by more than its shade */
+.sb-daynight { display: grid; gap: var(--space-2); }
+.sb-daynight__label { font-weight: 640; line-height: 1.375rem; color: var(--ink); }
+.sb-daynight__set { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--dn-track); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.sb-daynight__set button {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 4px var(--space-3);
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-weight: 640;
+  /* On the narrowest phones a choice wraps rather than push the page sideways */
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.sb-daynight__set button .sb-icon { width: 20px; height: 20px; }
+.sb-daynight__set button[aria-checked="true"] { background: var(--dn-chosen); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink-soft), var(--shadow-lift); }
+.sb-daynight__set button:active { transform: translateY(1px) scale(0.985); }
+@media (max-width: 399px) {
+  .sb-daynight__set button { padding-inline: var(--space-2); }
+}
 
 
 /* ---------- On the cover ---------- */
@@ -698,7 +741,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   width: 4rem;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--paper);
+  background: var(--leaf-bg);
   color: var(--ink);
   box-shadow: var(--shadow-lift);
   text-align: center;
@@ -773,7 +816,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   transform: rotate(-3deg);
   box-shadow:
     inset 0 0 0 1.5px var(--sticker-edge),
-    inset 0 0 0 3px var(--sticker),
+    inset 0 0 0 3px var(--sticker-bg),
     inset 0 0 0 3.75px var(--sticker-edge),
     0 2px 4px rgba(22, 23, 27, 0.18);
 }
@@ -811,13 +854,13 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   place-items: center;
   overflow: hidden;
   border-radius: var(--radius-mark);
-  background: var(--paper);
+  background: var(--doc);
   box-shadow: 0 0 0 1px var(--rule), var(--shadow-lift);
 }
 .sb-docsheet__file img { width: 100%; height: 100%; object-fit: cover; }
 .sb-docsheet__file .sb-doc__art { width: auto; height: 82%; }
 /* A screenshot sits in a phone's frame */
-.sb-docsheet--screenshot .sb-docsheet__file { padding: 6px; border-radius: 10px; background: var(--rule); }
+.sb-docsheet--screenshot .sb-docsheet__file { padding: 6px; border-radius: 10px; background: var(--doc-shot); }
 .sb-docsheet--screenshot .sb-docsheet__file img { object-fit: contain; border-radius: 6px; }
 /* A photo is a print with a white border, turned a little */
 .sb-docsheet--photo .sb-docsheet__file { padding: 7px 7px 18px; transform: rotate(-1.2deg); }
@@ -827,7 +870,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   content: "";
   position: absolute;
   inset: 4px 16% -4px 20%;
-  background: var(--paper);
+  background: var(--doc);
   box-shadow: var(--shadow-paper);
   transform: rotate(2deg);
 }
@@ -942,7 +985,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-binder::after { content: ""; position: absolute; top: 14px; bottom: 14px; left: 8px; width: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); }
 .sb-binder:focus-visible { outline-offset: 3px; transform: translateY(-8px) rotate(-1.2deg); box-shadow: -14px 16px 24px -10px var(--warm-shadow); }
 @media (hover: hover) and (pointer: fine) { .sb-binder:hover { transform: translateY(-8px) rotate(-1.2deg); box-shadow: -14px 16px 24px -10px var(--warm-shadow); } }
-.sb-binder__holder { position: relative; z-index: 1; display: block; padding: 10px; border-radius: 4px; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 2.5px #c4c6cc, 0 1px 0 rgba(255, 255, 255, 0.25); }
+.sb-binder__holder { position: relative; z-index: 1; display: block; padding: 10px; border-radius: 4px; background: var(--leaf-bg); color: var(--ink); box-shadow: inset 0 0 0 2.5px #c4c6cc, 0 1px 0 rgba(255, 255, 255, 0.25); }
 .sb-binder__title { display: block; font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .sb-binder__when { display: block; margin-top: 6px; font-size: 0.8125rem; line-height: 1.35; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 /* A shade lighter than the cover's soft grey: it sits in the light streak across the cloth */
@@ -958,7 +1001,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-wall--empty { padding-top: 30px; padding-bottom: 40px; }
 .sb-wall__stack { position: relative; z-index: 1; display: grid; justify-items: start; gap: 12px; padding-bottom: 26px; }
 .sb-wall__title { margin: 0; font-family: var(--font-serif); font-size: 1.4375rem; line-height: 1.75rem; font-weight: 600; }
-.sb-wall__lead { margin: 0; font-size: 1.0625rem; line-height: 1.5; color: var(--ink-soft); }
+.sb-wall__lead { margin: 0; font-size: 1.0625rem; line-height: 1.5; color: var(--on-wall-soft); }
 .sb-wall__actions { display: grid; gap: 10px; width: 100%; }
 .sb-wall__plank { position: absolute; left: max(var(--space-4), env(safe-area-inset-left)); right: max(var(--space-4), env(safe-area-inset-right)); bottom: 24px; height: 14px; border-radius: 2px; background: linear-gradient(180deg, var(--plank-top), var(--plank) 55%, var(--plank-low)); box-shadow: inset 0 1px 0 var(--plank-lip), 0 9px 12px -6px var(--warm-shadow); }
 /* From a tablet up the wall is a panel in the page's column, three binders to a row */
@@ -1271,7 +1314,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-phases__check { display: grid; color: var(--you); }
 .sb-phases__check .sb-icon { width: 16px; height: 16px; stroke-width: 3; }
 /* A shade lighter than the cover's soft grey, on ink */
-.sb-phases__line { grid-column: 1 / -1; padding-left: 32px; font-size: 0.875rem; line-height: 1.45; font-weight: 400; color: var(--on-scene-soft); }
+.sb-phases__line { grid-column: 1 / -1; padding-left: 32px; font-size: 0.875rem; line-height: 1.45; font-weight: 400; color: var(--now-soft); }
 .sb-phases__part--done { color: var(--ink); background: var(--shade); box-shadow: none; }
 .sb-phases__part--current { padding: 12px; color: var(--paper); background: var(--ink); box-shadow: none; }
 /* On a phone's cover: binder dividers hanging from its lower edge, over the stitching. Each part
@@ -1378,8 +1421,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   padding: 3px 5px;
   border: 1.5px solid var(--sticker-edge);
   border-radius: 2px;
-  background: var(--sticker);
-  box-shadow: inset 0 0 0 1px var(--sticker), inset 0 0 0 2px var(--sticker-edge);
+  background: var(--sticker-bg);
+  box-shadow: inset 0 0 0 1px var(--sticker-bg), inset 0 0 0 2px var(--sticker-edge);
   color: var(--on-sticker);
   font-size: 0.75rem;
   line-height: 1;
@@ -1768,10 +1811,10 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-switch:disabled { cursor: progress; opacity: 0.7; }
 
 /* What the mic heard, on a slip of paper taped to the page, in your blue */
-.sb-slip { position: relative; justify-self: stretch; min-height: 92px; margin: 6px 0 2px; padding: 20px 18px 16px; border-radius: 3px; background: var(--paper); box-shadow: 0 1px 2px rgba(22, 23, 27, 0.08), 0 10px 22px -12px rgba(22, 23, 27, 0.3); transform: rotate(-0.7deg); text-align: start; }
+.sb-slip { position: relative; justify-self: stretch; min-height: 92px; margin: 6px 0 2px; padding: 20px 18px 16px; border-radius: 3px; background: var(--leaf-bg); box-shadow: 0 1px 2px rgba(22, 23, 27, 0.08), 0 10px 22px -12px rgba(22, 23, 27, 0.3); transform: rotate(-0.7deg); text-align: start; }
 .sb-slip::before { content: ""; position: absolute; left: 50%; top: -9px; width: 72px; height: 18px; margin-left: -36px; background: var(--tape); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); transform: rotate(1.5deg); }
 .sb-slip__words { margin: 0; font-size: 1.125rem; line-height: 1.5; font-weight: 500; color: var(--you); text-wrap: pretty; overflow-wrap: anywhere; }
-.sb-slip__words--empty { color: var(--hint-you); }
+.sb-slip__words--empty { color: var(--slip-hint); }
 .sb-slip__guess { color: var(--ink-soft); }
 
 @media (min-width: 960px) {

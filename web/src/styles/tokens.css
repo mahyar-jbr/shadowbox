@@ -7,11 +7,12 @@
 
 /* Day, on the page and on any Day island inside a Night page ([data-theme="light"]). Real paper
    keeps Day's values at night: the exhibit sticker (and its pin on the ribbon), the calendar leaf,
-   the binder's label, the mic check's slip and the person's own documents. So do the hearing
-   room's paper objects: the name cards, the Paused tag and the thinking bubble */
+   the binder's label, the slips and the person's own documents, whose paper only dims a shade (the
+   real-paper tokens below). So do the hearing room's paper objects: the name cards, the Paused tag
+   and the thinking bubble */
 :root,
 [data-theme="light"],
-[data-theme="dark"] :is(.exhibit-tab, .sb-ribbon__pin, .sb-stub, .sb-binder__holder, .sb-slip, .sb-docsheet__file),
+[data-theme="dark"] :is(.exhibit-tab, .sb-ribbon__pin, .sb-stub, .sb-binder__holder, .sb-slip, .sb-docsheet),
 [data-theme="dark"] :is(.sb-room__names, .sb-room__paused, .sb-room--mood-thinking .sb-room__voice) {
   color-scheme: light;
 
@@ -94,7 +95,6 @@
   --sleeve: rgba(255, 255, 255, 0.4); /* the empty slot for a new case or file */
   --sleeve-edge: rgba(70, 45, 20, 0.5);
   --tape: rgba(240, 226, 196, 0.82);
-  --hint-you: #5a6bb8; /* the mic check's slip, before you speak */
   --mic-off: #8c8a85;
   --pencil-line: rgba(79, 81, 88, 0.6); /* the dotted line under words still in pencil */
   --tocheck-a: 0.16; /* the highlighter's wash on a row still to check */
@@ -109,6 +109,11 @@
   --ring-2: #c9cbd1;
   --ring-3: #9a9da5;
   --ring-4: #e1e3e7;
+  --now-soft: #d6d6d2; /* the current part's line, on its ink pill */
+  --on-wall-soft: var(--ink-soft); /* the empty shelf's line on the lit wall */
+  --plain-room-filter: none; /* drawings on a white ground: spots, empty states, the plain room */
+  --dn-track: #f3f3f0; /* Day or night: the switch's track */
+  --dn-chosen: #ffffff; /* the chosen choice, which sits higher on it */
 
   /* Type: serif for titles, sans for everything people read or tap, mono for the record */
   --font-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI",
@@ -202,6 +207,18 @@
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* Real paper's own shade (SB-73): white by day, a shade dimmer at night, like paper under a lamp.
+   Kept out of the Day islands' reset above, so a sticker, a leaf or a document on a Night page takes
+   the page's shade, while its words keep Day's ink. */
+:root,
+[data-theme="light"] {
+  --sticker-bg: #ffffff; /* an exhibit sticker, and a day's pin on the ribbon */
+  --leaf-bg: #ffffff; /* the calendar leaf, the label in a binder's holder, the slips */
+  --doc: #ffffff; /* the person's documents: a photo's border, a PDF's pages */
+  --doc-shot: #e5e5e1; /* a screenshot's phone frame */
+  --slip-hint: #5a6bb8; /* the mic check slip's hint, before you speak */
+}
+
 /* With reduced motion every move's pair is a fade of 200ms at most, and nothing overshoots. What
    moves, scales or turns is stopped where it's drawn; loops rest. */
 @media (prefers-reduced-motion: reduce) {
@@ -283,7 +300,6 @@
     --sleeve: rgba(255, 255, 255, 0.05);
     --sleeve-edge: rgba(255, 232, 200, 0.38);
     --tape: rgba(170, 158, 132, 0.55);
-    --hint-you: #8e9ee0;
     --mic-off: #6e6d6a;
     --pencil-line: rgba(178, 179, 185, 0.6);
     --tocheck-a: 0.1;
@@ -298,5 +314,17 @@
     --ring-2: #6f727a;
     --ring-3: #4b4e55;
     --ring-4: #8d9097;
+    --now-soft: #4a4c52;
+    --on-wall-soft: #cfcdc6;
+    --plain-room-filter: brightness(0.86);
+    --dn-track: #131417;
+    --dn-chosen: #34363d;
+
+    /* Real paper, a shade dimmer under the lamp */
+    --sticker-bg: #f2f1ed;
+    --leaf-bg: #e9e7e1;
+    --doc: #dcdad3;
+    --doc-shot: #c7ccd4;
+    --slip-hint: #4b5aa3;
   }
 }

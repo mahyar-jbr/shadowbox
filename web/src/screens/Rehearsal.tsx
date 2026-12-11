@@ -10,6 +10,7 @@ import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { useCase } from "../api/useCase";
 import { Ellipsis, FileText, MessageSquare, Pause, Phone, RotateCcw } from "lucide-react";
 import { BackGuard } from "../components/BackGuard";
+import { DayNight } from "../components/DayNight";
 import { type AnswerMode, type RoundLabel, savedMode } from "../components/BeforeRound";
 import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Button";
 import { ExhibitItem, ExhibitList, exhibitLook } from "../components/casebits";
@@ -915,6 +916,7 @@ export function Rehearsal() {
             />
           </div>
         )}
+        <DayNight className="round__daynight" />
       </Sheet>
 
       <Sheet title="Your practice is paused" open={status === "paused" && !crisis} onClose={resume}>

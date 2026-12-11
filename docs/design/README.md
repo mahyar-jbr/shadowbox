@@ -62,7 +62,8 @@ By day the palette is committed black and white: white pages, an ink cover, ink 
 | Errors | `alert`, `alert-tint` | Form and network errors only. Never a speaker, a phase or a score. The crisis card is ink, not red: it is not an error. |
 | The clock | `late`, `late-tint` | The round's clock once the time is up, and nothing else. |
 | Focus, overlays | `focus`, `scrim` | `focus` is `you`. `scrim` sits behind sheets. |
-| The lit world | `wall`, `wall-1` to `wall-3`, `scene`, `night-solid`, `on-scene-soft`, the shelf's `plank` tokens, sleeves, tape, rings and the pack's pages | The drawn world's own colors, listed under `lit` in `tokens.json`. Named so Night can change them. Only `on-scene-soft` is for words; words on the lit wall are `ink` and `ink-soft`. |
+| The lit world | `wall`, `wall-1` to `wall-3`, `scene`, `night-solid`, `on-scene-soft`, `on-wall-soft`, the shelf's `plank` tokens, sleeves, tape, rings and the pack's pages | The drawn world's own colors, listed under `lit` in `tokens.json`. Named so Night can change them. Only `on-scene-soft` and `on-wall-soft` are for words. At night, drawings on a white ground dim a little (`plain-room-filter`). |
+| Real paper | `sticker-bg`, `leaf-bg`, `doc`, `doc-shot`, `slip-hint` | What's in the person's hand stays paper at night, a shade dimmer: stickers, the calendar leaf, the holder's label, the slips and their documents. Their words keep Day's ink. Listed under `paper` in `tokens.json`. |
 
 Every text pair passes WCAG 2.2 AA in both themes. A few to remember: `ink` on `desk` 17.9:1 by day and 17.1:1 at night; `you` on `paper` 7.4:1 and 8.2:1, and on its own band 6.6:1 and 7.6:1; `on-highlight` on `highlight` 13.8:1; `on-cover` on `cover` 16.1:1 and 15.7:1; `focus` is at least 6.7:1 on every page ground, and `you-on-cover` 9.6:1 on the cover. Non-text edges (`rule-strong`, `highlight-edge`, the sticker's rule, the focus ring) pass 3:1.
 
