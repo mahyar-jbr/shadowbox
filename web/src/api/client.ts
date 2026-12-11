@@ -7,7 +7,7 @@
  * Every failure becomes an ApiRequestError whose message is safe to show.
  * Signed-in calls send `Authorization: Bearer <token>`; guests send `X-Guest-Token`.
  */
-import type { ApiError, ApiErrorCode, GuestRes, Routes } from "../../../api/contract";
+import type { ApiError, ApiErrorCode, GuestRes, Routes, SpeechReq } from "../../../api/contract";
 
 type RouteKey = keyof Routes;
 type ReqOf<K extends RouteKey> = Routes[K]["req"];
@@ -179,17 +179,23 @@ function isApiError(value: unknown): value is ApiError {
   return typeof error?.code === "string" && typeof error?.message === "string";
 }
 
+/** Who is calling: a signed-in user's token, or the guest's. */
+async function whoHeaders(guest: StoredGuest | null): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {};
+  const token = await config.getAuthToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (guest) headers["X-Guest-Token"] = guest.guestToken;
+  return headers;
+}
+
 /** Calls one route from the contract. Resolves with its typed response, or throws an ApiRequestError with a message safe to show. */
 export async function api<K extends RouteKey>(route: K, options: CallOptions<K>): Promise<ResOf<K>> {
   const space = route.indexOf(" ");
   const method = route.slice(0, space);
   const url = config.baseUrl + buildPath(route.slice(space + 1), options.params as Record<string, string> | undefined);
 
-  const headers: Record<string, string> = { Accept: "application/json" };
-  const token = await config.getAuthToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
   const guest = loadGuest();
-  if (guest) headers["X-Guest-Token"] = guest.guestToken;
+  const headers: Record<string, string> = { Accept: "application/json", ...(await whoHeaders(guest)) };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
 
   const controller = new AbortController();
@@ -233,4 +239,34 @@ export async function api<K extends RouteKey>(route: K, options: CallOptions<K>)
 /** Uploads a prepared file to the link from POST /evidence/upload-url. */
 export function uploadFile(...args: Parameters<UploadFn>): Promise<void> {
   return config.upload(...args);
+}
+
+/** How long a spoken line may take to arrive before the browser's own voice reads it instead. */
+const SPEECH_TIMEOUT_MS = 8000;
+
+/**
+ * POST /speech (SB-88): one AI line of the caller's own round, spoken, named by its number. The
+ * MP3's bytes, or null when the voice isn't available (any error, or slower than 8 seconds), so
+ * the browser's own voice reads the line. The line's text is never sent.
+ */
+export async function speechAudio(body: SpeechReq, signal?: AbortSignal): Promise<ArrayBuffer | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SPEECH_TIMEOUT_MS);
+  const onCallerAbort = () => controller.abort();
+  signal?.addEventListener("abort", onCallerAbort, { once: true });
+  try {
+    const response = await config.fetch(`${config.baseUrl}/speech`, {
+      method: "POST",
+      headers: { Accept: "audio/mpeg", "Content-Type": "application/json", ...(await whoHeaders(loadGuest())) },
+      body: JSON.stringify(body),
+      credentials: "omit",
+      signal: controller.signal,
+    });
+    return response.ok ? await response.arrayBuffer() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onCallerAbort);
+  }
 }

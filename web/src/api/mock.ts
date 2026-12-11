@@ -419,6 +419,8 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
     const read = /^POST \/evidence\/([\w-]+)\/read$/.exec(route);
     if (read?.[1]) return readEvidence(read[1]);
     if (route === "POST /turn") return takeTurn(body as TurnReq);
+    // No voice service here, as on a server without one: the browser's own voice reads the line
+    if (route === "POST /speech") return fail(503, "server_error", "The voice isn't available right now.");
     if (route === "POST /score") {
       const round = rounds.get((body as ScoreReq).roundId);
       if (!round) return fail(404, "not_found", "We couldn't find that round.");

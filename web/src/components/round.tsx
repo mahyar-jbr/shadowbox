@@ -22,11 +22,13 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import type { Exhibit, Phase, Speaker, TimelineEvent } from "../../../api/contract";
+import type { AiSpeaker, Exhibit, Phase, Speaker, TimelineEvent } from "../../../api/contract";
+import type { Face } from "../lib/cast";
 import { byDay, hearingLine, shortDay } from "../lib/dates";
 import { PHASES, markParts, timecode } from "../lib/hearing";
 import { Button, Spinner } from "./Button";
 import { ExhibitItem, ExhibitList, Stub, exhibitLook } from "./casebits";
+import { CastSeat, useCastArt, type MouthSource } from "./cast";
 import { TextField } from "./fields";
 
 const SEATS: Speaker[] = ["other_side", "adjudicator", "user"];
@@ -42,6 +44,9 @@ const ROOM_SEAT: Record<Speaker, "adjudicator" | "other" | "you"> = { adjudicato
  * pause: almost dark, and still) and rest (after a round: the room empty, the light low).
  */
 export type RoomMood = "yourturn" | "thinking" | "writing" | "late" | "serious" | "hushed" | "care" | "rest";
+
+/** The talking cast (SB-89): each speaker's face, and what moves the talking mouth. */
+export type RoomCast = { faces: Record<AiSpeaker, Face>; mouth: MouthSource | null };
 
 /** Who is speaking, in words: the room's name and its live region both say it. */
 function whoSpeaks(on: Speaker | null, listening: boolean): string {
@@ -81,7 +86,11 @@ export function HearingRoom(props: {
    * you start; `lit`, the light comes up; `settle`, everyone takes their seat. Then it's left out.
    */
   begin?: "dim" | "lit" | "settle";
+  /** In the round, the people are the talking cast instead of still drawings, once their drawings load. */
+  cast?: RoomCast;
 }) {
+  const art = useCastArt(Boolean(props.cast) && !props.empty && !props.mini);
+  const cast = art && props.cast;
   const on = props.empty ? null : props.speaking;
   const said = whoSpeaks(on, props.listening);
   // Before a round the room has no mood; after one it rests (Between rounds)
@@ -125,7 +134,13 @@ export function HearingRoom(props: {
               <img className="sb-room__seat sb-room__seat--empty" src="/art/room/seat-adjudicator-empty.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
             </>
           )}
-          {props.empty ? null : (
+          {props.empty ? null : cast ? (
+            <>
+              {(["other_side", "adjudicator"] as const).map((role) => (
+                <CastSeat key={role} role={role} art={art} face={cast.faces[role]} mouth={cast.faces[role].talking ? cast.mouth : null} />
+              ))}
+            </>
+          ) : (
             <>
               <img className="sb-room__seat sb-room__seat--other" src="/art/room/seat-rep-listening.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
               <img

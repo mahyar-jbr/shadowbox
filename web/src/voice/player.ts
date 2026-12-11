@@ -1,0 +1,176 @@
+/**
+ * Natural voices (SB-88) for the adjudicator and the landlord's representative: Amazon Polly's
+ * generative voices, played through one AudioContext so the cast's mouths can follow the sound
+ * (SB-89). Lines that are the same for everyone are static files listed in /voice/manifest.json,
+ * which also names the two voices. The API speaks the rest of a round's lines by their number
+ * (POST /speech), never from text the browser sends.
+ *
+ * Off unless the build sets VITE_NATURAL_VOICES=1, per environment: on for dev once dev has the
+ * voice service, off on production until the go-live window (the privacy copy ships with it).
+ * Every failure gives null, and the device's own voice reads the line instead. The words are
+ * always in the record, whatever happens here.
+ */
+import type { AiSpeaker } from "../../../api/contract";
+import { speechAudio } from "../api/client";
+
+type Voice = { engine: string; voice: string };
+type Manifest = { voices: Record<AiSpeaker, Voice>; keys: ReadonlySet<string> };
+
+type PlayerEnv = {
+  enabled: boolean;
+  /** Makes the round's one AudioContext. Null where there's no Web Audio. */
+  makeContext: () => AudioContext | null;
+  /** Fetches the site's own static files: the manifest and its lines. */
+  fetch: (input: string, init?: RequestInit) => Promise<Response>;
+};
+
+function detect(): PlayerEnv {
+  const w = globalThis as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+  const Context = w.AudioContext ?? w.webkitAudioContext;
+  return {
+    enabled: import.meta.env.VITE_NATURAL_VOICES === "1",
+    makeContext: () => (Context ? new Context() : null),
+    fetch: (input, init) => globalThis.fetch(input, init),
+  };
+}
+
+let env: PlayerEnv | null = null;
+const getEnv = () => (env ??= detect());
+let context: AudioContext | null = null;
+let manifest: Promise<Manifest | null> | null = null;
+
+/** Tests swap in fakes; it also forgets the context and the manifest. */
+export function configurePlayer(options: Partial<PlayerEnv>): void {
+  env = { ...getEnv(), ...options };
+  context = null;
+  manifest = null;
+}
+
+/** True when replies come in the natural voices in this environment. */
+export const naturalVoicesOn = () => getEnv().enabled;
+
+function audio(): AudioContext | null {
+  return (context ??= getEnv().makeContext());
+}
+
+/** iPhone plays sound only after a tap: call this from the tap that starts a round. */
+export function unlockAudio(): void {
+  if (!naturalVoicesOn()) return;
+  const ctx = audio();
+  if (!ctx) return;
+  void ctx.resume().catch(() => {});
+  try {
+    // A moment of silence started in the tap opens the sound for the rest of the round
+    const silence = ctx.createBufferSource();
+    silence.buffer = ctx.createBuffer(1, 1, 22050);
+    silence.connect(ctx.destination);
+    silence.start();
+  } catch {
+    // nothing to open
+  }
+}
+
+/** Lets the sound hardware rest when the round's screen closes. The next round's tap wakes it. */
+export function restAudio(): void {
+  void context?.suspend().catch(() => {});
+}
+
+function parseManifest(data: unknown): Manifest | null {
+  const d = data as { voices?: Partial<Record<AiSpeaker, Partial<Voice>>>; keys?: unknown } | null;
+  const voiceOf = (speaker: AiSpeaker): Voice | null => {
+    const v = d?.voices?.[speaker];
+    return typeof v?.engine === "string" && typeof v.voice === "string" ? { engine: v.engine, voice: v.voice } : null;
+  };
+  const adjudicator = voiceOf("adjudicator");
+  const otherSide = voiceOf("other_side");
+  if (!adjudicator || !otherSide || !Array.isArray(d?.keys)) return null;
+  return { voices: { adjudicator, other_side: otherSide }, keys: new Set(d.keys.filter((k): k is string => typeof k === "string")) };
+}
+
+/** The static lines' list, asked for once. Null when there isn't one yet: then every line comes from the API. */
+function loadManifest(): Promise<Manifest | null> {
+  manifest ??= getEnv()
+    .fetch("/voice/manifest.json")
+    .then(async (r) => (r.ok ? parseManifest(await r.json()) : null))
+    .catch(() => null);
+  return manifest;
+}
+
+/** A line's name in a voice, made the way the API makes it: SHA-256 of `engine|voice|text`, its first 24 hex characters. */
+export async function voiceKey(voice: Voice, text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${voice.engine}|${voice.voice}|${text}`));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 24);
+}
+
+/** One AI line of a round, as the round has it. */
+export type Line = { roundId: string; seq: number; clientTurnId?: string; speaker: AiSpeaker; text: string };
+
+async function lineBytes(line: Line, signal: AbortSignal): Promise<ArrayBuffer | null> {
+  const known = await loadManifest();
+  if (known) {
+    const key = await voiceKey(known.voices[line.speaker], line.text);
+    if (known.keys.has(key)) {
+      const r = await getEnv().fetch(`/voice/${key}.mp3`, { signal });
+      if (r.ok) return r.arrayBuffer();
+    }
+  }
+  return speechAudio({ roundId: line.roundId, seq: line.seq, ...(line.clientTurnId ? { clientTurnId: line.clientTurnId } : {}) }, signal);
+}
+
+/** A line's sound, fetched and decoded, ready to play; null when it can't be had. */
+export async function prepareLine(line: Line, signal: AbortSignal): Promise<AudioBuffer | null> {
+  if (!naturalVoicesOn()) return null;
+  const ctx = audio();
+  if (!ctx) return null;
+  try {
+    const bytes = await lineBytes(line, signal);
+    if (!bytes || signal.aborted) return null;
+    return await ctx.decodeAudioData(bytes);
+  } catch {
+    return null;
+  }
+}
+
+export type Playing = {
+  /** What the cast's mouths follow. */
+  analyser: AnalyserNode;
+  /** Settles when the line ends or is stopped. */
+  ended: Promise<void>;
+  stop: () => void;
+};
+
+/** Plays a prepared line through an analyser. Null when the sound is still locked (no tap yet). */
+export async function playLine(buffer: AudioBuffer): Promise<Playing | null> {
+  const ctx = context;
+  if (!ctx) return null;
+  if (ctx.state === "suspended") {
+    // Outside a tap this works only once a tap has opened the sound; don't wait on a browser that says no
+    await Promise.race([ctx.resume().catch(() => {}), new Promise((done) => setTimeout(done, 300))]);
+  }
+  if (ctx.state !== "running") return null;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  source.connect(analyser);
+  analyser.connect(ctx.destination);
+  const ended = new Promise<void>((done) => {
+    source.onended = () => {
+      source.disconnect();
+      analyser.disconnect();
+      done();
+    };
+  });
+  source.start();
+  return {
+    analyser,
+    ended,
+    stop: () => {
+      try {
+        source.stop();
+      } catch {
+        // already over
+      }
+    },
+  };
+}

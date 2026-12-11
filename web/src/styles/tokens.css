@@ -140,6 +140,7 @@
      - move: the curve for anything that moves; settle: for things that land (stickers, part
        cards, the leaf clipping on, a binder leaning out, the lock lifting) */
   --duration-press: 90ms;
+  --duration-face: 160ms;
   --duration-fast: 200ms;
   --duration-state: var(--duration-fast);
   --duration-mark: 300ms;
