@@ -526,6 +526,22 @@
   width: auto;
 }
 
+/* Ready by the door: the pack, on top on a phone and beside the words on a laptop */
+.ring__pack {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+}
+
+.ring__words {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  width: 100%;
+}
+
 /* Seven people practising, overlapping like a crowd, and you among them in blue */
 .crowd {
   display: flex;
@@ -729,7 +745,20 @@
   }
 
   .ring {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    justify-items: stretch;
+    column-gap: var(--space-7);
     padding-block: var(--space-8);
+    text-align: start;
+  }
+
+  .ring__words {
+    justify-items: start;
+  }
+
+  .ring .crowd {
+    justify-content: flex-start;
   }
 
   .crowd__face {

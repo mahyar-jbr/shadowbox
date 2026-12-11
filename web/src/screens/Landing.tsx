@@ -247,27 +247,41 @@ export function Landing() {
 
       <Masthead>
         <div className="ring">
-          <div className="crowd" aria-hidden="true">
-            {CROWD.map((face) => (
-              <img
-                key={face}
-                className={face === "you" ? "crowd__face crowd__face--you" : "crowd__face"}
-                src={`/art/people/${face}.svg`}
-                alt=""
-                width={72}
-                height={72}
-                loading="lazy"
-                decoding="async"
-              />
-            ))}
+          {/* Ready by the door: the pack on the kitchen table. Decorative: the words beside it say it */}
+          <img
+            className="ring__pack"
+            src="/art/scenes/pack-800.webp"
+            srcSet="/art/scenes/pack-800.webp 800w, /art/scenes/pack-1600.webp 1600w"
+            sizes="(min-width: 960px) 40vw, 100vw"
+            alt=""
+            width={1600}
+            height={1080}
+            loading="lazy"
+            decoding="async"
+          />
+          <div className="ring__words">
+            <div className="crowd" aria-hidden="true">
+              {CROWD.map((face) => (
+                <img
+                  key={face}
+                  className={face === "you" ? "crowd__face crowd__face--you" : "crowd__face"}
+                  src={`/art/people/${face}.svg`}
+                  alt=""
+                  width={72}
+                  height={72}
+                  loading="lazy"
+                  decoding="async"
+                />
+              ))}
+            </div>
+            <p className="ring__line">
+              Boxers shadowbox before a fight.
+              <span>People going to a hearing alone deserve the same.</span>
+            </p>
+            <ButtonLink size="lg" full to="/sample" viewTransition>
+              Try the sample case
+            </ButtonLink>
           </div>
-          <p className="ring__line">
-            Boxers shadowbox before a fight.
-            <span>People going to a hearing alone deserve the same.</span>
-          </p>
-          <ButtonLink size="lg" full to="/sample" viewTransition>
-            Try the sample case
-          </ButtonLink>
         </div>
       </Masthead>
 

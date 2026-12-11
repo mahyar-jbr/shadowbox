@@ -223,3 +223,11 @@ describe("the lit room and the proof card", () => {
     expect(FakeWatch.watching(proof)).toBeUndefined(); // once: it stops watching
   });
 });
+
+it("shows the pack ready by the door in the closing band, as decoration that loads late", () => {
+  renderLanding();
+  const pack = document.querySelector(".ring__pack")!;
+  expect(pack.getAttribute("alt")).toBe(""); // the band's words carry it
+  expect(pack.getAttribute("loading")).toBe("lazy"); // far below the fold
+  expect(pack.getAttribute("srcset")).toBe("/art/scenes/pack-800.webp 800w, /art/scenes/pack-1600.webp 1600w");
+});

@@ -318,6 +318,12 @@
   transform: translateY(-4px);
 }
 
+/* On paper only: the edge tabs and the cover's foot */
+.pack-page__edge,
+.pack-page__printfoot {
+  display: none;
+}
+
 /* A section's heading: its number in a box, over a strong rule */
 .pack-page__h {
   display: flex;
@@ -699,5 +705,120 @@
 
   .pack-page + .pack-page {
     break-before: page;
+  }
+
+  /* The cover prints as the pack's first page, letter size: a light grey spine (no texture, so it
+     doesn't eat toner), the case, its facts and the numbered index, the same numbers as tabs
+     outlined on the edge, and the note at its foot. Ink on white, no pictures. */
+  .pack-page.pack-page--cover {
+    position: relative !important;
+    box-sizing: border-box;
+    min-height: calc(11in - 24mm - 2px);
+    margin: 0;
+    padding: 0.75in 1.5in 0.8in 0.95in;
+    background: #fff;
+    break-after: page;
+  }
+
+  .pack-page--cover::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 0.55in;
+    background: #d9d9d6;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .pack-page--cover .pack-page__k {
+    font-size: 12pt;
+  }
+
+  .pack-page--cover .pack-page__title {
+    max-width: 5in;
+    margin: 14pt 0 30pt;
+    padding: 0;
+    font-size: 38pt;
+    line-height: 1.04;
+  }
+
+  .pack-page--cover > .sb-stub {
+    top: 0.65in;
+    right: 1.5in;
+    transform: rotate(3deg);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  .pack-page--cover .sb-stub__month {
+    background: #fff;
+    box-shadow: inset 0 -1.5px 0 var(--ink);
+  }
+
+  .pack-page--cover .pack-page__facts {
+    gap: 14pt 28pt;
+    margin-bottom: 34pt;
+  }
+
+  .pack-page--cover .pack-page__facts dt {
+    font-size: 10pt;
+  }
+
+  .pack-page--cover .pack-page__facts dd {
+    font-size: 13pt;
+  }
+
+  .pack-page--cover .pack-page__index button {
+    grid-template-columns: 0.45in auto minmax(12px, 1fr);
+    padding: 11pt 0;
+  }
+
+  .pack-page--cover .pack-page__index-t {
+    font-size: 16pt;
+  }
+
+  .pack-page__edge {
+    position: absolute;
+    top: 3.9in;
+    right: 0;
+    display: grid !important;
+    gap: 8pt;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pack-page__edge li {
+    display: grid;
+    place-items: center;
+    width: 0.48in;
+    height: 0.75in;
+    border: 1.5px solid var(--ink);
+    border-right: 0;
+    border-radius: 10px 0 0 10px;
+    background: #fff;
+    font-family: var(--font-mono);
+    font-size: 14pt;
+    font-weight: 700;
+  }
+
+  .pack-page__printfoot {
+    position: absolute;
+    right: 0.6in;
+    bottom: 0.25in;
+    left: 0.95in;
+    display: block !important;
+    padding-top: 8pt;
+    border-top: 1px solid var(--rule);
+    color: var(--ink-soft);
+    font-size: 9pt;
+  }
+
+  /* Every page has the same 12 mm margin: most printers can't reach the paper's outer 5 or 6 mm,
+     so the cover's spine and tabs sit inside it, at the edges of its content box. One margin for
+     every page also keeps the one width a printer lays the whole document out at. */
+  @page {
+    margin: 12mm;
   }
 }
