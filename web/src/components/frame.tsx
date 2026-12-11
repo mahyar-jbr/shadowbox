@@ -58,9 +58,18 @@ export function AppBar(props: { back?: Back; brand?: ReactNode; title?: ReactNod
  * the binder tabs hanging from its lower edge. `deep` leaves room for the first card to
  * lift onto the edge (give that card's container the `sb-lift` class).
  */
-export function Masthead(props: { bar?: ReactNode; tabs?: ReactNode; deep?: boolean; children?: ReactNode }) {
+export function Masthead(props: {
+  bar?: ReactNode;
+  tabs?: ReactNode;
+  deep?: boolean;
+  /** A picture behind the cover's bar and words, like the landing's lit room. */
+  backdrop?: ReactNode;
+  className?: string;
+  children?: ReactNode;
+}) {
   return (
-    <div className={props.deep ? "sb-masthead sb-masthead--deep" : "sb-masthead"}>
+    <div className={["sb-masthead", props.deep && "sb-masthead--deep", props.className].filter(Boolean).join(" ")}>
+      {props.backdrop}
       {props.bar}
       {props.children && <div className="sb-masthead__body">{props.children}</div>}
       {props.tabs}
