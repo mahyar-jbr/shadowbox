@@ -152,28 +152,34 @@ it("puts each event still to check in pencil, sketches the ribbon from the first
   await screen.findByRole("heading", { name: "Check your timeline" });
   const rows = timelineItems();
   expect(rows.every((item) => item.classList.contains("sb-event--check"))).toBe(true);
-  // The ribbon is there from the first event, over the list, so nothing pops in as events are checked
-  const ribbon = document.querySelector(".sb-ribbon");
-  expect(ribbon).not.toBeNull();
-  expect(ribbon!.compareDocumentPosition(screen.getByRole("list", { name: "Timeline" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  // The ribbon is there from the first event; on a phone the work comes first, the sketch after it
+  const ribbonIs = (where: "over" | "under") => {
+    const ribbon = document.querySelector(".sb-ribbon");
+    expect(ribbon).not.toBeNull();
+    const list = screen.getByRole("list", { name: "Timeline" });
+    const after = ribbon!.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_PRECEDING;
+    expect(after ? "under" : "over").toBe(where);
+  };
+  ribbonIs("under");
 
   // Looks right inks the rows in where you can see them, each waiting its turn, then opens Rehearse
   await userEvent.click(screen.getByRole("button", { name: "Looks right" }));
   await vi.waitFor(() => expect(document.querySelector(".sb-event--check")).toBeNull());
   expect(timelineItems().map((item) => item.style.getPropertyValue("--sb-ink"))).toEqual(rows.map((_, i) => String(i)));
+  ribbonIs("under"); // it stays put while the ink goes in
   await rehearseOpens();
 
   await userEvent.click(screen.getByRole("tab", { name: "Timeline" }));
   await screen.findByText("Your timeline is checked.");
-  expect(document.querySelector(".sb-ribbon")).not.toBeNull();
+  ribbonIs("over"); // all checked: the inked ribbon on top
   expect(timelineItems().every((item) => item.style.getPropertyValue("--sb-ink") === "")).toBe(true); // nothing left waiting
 
-  // An edit puts that event back in pencil; the ribbon stays
+  // An edit puts that event back in pencil, and the list first again
   await userEvent.click(screen.getByRole("button", { name: "Edit the event on November 12, 2026" }));
   await userEvent.click(within(screen.getByRole("dialog", { name: "Edit the event" })).getByRole("button", { name: "Save" }));
   await screen.findByText("Event saved. Check it, then tap Looks right.");
   expect(document.querySelectorAll(".sb-event--check")).toHaveLength(1);
-  expect(document.querySelector(".sb-ribbon")).not.toBeNull();
+  ribbonIs("under");
 });
 
 it("says so in the sheet when an edit doesn't save, and keeps what was typed", async () => {

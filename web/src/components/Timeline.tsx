@@ -4,7 +4,8 @@
  * in a sheet, new ones added, and Looks right checks them all. Pencil until you check it: a row
  * still to check is in pencil, its day on the ribbon in outline, and Looks right inks them in one
  * after another. On a laptop the binder lies open: the calendar ribbon and Looks right on the left
- * page, the events on the right. A phone shows the ribbon over the list.
+ * page, the events on the right. A phone puts the work first: while anything is to check, the list,
+ * then the sketched ribbon on the way to Looks right; once all is checked, the inked ribbon on top.
  */
 import { useEffect, useId, useRef, useState, type CSSProperties, type SubmitEvent } from "react";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
@@ -259,6 +260,10 @@ export function Timeline(props: {
 
   // A laptop opens the binder: the ribbon and Looks right on the left page, the events on the right.
   // The ribbon shows from the first event, sketched in pencil, so nothing pops in as events are checked.
+  // On a phone it waits under the list while there's checking to do (and while the ink goes in), then
+  // sits on top once all is checked: the first screen shows the first event to check.
+  const ribbon = events.length > 0 && <CalendarRibbon events={events} hearingDate={props.hearingDate} />;
+  const ribbonOnTop = allChecked && inkCount === 0;
   const page =
     wide && events.length > 0 ? (
       <div className="case-spread timeline-spread">
@@ -280,8 +285,9 @@ export function Timeline(props: {
     ) : (
       <div className="timeline">
         {intro}
-        {events.length > 0 && <CalendarRibbon events={events} hearingDate={props.hearingDate} />}
+        {ribbonOnTop && ribbon}
         {list}
+        {!ribbonOnTop && ribbon}
         {add}
         {check}
       </div>
