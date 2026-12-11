@@ -72,3 +72,6 @@ export const CONSENT_CHECKBOX = "I understand";
 /** Shown before anyone uses the microphone. */
 export const VOICE_NOTICE =
   "When your browser supports it, your speech is turned into text on your device. Otherwise your browser's speech service may process it. You can always type instead.";
+
+/** The Day or night switch, in the footer and the round's More sheet (SB-73, D108). */
+export const DAY_NIGHT = { label: "Day or night", day: "Day", night: "Night", device: "Same as device" } as const;
