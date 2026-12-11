@@ -2,7 +2,7 @@
 
 Every ticket for the current phase: who owns it, what it needs first, and where it stands. For phases and gates, see [ROADMAP.md](ROADMAP.md). For how the parts fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Gate 1 passed on Dec 9**, five days early: a typed round of the sample case runs on the live URL from the timeline to the replies. The AI runs on Claude Haiku 5.5 through the Anthropic API, live since Dec 10, so the Nova risk is closed. **Next:** the before-testers check on Dec 15. **On track, with two risks:** Kasra's remaining pieces before testers (the score and feedback routes went live Dec 11; still open are SB-54 rate limits, SB-40 My cases, SB-32 sign-in, SB-33 uploads and SB-35 booking testers; if they slip past Dec 13, testers use the sample case as guests), and the voices and talking cast by Dec 20 (SB-88, SB-89).
+> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Gate 1 passed on Dec 9**, five days early: a typed round of the sample case runs on the live URL from the timeline to the replies. The AI runs on Claude Haiku 5.5 through the Anthropic API, live since Dec 10, so the Nova risk is closed. **Next:** the before-testers check on Dec 15. **On track, with two risks:** Kasra's remaining pieces before testers (the score and feedback routes went live Dec 11; still open are SB-40 My cases, SB-32 sign-in, SB-33 uploads and SB-35 booking testers; if they slip past Dec 13, testers use the sample case as guests), and the voices and talking cast by Dec 20 (SB-88, SB-89).
 
 **State:** ⬜ To do · 🔨 Doing · 👀 In review · ✅ Done · ⏳ Waiting · 🚫 Blocked
 **🎯 Gate 1 path:** do these first. Everything else can slip into next week without missing the gate.
@@ -127,13 +127,13 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | ☁️ Hosting | Mahyar | 1 | 1 | 1 of 1 |
 | 🤖 AI | Mahyar | 3 | 2 | 2 of 3 |
 | 🎨 Front end | Mahyar | 5 | 1 | 5 of 5 |
-| 🗄️ Backend and data | Kasra | 4 | 2 | 1 of 4 |
+| 🗄️ Backend and data | Kasra | 4 | 2 | 2 of 4 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **18** | **9** | **10 of 18** |
+| **Total** | | **18** | **9** | **11 of 18** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
-| The before-testers check (the last 🎯 route) | Rate limits | SB-54 | Kasra | Dec 15 |
+| The before-testers check (the last 🎯 route) | Production promotion and smoke test for rate limits | SB-54 | Mahyar | Dec 15 |
 | Everyone, before any tester session | The before-testers check | SB-59 | Mahyar | Dec 15 |
 | Signed-in users (My cases fails on the live site) | Create, list and edit cases | SB-40 | Kasra | Dec 13 |
 | Testers using their own cases | Sign-in; evidence upload and read | SB-32; SB-33 | Kasra | Dec 12; Dec 13 |
@@ -184,7 +184,7 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| 🔨 | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practised a lot today. Come back tomorrow." |
+| ✅ | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practised a lot today. Come back tomorrow." |
 | ✅ | SB-55 | 🎯 Score and feedback routes | M | SB-31, SB-51 | Dec 15 | `POST /score` ends an open round, calls `ai.score`, saves Clarity and its four checks on the round and an anonymous metrics row, and returns `metricsId`; `GET /cases/:id` returns `rounds[].checks` (new contract field, added in this PR); a repeat call returns the saved score; `POST /feedback` saves the structured survey answers on that row, through an owned, unexpired round (D77); the live smoke test's temporary stop at the Clarity card (marked "delete once SB-55 is live") is removed, so the test runs through the pack again |
 | ⬜ | SB-56 | Delete, extend and purge | M | SB-40, SB-46 | Dec 18 | `DELETE /cases/:id` removes the S3 folder, then the rows, at once; `PATCH /cases/:id` handles the one-time extension; `POST /purge` (shared secret) deletes cases past their date and guest rows over 24 hours, and the nightly Lambda calls it; `POST /guest` also deletes up to 20 expired cases |
 | ⬜ | SB-57 | Hearing pack PDF | M | SB-61 | Dec 20 | `GET /pack/:caseId` builds the PDF (timeline, exhibit list, notes, the approved checklist from `api/checklist.ts` for LTB T6 cases, free legal help links) into S3 and returns a 5-minute link |
