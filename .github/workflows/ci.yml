@@ -87,12 +87,13 @@ jobs:
     needs: ai
     runs-on: ubuntu-latest
     # The line's gate before every deploy (D91): once the GUARD_LIVE repo variable is "on",
-    # every push to main plays the 58 guard prompts against the model the stacks use
+    # every push to main, and every "Run workflow" on main (so a release window can promote
+    # the API without a push), plays the 58 guard prompts against the model the stacks use
     # (AI_PROVIDER: anthropic or nova), and both deploy jobs wait for it. It runs in the
     # guard-live environment, which accepts main only; the role trusts that environment
     # alone (infra/ci-role.yaml), so pull requests and forks can't reach the key. The
     # role's ARN is an environment secret, so the account ID never shows in these logs.
-    if: vars.GUARD_LIVE == 'on' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: vars.GUARD_LIVE == 'on' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     environment: guard-live
     permissions:
       contents: read
