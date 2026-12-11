@@ -6,8 +6,13 @@
  *
  *   BASE_URL=https://shadowbox.amplify.app npm run smoke
  */
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { expect, test, type Page } from "@playwright/test";
 import { SCORE_CAPTION } from "../../api/contract";
+
+/** axe, to check the words' contrast on the live pages */
+const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
 /** Every answer has a date and an exhibit number, the two things the score listens for first. */
 const ANSWER = "On November 3, 2026, I texted the property manager that the heat was off. That text is Exhibit 1.";
@@ -21,6 +26,39 @@ async function failOnError(page: Page, step: string) {
   if (await error.isVisible()) {
     throw new Error(`${step}: the app shows an error: "${(await error.innerText()).replace(/\s+/g, " ").trim()}"`);
   }
+}
+
+/**
+ * Every word on screen passes WCAG AA contrast, in Day and in Night (SB-73). Night is shown by hand,
+ * with the colours snapping as lib/theme.ts switches them, so it's checked even where the build
+ * doesn't offer it yet. axe goes in the way its Playwright helper puts it, which the site's CSP allows.
+ */
+async function expectReadable(page: Page, where: string) {
+  await page.evaluate(AXE);
+  const problems = await page.evaluate(async () => {
+    type Axe = { run: (context: Document, options: object) => Promise<{ violations: { help: string; nodes: { target: string[]; any: { message: string }[] }[] }[] }> };
+    const axe = (window as unknown as { axe: Axe }).axe;
+    const root = document.documentElement;
+    const was = root.getAttribute("data-theme");
+    const show = async (theme: string | null) => {
+      root.classList.add("theme-switching");
+      if (theme === null) root.removeAttribute("data-theme");
+      else root.setAttribute("data-theme", theme);
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      root.classList.remove("theme-switching");
+    };
+    const found: string[] = [];
+    for (const [theme, name] of [["light", "Day"], ["dark", "Night"]]) {
+      await show(theme!);
+      const result = await axe.run(document, { runOnly: ["color-contrast"], resultTypes: ["violations"] });
+      for (const rule of result.violations) {
+        for (const node of rule.nodes) found.push(`${name}: ${node.target.join(" ")}: ${node.any[0]?.message ?? rule.help}`);
+      }
+    }
+    await show(was);
+    return found;
+  });
+  expect(problems, `${where}: words below WCAG AA contrast`).toEqual([]);
 }
 
 test.beforeAll(() => {
@@ -42,6 +80,7 @@ test("a guest runs a typed round of the sample case, from the timeline to the he
     const timeline = page.getByRole("heading", { name: "Check your timeline" });
     await expect(timeline.or(error), "Open the sample case: neither the timeline nor an error showed").toBeVisible({ timeout: 60_000 });
     await failOnError(page, "Open the sample case");
+    await expectReadable(page, "The timeline");
   });
 
   await test.step("Check the timeline with Looks right", async () => {
@@ -58,6 +97,7 @@ test("a guest runs a typed round of the sample case, from the timeline to the he
     const before = page.getByRole("heading", { name: "Before you start" });
     await expect(before.or(error), "Start round 1: Before you start didn't open").toBeVisible();
     await failOnError(page, "Before you start");
+    await expectReadable(page, "Before you start");
     await page.getByRole("button", { name: "Type my answers" }).click();
     await expect(send.or(error), "Start round 1: the first question never came").toBeVisible({ timeout: 60_000 });
     await failOnError(page, "Start round 1");
@@ -86,6 +126,7 @@ test("a guest runs a typed round of the sample case, from the timeline to the he
       // Once the round is over, Between rounds is the next step's to check
       if (roundIsOver()) break;
       await failOnError(page, `Answer ${answers}`);
+      if (answers === 1) await expectReadable(page, "The round, after an answer");
     }
     expect(answers, "The round ended before the first answer").toBeGreaterThan(0);
     test.info().annotations.push({ type: "answers", description: `${answers}, ${roundIsOver() ? "and the round ended by itself" : "then the test ended the round"}` });
@@ -104,6 +145,7 @@ test("a guest runs a typed round of the sample case, from the timeline to the he
     await expect(caption.or(error), "Clarity card: neither the score nor an error showed").toBeVisible({ timeout: 90_000 });
     await failOnError(page, "Clarity card");
     await expect(caption, "Clarity card: the caption isn't word for word").toHaveText(SCORE_CAPTION);
+    await expectReadable(page, "Between rounds");
   });
 
   await test.step("Save the two survey answers", async () => {
@@ -123,6 +165,7 @@ test("a guest runs a typed round of the sample case, from the timeline to the he
     await page.getByRole("link", { name: "Get the hearing pack" }).click();
     await expect(page.getByText("Shadowbox hearing pack"), "Hearing pack: the pack didn't open").toBeVisible();
     await failOnError(page, "Hearing pack");
+    await expectReadable(page, "The hearing pack");
   });
 
   expect(signUps, "The smoke test must never make an account").toEqual([]);

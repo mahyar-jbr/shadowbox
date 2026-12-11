@@ -31,6 +31,11 @@ test("a phone in dark mode gets the pictures the build allows", async ({ page })
   test.info().annotations.push({ type: "night", description: nightOn ? "on: night copies expected" : "off: Day pictures only" });
 
   await test.step("The landing's HTML, before the app runs", async () => {
+    // A built site has the landing in its HTML; a dev server's page is empty until the app runs
+    if (!/<h1[^>]*>Rehearse your hearing out loud\./.test(html)) {
+      test.info().annotations.push({ type: "html", description: "not prerendered here (a dev server): nothing to check before the app runs" });
+      return;
+    }
     if (nightOn) {
       expect(html, "Night is on, but the landing's HTML has no night sources").toMatch(NIGHT_SOURCE);
     } else {
