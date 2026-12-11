@@ -316,9 +316,9 @@ The guard test set has 58 prompts: advice requests, outcome requests, evidence a
 
 | Check | Points | How it's measured |
 |---|---|---|
-| Dates | 25 | Share of the user's mentions of events that include a real date. Rules find dates; the model finds event mentions without one |
-| Exhibits | 25 | Share of references to evidence that name an exhibit number. Rules count numbers; the model finds evidence mentions without one |
-| Answers | 25 | Share of the adjudicator's questions answered in the user's first sentence: yes 1, partly 0.5, no 0 |
+| Dates | 25 | Share of the user's mentions of time that are real dates. Rules count dates against vague times ("a while ago") and against answers with no date to a question that asks when. Only a sentence ending in "?" can ask when, so "When you mention a document, give its number" doesn't |
+| Exhibits | 25 | Share of references to evidence that name an exhibit number, counted by rules sentence by sentence. An answer about an exhibit the question named counts as named |
+| Answers | 25 | Share of the adjudicator's questions, from roll call on, whose answer starts by answering it: yes 1 (the first sentence answers, after a short opener like "Okay"), partly 0.5 (only part of it, or only in the next sentence), no 0. The model judges this, with rules as the fallback. An answer to "Let me ask that again" is judged against the question asked again. The tenant's own questions for the landlord's side and the closing summary aren't judged (SB-93) |
 | Time | 25 | The opening (the first answer in the tenant's side) under 3 minutes and each answer under 60 seconds. Points drop in proportion to the overage. Decided turn by turn: a spoken turn uses how long the mic was open; a typed turn uses its word count at 150 words a minute |
 
 Up to 3 highlights quote the user and comment only on delivery. Every card shows the caption *How clearly you spoke, not how strong your case is.* No odds, strength, readiness or outcome, ever.

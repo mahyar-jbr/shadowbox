@@ -216,3 +216,93 @@ describe("the line: clarity, not case strength", () => {
     }
   });
 });
+
+// SB-93: each answer is scored and quoted against the question it answers. The fixtures are FE's
+// typed guest round of the sample case on production, Dec 11 (Answers 19, Dates 22 before the fix).
+describe("each answer against the question it answers (SB-93)", () => {
+  const SAID = "The heat in my unit stopped on November 3, 2026, and stayed off until December 14. I texted the property manager that day, and that text is Exhibit 1.";
+  const feRound = transcript([
+    ["t6.roll_call.open", "I'm Sam Rivera, the tenant."],
+    ["t6.procedure.exhibits_and_questions", "No, I don't have any questions."],
+    ["t6.applicant.why_filed", SAID],
+    ["t6.applicant.problem", SAID],
+    ["t6.applicant.started", SAID],
+    ["t6.applicant.told_landlord", SAID],
+  ]);
+  /** A fake model that keeps the prompt and answers each numbered question in turn. */
+  const asking = (answers: string[]) => {
+    const seen: string[] = [];
+    const deps = fakeNova((text) => {
+      seen.push(text);
+      const ns = [...text.matchAll(/#(\d+) QUESTION/g)].map((m) => Number(m[1]));
+      return { verdicts: ns.map((i, k) => ({ i, answered: answers[k] ?? "yes" })).reverse() };
+    });
+    return { deps, seen };
+  };
+
+  it("doesn't read 'When you mention a document' as a question about when", async () => {
+    const r = await score(feRound);
+    expect(r.checks.dates).toBe(25);
+    expect(r.highlights.some((h) => h.note === "You were asked when. Start with the date.")).toBe(false);
+  });
+
+  it("asks the model about every answer with its own question, roll call and procedure included", async () => {
+    const { deps, seen } = asking(["yes", "yes", "yes", "yes", "yes", "partly"]);
+    const r = await score(feRound, deps);
+    const blocks = seen[0].split("\n\n");
+    expect(blocks).toHaveLength(6);
+    expect(blocks[0]).toMatch(/^#1 QUESTION: .*Who is here for the tenant\?\nANSWER:\n<<<\nI'm Sam Rivera, the tenant\.\n>>>$/);
+    expect(blocks[1]).toMatch(/^#2 QUESTION: .*Do you have any questions before we start\?\nANSWER:\n<<<\nNo, I don't have any questions\.\n>>>$/);
+    expect(blocks[5]).toMatch(/^#6 QUESTION: When did you first tell the landlord about the problem, and how\?/);
+    // Five yes and one partly, matched by number even when the model answers out of order.
+    expect(r.checks.answers).toBe(23);
+    expect(r.highlights.some((h) => h.note.startsWith("Your first sentence"))).toBe(false);
+  });
+
+  it("judges the answer after 'Let me ask that again' against the question asked again", async () => {
+    const reask = line("t6.followup.answer_first");
+    const turns: Turn[] = [
+      { seq: 1, speaker: "adjudicator", text: "When did the problem start?", questionId: "t6.applicant.started" },
+      { seq: 2, speaker: "user", text: "The landlord never fixes anything." },
+      { seq: 3, speaker: "adjudicator", text: reask.text, questionId: reask.id },
+      { seq: 4, speaker: "user", text: "It started on November 3, 2026." },
+    ];
+    // Rules: the first answer has no date (no), the second leads with one (yes).
+    expect((await score(turns)).checks.answers).toBe(13);
+    const { deps, seen } = asking(["no", "yes"]);
+    await score(turns, deps);
+    expect(seen[0]).toContain("#2 QUESTION: When did the problem start?\nANSWER:\n<<<\nIt started on November 3, 2026.");
+    expect(seen[0]).not.toContain("QUESTION: Let me ask that again");
+  });
+
+  it("skips a short opener before the answer", async () => {
+    for (const said of ["Okay. It started on November 3, 2026.", "Yes. It started on November 3, 2026.", "Thank you. It started on November 3, 2026."]) {
+      expect((await score(transcript([["t6.applicant.started", said]]))).checks.answers).toBe(25);
+    }
+    const { deps } = asking(["no"]);
+    const r = await score(transcript([["t6.applicant.problem", "Okay. The building is old."]]), deps);
+    expect(r.highlights[0]).toEqual({
+      quote: "The building is old.",
+      note: "Your first sentence didn't answer the question. Lead with the answer, then add the rest.",
+    });
+  });
+
+  it("keeps 'Nov. 3' and 'Ms. Rivera' inside their sentence", async () => {
+    const r = await score(transcript([["t6.applicant.told_landlord", "I texted Ms. Rivera on Nov. 3, 2026. That's Exhibit 1."]]));
+    expect(r.checks.answers).toBe(25);
+    expect(r.checks.dates).toBe(25);
+  });
+
+  it("doesn't judge the tenant's own questions for the landlord's side", async () => {
+    const { deps, seen } = asking(["yes"]);
+    const r = await score(
+      transcript([
+        ["t6.applicant.problem", "There's no heat."],
+        ["t6.respondent.tenant_questions", "Why did it take six weeks to fix?"],
+      ]),
+      deps,
+    );
+    expect([...seen[0].matchAll(/#\d+ QUESTION/g)]).toHaveLength(1);
+    expect(r.checks.answers).toBe(25);
+  });
+});
