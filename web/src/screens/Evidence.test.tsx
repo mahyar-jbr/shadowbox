@@ -81,7 +81,7 @@ const jpg = (name: string) => new File(["jpeg"], name, { type: "image/jpeg" });
 const evidence = () => within(screen.getByRole("list", { name: "Your evidence" }));
 const newFileFailures = [
   { name: "fail-pages.pdf", reason: "too_many_pages", message: "This PDF has more than 10 pages. Upload only the pages you need." },
-  { name: "fail-unreadable.pdf", reason: "unreadable", message: "We couldn't read this file. Try a readable copy or add the events yourself." },
+  { name: "fail-unreadable.pdf", reason: "unreadable", message: "We couldn't read this file. Try a clearer copy, or add the events yourself." },
 ];
 
 async function saveFailedPdf(name: string) {
@@ -137,8 +137,9 @@ it("retries only the reading when a newly uploaded file has a network failure", 
   const { input } = renderEvidence();
   await screen.findByRole("heading", { name: "No files yet" });
   await userEvent.upload(input(), [pdf("fail-read-lease.pdf")]);
-  expect(await screen.findByText("We couldn't reach the file or the reader. Try again.")).toBeTruthy();
+  expect(await screen.findByText("We couldn't read this file just now. Try again.", { exact: true })).toBeTruthy();
   expect(evidence().getByText("Couldn't read")).toBeTruthy();
+  expect(screen.getAllByRole("status").map((status) => status.textContent)).toContain("fail-read-lease.pdf couldn't be read.");
   await userEvent.click(screen.getByRole("button", { name: "Try again for fail-read-lease.pdf" }));
   expect(await evidence().findByText("Fail read lease")).toBeTruthy();
   await vi.waitFor(() => expect(evidence().getByText("Read")).toBeTruthy());
@@ -161,7 +162,7 @@ it("retries a saved network failure without requesting another upload", async ()
   renderEvidence();
   await screen.findByRole("list", { name: "Your evidence" });
   expect(evidence().getByText("Couldn't read")).toBeTruthy();
-  expect(evidence().getByText("We couldn't reach the file or the reader. Try again.")).toBeTruthy();
+  expect(evidence().getByText("We couldn't read this file just now. Try again.")).toBeTruthy();
   expect(evidence().queryByRole("button", { name: /^Choose another file/ })).toBeNull();
   await userEvent.click(evidence().getByRole("button", { name: "Try again for exhibit 1" }));
   await vi.waitFor(() => expect(evidence().getByText("Read")).toBeTruthy());

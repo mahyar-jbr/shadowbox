@@ -41,9 +41,8 @@ type SavedReadAttempt = "reading" | { message: string; reason?: ExhibitFailReaso
 function readFailure(reason?: ExhibitFailReason): string {
   switch (reason) {
     case "too_many_pages": return "This PDF has more than 10 pages. Upload only the pages you need.";
-    case "unreadable": return "We couldn't read this file. Try a readable copy or add the events yourself.";
-    case "network": return "We couldn't reach the file or the reader. Try again.";
-    default: return "We couldn't read this file. Try again.";
+    case "unreadable": return "We couldn't read this file. Try a clearer copy, or add the events yourself.";
+    default: return "We couldn't read this file just now. Try again.";
   }
 }
 
@@ -224,9 +223,7 @@ export function EvidencePanel(props: {
     const reason = reading ? x.failReason : attempt?.reason ?? x.failReason;
     if (x.status === "read")
       return (
-        <ExhibitItem key={x.id} number={x.number} {...exhibitLook(x)} title={x.title} meta={meta} status={{ tone: "done", text: "Read" }}>
-          {!isSample && x.fileUrl && <a href={x.fileUrl} rel="noreferrer" aria-label={`Download exhibit ${x.number}`}>Download</a>}
-        </ExhibitItem>
+        <ExhibitItem key={x.id} number={x.number} {...exhibitLook(x)} title={x.title} meta={meta} status={{ tone: "done", text: "Read" }} />
       );
     return (
       <ExhibitItem
