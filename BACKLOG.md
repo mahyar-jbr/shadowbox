@@ -126,10 +126,10 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | 📋 Accounts and admin | Mahyar | 1 | 0 | 1 of 1 |
 | ☁️ Hosting | Mahyar | 1 | 1 | 1 of 1 |
 | 🤖 AI | Mahyar | 2 | 2 | 2 of 2 |
-| 🎨 Front end | Mahyar | 4 | 1 | 4 of 4 |
+| 🎨 Front end | Mahyar | 5 | 1 | 4 of 5 |
 | 🗄️ Backend and data | Kasra | 4 | 2 | 0 of 4 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **15** | **9** | **8 of 15** |
+| **Total** | | **16** | **9** | **8 of 16** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
@@ -139,6 +139,7 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | Testers using their own cases | Sign-in; evidence upload and read | SB-32; SB-33 | Kasra | Dec 12; Dec 13 |
 | Gate 2 (10 tester rounds) | Wave 1 testers booked | SB-35 | Kasra | Dec 13 |
 | FE, to finish the talking cast (#126) | Polly on in dev, with VITE_NATURAL_VOICES=1 there | SB-88 | Mahyar (AI tab) | Dec 11 |
+| FE, for the Night theme | The studio's night design | SB-73 | Mahyar (studio) | Dec 21 |
 
 ### 🧭 Mahyar · Setup and coordination
 
@@ -174,6 +175,7 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | ✅ | SB-48 | Voice loop | L | SB-22 | Dec 18 | Tap to talk and tap to stop, live captions, on-device recognition where the browser offers it, the voice notice, two distinct voices with Skip, the mic off while a reply plays, a "Read replies aloud" switch, `spokenMs` sent per turn; typing works in every state; tested in Chrome and Safari on a phone |
 | ✅ | SB-49 | My case screen | S | SB-25 | Dec 19 | The delete date; **Delete my case** with a confirm; when the hearing is after the delete date, the one-time "keep until the day after my hearing" with copy approved by Mahyar; round history |
 | ✅ | SB-50 | Hearing pack view | M | SB-21 | Dec 20 | An HTML preview of the pack built from the case, a **Download PDF** button, and notes edited here (`PATCH /cases/:id`) |
+| ⬜ | SB-91 | Pre-tester sweep of the live site | S | SB-86 | Dec 14 | The guest sample-case flow, from the landing to the pack, checked on production at 390, 768 and 1440 in Chromium, WebKit and Firefox, keyboard-only and with screen reader basics, guest-only (D87); small fixes merged as their own PRs, anything bigger listed for the PM; the smoke test stays green |
 
 ### 🗄️ Kasra · Backend and data
 
@@ -227,7 +229,7 @@ The front end moves to the Shadowbox design system: its tokens, the Atkinson Hyp
 | ✅ | SB-70 | 🎨 Arrive and build the case | L | SB-69 | Dec 11 | Landing (its build-time HTML from SB-67 stays in sync), My cases, New case, and the case's Evidence, Add a file and Timeline check screens follow the design, with its empty, loading, offline and error states; the forward and back slides respect reduced motion |
 | ✅ | SB-71 | 🎨 Rehearse | L | SB-69 | Dec 13 | Before the round, mic setup and the round follow the design: the hearing table with the speaker lit and announced, the part track, the answer dock in voice and typed modes with the word budget, live date and exhibit marks, the timer that counts over without stopping anyone, the leave-round dialog, and a pause when the page goes to the background. The advice and distress screens use the guard's fixed copy word for word |
 | ✅ | SB-72 | 🎨 Between rounds and the pack | M | SB-71 | Dec 14 | Between rounds (the Clarity card, round history, the tester questions, Start round N+1 and Get the hearing pack) and the hearing pack on the phone follow the design; the notes for next time are the scorer's highlights only; the caption shows word for word |
-| ⬜ | SB-73 | 🎨 Night theme | S | SB-72 | Jan 3 | The theme switch and the night tokens; every screen passes contrast in both themes; the app follows the device setting until the person picks one |
+| ⬜ | SB-73 | 🎨 Night theme | S | SB-72 | Jan 3 | Built to the studio's night design (started Dec 11, FE builds after the Dec 21 gate): the theme switch and the night tokens; every screen passes contrast in both themes; the app follows the device setting until the person picks one |
 | ✅ | SB-74 | 🎨 Approved copy from the design | S | SB-72 | Dec 9 | The landing uses the design's text (headline "Rehearse your hearing out loud.", the 4 steps, "The lines we hold", the closing line and the free help card), and its build-time HTML, title and description match; the round brief adds the design's intro and 4 delivery tips, without the round length or "Only you can see your practice"; the mic check adds "Shadowbox only gets the words, never a recording." under the voice notice; the crisis card gets the title "Your practice is paused" and a "Text 9-8-8" button, with the guard's text word for word; "Coming soon" is gone from How it works; the app's text uses Canadian spelling |
 | ✅ | SB-75 | 🎨 Ask before the back gesture leaves a round | S | SB-71 | Dec 15 | The browser's back button, the back gesture and Android's Back during a round open "Leave this round?", as the app bar's back does |
 | ✅ | SB-76 | 🎨 Front-end quality pass after the move | S | SB-74, SB-75 | Dec 15 | As SB-64, over all of `web/` after the design move: no dead code, a consistent layout, short notes where they help |
