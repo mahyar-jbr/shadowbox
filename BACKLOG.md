@@ -292,7 +292,7 @@ The adjudicator and the landlord's representative speak with natural voices and 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-88 | 🤖 Natural voices with Amazon Polly | M | SB-87 | Dec 18 | A voice sample set passes Mahyar's ear test (ElevenLabs only if Polly doesn't); replies are spoken by the chosen voices from a server route, with captions always shown, Skip and the browser voices as fallback; no transcript in logs; guest caps apply; costs logged; the privacy page names the voice service, in wording Mahyar approves |
+| 🔨 | SB-88 | 🤖 Natural voices with Amazon Polly | M | SB-87 | Dec 18 | A voice sample set passes Mahyar's ear test (ElevenLabs only if Polly doesn't); replies are spoken by the chosen voices from a server route, with captions always shown, Skip and the browser voices as fallback; no transcript in logs; guest caps apply; costs logged; the privacy page names the voice service, in wording Mahyar approves |
 | ⬜ | SB-89 | 🎨 An expressive, talking cast | M | SB-86, SB-88 | Dec 20 | The adjudicator and the rep each have an expression set (respectful: never angry or mocking) and talking mouths in sync with the voice; expressions follow the role and the moment, never the quality of an answer; the crisis and advice states stay still; reduced motion swaps faces without mouth movement |
 
 ---
