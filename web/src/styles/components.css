@@ -999,13 +999,51 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room__seat--other { transform: translateX(3%); }
 .sb-room__face--speaking { opacity: 0; }
 /* The speaker shows their speaking face at full strength; everyone else dims a little. */
-.sb-room[data-speaking="adjudicator"] .sb-room__seat--adjudicator,
-.sb-room[data-speaking="other"] .sb-room__seat--other { opacity: 0; }
+.sb-room[data-speaking="adjudicator"] .sb-room__seat--adjudicator:not(.sb-room__cast),
+.sb-room[data-speaking="other"] .sb-room__seat--other:not(.sb-room__cast) { opacity: 0; }
 .sb-room[data-speaking="adjudicator"] .sb-room__seat--adjudicator.sb-room__face--speaking,
 .sb-room[data-speaking="other"] .sb-room__seat--other.sb-room__face--speaking { opacity: 1; }
 .sb-room[data-speaking="adjudicator"] :is(.sb-room__seat--other:not(.sb-room__face--speaking), .sb-room__seat--you),
 .sb-room[data-speaking="other"] :is(.sb-room__seat--adjudicator:not(.sb-room__face--speaking), .sb-room__seat--you),
 .sb-room[data-speaking="you"] :is(.sb-room__seat--adjudicator, .sb-room__seat--other):not(.sb-room__face--speaking) { opacity: 0.62; }
+/*
+ * The talking cast (SB-89): in a round each speaker is one inline drawing. The round sets the
+ * face (data-eyes, data-rest, data-talking); the mouths, blinks and the head's movement are set
+ * as they happen (components/cast.tsx). Expressions crossfade; mouths and blinks cut.
+ */
+.sb-room__stage > .sb-room__cast { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cast__eyes,
+.cast__mouth { opacity: 0; }
+.cast[data-fade] .cast__eyes { transition: opacity var(--duration-face) var(--ease-move); }
+.cast:not([data-blink])[data-eyes="smile"] .cast__eyes[data-eyes="smile"],
+.cast:not([data-blink])[data-eyes="explaining"] .cast__eyes[data-eyes="explaining"],
+.cast:not([data-blink])[data-eyes="old"] .cast__eyes[data-eyes="old"],
+.cast:not([data-blink])[data-eyes="serious"] .cast__eyes[data-eyes="serious"],
+.cast:not([data-blink])[data-eyes="suspicious"] .cast__eyes[data-eyes="suspicious"],
+.cast:not([data-blink])[data-eyes="tired"] .cast__eyes[data-eyes="tired"],
+.cast[data-eyes="eyesClosed"] .cast__eyes[data-eyes="eyesClosed"],
+.cast[data-blink] .cast__eyes[data-eyes="eyesClosed"] { opacity: 1; }
+.cast:not([data-talking])[data-rest="closed"] .cast__mouth[data-mouth="closed"],
+.cast:not([data-talking])[data-rest="flat"] .cast__mouth[data-mouth="flat"],
+.cast:not([data-talking])[data-rest="side"] .cast__mouth[data-mouth="side"],
+.cast[data-talking]:not([data-mouth]) .cast__mouth[data-mouth="closed"],
+.cast[data-talking][data-mouth="closed"] .cast__mouth[data-mouth="closed"],
+.cast[data-talking][data-mouth="open"] .cast__mouth[data-mouth="open"],
+.cast[data-talking][data-mouth="wide"] .cast__mouth[data-mouth="wide"],
+.cast[data-talking][data-mouth="round"] .cast__mouth[data-mouth="round"] { opacity: 1; }
+/* While talking the head moves a little, pivoting at the neck; it settles when the line ends */
+.cast__head { transform-box: view-box; transform-origin: 372px 452px; }
+.cast[data-moving] .cast__head { animation: cast-talk 2.4s ease-in-out infinite; }
+@keyframes cast-talk {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  25% { transform: rotate(-1.2deg) translateY(-1.5px); }
+  55% { transform: rotate(0.8deg) translateY(0.8px); }
+  80% { transform: rotate(-0.4deg) translateY(-0.6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cast[data-fade] .cast__eyes { transition: none; }
+  .cast[data-moving] .cast__head { animation: none; }
+}
 /* A pool of light opens over whoever is speaking */
 .sb-room__light {
   background: radial-gradient(
@@ -1116,6 +1154,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room--lit.sb-room--mood-hushed .sb-room__focus,
 .sb-room--lit.sb-room--mood-care .sb-room__focus { --sb-fa: 0; }
 .sb-room--lit .sb-room__light { background: radial-gradient(ellipse var(--sb-light-w, 30%) var(--sb-light-h, 42%) at var(--sb-light-x, 50%) var(--sb-light-y, 40%), rgba(255, 214, 150, 0.55), rgba(255, 214, 150, 0) 72%); mix-blend-mode: screen; }
+/* The cast talks (SB-89): the two names hang on the front of their desks, so a name never covers a mouth */
+.sb-room--lit :is(.sb-room__placard--adjudicator, .sb-room__placard--other) { transform: translate(-50%, 0.3em); }
 .sb-room--lit[data-speaking="adjudicator"] .sb-room__voice { left: 59.5%; top: 37%; transform: translate(0, -100%); }
 .sb-room--lit[data-speaking="other"] .sb-room__voice { left: 24%; top: 47%; transform: translate(0, -100%); }
 

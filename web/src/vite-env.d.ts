@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_MOCK_API?: string;
   /** Dev only: sign in on this device and send this token, the local scripted API's fixture user token. */
   readonly VITE_FIXTURE_USER_TOKEN?: string;
+  /** "1" reads replies in the natural voices (SB-88). Per environment; empty means the device's own voices. */
+  readonly VITE_NATURAL_VOICES?: string;
   /** "1" shows Download PDF on the hearing pack, where its PDF route is live (SB-57). */
   readonly VITE_PACK_PDF?: string;
 }

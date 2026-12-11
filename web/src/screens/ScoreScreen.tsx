@@ -29,6 +29,7 @@ import { shortDay, todayInToronto } from "../lib/dates";
 import { PHASES } from "../lib/hearing";
 import { markMove } from "../lib/nav";
 import { canSpeak, unlockSpeech } from "../voice/voice";
+import { unlockAudio } from "../voice/player";
 import { usePageTitle } from "../components/newPage";
 
 const reducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -82,6 +83,7 @@ export function ScoreScreen() {
 
   function nextRound() {
     if (canSpeak()) unlockSpeech(); // iPhone reads replies aloud only after a tap
+    unlockAudio(); // the natural voices, where they're on
     markMove("forward");
     navigate(`/cases/${caseId}/rehearse`, { state: { mode: savedMode() ?? "voice" }, viewTransition: true });
   }

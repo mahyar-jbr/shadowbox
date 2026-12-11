@@ -1,0 +1,137 @@
+/** Tests for the natural voices' player, with a fake AudioContext and fake files. */
+import { createHash } from "node:crypto";
+import { configureApi } from "../api/client";
+import { configurePlayer, naturalVoicesOn, playLine, prepareLine, unlockAudio, voiceKey, type Line } from "./player";
+
+const VOICES = { adjudicator: { voice: "Matthew", engine: "generative" }, other_side: { voice: "Danielle", engine: "generative" } };
+const line: Line = { roundId: "r-1", seq: 3, clientTurnId: "t-1", speaker: "adjudicator", text: "When did the problem start?" };
+/** The key exactly as the API makes it (ai/src/voice.ts). */
+const serverKey = (voice: string, text: string) => createHash("sha256").update(`generative|${voice}|${text}`, "utf8").digest("hex").slice(0, 24);
+
+class FakeContext {
+  state: AudioContextState = "suspended";
+  sampleRate = 48000;
+  destination = {};
+  started = 0;
+  decoded: ArrayBuffer[] = [];
+  resume = vi.fn(async () => {
+    this.state = "running";
+  });
+  suspend = vi.fn(async () => {
+    this.state = "suspended";
+  });
+  createBuffer = () => ({});
+  createBufferSource = () => {
+    const source = {
+      buffer: null as unknown,
+      onended: null as null | (() => void),
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      start: () => {
+        this.started++;
+      },
+      stop: () => source.onended?.(),
+    };
+    return source;
+  };
+  createAnalyser = () => ({ fftSize: 0, connect: vi.fn(), disconnect: vi.fn() });
+  decodeAudioData = async (bytes: ArrayBuffer) => {
+    this.decoded.push(bytes);
+    return { duration: 1 } as unknown as AudioBuffer;
+  };
+}
+
+let ctx: FakeContext;
+let files: string[];
+let speech: unknown[];
+
+function setup(opts: { enabled?: boolean; manifest?: object | null; speechStatus?: number } = {}) {
+  ctx = new FakeContext();
+  files = [];
+  speech = [];
+  configurePlayer({
+    enabled: opts.enabled ?? true,
+    makeContext: () => ctx as unknown as AudioContext,
+    fetch: async (input) => {
+      files.push(input);
+      if (input === "/voice/manifest.json") return opts.manifest ? Response.json(opts.manifest) : new Response("", { status: 404 });
+      return new Response(new Uint8Array([1, 2, 3]), { status: 200 });
+    },
+  });
+  configureApi({
+    baseUrl: "/api",
+    getAuthToken: async () => null,
+    fetch: async (input, init) => {
+      speech.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+      const status = opts.speechStatus ?? 200;
+      return status === 200 ? new Response(new Uint8Array([9, 9]), { status }) : Response.json({ error: { code: "server_error", message: "x" } }, { status });
+    },
+  });
+}
+
+it("names a line exactly as the API does", async () => {
+  expect(await voiceKey(VOICES.adjudicator, line.text)).toBe(serverKey("Matthew", line.text));
+  expect(await voiceKey(VOICES.other_side, "We sent someone as soon as we heard.")).toBe(serverKey("Danielle", "We sent someone as soon as we heard."));
+});
+
+it("plays a line that's the same for everyone from its static file", async () => {
+  setup({ manifest: { voices: VOICES, keys: [serverKey("Matthew", line.text)] } });
+  expect(await prepareLine(line, new AbortController().signal)).not.toBeNull();
+  expect(files).toEqual(["/voice/manifest.json", `/voice/${serverKey("Matthew", line.text)}.mp3`]);
+  expect(speech).toEqual([]);
+});
+
+it("asks the API for any other line, by its number and never its text", async () => {
+  setup({ manifest: { voices: VOICES, keys: [] } });
+  expect(await prepareLine(line, new AbortController().signal)).not.toBeNull();
+  expect(speech).toEqual([{ url: "/api/speech", body: { roundId: "r-1", seq: 3, clientTurnId: "t-1" } }]);
+  expect(JSON.stringify(speech)).not.toContain("problem");
+});
+
+it("asks the API when there's no list of static lines yet", async () => {
+  setup({ manifest: null });
+  expect(await prepareLine(line, new AbortController().signal)).not.toBeNull();
+  expect(speech).toHaveLength(1);
+});
+
+it("gives nothing when the voice isn't available, so the device's voice reads the line", async () => {
+  setup({ manifest: null, speechStatus: 503 });
+  expect(await prepareLine(line, new AbortController().signal)).toBeNull();
+});
+
+it("does nothing at all where it's switched off", async () => {
+  setup({ enabled: false, manifest: { voices: VOICES, keys: [] } });
+  expect(naturalVoicesOn()).toBe(false);
+  unlockAudio();
+  expect(await prepareLine(line, new AbortController().signal)).toBeNull();
+  expect(files).toEqual([]);
+  expect(speech).toEqual([]);
+  expect(ctx.resume).not.toHaveBeenCalled();
+});
+
+it("opens the sound in the tap, then plays through an analyser and can be stopped", async () => {
+  setup({ manifest: null });
+  unlockAudio();
+  await Promise.resolve();
+  expect(ctx.state).toBe("running");
+  const buffer = await prepareLine(line, new AbortController().signal);
+  const playing = await playLine(buffer!);
+  expect(playing).not.toBeNull();
+  expect(ctx.started).toBe(2); // the tap's moment of silence, then the line
+  let ended = false;
+  void playing!.ended.then(() => (ended = true));
+  playing!.stop();
+  await Promise.resolve();
+  expect(ended).toBe(true);
+});
+
+it("doesn't play while the sound is still locked", async () => {
+  setup({ manifest: null });
+  const buffer = await prepareLine(line, new AbortController().signal);
+  ctx.resume = vi.fn(() => new Promise<void>(() => {})); // a browser that never says yes outside a tap
+  vi.useFakeTimers();
+  const playing = playLine(buffer!);
+  await vi.advanceTimersByTimeAsync(400);
+  expect(await playing).toBeNull();
+  vi.useRealTimers();
+});

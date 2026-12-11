@@ -125,11 +125,11 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | 🧭 Setup and coordination | Mahyar | 3 | 2 | 0 of 3 |
 | 📋 Accounts and admin | Mahyar | 1 | 0 | 1 of 1 |
 | ☁️ Hosting | Mahyar | 1 | 1 | 1 of 1 |
-| 🤖 AI | Mahyar | 2 | 2 | 2 of 2 |
+| 🤖 AI | Mahyar | 3 | 2 | 2 of 3 |
 | 🎨 Front end | Mahyar | 5 | 1 | 5 of 5 |
 | 🗄️ Backend and data | Kasra | 4 | 2 | 1 of 4 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **17** | **9** | **10 of 17** |
+| **Total** | | **18** | **9** | **10 of 18** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
@@ -168,6 +168,7 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 |---|---|---|---|---|---|---|
 | ✅ | SB-51 | 🎯 Clarity scorer | M | SB-14 | Dec 14 | `ai.score` returns the four checks and up to 3 highlights: rules count dates, exhibit numbers and time per turn (mic time, or words at 150 a minute); Nova judges only whether each question was answered; highlights are about delivery only; tests on sample transcripts, including one that fishes for a "strong case" note |
 | ✅ | SB-52 | 🎯 Model guard check and the full test set | M | SB-18 | Dec 15 | A model check on unclear input and on every model reply, with one regeneration and then a safe line; 58 prompts, 12 of them allowed questions, each run 3 times, all pass |
+| ⬜ | SB-93 | The Answers check counts direct answers | S | SB-55 | Dec 14 | Production guest rounds scored Answers 0 of 25 in 4 of 5 rounds, even for a direct answer ("I'm Sam Rivera, the tenant." to "Who is here for the tenant?"). The cause is found and fixed, with tests from real answers like that one; the check stays about delivery only (was the question asked answered), never case strength |
 
 ### 🎨 Mahyar · Front end
 

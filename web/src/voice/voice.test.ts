@@ -13,20 +13,27 @@ beforeEach(() => {
 
 describe("pickVoices", () => {
   it("gives the two speakers different voices, preferring on-device Canadian English", () => {
-    const v = pickVoices([voice("Remote US", "en-US", false), voice("Thomas", "fr-FR"), voice("Clara", "en-CA"), voice("Sam", "en-US")]);
-    expect(v.adjudicator.voice?.name).toBe("Clara");
-    expect(v.other_side.voice?.name).toBe("Sam");
+    const v = pickVoices([voice("Remote US", "en-US", false), voice("Thomas", "fr-FR"), voice("Clara", "en-CA"), voice("Sam", "en-US")])!;
+    expect(v.adjudicator.voice.name).toBe("Clara");
+    expect(v.other_side.voice.name).toBe("Sam");
   });
 
-  it("changes pitch and rate when there's only one voice", () => {
-    const v = pickVoices([voice("Only", "en-US")]);
+  it("never picks a voice that isn't on the device, even a Canadian one", () => {
+    const v = pickVoices([voice("Google Canadian English", "en-CA", false), voice("Google US English", "en-US", false), voice("Sam", "en-US")])!;
+    expect(v.adjudicator.voice.name).toBe("Sam");
+    expect(v.other_side.voice.name).toBe("Sam");
+  });
+
+  it("changes pitch and rate when there's only one voice on the device", () => {
+    const v = pickVoices([voice("Only", "en-US"), voice("Remote", "en-GB", false)])!;
     expect(v.adjudicator.voice).toBe(v.other_side.voice);
     expect(v.other_side.pitch).not.toBe(v.adjudicator.pitch);
     expect(v.other_side.rate).not.toBe(v.adjudicator.rate);
   });
 
-  it("still works with no English voice at all", () => {
-    expect(pickVoices([voice("Thomas", "fr-FR")]).adjudicator.voice).toBeNull();
+  it("gives nothing when no English voice is on the device, so nothing is read aloud", () => {
+    expect(pickVoices([voice("Google US English", "en-US", false), voice("Thomas", "fr-FR")])).toBeNull();
+    expect(pickVoices([])).toBeNull();
   });
 });
 

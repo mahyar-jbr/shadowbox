@@ -15,6 +15,8 @@ import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Butt
 import { ExhibitItem, ExhibitList, exhibitLook } from "../components/casebits";
 import { AppBar, Masthead } from "../components/frame";
 import { AnswerDock, CasePage, HearingRoom, PhaseTrack, Transcript, Turn as TurnEntry, type RoomMood } from "../components/round";
+import type { MouthSource } from "../components/cast";
+import { castFaces, castLines, type CastLine } from "../lib/cast";
 import { useWide } from "../components/useWide";
 import { Loading, Notice } from "../components/notices";
 import { ActionList, Dialog, Sheet } from "../components/overlays";
@@ -35,6 +37,8 @@ import {
   type OnDevice,
   type Voicing,
 } from "../voice/voice";
+import { LETTERS_MAX_MS, lettersMs } from "../voice/mouth";
+import { naturalVoicesOn, playLine, prepareLine, restAudio, unlockAudio } from "../voice/player";
 import { usePageTitle } from "../components/newPage";
 
 const READ_ALOUD_KEY = "shadowbox.readAloud";
@@ -43,8 +47,9 @@ const nowMs = () => Date.now();
 /** Motion only when the browser says it's welcome: reduced motion, or no way to ask, gets the calm version. */
 const calmMotion = () => typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Each entry in the record, with when it started in the round. */
-type Item = ({ key: string; turn: Turn } | { key: string; referral: Referral }) & { at?: number };
+/** Each entry in the record, with when it started in the round. An AI line also says what kind of line it is, for the cast. */
+type Item = ({ key: string; turn: Turn; cast?: CastLine } | { key: string; referral: Referral }) & { at?: number };
+type Spoken = { key: string; turn: Turn };
 type Status = "failed" | "starting" | "active" | "sending" | "paused" | "conflict" | "ended" | "done";
 type Problem = { message: string; canRetry: boolean };
 
@@ -90,7 +95,6 @@ export function Rehearsal() {
   }
   // ---- Voice ----------------------------------------------------------------
   const voiceIn = canListen();
-  const voiceOut = canSpeak();
   // The mic is blocked only when it failed (refused, missing). Choosing to type keeps "Use the mic" there.
   const [micBlocked, setMicBlocked] = useState(false);
   const [typing, setTyping] = useState(() => (chosen ?? savedMode()) === "typed");
@@ -108,9 +112,18 @@ export function Rehearsal() {
     }
   });
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
+  // A line the mouths say without sound (replies muted, or nothing to read them), and what moves the talking mouth
+  const [mouthing, setMouthing] = useState<string | null>(null);
+  const [mouth, setMouth] = useState<MouthSource | null>(null);
+  const [impatient, setImpatient] = useState(false);
   const listenerRef = useRef<Listener | null>(null);
-  const voicesRef = useRef<Record<AiSpeaker, Voicing> | null>(null);
+  // The device's own voices: not looked for yet, none (null), or the two picked
+  const voicesRef = useRef<Record<AiSpeaker, Voicing> | null | undefined>(undefined);
+  const [deviceVoices, setDeviceVoices] = useState<Record<AiSpeaker, Voicing> | null | undefined>(undefined);
   const speechRun = useRef(0);
+  const speechAbort = useRef<AbortController | null>(null);
+  const stopPlaying = useRef<(() => void) | null>(null);
+  const impatientDone = useRef(false);
   const readAloudRef = useRef(readAloud);
   useEffect(() => {
     readAloudRef.current = readAloud;
@@ -121,12 +134,29 @@ export function Rehearsal() {
     if (voiceIn) void onDeviceStatus().then(setOnDevice);
     const listener = listenerRef;
     const run = speechRun;
+    const playing = stopPlaying;
     return () => {
       listener.current?.abort();
       run.current++; // cancels any reply still being read
+      playing.current?.();
       stopSpeaking();
+      restAudio();
     };
   }, [voiceIn]);
+
+  // Only voices on the device read replies here; with none, it's as if the browser couldn't speak
+  useEffect(() => {
+    if (!canSpeak()) return;
+    let live = true;
+    void loadVoices().then((all) => {
+      if (voicesRef.current === undefined) voicesRef.current = pickVoices(all);
+      if (live) setDeviceVoices(voicesRef.current);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const voiceOut = naturalVoicesOn() || (canSpeak() && deviceVoices !== null);
 
   // The listening clock, so the user sees time against the limit. It counts from the tap to talk.
   useEffect(() => {
@@ -136,23 +166,84 @@ export function Rehearsal() {
   }, [listening]);
   const elapsed = Math.max(0, (clockNow - listenSince) / 1000);
 
-  /** Reads the new replies in order. A newer run (or Skip) cancels the rest. */
-  async function speakReplies(replies: { key: string; turn: Turn }[]) {
-    if (!voiceOut || !readAloudRef.current || replies.length === 0) return;
+  /** The device's own voices, looked for once: null when none is on the device. */
+  async function deviceVoicings() {
+    if (voicesRef.current === undefined) voicesRef.current = pickVoices(await loadVoices());
+    return voicesRef.current;
+  }
+
+  /**
+   * Says the new replies in order: in the natural voices where they're on, else the device's own
+   * voice. With replies muted, or nothing to read them aloud, the mouths alone say each line and
+   * the dock is ready at once. A newer run (or Skip) cancels the rest.
+   */
+  async function speakReplies(replies: Spoken[], round: { roundId: string; clientTurnId?: string }) {
+    if (replies.length === 0) return;
     const run = ++speechRun.current;
-    voicesRef.current ??= pickVoices(await loadVoices());
-    for (const r of replies) {
+    if (!readAloudRef.current) return mouthReplies(replies, run);
+    const controller = new AbortController();
+    speechAbort.current = controller;
+    // Ask for every line's voice at once, so the next one is ready as one ends
+    const prepared = naturalVoicesOn()
+      ? replies.map((r) => prepareLine({ ...round, seq: r.turn.seq, speaker: r.turn.speaker as AiSpeaker, text: r.turn.text }, controller.signal))
+      : [];
+    for (const [i, r] of replies.entries()) {
       if (speechRun.current !== run) return;
       setSpeakingKey(r.key);
-      await speak(r.turn.text, voicesRef.current[r.turn.speaker as AiSpeaker]);
+      setMouth(null);
+      const buffer = await (prepared[i] ?? null);
+      const playing = buffer && speechRun.current === run ? await playLine(buffer) : null;
+      if (speechRun.current !== run) {
+        playing?.stop();
+        return;
+      }
+      if (playing) {
+        stopPlaying.current = playing.stop;
+        setMouth({ kind: "voice", analyser: playing.analyser });
+        await playing.ended;
+        stopPlaying.current = null;
+        continue;
+      }
+      const voices = canSpeak() ? await deviceVoicings() : null;
+      if (speechRun.current !== run) return;
+      if (!voices) {
+        // Nothing here can read it aloud: the mouths say the rest, and the person can answer now
+        setSpeakingKey(null);
+        return mouthReplies(replies.slice(i), run);
+      }
+      setMouth({ kind: "letters", text: r.turn.text, loop: true });
+      await speak(r.turn.text, voices[r.turn.speaker as AiSpeaker]);
     }
-    if (speechRun.current === run) setSpeakingKey(null);
+    if (speechRun.current === run) {
+      setSpeakingKey(null);
+      setMouth(null);
+    }
+  }
+
+  /** Without sound, the mouths say each line in turn (up to 8 seconds each), so it's clear who is talking. Nothing waits on them. */
+  async function mouthReplies(replies: Spoken[], run: number) {
+    for (const r of replies) {
+      if (speechRun.current !== run) return;
+      setMouthing(r.key);
+      setMouth({ kind: "letters", text: r.turn.text });
+      await new Promise((done) => window.setTimeout(done, lettersMs(r.turn.text, LETTERS_MAX_MS)));
+    }
+    if (speechRun.current === run) {
+      setMouthing(null);
+      setMouth(null);
+    }
   }
 
   function skipSpeech() {
     speechRun.current++;
+    speechAbort.current?.abort();
+    speechAbort.current = null;
+    stopPlaying.current?.();
+    stopPlaying.current = null;
     stopSpeaking();
     setSpeakingKey(null);
+    setMouthing(null);
+    setMouth(null);
   }
 
   function toggleReadAloud(on: boolean) {
@@ -321,11 +412,18 @@ export function Rehearsal() {
     const added: Item[] = [];
     const at = (nowMs() - roundStart.current) / 1000;
     if (userTurn) added.push(userTurn);
-    for (const reply of step.replies) added.push({ key: `t${reply.seq}`, turn: reply, at });
+    const lines = castLines(step);
+    step.replies.forEach((reply, i) => {
+      const cast = lines[i];
+      added.push({ key: `t${reply.seq}`, turn: reply, at, ...(cast ? { cast } : {}) });
+    });
     if (step.referral) added.push({ key: crypto.randomUUID(), referral: step.referral });
     setSlow(false);
     setItems((prev) => [...prev, ...added]);
-    void speakReplies(added.filter((it): it is { key: string; turn: Turn } => "turn" in it && it.turn.speaker !== "user"));
+    void speakReplies(
+      added.filter((it): it is Spoken => "turn" in it && it.turn.speaker !== "user"),
+      { roundId: step.roundId, ...(userTurn ? { clientTurnId: userTurn.key } : {}) },
+    );
     setPhase(step.phase);
     setNext(step.next);
     if (step.referral?.kind === "crisis") {
@@ -382,7 +480,11 @@ export function Rehearsal() {
   }
 
   function retry() {
-    if (voiceOut && readAloudRef.current) unlockSpeech(); // iOS speaks only after a tap
+    if (voiceOut && readAloudRef.current) {
+      unlockSpeech(); // iOS speaks only after a tap
+      unlockAudio();
+    }
+    impatientDone.current = false;
     if (status === "conflict") {
       setConflict(null);
       setItems([]);
@@ -495,6 +597,25 @@ export function Rehearsal() {
   const lastCrisisItem = [...items].reverse().find((it) => "referral" in it && it.referral.kind === "crisis");
 
   const crisis = status === "paused" && crisisOpen;
+  // The cast's faces come from the part of the hearing and who is saying what, never from what was said (lib/cast.ts)
+  const saying = items.find((it) => it.key === (speakingKey ?? mouthing));
+  const castLine = saying && "turn" in saying ? (saying.cast ?? null) : null;
+  const faces = castFaces({
+    paused: status === "paused",
+    line: castLine,
+    waiting: status === "sending",
+    answering: listening || (status === "active" && !speakingKey),
+    impatient,
+  });
+  // The rep's one moment of impatience: once a round, for 2 seconds, while the adjudicator explains how the hearing will run
+  const explaining = castLine?.speaker === "adjudicator" && castLine.phase === "procedure";
+  useEffect(() => {
+    if (!explaining || impatientDone.current) return;
+    impatientDone.current = true;
+    window.setTimeout(() => mounted.current && setImpatient(true), 1200);
+    window.setTimeout(() => mounted.current && setImpatient(false), 3200);
+  }, [explaining]);
+
   const mode = micOn && !typing ? "voice" : "typed";
   const speakingTurn = items.find((it) => it.key === speakingKey);
   const lit = crisis ? null : listening ? "user" : speakingTurn && "turn" in speakingTurn ? speakingTurn.turn.speaker : null;
@@ -533,6 +654,7 @@ export function Rehearsal() {
         mood={mood}
         moment={underway ? part.moment : undefined}
         begin={(status === "starting" || status === "failed") && arrival ? arrival : undefined}
+        cast={{ faces, mouth }}
       />
       {status !== "failed" && !crisis && <PhaseTrack phase={phase} />}
     </>
