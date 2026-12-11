@@ -43,6 +43,15 @@ function sectionsFor(c: CaseRes): { id: SectionId; title: string }[] {
 }
 
 /** The hearing pack: a binder built from the case, its notes, and a PDF from the API. */
+/**
+ * Download PDF waits for the pack's PDF route (SB-57): it shows where VITE_PACK_PDF is 1, switched
+ * on per environment when the route is live there. Print works everywhere, cover and all, and
+ * browsers can save it as a PDF.
+ */
+function pdfOn() {
+  return import.meta.env.VITE_PACK_PDF === "1";
+}
+
 export function Pack() {
   usePageTitle("Hearing pack");
   const { id: caseId = "" } = useParams();
@@ -355,9 +364,11 @@ export function Pack() {
 
   const actions = (
     <>
-      <Button size="lg" full={!wide} icon={<Download className="sb-icon" />} onClick={() => void makePdf()} loading={pdf.status === "making"}>
-        {pdf.status === "making" ? "Making the PDF…" : "Download PDF"}
-      </Button>
+      {pdfOn() && (
+        <Button size="lg" full={!wide} icon={<Download className="sb-icon" />} onClick={() => void makePdf()} loading={pdf.status === "making"}>
+          {pdf.status === "making" ? "Making the PDF…" : "Download PDF"}
+        </Button>
+      )}
       <Button variant="secondary" size="lg" full={!wide} icon={<Printer className="sb-icon" />} onClick={() => window.print()}>
         Print
       </Button>

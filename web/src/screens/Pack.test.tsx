@@ -119,19 +119,30 @@ it("turns the page from the cover's index, moves focus to the new page, and the 
   expect(within(binder).getByRole("tab", { name: "Cover" }).getAttribute("aria-selected")).toBe("true");
 });
 
-it("makes the PDF and links to it, saying how long the link lasts", async () => {
+it("offers Print, and keeps Download PDF hidden until the PDF route is live", async () => {
   renderPack(await sampleWithTimelineChecked());
-  await userEvent.click(await screen.findByRole("button", { name: "Download PDF" }));
-  const link = await screen.findByRole("link", { name: "Open the PDF" });
-  expect(link.getAttribute("href")).toMatch(/^data:application\/pdf;base64,/);
-  expect(screen.getByText(/The link works for 5 minutes\./)).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Print" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Download PDF" })).toBeNull();
 });
 
-it("says plainly when the PDF can't be made", async () => {
-  renderPack(await sampleWithTimelineChecked());
-  failPack = true;
-  await userEvent.click(await screen.findByRole("button", { name: "Download PDF" }));
-  expect((await screen.findByRole("alert")).textContent).toContain("Check your connection");
+describe("where the PDF route is live (VITE_PACK_PDF=1)", () => {
+  beforeEach(() => vi.stubEnv("VITE_PACK_PDF", "1"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("makes the PDF and links to it, saying how long the link lasts", async () => {
+    renderPack(await sampleWithTimelineChecked());
+    await userEvent.click(await screen.findByRole("button", { name: "Download PDF" }));
+    const link = await screen.findByRole("link", { name: "Open the PDF" });
+    expect(link.getAttribute("href")).toMatch(/^data:application\/pdf;base64,/);
+    expect(screen.getByText(/The link works for 5 minutes\./)).toBeTruthy();
+  });
+
+  it("says plainly when the PDF can't be made", async () => {
+    renderPack(await sampleWithTimelineChecked());
+    failPack = true;
+    await userEvent.click(await screen.findByRole("button", { name: "Download PDF" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Check your connection");
+  });
 });
 
 it("saves notes for your own case and shows them in the pack", async () => {
