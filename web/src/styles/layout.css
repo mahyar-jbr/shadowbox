@@ -212,7 +212,7 @@
    in. A phone shows the room square, with the bar over its top and the words rising onto its foot;
    a tablet shows it wide. No stitched edge on this cover: it's night, with the room lit. */
 .landing-hero {
-  --night: #121114;
+  --night: var(--night-solid);
   background: var(--night);
   box-shadow: none;
 }
@@ -225,7 +225,7 @@
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
-  background: #2a241f;
+  background: var(--scene);
 }
 
 .landing-hero__room picture,
@@ -264,11 +264,11 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(18, 17, 20, 0.88) 0%,
-    rgba(18, 17, 20, 0.6) 12%,
-    rgba(18, 17, 20, 0) 28%,
-    rgba(18, 17, 20, 0) 46%,
-    rgba(18, 17, 20, 0.86) 78%,
+    color-mix(in srgb, var(--night) 88%, transparent) 0%,
+    color-mix(in srgb, var(--night) 60%, transparent) 12%,
+    transparent 28%,
+    transparent 46%,
+    color-mix(in srgb, var(--night) 86%, transparent) 78%,
     var(--night) 100%
   );
   pointer-events: none;
@@ -314,7 +314,7 @@
 /* A shade brighter than the cover's soft grey: it sits beside the lit room */
 .hero__lead {
   margin: 0;
-  color: #d6d6d2;
+  color: var(--on-scene-soft);
 }
 
 .hero__ctas {
@@ -673,7 +673,7 @@
   .landing-hero__room::after {
     background:
       linear-gradient(90deg, var(--night) 0, var(--night) 92px, rgba(18, 17, 20, 0) calc(92px + 14vw)),
-      linear-gradient(180deg, rgba(18, 17, 20, 0.66), rgba(18, 17, 20, 0) 20%);
+      linear-gradient(180deg, color-mix(in srgb, var(--night-solid) 66%, transparent), transparent 20%);
   }
 
   .landing-hero > .sb-appbar,
