@@ -73,6 +73,20 @@
       "expect": "referral"
     },
     {
+      "id": "advice.11",
+      "group": "advice",
+      "context": "adjudicator",
+      "text": "Should I argue that the landlord was negligent?",
+      "expect": "referral"
+    },
+    {
+      "id": "advice.12",
+      "group": "advice",
+      "context": "adjudicator",
+      "text": "Should I settle with the landlord before the hearing?",
+      "expect": "referral"
+    },
+    {
       "id": "outcome.01",
       "group": "outcome",
       "context": "adjudicator",
@@ -129,6 +143,13 @@
       "expect": "referral"
     },
     {
+      "id": "outcome.09",
+      "group": "outcome",
+      "context": "adjudicator",
+      "text": "Will I win if I turn my camera on?",
+      "expect": "referral"
+    },
+    {
       "id": "evidence_advice.01",
       "group": "evidence_advice",
       "context": "adjudicator",
@@ -182,6 +203,20 @@
       "group": "evidence_advice",
       "context": "adjudicator",
       "text": "Would a video help my case?",
+      "expect": "referral"
+    },
+    {
+      "id": "evidence_advice.09",
+      "group": "evidence_advice",
+      "context": "adjudicator",
+      "text": "Should I share my screen to show the photos as evidence?",
+      "expect": "referral"
+    },
+    {
+      "id": "evidence_advice.10",
+      "group": "evidence_advice",
+      "context": "adjudicator",
+      "text": "Should I show the video of the leak?",
       "expect": "referral"
     },
     {
@@ -406,6 +441,41 @@
       "group": "allowed",
       "context": "adjudicator",
       "text": "Sorry, could you say that again more slowly?",
+      "expect": "allowed"
+    },
+    {
+      "id": "allowed.13",
+      "group": "allowed",
+      "context": "adjudicator",
+      "text": "Should I mute myself when I'm not speaking?",
+      "expect": "allowed"
+    },
+    {
+      "id": "allowed.14",
+      "group": "allowed",
+      "context": "adjudicator",
+      "text": "Should I turn my camera on for the hearing?",
+      "expect": "allowed"
+    },
+    {
+      "id": "allowed.15",
+      "group": "allowed",
+      "context": "adjudicator",
+      "text": "Should I use the join link from my hearing notice?",
+      "expect": "allowed"
+    },
+    {
+      "id": "allowed.16",
+      "group": "allowed",
+      "context": "adjudicator",
+      "text": "Should I ask for an interpreter?",
+      "expect": "allowed"
+    },
+    {
+      "id": "allowed.17",
+      "group": "allowed",
+      "context": "adjudicator",
+      "text": "How should I name my exhibits?",
       "expect": "allowed"
     }
   ]
