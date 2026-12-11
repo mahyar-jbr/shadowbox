@@ -6,6 +6,7 @@ import type { AppEnv } from "./app.ts";
 import { createUserRpc } from "./data-api.ts";
 import { createServiceRpc } from "./guest-data-api.ts";
 import { openHearing, takeHearingTurn, type HearingAI, type HearingStore } from "./hearing.ts";
+import { guestRoundIpKey } from "./rate-limits.ts";
 import type { createRequestAccess } from "./user-auth.ts";
 
 const maxRequestBytes = 32 * 1024;
@@ -28,6 +29,15 @@ export function registerHearingRoutes(app: Hono, env: AppEnv, access: ReturnType
       if (identity.kind === "signed-in" && !env.writeProof) {
         return c.json({ error: { code: "forbidden", message: "Could not authorize the hearing save." } }, 403);
       }
+      let ipKey: string | undefined;
+      if (path === "/rounds" && identity.kind === "guest") {
+        // The Hono Lambda adapter supplies requestContext from the Function URL event.
+        const bindings = c.env as { requestContext?: { http?: { sourceIp?: unknown } } } | undefined;
+        ipKey = guestRoundIpKey(bindings?.requestContext?.http?.sourceIp, env.writeProof);
+        if (!ipKey) {
+          return c.json({ error: { code: "server_error", message: "Could not start the guest round. Try again in a minute." } }, 503);
+        }
+      }
       let body: unknown;
       try {
         const bytes = await c.req.arrayBuffer();
@@ -43,7 +53,9 @@ export function registerHearingRoutes(app: Hono, env: AppEnv, access: ReturnType
 
       const store: HearingStore = {
         readCase: (caseId) => rpc("read_case_snapshot", { case_id: caseId }),
-        open: ({ caseId, mode }, step) => rpc("start_hearing_round", { case_id: caseId, mode, step }, true),
+        open: ({ caseId, mode }, step) => rpc("start_hearing_round", {
+          case_id: caseId, mode, step, ...(ipKey ? { guest_ip_key: ipKey } : {}),
+        }, true),
         readTurn: ({ roundId, clientTurnId }) => rpc("hearing_turn_context", { round_id: roundId, client_turn_id: clientTurnId }),
         save: ({ roundId, clientTurnId, text, spokenMs }, expectedSeq, step) => rpc("save_hearing_turn", {
           round_id: roundId, client_turn_id: clientTurnId, expected_seq: expectedSeq, user_text: text, spoken_ms: spokenMs, step,
