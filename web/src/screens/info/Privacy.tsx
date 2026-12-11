@@ -4,7 +4,7 @@
  */
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
-import { Calendar, CircleCheck, Cpu, EyeOff, FileText, Image, Mic, Trash2 } from "lucide-react";
+import { Calendar, CircleCheck, Cpu, EyeOff, FileText, Image, Mic, Trash2, Volume2 } from "lucide-react";
 import { GuidePage, GuideSection } from "../../components/Guide";
 
 const KEEP = [
@@ -47,6 +47,11 @@ const PROTECT: { icon: ReactNode; title: string; text: string; wide?: boolean }[
     icon: <FileText className="sb-icon" />,
     title: "No transcripts in our logs.",
     text: "We log timings and counts, never what you say or write.",
+  },
+  {
+    icon: <Volume2 className="sb-icon" />,
+    title: "Spoken replies.",
+    text: "When the adjudicator and the landlord's representative speak, Amazon Polly, AWS's voice service, turns their lines into speech in the United States. Those lines can include details from your case, such as names, dates and your address. We've told AWS not to use them to improve its AI services.",
   },
   {
     icon: <Cpu className="sb-icon" />,
