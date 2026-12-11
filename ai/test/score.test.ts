@@ -203,6 +203,7 @@ describe("the line: clarity, not case strength", () => {
   it("writes notes only from the delivery templates, at most 3", async () => {
     const templates = [
       "Your first sentence didn't answer the question. Lead with the answer, then add the rest.",
+      "Start your opening with the problem your application is about.",
       "Give the date instead, for example the day and the month.",
       "You were asked when. Start with the date.",
       'Name it by its exhibit number, for example "Exhibit 3".',
@@ -304,5 +305,49 @@ describe("each answer against the question it answers (SB-93)", () => {
     );
     expect([...seen[0].matchAll(/#\d+ QUESTION/g)]).toHaveLength(1);
     expect(r.checks.answers).toBe(25);
+  });
+});
+
+// SB-93, the opening: "Please tell me why you filed" is answered when the first sentence is about the
+// problem the application is for, even told as a story. The fixture is the guest check's round on
+// production, Dec 11 (Answers 0 before this change, 13 before SB-93).
+describe("the opening statement", () => {
+  const STORY = "On November 3, 2026 I texted the property manager that the heat was off and the unit was 16 degrees. That's exhibit 1.";
+
+  it("counts a problem-first story", async () => {
+    const r = await score(transcript([["t6.applicant.why_filed", STORY]]));
+    expect(r.checks.answers).toBe(25);
+    expect(r.highlights.some((h) => h.note.startsWith("Start your opening"))).toBe(false);
+  });
+
+  it("doesn't count an opening that never names the problem, and says to start with it", async () => {
+    const r = await score(transcript([["t6.applicant.why_filed", "My name is Sam Rivera, and I live in Unit 4 at 88 Example Avenue."]]));
+    expect(r.checks.answers).toBe(0);
+    expect(r.highlights[0]).toEqual({ quote: "My name is Sam Rivera, and I live in Unit 4 at...", note: "Start your opening with the problem your application is about." });
+  });
+
+  it("gives half when the problem comes only after the first sentence", async () => {
+    const r = await score(transcript([["t6.applicant.why_filed", "I'm Sam Rivera. The heat in my unit was off for six weeks."]]));
+    expect(r.checks.answers).toBe(13);
+  });
+
+  it("marks the opening for the model, and keeps 'Lead with the answer' for pointed questions", async () => {
+    let system = "";
+    let text = "";
+    const deps = fakeNova((t) => {
+      text = t;
+      return { verdicts: [{ i: 1, answered: "yes" }, { i: 2, answered: "no" }] };
+    });
+    const converse = deps.converse;
+    deps.converse = async (input) => {
+      system = input.system?.map((b) => ("text" in b ? b.text : "")).join(" ") ?? "";
+      return converse(input);
+    };
+    const r = await score(transcript([["t6.applicant.why_filed", STORY], ["t6.applicant.problem", "The building is old."]]), deps);
+    expect(text).toMatch(/^#1 QUESTION \(opening statement\): /);
+    expect(text).toContain("#2 QUESTION: What exactly is the problem in the unit?");
+    expect(system).toContain("A question marked (opening statement) asks why they filed");
+    expect(system).toContain("Never judge whether it is true, strong, convincing or good for their case.");
+    expect(r.highlights[0]?.note).toBe("Your first sentence didn't answer the question. Lead with the answer, then add the rest.");
   });
 });
