@@ -250,7 +250,13 @@ test("guest IP and global quotas serialize across tokens and survive case deleti
   const ipResults = await openFive(ipGroup);
   assert.equal(ipResults.filter(({ status }) => status === "saved").length, LIMITS.guestRoundsPerIpPerDay);
   assert.equal(ipResults.filter(({ status }) => status === "daily_limit").length, 5);
-  assert.equal((await quotas()).find(({ scope }) => scope === "guest_total").used, 50);
+  const ipQuotas = await quotas();
+  assert.equal(ipQuotas.find(({ scope }) => scope === "guest_total").used, 50);
+  const ipQuota = ipQuotas.find(({ scope }) => scope === "guest_ip");
+  const daySuffix = Buffer.alloc(4);
+  daySuffix.writeInt32BE((Date.parse(ipQuota.day) - Date.UTC(2000, 0, 1)) / 86_400_000);
+  assert.equal(ipQuota.used, LIMITS.guestRoundsPerIpPerDay);
+  assert.equal(ipQuota.key, hash(Buffer.concat([ipGroup[0].caller.ipKey, daySuffix])).toString("hex"));
   for (const { caseId } of ipGroup) await pool.query("delete from public.cases where id = $1", [caseId]);
   const freshToken = guest(hash("fictional-shared-ip"));
   assert.equal((await start(freshToken, await makeCase(freshToken))).status, "daily_limit");
