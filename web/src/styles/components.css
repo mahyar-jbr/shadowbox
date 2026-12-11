@@ -1178,11 +1178,17 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room--lit .sb-room__art { background: var(--scene); }
 .sb-room--lit .sb-room__back { object-fit: cover; transition: filter var(--duration-slow) var(--ease-move); }
 .sb-room--lit :is(.sb-room__stage, .sb-room__names) { transform: translateY(6.667%); }
-.sb-room--lit .sb-room__seat { filter: sepia(0.16) saturate(1.12); }
-.sb-room__beams { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0.55; filter: blur(1cqw); pointer-events: none; animation: sb-beams 14s ease-in-out infinite alternate; }
-.sb-room__vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 62% 38%, transparent 55%, rgba(40, 24, 10, 0.28) 100%); mix-blend-mode: multiply; pointer-events: none; }
-@keyframes sb-beams { from { transform: translateX(-0.4%); opacity: 0.46; } to { transform: translateX(0.6%); opacity: 0.62; } }
-.sb-room[data-phase="empty"] .sb-room__back { filter: brightness(0.92) saturate(0.9); }
+.sb-room--lit .sb-room__seat { filter: var(--seat-filter); }
+.sb-room__beams { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: var(--beams-op); filter: var(--beams-filter); pointer-events: none; animation: sb-beams var(--beams-time) ease-in-out infinite alternate; }
+.sb-room__vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 62% 38%, transparent 55%, var(--vig) 100%); mix-blend-mode: multiply; pointer-events: none; }
+@keyframes sb-beams { from { transform: translateX(-0.4%); opacity: calc(var(--beams-op) * 0.84); } to { transform: translateX(0.6%); opacity: calc(var(--beams-op) * 1.13); } }
+.sb-room[data-phase="empty"] .sb-room__back { filter: var(--plate-empty); }
+/* Day or night changed with the room on screen: the old picture fades out over the new one, the
+   lights going down (or up). Reduced motion makes it 200ms (--duration-slow) */
+.sb-room--lit .sb-room__back--leaving { z-index: 0; pointer-events: none; animation: sb-plate-out var(--duration-slow) var(--ease-move) forwards; }
+@keyframes sb-plate-out { to { opacity: 0; } }
+/* At night the voice bars are drawn on the dark wall, in light ink */
+[data-theme="dark"] .sb-room--lit .sb-room__voice { color: var(--ink); }
 
 /* The round begins, once. The room waits in low light with its desks empty, as on Before you
    start; the light comes up and the sunbeams fade in; then everyone takes their seat, the empty
@@ -1190,7 +1196,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
    and the light glides to whoever speaks. Your name card stays until everyone settles. */
 .sb-room__stage { transition: filter var(--duration-slow) var(--ease-move); }
 .sb-room--lit .sb-room__beams { transition: opacity var(--duration-slow) var(--ease-move); }
-.sb-room[data-begin="dim"] .sb-room__back { filter: brightness(0.4) saturate(0.5); }
+.sb-room[data-begin="dim"] .sb-room__back { filter: var(--plate-dim); }
 .sb-room[data-begin="dim"] .sb-room__stage { filter: brightness(0.45) saturate(0.5); }
 .sb-room[data-begin="dim"] .sb-room__beams { opacity: 0; animation: none; }
 .sb-room[data-begin="lit"] .sb-room__beams { animation: none; }
@@ -1220,7 +1226,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse var(--sb-fw) var(--sb-fh) at var(--sb-fx) var(--sb-fy), rgba(22, 12, 4, 0) 40%, rgba(22, 12, 4, calc(var(--sb-fa) * 0.46)) 100%);
+  background: radial-gradient(ellipse var(--sb-fw) var(--sb-fh) at var(--sb-fx) var(--sb-fy), rgba(var(--focus-rgb), 0) 40%, rgba(var(--focus-rgb), calc(var(--sb-fa) * var(--focus-a))) 100%);
   transition: --sb-fx var(--duration-glide) var(--ease-move), --sb-fy var(--duration-glide) var(--ease-move), --sb-fw var(--duration-glide) var(--ease-move), --sb-fh var(--duration-glide) var(--ease-move), --sb-fa var(--duration-slow) var(--ease-move);
 }
 .sb-room--lit[data-speaking="adjudicator"] .sb-room__focus { --sb-fx: 50%; --sb-fy: 38%; --sb-fw: 30%; --sb-fh: 56%; --sb-fa: 1; }
@@ -1232,7 +1238,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room--lit.sb-room--mood-serious .sb-room__focus,
 .sb-room--lit.sb-room--mood-hushed .sb-room__focus,
 .sb-room--lit.sb-room--mood-care .sb-room__focus { --sb-fa: 0; }
-.sb-room--lit .sb-room__light { background: radial-gradient(ellipse var(--sb-light-w, 30%) var(--sb-light-h, 42%) at var(--sb-light-x, 50%) var(--sb-light-y, 40%), rgba(255, 214, 150, 0.55), rgba(255, 214, 150, 0) 72%); mix-blend-mode: screen; }
+.sb-room--lit .sb-room__light { background: radial-gradient(ellipse var(--sb-light-w, 30%) var(--sb-light-h, 42%) at var(--sb-light-x, 50%) var(--sb-light-y, 40%), rgba(var(--light-rgb), var(--light-a)), rgba(var(--light-rgb), 0) 72%); mix-blend-mode: screen; }
 /* The cast talks (SB-89): the two names hang on the front of their desks, so a name never covers a mouth */
 .sb-room--lit :is(.sb-room__placard--adjudicator, .sb-room__placard--other) { transform: translate(-50%, 0.3em); }
 .sb-room--lit[data-speaking="adjudicator"] .sb-room__voice { left: 59.5%; top: 37%; transform: translate(0, -100%); }
@@ -1256,25 +1262,25 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 @keyframes sb-think { 0%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-0.2em); } }
 
 /* Typing: the light rests on your seat, steady, and the beams slow to half speed while you write */
-.sb-room--mood-writing .sb-room__beams { animation-duration: 28s; }
+.sb-room--mood-writing .sb-room__beams { animation-duration: calc(var(--beams-time) * 2); }
 
 /* Over time: no alarm. The light moves on, warmer and lower, like a late afternoon */
-.sb-room--mood-late .sb-room__beams { opacity: 0.72; filter: blur(1cqw) sepia(0.45) saturate(1.5) hue-rotate(-10deg); animation: sb-late 10s ease-in-out infinite alternate; }
+.sb-room--mood-late .sb-room__beams { opacity: calc(var(--beams-op) * 1.31); filter: blur(1cqw) sepia(0.45) saturate(1.5) hue-rotate(-10deg); animation: sb-late 10s ease-in-out infinite alternate; }
 .sb-room--mood-late .sb-room__back { filter: sepia(0.12) saturate(1.06); }
 @keyframes sb-late { from { transform: translateX(0.6%); } to { transform: translateX(2.6%); } }
 
 /* An advice reply on screen: plain light. The warm beams go out, the colour drains, nothing pulses */
 .sb-room--mood-serious .sb-room__beams { opacity: 0; animation: none; }
-.sb-room--mood-serious .sb-room__back { filter: saturate(0.6) brightness(0.86); }
+.sb-room--mood-serious .sb-room__back { filter: var(--plate-serious); }
 .sb-room--mood-serious .sb-room__light { background: radial-gradient(ellipse var(--sb-light-w, 30%) var(--sb-light-h, 42%) at var(--sb-light-x, 50%) var(--sb-light-y, 40%), rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 72%); }
 
 /* Paused: the lights go down, the faces rest, nothing moves until you come back */
-.sb-room--mood-hushed .sb-room__back { filter: brightness(0.55) saturate(0.45); }
+.sb-room--mood-hushed .sb-room__back { filter: var(--plate-hushed); }
 .sb-room--mood-hushed .sb-room__beams { opacity: 0; animation: none; }
 .sb-room--mood-hushed :is(.sb-room__stage, .sb-room__names) { opacity: 0.72; }
 
 /* The crisis pause: the room steps back almost to dark and stops, even with motion on */
-.sb-room--mood-care .sb-room__back { filter: brightness(0.32) saturate(0.25); }
+.sb-room--mood-care .sb-room__back { filter: var(--plate-care); }
 .sb-room--mood-care :is(.sb-room__stage, .sb-room__names) { opacity: 0.3; }
 .sb-room--mood-care .sb-room__beams { opacity: 0; }
 .sb-room--mood-care, .sb-room--mood-care * { animation: none !important; transition: none !important; }
@@ -1284,8 +1290,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room__paused .sb-icon { width: 16px; height: 16px; }
 
 /* After a round the room rests: empty, the light low, the sunbeams slowed right down */
-.sb-room--mood-rest .sb-room__back { filter: brightness(0.74) saturate(0.82); }
-.sb-room--mood-rest .sb-room__beams { opacity: 0.42; animation-duration: 30s; }
+.sb-room--mood-rest .sb-room__back { filter: var(--plate-rest); }
+.sb-room--mood-rest .sb-room__beams { opacity: calc(var(--beams-op) * 0.76); animation-duration: calc(var(--beams-time) * 30 / 14); }
 
 /* A sheet or dialog open over the round holds the light where it is */
 .round--held .sb-room__beams, .round--held .sb-room__light { animation-play-state: paused; }

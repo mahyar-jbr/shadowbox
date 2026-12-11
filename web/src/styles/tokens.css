@@ -115,6 +115,23 @@
   --dn-track: #f3f3f0; /* Day or night: the switch's track */
   --dn-chosen: #ffffff; /* the chosen choice, which sits higher on it */
 
+  /* The hearing room's light (SB-73): by day morning sun; at night a lamp, with the moon in the window */
+  --light-rgb: 255, 214, 150; /* the pool of light on whoever speaks */
+  --light-a: 0.55;
+  --focus-rgb: 22, 12, 4; /* the room dimming away from the speaker */
+  --focus-a: 0.46;
+  --vig: rgba(40, 24, 10, 0.28); /* the corners */
+  --seat-filter: sepia(0.16) saturate(1.12); /* the people, in the room's light */
+  --beams-filter: blur(1cqw); /* sunbeams by day, moonbeams at night */
+  --beams-op: 0.55;
+  --beams-time: 14s;
+  --plate-empty: brightness(0.92) saturate(0.9); /* the painted room, per mood */
+  --plate-dim: brightness(0.4) saturate(0.5);
+  --plate-hushed: brightness(0.55) saturate(0.45);
+  --plate-care: brightness(0.32) saturate(0.25);
+  --plate-rest: brightness(0.74) saturate(0.82);
+  --plate-serious: saturate(0.6) brightness(0.86);
+
   /* Type: serif for titles, sans for everything people read or tap, mono for the record */
   --font-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI",
     Roboto, sans-serif;
@@ -319,6 +336,23 @@
     --plain-room-filter: brightness(0.86);
     --dn-track: #131417;
     --dn-chosen: #34363d;
+
+    /* The hearing room by lamplight */
+    --light-rgb: 255, 196, 128;
+    --light-a: 0.62;
+    --focus-rgb: 3, 5, 12;
+    --focus-a: 0.4;
+    --vig: rgba(4, 6, 14, 0.45);
+    --seat-filter: sepia(0.1) saturate(0.92) brightness(0.7);
+    --beams-filter: blur(1cqw) hue-rotate(185deg) saturate(0.55);
+    --beams-op: 0.28;
+    --beams-time: 28s;
+    --plate-empty: brightness(0.95);
+    --plate-dim: brightness(0.55) saturate(0.6);
+    --plate-hushed: brightness(0.7) saturate(0.6);
+    --plate-care: brightness(0.45) saturate(0.3);
+    --plate-rest: brightness(0.85) saturate(0.85);
+    --plate-serious: saturate(0.6) brightness(0.9);
 
     /* Real paper, a shade dimmer under the lamp */
     --sticker-bg: #f2f1ed;

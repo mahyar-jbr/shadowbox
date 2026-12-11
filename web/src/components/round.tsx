@@ -23,9 +23,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { AiSpeaker, Exhibit, Phase, Speaker, TimelineEvent } from "../../../api/contract";
+import { ROOM_AT_NIGHT } from "../copy";
 import type { Face } from "../lib/cast";
 import { byDay, hearingLine, shortDay } from "../lib/dates";
 import { PHASES, markParts, timecode } from "../lib/hearing";
+import { useTheme } from "../lib/theme";
 import { Button, Spinner } from "./Button";
 import { ExhibitItem, ExhibitList, Stub, exhibitLook } from "./casebits";
 import { CastSeat, useCastArt, type MouthSource } from "./cast";
@@ -90,6 +92,19 @@ export function HearingRoom(props: {
   cast?: RoomCast;
 }) {
   const art = useCastArt(Boolean(props.cast) && !props.empty && !props.mini);
+  // By day the painted room is in morning light; at night (SB-73) the same room by lamplight
+  const night = useTheme().theme === "dark";
+  const plate = night ? "room-night" : "room-lit";
+  // Day or night changed with the room on screen: the old picture stays over the new one while it
+  // fades out (sb-room__back--leaving), then goes
+  const [plates, setPlates] = useState<{ now: string; leaving: string | null }>({ now: plate, leaving: null });
+  if (plates.now !== plate) setPlates({ now: plate, leaving: plates.now });
+  // The fade's end lets it go; this is in case the end never comes (a tab in the background)
+  useEffect(() => {
+    if (!plates.leaving) return;
+    const gone = setTimeout(() => setPlates((p) => ({ ...p, leaving: null })), 1200);
+    return () => clearTimeout(gone);
+  }, [plates.leaving]);
   const cast = art && props.cast;
   const on = props.empty ? null : props.speaking;
   const said = whoSpeaks(on, props.listening);
@@ -99,7 +114,7 @@ export function HearingRoom(props: {
   const now = mood === "thinking" ? "Getting the reply…" : mood === "hushed" || mood === "care" ? "The round is paused." : said;
   const waiting = props.empty || props.begin === "dim" || props.begin === "lit";
   const label = props.lit
-    ? `The hearing room in morning light. ${waiting ? "The seats are still empty." : props.begin ? "" : now}`.trim()
+    ? `${night ? ROOM_AT_NIGHT : "The hearing room in morning light."} ${waiting ? "The seats are still empty." : props.begin ? "" : now}`.trim()
     : said
       ? `The hearing room. ${said}`
       : "The hearing room.";
@@ -113,15 +128,30 @@ export function HearingRoom(props: {
     >
       <div className="sb-room__art" role="img" aria-label={label}>
         {props.lit ? (
-          <img
-            className="sb-room__back"
-            src="/art/room/room-lit-1200.webp"
-            srcSet="/art/room/room-lit-1200.webp 1200w, /art/room/room-lit-2400.webp 2400w"
-            sizes="(min-width: 960px) 600px, 100vw"
-            alt=""
-            decoding="async"
-            loading={props.mini ? "lazy" : undefined}
-          />
+          <>
+            <img
+              className="sb-room__back"
+              src={`/art/room/${plate}-1200.webp`}
+              srcSet={`/art/room/${plate}-1200.webp 1200w, /art/room/${plate}-2400.webp 2400w`}
+              sizes="(min-width: 960px) 600px, 100vw"
+              alt=""
+              decoding="async"
+              loading={props.mini ? "lazy" : undefined}
+            />
+            {/* In the crisis pause nothing moves, so the change is at once */}
+            {plates.leaving && mood !== "care" && (
+              <img
+                key={plates.leaving}
+                className="sb-room__back sb-room__back--leaving"
+                src={`/art/room/${plates.leaving}-1200.webp`}
+                srcSet={`/art/room/${plates.leaving}-1200.webp 1200w, /art/room/${plates.leaving}-2400.webp 2400w`}
+                sizes="(min-width: 960px) 600px, 100vw"
+                alt=""
+                decoding="async"
+                onAnimationEnd={() => setPlates((p) => ({ ...p, leaving: null }))}
+              />
+            )}
+          </>
         ) : (
           <img src="/art/room/room.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
         )}
