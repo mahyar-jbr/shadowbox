@@ -456,3 +456,24 @@
     max-width: 46rem;
   }
 }
+
+/* On a laptop each Privacy list lies in two columns, and the longest protection, the AI, runs
+   across both */
+@media (min-width: 960px) {
+  .keep-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+
+  .guide-protect {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 32px;
+    max-width: none;
+  }
+
+  .guide-protect__wide {
+    grid-column: 1 / -1;
+    max-width: 46em;
+  }
+}

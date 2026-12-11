@@ -23,7 +23,8 @@ const KEEP = [
   },
 ];
 
-const PROTECT: { icon: ReactNode; title: string; text: string }[] = [
+/** How we protect it. `wide`: the longest, the one people most need, runs across both columns on a laptop. */
+const PROTECT: { icon: ReactNode; title: string; text: string; wide?: boolean }[] = [
   { icon: <CircleCheck className="sb-icon" />, title: "You agree first.", text: 'Before any upload, Shadowbox explains all of this and you tick "I understand".' },
   {
     icon: <EyeOff className="sb-icon" />,
@@ -50,6 +51,7 @@ const PROTECT: { icon: ReactNode; title: string; text: string }[] = [
   {
     icon: <Cpu className="sb-icon" />,
     title: "The AI.",
+    wide: true,
     text: "Shadowbox's AI is Claude, made by Anthropic. To read your files and run your practice, we send them and your answers to Anthropic, which processes them in the United States. Anthropic says it doesn't keep them after it answers, unless its safety checks flag something, and doesn't use them to train its AI.",
   },
 ];
@@ -91,7 +93,7 @@ export function Privacy() {
       <GuideSection n={2} title="How we protect it" id="privacy-protect">
         <ul className="rules guide-protect">
           {PROTECT.map((p) => (
-            <li key={p.title}>
+            <li key={p.title} className={p.wide ? "guide-protect__wide" : undefined}>
               <span className="guide-protect__ic" aria-hidden="true">
                 {p.icon}
               </span>
