@@ -13,6 +13,7 @@ import { TextField } from "../components/fields";
 import { AppBar, Masthead } from "../components/frame";
 import { Brand } from "../components/Layout";
 import { Notice } from "../components/notices";
+import { usePageTitle } from "../components/newPage";
 
 /** Only paths inside the app, so a link can't send someone elsewhere after sign-in. */
 function safeNext(next: string | null): string {
@@ -44,6 +45,7 @@ export function SignIn() {
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
   const [mode, setMode] = useState<"sign-in" | "create">("sign-in");
+  usePageTitle(mode === "create" ? "Create an account" : "Sign in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});

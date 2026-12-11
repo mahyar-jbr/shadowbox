@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 import { AccountLinks, Brand } from "./Layout";
 import { AppBar, Masthead } from "./frame";
+import { usePageTitle } from "./newPage";
 
 export function GuidePage(props: {
   title: string;
@@ -16,6 +17,7 @@ export function GuidePage(props: {
   children: ReactNode;
 }) {
   const { art } = props;
+  usePageTitle(props.title); // fixed copy on every guide
   return (
     <div className="guide">
       <Masthead bar={<AppBar brand={<Brand />} actions={<AccountLinks />} />}>

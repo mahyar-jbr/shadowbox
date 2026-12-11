@@ -29,11 +29,13 @@ import { shortDay, todayInToronto } from "../lib/dates";
 import { PHASES } from "../lib/hearing";
 import { markMove } from "../lib/nav";
 import { canSpeak, unlockSpeech } from "../voice/voice";
+import { usePageTitle } from "../components/newPage";
 
 const reducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** POST /score returns the saved score, so opening this again never scores twice. */
 export function ScoreScreen() {
+  usePageTitle("Between rounds");
   const { id: caseId = "", roundId = "" } = useParams();
   const navigate = useNavigate();
   const ended = (useLocation().state as { endedAt?: Phase; fresh?: boolean } | null) ?? {};

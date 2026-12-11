@@ -2,6 +2,7 @@
 import { Route, Routes } from "react-router";
 import { RequireAuth } from "./auth/AuthContext";
 import { Layout } from "./components/Layout";
+import { useNewPage } from "./components/newPage";
 import { BeforeStart } from "./screens/BeforeStart";
 import { CaseScreen } from "./screens/CaseScreen";
 import { Landing } from "./screens/Landing";
@@ -19,6 +20,7 @@ import { HowItWorks } from "./screens/info/HowItWorks";
 import { Privacy } from "./screens/info/Privacy";
 
 export function App() {
+  useNewPage();
   return (
     <Routes>
       <Route element={<Layout cover />}>

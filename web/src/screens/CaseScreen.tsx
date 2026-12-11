@@ -16,10 +16,13 @@ import { Sheet } from "../components/overlays";
 import { Timeline } from "../components/Timeline";
 import { useWide } from "../components/useWide";
 import { byDay, mediumDay, todayInToronto } from "../lib/dates";
+import { usePageTitle } from "../components/newPage";
 
 export type CaseTab = "evidence" | "timeline" | "practice";
 
 const TAB_ORDER: CaseTab[] = ["evidence", "timeline", "practice"];
+/** Each tab's label, which also names the page in the browser's tab */
+const TAB_LABELS: Record<CaseTab, string> = { evidence: "Evidence", timeline: "Timeline", practice: "Rehearse" };
 
 /** Which way the reader moved between the case's tabs, so the new page slides in from that side. */
 function useTabSlide(tab: CaseTab | undefined): "left" | "right" | undefined {
@@ -48,7 +51,10 @@ export function CaseScreen(props: { tab?: CaseTab }) {
   const wide = useWide();
   const isSample = loadGuest()?.sampleCaseId === id;
   // The tab on show (a case opened without one shows the part that needs attention), for the slide
-  const slideFrom = useTabSlide(props.tab ?? (state.status === "ready" ? attentionTab(state.data, isSample) : undefined));
+  const shown = props.tab ?? (state.status === "ready" ? attentionTab(state.data, isSample) : undefined);
+  const slideFrom = useTabSlide(shown);
+  // The tab names the page, never the case's own title: tab titles show in history and screen shares
+  usePageTitle(shown ? TAB_LABELS[shown] : "Your case");
   const back = isSample ? { label: "Back to the start", to: "/" } : { label: "Back to my cases", to: "/cases" };
 
   if (state.status !== "ready") {
@@ -115,9 +121,9 @@ export function CaseScreen(props: { tab?: CaseTab }) {
           <Tabs
             label="Case sections"
             tabs={[
-              { id: "evidence", label: "Evidence", count: evidenceCount ?? exhibits.length },
-              { id: "timeline", label: "Timeline" },
-              { id: "practice", label: "Rehearse" },
+              { id: "evidence", label: TAB_LABELS.evidence, count: evidenceCount ?? exhibits.length },
+              { id: "timeline", label: TAB_LABELS.timeline },
+              { id: "practice", label: TAB_LABELS.practice },
             ]}
             current={tab}
             onChange={(next) => open(next)}

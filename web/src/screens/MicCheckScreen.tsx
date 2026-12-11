@@ -5,8 +5,10 @@
 import { useParams } from "react-router";
 import { useCase } from "../api/useCase";
 import { MicCheck, nextRoundLabel, useStartRound } from "../components/BeforeRound";
+import { usePageTitle } from "../components/newPage";
 
 export function MicCheckScreen() {
+  usePageTitle("Check your microphone");
   const { id = "" } = useParams();
   // Only for the round's bar: its name and number, ready from its first frame
   const { state } = useCase(id);
