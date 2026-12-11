@@ -75,6 +75,11 @@ export function HearingRoom(props: {
   moment?: string;
   /** In miniature: no name cards or voice bars (too small to read), and its pictures load as they come into view. */
   mini?: boolean;
+  /**
+   * The round beginning, once: `dim`, the room waits in low light with its desks empty, as on Before
+   * you start; `lit`, the light comes up; `settle`, everyone takes their seat. Then it's left out.
+   */
+  begin?: "dim" | "lit" | "settle";
 }) {
   const on = props.empty ? null : props.speaking;
   const said = whoSpeaks(on, props.listening);
@@ -82,8 +87,9 @@ export function HearingRoom(props: {
   const mood = !props.lit ? null : props.empty ? (props.mood === "rest" ? "rest" : null) : props.mood;
   // Waiting and paused say so; the record and the dock say the rest
   const now = mood === "thinking" ? "Getting the reply…" : mood === "hushed" || mood === "care" ? "The round is paused." : said;
+  const waiting = props.empty || props.begin === "dim" || props.begin === "lit";
   const label = props.lit
-    ? `The hearing room in morning light. ${props.empty ? "The seats are still empty." : now}`.trim()
+    ? `The hearing room in morning light. ${waiting ? "The seats are still empty." : props.begin ? "" : now}`.trim()
     : said
       ? `The hearing room. ${said}`
       : "The hearing room.";
@@ -93,6 +99,7 @@ export function HearingRoom(props: {
       data-speaking={on ? ROOM_SEAT[on] : "none"}
       data-voice={props.voice && !props.empty ? "on" : "off"}
       data-phase={props.empty ? "empty" : undefined}
+      data-begin={props.begin}
     >
       <div className="sb-room__art" role="img" aria-label={label}>
         {props.lit ? (
@@ -110,12 +117,14 @@ export function HearingRoom(props: {
         )}
         <div className="sb-room__stage">
           <span className="sb-room__light" />
-          {props.empty ? (
+          {/* The desks without their people: before a round, and as one begins, until everyone settles */}
+          {(props.empty || props.begin) && (
             <>
               <img className="sb-room__seat sb-room__seat--empty" src="/art/room/seat-rep-empty.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
               <img className="sb-room__seat sb-room__seat--empty" src="/art/room/seat-adjudicator-empty.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
             </>
-          ) : (
+          )}
+          {props.empty ? null : (
             <>
               <img className="sb-room__seat sb-room__seat--other" src="/art/room/seat-rep-listening.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
               <img

@@ -39,6 +39,8 @@ import {
 const READ_ALOUD_KEY = "shadowbox.readAloud";
 /** The time now. Only event handlers and timers call it, never render. */
 const nowMs = () => Date.now();
+/** Motion only when the browser says it's welcome: reduced motion, or no way to ask, gets the calm version. */
+const calmMotion = () => typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Each entry in the record, with when it started in the round. */
 type Item = ({ key: string; turn: Turn } | { key: string; referral: Referral }) & { at?: number };
@@ -53,6 +55,9 @@ export function Rehearsal() {
   const navigate = useNavigate();
 
   const [status, setStatus] = useState<Status>("starting");
+  // The room as the round begins: low and empty, then lit, then everyone settles (null once it's up)
+  const [arrival, setArrival] = useState<"dim" | "lit" | "settle" | null>("dim");
+  const openedAt = useRef(nowMs());
   const [roundId, setRoundId] = useState<string | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [phase, setPhase] = useState<Phase>("roll_call");
@@ -334,14 +339,36 @@ export function Rehearsal() {
     }
   }
 
+  /**
+   * As the round begins, once: the room waits in low light with its desks empty (at least half a
+   * second, however quick the start), the light comes up, everyone settles, and the first line
+   * comes. With reduced motion it's one short fade. Coming back from a pause never replays it.
+   */
+  async function lightsUp() {
+    if (calmMotion()) {
+      setArrival(null);
+      return;
+    }
+    const wait = (ms: number) => new Promise((done) => window.setTimeout(done, ms));
+    await wait(Math.max(0, 500 - (nowMs() - openedAt.current)));
+    setArrival("lit");
+    await wait(1000);
+    setArrival("settle");
+    await wait(800);
+    setArrival(null);
+  }
+
   /** Starts the round. The tap that opened this screen unlocked speech on iPhone. */
   async function begin() {
     try {
       const step = await api("POST /rounds", { body: { caseId, mode: micOn && !typing ? "voice" : "typed" } });
-      roundStart.current = nowMs();
-      setStartedAt(roundStart.current);
+      // Known at once, so the bar counts this round right while the lights come up
       submissionRef.current = { roundId: step.roundId, sending: false };
       setRoundId(step.roundId);
+      await lightsUp();
+      if (!mounted.current) return;
+      roundStart.current = nowMs();
+      setStartedAt(roundStart.current);
       setItems([]);
       addStep(step);
     } catch (e) {
@@ -360,11 +387,20 @@ export function Rehearsal() {
     }
     setStatus("starting");
     setStartProblem(null);
+    setArrival("dim");
+    openedAt.current = nowMs();
     void begin();
   }
 
   // The round starts as the screen opens, once.
   const begun = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (begun.current) return;
     begun.current = true;
@@ -486,8 +522,16 @@ export function Rehearsal() {
   // The room and the parts of the hearing: in the cover on a phone, at the top of the right page on a laptop.
   const stage = (
     <>
-      <HearingRoom speaking={lit} listening={listening} voice={lit !== null} lit mood={mood} moment={underway ? part.moment : undefined} />
-      {underway && <PhaseTrack phase={phase} />}
+      <HearingRoom
+        speaking={lit}
+        listening={listening}
+        voice={lit !== null}
+        lit
+        mood={mood}
+        moment={underway ? part.moment : undefined}
+        begin={(status === "starting" || status === "failed") && arrival ? arrival : undefined}
+      />
+      {status !== "failed" && !crisis && <PhaseTrack phase={phase} />}
     </>
   );
   const roundNumber = caseState.status === "ready" ? caseState.data.rounds.filter((r) => r.id !== roundId).length + 1 : 1;

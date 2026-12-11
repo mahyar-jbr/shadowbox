@@ -440,3 +440,53 @@ describe("the browser's back during a round", () => {
     expect(await screen.findByText("Rehearse tab")).toBeTruthy();
   });
 });
+
+describe("the round begins", () => {
+  function motion(reduce: boolean) {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("reduced-motion") ? reduce : false,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+  }
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("waits in low light with the desks empty, brings the light up, seats everyone, then the first line", async () => {
+    motion(false);
+    await approveTimeline();
+    vi.useFakeTimers();
+    renderRehearsal();
+    // Small steps, so the start's promises and timers interleave as they would in a browser
+    const advance = async (ms: number) => {
+      for (let t = 0; t < ms; t += 50) await vi.advanceTimersByTimeAsync(Math.min(50, ms - t));
+    };
+    const room = () => document.querySelector(".sb-room")!;
+    expect(room().getAttribute("data-begin")).toBe("dim");
+    expect(screen.getByRole("img", { name: "The hearing room in morning light. The seats are still empty." })).toBeTruthy();
+    expect(screen.getByText("Starting the round…")).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Parts of the hearing" })).toBeTruthy(); // roll call, ready
+    await advance(450);
+    expect(room().getAttribute("data-begin")).toBe("dim"); // at least half a second, however quick the start
+    await advance(150); // 0.6 s
+    expect(room().getAttribute("data-begin")).toBe("lit");
+    await advance(1000); // 1.6 s
+    expect(room().getAttribute("data-begin")).toBe("settle");
+    expect(screen.queryByText(/Who is here for the tenant\?/)).toBeNull(); // the first line waits for everyone
+    await advance(800); // 2.4 s
+    expect(room().hasAttribute("data-begin")).toBe(false);
+    expect(screen.getByText(/Who is here for the tenant\?/)).toBeTruthy();
+    expect(document.querySelector(".sb-partcard")).toBeNull(); // roll call brings no card: this was its moment
+  });
+
+  it("with reduced motion, goes straight from the empty room to the first line", async () => {
+    motion(true);
+    await approveTimeline();
+    renderRehearsal();
+    expect(await screen.findByText(/Who is here for the tenant\?/)).toBeTruthy();
+    expect(document.querySelector(".sb-room")!.hasAttribute("data-begin")).toBe(false);
+  });
+});

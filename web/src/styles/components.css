@@ -1060,6 +1060,23 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 @keyframes sb-beams { from { transform: translateX(-0.4%); opacity: 0.46; } to { transform: translateX(0.6%); opacity: 0.62; } }
 .sb-room[data-phase="empty"] .sb-room__back { filter: brightness(0.92) saturate(0.9); }
 
+/* The round begins, once. The room waits in low light with its desks empty, as on Before you
+   start; the light comes up and the sunbeams fade in; then everyone takes their seat, the empty
+   desks crossfading out as the people come in, so the desks never flicker. Then the round starts,
+   and the light glides to whoever speaks. Your name card stays until everyone settles. */
+.sb-room__stage { transition: filter 600ms var(--ease-out); }
+.sb-room--lit .sb-room__beams { transition: opacity 900ms var(--ease-out); }
+.sb-room[data-begin="dim"] .sb-room__back { filter: brightness(0.4) saturate(0.5); }
+.sb-room[data-begin="dim"] .sb-room__stage { filter: brightness(0.45) saturate(0.5); }
+.sb-room[data-begin="dim"] .sb-room__beams { opacity: 0; animation: none; }
+.sb-room[data-begin="lit"] .sb-room__beams { animation: none; }
+.sb-room[data-begin] .sb-room__seat { transition-duration: 600ms; }
+.sb-room[data-begin] :is(.sb-room__seat--adjudicator, .sb-room__seat--other) { opacity: 0; }
+.sb-room[data-begin="settle"] :is(.sb-room__seat--adjudicator, .sb-room__seat--other):not(.sb-room__face--speaking) { opacity: 0.78; }
+.sb-room[data-begin="settle"] .sb-room__seat--empty { opacity: 0; }
+.sb-room[data-begin] :is(.sb-room__placard--adjudicator, .sb-room__placard--other, .sb-room__voice),
+.sb-room[data-begin="settle"] .sb-room__placard--you { opacity: 0; }
+
 /* The part's moment over the room: a speech bubble with a picture, never words. It pops in as a
    part begins and goes with the rest of the room's life while the round is paused. */
 .sb-room__moment { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; animation: sb-moment-in 320ms var(--ease-out) both; transition: opacity 200ms ease; }
@@ -1814,6 +1831,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   .sb-micscene--listen .sb-micscene__ring { opacity: 0.5; }
   .sb-micscene--heard .sb-micscene__bars i { transform: scaleY(0.7); }
   .sb-room__beams { animation: none; }
+  /* The round begins with one 200 ms fade from the empty room */
+  .sb-room--lit .sb-room__back, .sb-room--lit .sb-room__beams, .sb-room__stage, .sb-room[data-begin] .sb-room__seat { transition-duration: 200ms; }
   /* The wall's beams hold still and the binders don't lean */
   .sb-wall__beams { animation: none; }
   .sb-binder:hover, .sb-binder:focus-visible { transform: none; }
