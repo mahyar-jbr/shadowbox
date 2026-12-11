@@ -1308,7 +1308,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   white-space: nowrap;
 }
 .sb-masthead .sb-phases__part--done { color: var(--on-cover); }
-.sb-masthead .sb-phases__part--current { flex: 0 1 auto; padding: 0 12px 0 10px; color: var(--ink); background: var(--paper); }
+.sb-masthead .sb-phases__part--current { flex: 0 1 auto; padding: 0 12px 0 10px; color: var(--cover); background: var(--on-cover); }
 .sb-masthead .sb-phases__check { position: absolute; top: 2px; right: 2px; place-items: center; width: 13px; height: 13px; border-radius: 50%; color: var(--cover); background: var(--you-on-cover); }
 .sb-masthead .sb-phases__check .sb-icon { width: 9px; height: 9px; stroke-width: 4; }
 

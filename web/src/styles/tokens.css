@@ -5,7 +5,16 @@
   and must pass WCAG 2.2 AA. Run: node web/scripts/check-contrast.mjs
 */
 
-:root {
+/* Day, on the page and on any Day island inside a Night page ([data-theme="light"]). Real paper
+   keeps Day's values at night: the exhibit sticker (and its pin on the ribbon), the calendar leaf,
+   the binder's label, the mic check's slip and the person's own documents. So do the hearing
+   room's paper objects: the name cards, the Paused tag and the thinking bubble */
+:root,
+[data-theme="light"],
+[data-theme="dark"] :is(.exhibit-tab, .sb-ribbon__pin, .sb-stub, .sb-binder__holder, .sb-slip, .sb-docsheet__file),
+[data-theme="dark"] :is(.sb-room__names, .sb-room__paused, .sb-room--mood-thinking .sb-room__voice) {
+  color-scheme: light;
+
   /* Grounds: the page, sheets resting on it, and recessed places */
   --desk: #ffffff;
   --paper: #ffffff;
@@ -167,5 +176,54 @@
     --duration-slow: var(--duration-fast);
     --duration-glide: var(--duration-fast);
     --ease-settle: var(--ease-move);
+  }
+}
+
+/* Night (SB-73): the same room after dark, composed for its own ground, not an inverted Day. The
+   values are docs/design/tokens.json's dark ones. Screens only, so the pack always prints in Day.
+   lib/theme.ts sets data-theme="dark" on <html>, only where the build sets VITE_NIGHT_THEME=1. */
+@media screen {
+  :root[data-theme="dark"],
+  [data-theme="dark"] {
+    color-scheme: dark;
+
+    --desk: #0d0e10;
+    --paper: #1d1e22;
+    --shade: #26272c;
+    --rule: #303238;
+    --rule-strong: #8b8d94;
+    --ink: #f2f1ed;
+    --ink-soft: #b2b3b9;
+    --you: #9fb3ff;
+    --you-strong: #c2cfff;
+    --you-tint: #1b2340;
+    --on-you: #0f1220;
+    --highlight: #ffe24a;
+    --highlight-edge: #ffe24a;
+    --on-highlight: #16171b;
+    --sticker: #f2f1ed;
+    --sticker-edge: #16171b;
+    --on-sticker: #16171b;
+    --cover: #17181b;
+    --on-cover: #f2f1ed;
+    --cover-soft: #9d9fa6;
+    --cover-rule: #2e3035;
+    --cover-raise: #26272c;
+    --you-on-cover: #a9bbff;
+    --action-hover: #ffffff;
+    --speaker-other: #b2b3b9;
+    --help: #63c9b4;
+    --help-tint: #10302a;
+    --alert: #ff8f85;
+    --alert-tint: #3b1917;
+    --scrim: rgba(0, 0, 0, 0.62);
+    --shadow-paper: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.6), 0 4px 10px -3px rgba(0, 0, 0, 0.55);
+    --shadow-control: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(0, 0, 0, 0.55);
+    --shadow-dock: 0 -1px 0 rgba(255, 255, 255, 0.07), 0 -6px 16px -6px rgba(0, 0, 0, 0.7);
+    --shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.08), 0 -12px 28px -10px rgba(0, 0, 0, 0.75);
+    --shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 4px rgba(0, 0, 0, 0.5), 0 14px 32px -10px rgba(0, 0, 0, 0.8);
+    --late: #ffcf7a;
+    --late-tint: #3a2c12;
   }
 }

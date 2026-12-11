@@ -15,6 +15,8 @@ interface ImportMetaEnv {
   readonly VITE_NATURAL_VOICES?: string;
   /** "1" shows Download PDF on the hearing pack, where its PDF route is live (SB-57). */
   readonly VITE_PACK_PDF?: string;
+  /** "1" allows Night (SB-73): the device's dark mode, or the person's choice. Dev first; production after Gate 2. */
+  readonly VITE_NIGHT_THEME?: string;
 }
 
 interface ImportMeta {
