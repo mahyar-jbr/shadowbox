@@ -30,6 +30,7 @@ function hearingAi() {
   return {
     openRound: vi.fn<HearingAI["openRound"]>().mockResolvedValue(step),
     turn: vi.fn<HearingAI["turn"]>().mockResolvedValue(step),
+    score: vi.fn(),
   };
 }
 

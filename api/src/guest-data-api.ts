@@ -4,7 +4,7 @@ import { Hash } from "@smithy/core/serde";
 import { HttpRequest } from "@smithy/core/transport";
 import { SignatureV4 } from "@smithy/signature-v4";
 import type { GuestRpc } from "../../db/guest.ts";
-import { backendOrigin, readRpcResponse, type HearingRpcName } from "./data-api.ts";
+import { backendOrigin, readRpcResponse, type HearingRpcName, type ScoreRpcName } from "./data-api.ts";
 
 type GuestDataApiEnv = {
   backendUrl?: string;
@@ -12,7 +12,7 @@ type GuestDataApiEnv = {
   fetch?: typeof fetch;
 };
 
-type GuestRpcName = Parameters<GuestRpc>[0]["name"] | "read_case_snapshot" | "replace_case_timeline" | HearingRpcName;
+type GuestRpcName = Parameters<GuestRpc>[0]["name"] | "read_case_snapshot" | "replace_case_timeline" | HearingRpcName | ScoreRpcName;
 
 /** Sign server-side with the Lambda role's credentials or the local SDK provider. */
 export function createServiceRpc({ backendUrl, awsRegion, fetch: send = fetch }: GuestDataApiEnv) {

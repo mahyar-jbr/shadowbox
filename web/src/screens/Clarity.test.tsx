@@ -43,7 +43,7 @@ beforeEach(async () => {
   });
 });
 
-function renderAt(path: string) {
+function renderAt(path: string, reactStrictMode = false) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
@@ -51,7 +51,7 @@ function renderAt(path: string) {
         <Route path="cases/:id/rounds/:roundId" element={<ScoreScreen />} />
         <Route path="cases/:id" element={<p>Case page</p>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>, { reactStrictMode },
   );
 }
 
@@ -74,6 +74,20 @@ const FIVE = [
   "I have a photo of the thermostat.",
   "That's all.",
 ];
+
+it("shares one scoring request when the screen effect starts twice", async () => {
+  const round = await api("POST /rounds", { body: { caseId, mode: "typed" } });
+  let requests = 0;
+  configureApi({ fetch: async (input, init) => {
+    if (String(input).endsWith("/score")) requests++;
+    return mock(input, init);
+  } });
+  renderAt(`/cases/${caseId}/rounds/${round.roundId}`, true);
+  await screen.findByRole("region", { name: "Clarity" });
+  expect(requests).toBe(1);
+  const { rounds } = await api("GET /cases/:id", { params: { id: caseId } });
+  expect(rounds[0]).toMatchObject({ id: round.roundId, checks: mockScore([], "x").checks });
+});
 
 it("scores the round when it ends, with the caption word for word", async () => {
   renderAt(`/cases/${caseId}/rehearse`);
@@ -234,6 +248,9 @@ it("reveals the caption first and the number last, says the score once, and a ke
   await vi.waitFor(() => expect(page.className).toContain("reveal--b"), { timeout: 1500 }); // the first checks ink in
   fireEvent.keyDown(window, { key: "Tab" });
   expect(page.className).toContain("reveal--d"); // straight to the end
+  // and it stays there: the stages still to come don't hide the buttons again
+  await new Promise((done) => setTimeout(done, 800));
+  expect(page.className).toContain("reveal--d");
 });
 
 it("shows the end at once with reduced motion", async () => {

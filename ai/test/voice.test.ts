@@ -1,7 +1,7 @@
 // Spoken replies (SB-88): the voices, the shared key, the short memory and logs without text.
 import type { SynthesizeSpeechCommand } from "@aws-sdk/client-polly";
 import { describe, expect, it } from "vitest";
-import { createSpeech, MAX_SPOKEN_CHARS, SPEECH_CACHE_MS, voiceKey, VOICES, type SpeechLog } from "../src/voice.ts";
+import { createSpeech, MAX_SPOKEN_CHARS, SPEECH_CACHE_MS, SpeechCapReached, voiceKey, VOICES, type SpeechLog } from "../src/voice.ts";
 
 const LINE = "Our records show we were first told about the problem on November 3, 2026.";
 
@@ -20,19 +20,19 @@ function polly(fail?: Error) {
   };
 }
 
-function setup(fail?: Error, maxEntries?: number) {
+function setup(fail?: Error, maxEntries?: number, reserve?: (characters: number) => Promise<boolean>) {
   const fake = polly(fail);
   const logs: SpeechLog[] = [];
   let time = 1_000_000;
-  const speak = createSpeech({ client: fake.client, log: (e) => logs.push(e), now: () => time, maxEntries });
+  const speak = createSpeech({ client: fake.client, log: (e) => logs.push(e), now: () => time, maxEntries, reserve });
   return { speak, logs, calls: fake.calls, tick: (ms: number) => { time += ms; } };
 }
 
 describe("voices", () => {
-  it("are Mahyar's picks: generative Ruth for the adjudicator, generative Stephen for the representative", () => {
+  it("are Mahyar's picks: generative Matthew for the adjudicator, generative Danielle for the representative", () => {
     expect(VOICES).toEqual({
-      adjudicator: { voice: "Ruth", engine: "generative" },
-      other_side: { voice: "Stephen", engine: "generative" },
+      adjudicator: { voice: "Matthew", engine: "generative" },
+      other_side: { voice: "Danielle", engine: "generative" },
     });
   });
 
@@ -49,14 +49,14 @@ describe("speech", () => {
   it("asks Polly for MP3 in the speaker's voice, plain text, never SSML", async () => {
     const { speak, calls } = setup();
     const audio = await speak("adjudicator", "What was the exact date?");
-    expect(new TextDecoder().decode(audio)).toBe("mp3:Ruth:1");
-    expect(calls).toEqual([{ Engine: "generative", VoiceId: "Ruth", OutputFormat: "mp3", SampleRate: "24000", TextType: "text", Text: "What was the exact date?" }]);
+    expect(new TextDecoder().decode(audio)).toBe("mp3:Matthew:1");
+    expect(calls).toEqual([{ Engine: "generative", VoiceId: "Matthew", OutputFormat: "mp3", SampleRate: "24000", TextType: "text", Text: "What was the exact date?" }]);
   });
 
   it("logs the voice, characters and time, never the text", async () => {
     const { speak, logs } = setup();
     await speak("other_side", LINE);
-    expect(logs).toEqual([{ type: "tts_call", speaker: "other_side", voice: "Stephen", engine: "generative", characters: LINE.length, latencyMs: 0, cached: false, outcome: "ok" }]);
+    expect(logs).toEqual([{ type: "tts_call", speaker: "other_side", voice: "Danielle", engine: "generative", characters: LINE.length, latencyMs: 0, cached: false, outcome: "ok" }]);
     expect(JSON.stringify(logs)).not.toContain("November");
   });
 
@@ -91,6 +91,22 @@ describe("speech", () => {
     await expect(speak("adjudicator", LINE)).rejects.toThrow(throttled);
     expect(logs).toEqual([expect.objectContaining({ outcome: "error", errorName: "ThrottlingException", characters: 0 })]);
     expect(JSON.stringify(logs)).not.toContain("secret");
+  });
+
+  it("counts each new line against the day's cap before Polly, and never a replay from memory", async () => {
+    const asked: number[] = [];
+    const { speak, calls } = setup(undefined, undefined, async (characters) => { asked.push(characters); return true; });
+    await speak("other_side", LINE);
+    await speak("other_side", LINE);
+    expect(asked).toEqual([LINE.length]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("stops at the cap: no call to Polly and no tts_call line, so the browser's own voice reads", async () => {
+    const { speak, calls, logs } = setup(undefined, undefined, async () => false);
+    await expect(speak("adjudicator", LINE)).rejects.toThrow(SpeechCapReached);
+    expect(calls).toHaveLength(0);
+    expect(logs).toHaveLength(0);
   });
 
   it("refuses empty or overlong lines before calling Polly", async () => {

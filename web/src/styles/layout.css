@@ -83,6 +83,11 @@
   outline: none;
 }
 
+/* A new page's heading takes focus so a screen reader reads it; it's not a control, so no ring */
+#main h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
 /* Screens that draw their own top: the cover runs edge to edge on a phone, and the page under it has gutters */
 .shell__main--flush {
   display: flex;

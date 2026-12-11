@@ -15,6 +15,7 @@ import { Notice } from "../components/notices";
 import { CONSENT_CHECKBOX, CONSENT_INTRO, CONSENT_POINTS } from "../copy";
 import { isDay } from "../lib/dates";
 import { markMove } from "../lib/nav";
+import { usePageTitle } from "../components/newPage";
 
 /** In the order a roll call goes: who you are, where, who the landlord is, then the file. */
 const DETAIL_FIELDS: { key: keyof CaseDetails; label: string }[] = [
@@ -40,6 +41,7 @@ export function pointIcon(point: string) {
 }
 
 export function NewCase() {
+  usePageTitle("Start your case");
   const navigate = useNavigate();
   const titleRef = useRef<HTMLInputElement>(null);
   const consentRef = useRef<HTMLInputElement>(null);
