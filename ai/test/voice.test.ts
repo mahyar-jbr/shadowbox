@@ -29,10 +29,10 @@ function setup(fail?: Error, maxEntries?: number, reserve?: (characters: number)
 }
 
 describe("voices", () => {
-  it("are Mahyar's picks: generative Ruth for the adjudicator, generative Stephen for the representative", () => {
+  it("are Mahyar's picks: generative Matthew for the adjudicator, generative Danielle for the representative", () => {
     expect(VOICES).toEqual({
-      adjudicator: { voice: "Ruth", engine: "generative" },
-      other_side: { voice: "Stephen", engine: "generative" },
+      adjudicator: { voice: "Matthew", engine: "generative" },
+      other_side: { voice: "Danielle", engine: "generative" },
     });
   });
 
@@ -49,14 +49,14 @@ describe("speech", () => {
   it("asks Polly for MP3 in the speaker's voice, plain text, never SSML", async () => {
     const { speak, calls } = setup();
     const audio = await speak("adjudicator", "What was the exact date?");
-    expect(new TextDecoder().decode(audio)).toBe("mp3:Ruth:1");
-    expect(calls).toEqual([{ Engine: "generative", VoiceId: "Ruth", OutputFormat: "mp3", SampleRate: "24000", TextType: "text", Text: "What was the exact date?" }]);
+    expect(new TextDecoder().decode(audio)).toBe("mp3:Matthew:1");
+    expect(calls).toEqual([{ Engine: "generative", VoiceId: "Matthew", OutputFormat: "mp3", SampleRate: "24000", TextType: "text", Text: "What was the exact date?" }]);
   });
 
   it("logs the voice, characters and time, never the text", async () => {
     const { speak, logs } = setup();
     await speak("other_side", LINE);
-    expect(logs).toEqual([{ type: "tts_call", speaker: "other_side", voice: "Stephen", engine: "generative", characters: LINE.length, latencyMs: 0, cached: false, outcome: "ok" }]);
+    expect(logs).toEqual([{ type: "tts_call", speaker: "other_side", voice: "Danielle", engine: "generative", characters: LINE.length, latencyMs: 0, cached: false, outcome: "ok" }]);
     expect(JSON.stringify(logs)).not.toContain("November");
   });
 
