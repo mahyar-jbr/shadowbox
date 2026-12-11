@@ -1,7 +1,7 @@
 // POST /speech (SB-88): only AI lines of the caller's own round are spoken, never client text.
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { VoicedSpeaker } from "../../ai/src/voice.ts";
+import { SpeechCapReached, type VoicedSpeaker } from "../../ai/src/voice.ts";
 import { createApp } from "../src/app.ts";
 import { lineFor, SPEECH_PER_HOUR, speechRequest } from "../src/speech-routes.ts";
 
@@ -26,11 +26,12 @@ const saved = {
   response: { roundId, phase: "closing", guard: "none", roundDone: true, next: null, replies: [{ seq: 5, speaker: "other_side", text: REP }] },
 };
 
-function fixture(context: unknown, opts: { speakFails?: boolean; rpcStatus?: number } = {}) {
+function fixture(context: unknown, opts: { speakFails?: boolean; capped?: boolean; rpcStatus?: number } = {}) {
   const spoken: [VoicedSpeaker, string][] = [];
   const speak = vi.fn(async (speaker: VoicedSpeaker, text: string) => {
     spoken.push([speaker, text]);
     if (opts.speakFails) throw Object.assign(new Error("Rate exceeded"), { name: "ThrottlingException" });
+    if (opts.capped) throw new SpeechCapReached();
     return new TextEncoder().encode(`mp3 for ${speaker}`);
   });
   const send = vi.fn<typeof fetch>().mockImplementation(async (target) => {
@@ -112,6 +113,12 @@ describe("POST /speech", () => {
     const dbDown = fixture(open, { rpcStatus: 500 });
     expect((await dbDown.post({ roundId, seq: 1 }, guest)).status).toBe(503);
     expect(dbDown.speak).not.toHaveBeenCalled();
+  });
+
+  it("answers 429 past the day's cap, so the browser voice reads the line", async () => {
+    const res = await fixture(open, { capped: true }).post({ roundId, seq: 1 }, { "X-Guest-Token": "G".repeat(43) });
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: { code: "rate_limited", message: "The natural voices are off for now." } });
   });
 
   it("stops one caller after an hour's worth of lines", async () => {
