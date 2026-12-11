@@ -10,7 +10,7 @@ How Shadowbox is built and why. For what it is and how to try it, see [README.md
 flowchart TB
     subgraph Browser["Browser, phone first"]
         UI["Browser app<br/>screens, sample case"]
-        VOICE["Voice in and out<br/>Web Speech API, or typing"]
+        VOICE["Voice in and out<br/>Web Speech API or typing;<br/>replies in Polly's voices"]
         UP["Evidence upload<br/>photos shrunk first"]
     end
     subgraph Gen3["AWS Amplify Gen 3, Basic plan"]
@@ -25,6 +25,7 @@ flowchart TB
         KEY["SSM SecureString<br/>the model API key"]
         NOVA["Amazon Nova 2 Lite on Bedrock<br/>ready, used if AWS opens access"]
         S3[("S3<br/>evidence and packs")]
+        POLLY["Amazon Polly<br/>two generative voices"]
         EB["EventBridge and Lambda<br/>nightly check and purge"]
         BUD["AWS Budgets<br/>alerts at $25, $50, $100;<br/>before credits, $60, $120, $160"]
     end
@@ -40,20 +41,21 @@ flowchart TB
     AI --> CLAUDE
     AI -.-> NOVA
     API --> KEY
+    API -- "the AI's lines" --> POLLY
     API -- "reads as the user; writes with the server proof" --> DB
     API <--> S3
     EB -- "health, usage and purge, nightly" --> API
 ```
 *Amplify Gen 3 hosts the web app and runs the database and sign-in. Our own code runs on AWS Lambda in the same account, the way the Amplify guide documents server logic.*
 
-Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account of its own. Gen 3 hosts the static web app and runs Postgres, Better Auth sign-in and the Data API. Gen 3's backend has no place for an API of our own, so our Hono API runs on AWS Lambda in the same account and Region, deployed with AWS SAM, as the Amplify guide documents for server logic. The browser does speech in both directions, shrinks photos and uploads evidence straight to S3. The API hands every turn to one AI module, where plain code runs the hearing, a guard checks both sides, and the model words the lines that need it: Claude Haiku 5.5 through the Anthropic API, with US-only inference (D90). The API reads the model's key from one SSM SecureString. Nova 2 Lite on Amazon Bedrock stays ready behind the same setting, `AI_PROVIDER`, for when AWS opens access. It reads Postgres as the signed-in user, so row-level security checks every row, and it is the only way to write: each write is a narrow database function that checks the owner and a proof only the API holds. A nightly Lambda checks the app's health and its free-plan usage, and deletes expired cases.
+Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account of its own. Gen 3 hosts the static web app and runs Postgres, Better Auth sign-in and the Data API. Gen 3's backend has no place for an API of our own, so our Hono API runs on AWS Lambda in the same account and Region, deployed with AWS SAM, as the Amplify guide documents for server logic. The browser turns speech into text, shrinks photos and uploads evidence straight to S3. The adjudicator and the landlord's representative speak in two Amazon Polly voices: the lines that are the same for everyone are files on the site, and the API has Polly speak the rest (D104). The API hands every turn to one AI module, where plain code runs the hearing, a guard checks both sides, and the model words the lines that need it: Claude Haiku 5.5 through the Anthropic API, with US-only inference (D90). The API reads the model's key from one SSM SecureString. Nova 2 Lite on Amazon Bedrock stays ready behind the same setting, `AI_PROVIDER`, for when AWS opens access. It reads Postgres as the signed-in user, so row-level security checks every row, and it is the only way to write: each write is a narrow database function that checks the owner and a proof only the API holds. A nightly Lambda checks the app's health and its free-plan usage, and deletes expired cases.
 
 ## 2. Constraints that shaped the design
 
 | Constraint | Where it comes from | What we did |
 |---|---|---|
 | A Gen 3 backend is only a database, sign-in and a Data API. Our own code can run as framework route handlers, which share the 5 vCPU-hour build pool, or as Lambda functions | Gen 3 (confirmed Dec 7) | The Hono API runs on AWS Lambda behind a Function URL, deployed with AWS SAM: outside the build pool, with up to 15 minutes per request |
-| No WebSockets | Gen 3 (confirmed Dec 7) | One HTTP call per turn. The browser handles speech to text and text to speech |
+| No WebSockets | Gen 3 (confirmed Dec 7) | One HTTP call per turn, and one per spoken line that isn't a file on the site. The browser turns speech into text; Polly speaks the AI's lines, and the device's own voice reads when it can't |
 | No scheduler of its own | Gen 3 (confirmed Dec 7) | EventBridge and Lambda in the same account call the API once a night, the way the Amplify guide documents scheduled jobs |
 | 100 backend hours a month per backend, shared by its environments and counted while it is awake. When they run out, the backend pauses, and it can only be resumed by hand on the 1st of the next month | Gen 3 (confirmed Dec 7; measured Dec 8: about 0.5 hours per awake hour at our load, so about 200 awake hours a month) | No keep-alive. We develop locally; previews go to a separate dev app with its own 100 hours; a nightly check emails us at 50% and 80% of the hours |
 | The backend sleeps after 5 minutes without traffic | Gen 3 (confirmed Dec 7) | The landing page calls `/health` as it loads, so the backend is awake by the time someone starts the sample case |
@@ -81,6 +83,7 @@ Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account
 | Backend API | The routes in [section 8](#8-api); input checks; rate limits; loads, masks and saves | Hono on AWS Lambda behind a Function URL; reads through the Data API as the user; writes only through owner-checked database functions, with the API's server-only proof | Kasra |
 | AI module | The hearing logic (phase order, who speaks, the next question), the guard, and the model calls for the evidence reader, the other side, follow-ups and the scorer | TypeScript inside the API Lambda. Claude Haiku 5.5 through the Anthropic API, with the key in one SSM SecureString; or Nova 2 Lite on Bedrock through the `us.` profile, by the `AI_PROVIDER` setting | Mahyar |
 | Question bank | Hearing questions and other-side responses, each with a phase and a public source | JSON in the repo | Mahyar |
+| Spoken replies | The voices of the adjudicator and the landlord's representative. The 57 lines that are the same for everyone are MP3 files on the site; `POST /speech` speaks any other line of the caller's own round, found by its number. A daily cap on characters; past it, or if Polly fails, the device's own voice reads | Amazon Polly's generative Matthew and Danielle in us-east-1, called from the API Lambda (`ai/src/voice.ts`); the files come from `ai/scripts/prerender-voices.ts`; the browser plays them with captions and Skip, behind the `VITE_NATURAL_VOICES` build switch | Mahyar |
 | Postgres and Data API | Cases, exhibits, events, rounds, turns, anonymous metrics; row-level security on every table | Gen 3 Postgres; PostgREST Data API; SQL migrations in `migrations/` | Kasra |
 | S3 | Evidence files and hearing-pack PDFs, one folder per user | Our own private bucket, in the API stack | Kasra |
 | Hearing pack PDF | Builds the PDF from the timeline, exhibits and notes | PDF library in the API Lambda | Kasra |
@@ -255,6 +258,8 @@ stateDiagram-v2
 *One side talks at a time, and typing works from every state.*
 
 Tap to talk and tap to stop, with no auto-listen. The mic stays off while a reply is spoken, so it never transcribes the AI. A Skip button stops the speech.
+
+**Natural voices (SB-88, D104).** The adjudicator speaks as Polly's generative Matthew and the landlord's representative as its generative Danielle. The 57 lines that are the same for everyone (bank lines without slots and their fallbacks, the exhibit questions, and every line of the fictional sample case) are MP3 files on the site, listed in `/voice/manifest.json` by key: the first 24 hex characters of SHA-256 of `engine|voice|text`, worked out the same way in the browser and the API. For any other line, the browser sends `POST /speech` with the round and the line's number, never its text. The API finds that line in the caller's own round, has Polly speak it, and keeps the sound in memory for ten minutes at most, so a replay is free; it never stores it. Captions always show, and Skip stops the voice. If the build has the natural voices off (`VITE_NATURAL_VOICES`), the day's cap is reached, or Polly fails, the device's own voice reads the line instead.
 
 ## 6. AI design
 
@@ -465,6 +470,7 @@ A direct insert, update or delete from the browser fails, and so does calling a 
 | PUT | `/cases/:id/timeline` | Save the edited, approved timeline | Session or guest | Kasra |
 | POST | `/rounds` | Start a round; the adjudicator opens | Session or guest | Kasra and Mahyar |
 | POST | `/turn` | One turn: the AI module runs the guard, the hearing logic and the replies | Session or guest | Kasra and Mahyar |
+| POST | `/speech` | Speak one AI line of your round, found by its number, as MP3 | Session or guest | Mahyar |
 | POST | `/score` | Clarity score for a round | Session or guest | Kasra and Mahyar |
 | POST | `/feedback` | Tester survey answers | Session or guest | Kasra |
 | GET | `/pack/:caseId` | Build the hearing pack, return a signed link | Session or guest | Kasra |
@@ -488,7 +494,7 @@ A direct insert, update or delete from the browser fails, and so does calling a 
 - `POST /score` returns a `metricsId`, which `POST /feedback` sends back, so survey answers join the anonymous metrics row.
 - The contract also defines the shape of `sample/seed.json`.
 
-**Rate limits.** 15 rounds a day per signed-in user. Guests: 5 rounds per guest token (from the first build), 50 a day per IP address, and 200 guest rounds a day in total (before testers arrive). 10 files per case, 10 MB per file. Over a limit, the API returns `429 rate_limited` with a plain message.
+**Rate limits.** 15 rounds a day per signed-in user. Guests: 5 rounds per guest token (from the first build), 50 a day per IP address, and 200 guest rounds a day in total (before testers arrive). 10 files per case, 10 MB per file. Spoken lines: about 300 an hour per caller, and 14,000 characters a day for the whole app (2,000 on dev). Over a limit, the API returns `429 rate_limited` with a plain message.
 
 ## 9. Security and privacy
 
@@ -498,9 +504,10 @@ A direct insert, update or delete from the browser fails, and so does calling a 
 | Anyone can call the API's public address | Signed-in routes need the user's token and read through row-level security; guest routes need a guest token and have their own limits; `/purge` needs a shared secret |
 | Advice leaking into replies | Code runs the hearing from a fixed question bank; rules and a model check on both sides; the guard test set blocks merges; every tester is asked "Did anything feel like legal advice?" |
 | Personal numbers in stored text | Masking by rules first, then by the reader prompt, before anything is saved; at most about 1,500 characters kept per file |
+| Case details in the lines AWS's voice service reads | Only the adjudicator's and the landlord's representative's lines go to Polly, in us-east-1, never the user's own answers. Those lines can include case details such as names, dates and an address. We didn't opt out of AWS's use of AI service content, so AWS says it may keep them to run and improve its AI services; the consent screen and the privacy page say so (D104). The API keeps the sound in memory for ten minutes at most and never stores it; its logs carry the characters billed, never the text |
 | Location data in photos | The browser re-encodes photos as JPEG before upload, which drops GPS data |
 | One user reaching another's files | One S3 folder per user; the backend checks the case belongs to the caller on every route; pre-signed uploads with a size limit and a fixed type; 5-minute links; no public access. The API reads Postgres as the user and writes only through owner-checked functions, so row-level security checks every row in the database itself |
-| Cost abuse | Rate limits per user, per guest token, per IP and in total; budget alerts at $25, $50 and $100, and at $60, $120 and $160 before credits; a cost anomaly alert; token logs per call |
+| Cost abuse | Rate limits per user, per guest token, per IP and in total; budget alerts at $25, $50 and $100, and at $60, $120 and $160 before credits; a cost anomaly alert; token logs per call; a daily cap on the characters Polly speaks |
 | Running out of the free plan: backend hours, build compute or database size | Shadowbox's own AWS account; no keep-alive; local development; previews in a separate dev app with its own hours; the API on Lambda, outside the build pool; tests in GitHub Actions; nightly usage emails at 50% and 80% |
 | The app asleep or paused during judging | The landing page wakes the backend; a nightly check emails us the same day if `/health` fails; the sample case needs no account; typed mode needs no microphone |
 | A signed-in user writing to the Data API directly with their own token, to skip the API's checks | The browser can only read. Writes go only through database functions that need the API's server-only proof, and row-level security still checks the owner (D77) |
@@ -529,7 +536,9 @@ A direct insert, update or delete from the browser fails, and so does calling a 
 
 These come from the AI module's own token logs on Dec 10: a 20-turn round of the sample case and the six sample files, run inside the dev API Lambda; one scoring call on a 20-answer round built from the question bank, an upper bound since a real round's opening and closing answers aren't judged; and the guard set's run. They use Claude Haiku 5.5's price for prompts up to 100,000 tokens, plus 10% for US-only inference: $0.11 per million input tokens and $0.55 per million output tokens. Global inference costs about 10% less but can run outside the US, so we don't use it.
 
-At 240 to 900 rounds a month, practice rounds cost about $0.30 to $1.20, and reading files adds a few cents. The live guard set runs on every push to `main` that CI doesn't cancel: 15 to 50 a day while we build, so about $3 to $9 a month until Jan 14, then a few cents. The total bill is an estimated $4 to $15 a month while we build and $1.50 to $6 after: the model as above, S3 $1 to $4, Lambda and EventBridge $0 (the API and the nightly call fit Lambda's free tier of 1 million requests a month), Amplify Basic $0. If guests hit the daily cap of 200 rounds every day, guest rounds would cost about 26 cents a day. The Shadowbox workspace in the Claude Console has a $50 monthly spend limit; if it is ever reached, calls fail, the module pauses them, and turns answer from code. Nova 2 Lite, if a stack switches back, costs about 3.5 cents a round at its `us.` profile price ($0.33 and $2.75 per million tokens).
+At 240 to 900 rounds a month, practice rounds cost about $0.30 to $1.20, and reading files adds a few cents. The live guard set runs on every push to `main` that CI doesn't cancel: 15 to 50 a day while we build, so about $3 to $9 a month until Jan 14, then a few cents. The total bill is an estimated $5 to $30 a month while we build and $2.50 to $21 after: the model as above, the voices $1 to $15 (below), S3 $1 to $4, Lambda and EventBridge $0 (the API and the nightly call fit Lambda's free tier of 1 million requests a month), Amplify Basic $0. If guests hit the daily cap of 200 rounds every day, guest rounds would cost about 26 cents a day. The Shadowbox workspace in the Claude Console has a $50 monthly spend limit; if it is ever reached, calls fail, the module pauses them, and turns answer from code. Nova 2 Lite, if a stack switches back, costs about 3.5 cents a round at its `us.` profile price ($0.33 and $2.75 per million tokens).
+
+**Voices.** Polly's generative voices cost $30 per million characters, so 1,000 characters cost 3 cents. The 57 shared lines are 3,498 characters, made once for about 10 cents. After that, a sample-case round uses about 0.3 to 1 cent of voice, since most of its lines are files, and a round of your own case about 1 to 2 cents, since lines with your details are made live. Without the shared files, a round would cost about 6 cents. At 240 to 900 rounds a month that would be about $1 to $18. A daily cap holds it lower: before each call to Polly, the API adds the line's characters to the day's count, an object in its bucket that holds only the date and the count. Past 14,000 characters a day in production (42 cents, about $13 a month at most) or 2,000 on dev, `/speech` answers `429` and the device's own voice reads. Together, the caps keep the voices under $15 a month, paid from the AWS credit (D104).
 
 ## 11. Environments and deploys
 
@@ -561,6 +570,7 @@ flowchart LR
 |---|---|
 | Route, latency, status code | What the user says or types |
 | Tokens in and out per AI call | Evidence text or file contents |
+| Characters billed per spoken line, and the day's cap when it trips | The text of a spoken line |
 | Guard flags | Names, addresses or masked numbers |
 | Errors, without user text | Secrets or session tokens |
 
@@ -570,7 +580,8 @@ flowchart LR
 
 | Decision | Why | What we ruled out |
 |---|---|---|
-| Speech runs in the browser, on the device where supported | Private and free, and Gen 3 has no WebSockets | Streaming audio to a cloud speech service |
+| Speech to text runs in the browser, on the device where supported | Private and free, and Gen 3 has no WebSockets | Streaming the user's audio to a cloud speech service |
+| The AI's lines are spoken by Amazon Polly's generative voices, Matthew and Danielle (D101, D104) | Devices' own voices vary and often sound flat, so a rehearsal feels less real. Polly is part of AWS and runs in us-east-1 with the rest. Shared lines are made once as files, so they cost nothing per round, and a daily cap bounds the rest. We didn't opt out of AWS's use of the lines: opting out needs an AWS Organization, which would cost the account Free Tier credits (D104). The consent screen says where the lines go | Devices' own voices alone (kept as the fallback); Polly's neural voices (cheaper, flatter); ElevenLabs (outside AWS, a new vendor); an AWS Organization for the opt-out |
 | One HTTP call per turn | Fits Gen 3 and Lambda, easy to retry, easy to log | WebSockets, server-sent streams |
 | The API runs as Hono on AWS Lambda, deployed with AWS SAM | A Gen 3 backend is only a database, sign-in and a Data API. Lambda is the Amplify guide's documented home for server logic; it sits outside the 5 vCPU-hour build pool, allows long requests, and its free tier covers our traffic | Next.js route handlers, whose server code shares the build pool, so the API would stop when the pool runs out; Hono through Gen 3's new Node adapter, which the guide doesn't cover yet, with the same pool and a 60-second limit |
 | Sign-in through Gen 3's own client in token mode, with the session in the tab's `sessionStorage` (D79) | Gen 3's routes can't proxy another site, so a same-origin `/api/auth` isn't possible; token mode needs no cookies across sites, so Safari works; closing the tab signs a tenant out on a shared computer. This replaces D36's reason for one origin (Better Auth cookies in Safari) | A same-origin proxy (Gen 3 rewrites can't fetch another site); a CloudFront distribution in front of the site and the backend; Better Auth cookies across sites, which Safari blocks; `localStorage`, which keeps a shared computer signed in |
