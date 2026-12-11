@@ -6,6 +6,7 @@
 import type { ReactNode, SubmitEvent } from "react";
 import { AppBar, Masthead } from "./frame";
 import { Brand } from "./Layout";
+import { Plate } from "./Plate";
 
 /** The lock from the icon set, with its shackle drawn on its own so it can lift while you wait. */
 function LockIcon() {
@@ -45,11 +46,10 @@ export function AccountScreen(props: {
       <form className="page binder-spread" onSubmit={props.onSubmit} noValidate>
         <div className="binder-spread__page binder-spread__page--left">
           <figure className="sign-in__art" aria-hidden="true">
-            <img
+            <Plate
               src="/art/scenes/binder-lock-1200.webp"
               srcSet="/art/scenes/binder-lock-1200.webp 1200w, /art/scenes/binder-lock-2400.webp 2400w"
               sizes="(min-width: 960px) 560px, 100vw"
-              alt=""
               width={1200}
               height={514}
               fetchPriority="high"

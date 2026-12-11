@@ -87,6 +87,27 @@ const subscribe = (listener: () => void) => {
 
 const unsubscribed = () => () => {};
 
+/** The painted scenes with a lamplit copy, beside their Day files: <scene>-night-… in public/art/scenes. */
+const NIGHT_SCENES = /\/art\/scenes\/(hero|pack|binder-lock|help-desk|mic-desk)-/g;
+
+/** A scene's picture at night, or every picture in a srcset. */
+export function nightPlate(path: string): string {
+  return path.replace(NIGHT_SCENES, "/art/scenes/$1-night-");
+}
+
+/**
+ * Which pictures the painted scenes show: "day" or "night" for a theme someone picked, or "device"
+ * while the page follows the device (and in the landing's build-time HTML, where Night is allowed),
+ * so the browser picks by prefers-color-scheme itself before the app starts.
+ */
+export function usePlates(): "day" | "night" | "device" {
+  const state = useSyncExternalStore(subscribe, () => current, () => current);
+  const building = useSyncExternalStore(unsubscribed, () => false, () => true);
+  if (!nightThemeOn()) return "day";
+  if (building || state.choice === "device") return "device";
+  return state.theme === "dark" ? "night" : "day";
+}
+
 /**
  * The choice and the theme on show, and a way to change them. `available` is false where Night is
  * off, and while the landing is rendered to HTML at build time: a page without JavaScript can't switch.

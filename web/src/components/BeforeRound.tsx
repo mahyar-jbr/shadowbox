@@ -14,6 +14,7 @@ import { unlockAudio } from "../voice/player";
 import { loadCastArt } from "./cast";
 import { Button } from "./Button";
 import { AppBar, Masthead } from "./frame";
+import { Plate } from "./Plate";
 
 const MODE_KEY = "shadowbox.answerMode";
 
@@ -119,25 +120,16 @@ const BARS = [10, 18, 28, 40, 30, 46, 34, 22, 38, 26, 16, 24, 12];
 function MicScene(props: { scene: "idle" | "listen" | "heard" | "off"; voice: boolean; beat: "" | "a" | "b" }) {
   return (
     <div className={`sb-micscene sb-micscene--${props.scene}${props.voice ? " sb-micscene--voice" : ""}`} aria-hidden="true">
-      <picture>
-        <source
-          media="(min-width: 960px)"
-          srcSet="/art/scenes/mic-desk-wide-1200.webp 1200w, /art/scenes/mic-desk-wide-2400.webp 2400w"
-          sizes="960px"
-          width={1200}
-          height={622}
-        />
-        <img
-          className="sb-micscene__art"
-          src="/art/scenes/mic-desk-phone-750.webp"
-          srcSet="/art/scenes/mic-desk-phone-750.webp 750w, /art/scenes/mic-desk-phone-1500.webp 1500w"
-          sizes="100vw"
-          width={750}
-          height={500}
-          alt=""
-          decoding="async"
-        />
-      </picture>
+      <Plate
+        sources={[{ media: "(min-width: 960px)", srcSet: "/art/scenes/mic-desk-wide-1200.webp 1200w, /art/scenes/mic-desk-wide-2400.webp 2400w", sizes: "960px", width: 1200, height: 622 }]}
+        className="sb-micscene__art"
+        src="/art/scenes/mic-desk-phone-750.webp"
+        srcSet="/art/scenes/mic-desk-phone-750.webp 750w, /art/scenes/mic-desk-phone-1500.webp 1500w"
+        sizes="100vw"
+        width={750}
+        height={500}
+        decoding="async"
+      />
       <span className="sb-micscene__ring" />
       <span className="sb-micscene__bars" data-beat={props.beat || undefined}>
         {BARS.map((h, i) => (

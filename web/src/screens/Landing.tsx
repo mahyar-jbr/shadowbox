@@ -12,6 +12,8 @@ import { AccountLinks, Brand } from "../components/Layout";
 import { Notice } from "../components/notices";
 import { Turn as TurnEntry } from "../components/round";
 import { usePageTitle } from "../components/newPage";
+import { Plate } from "../components/Plate";
+import { nightPlate, useTheme } from "../lib/theme";
 
 /** The free services named on the landing page, at the addresses we've checked. */
 const HELP_LINKS = [
@@ -64,6 +66,9 @@ function HeroRoom() {
   const wide = useRef<HTMLVideoElement>(null);
   const square = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState<"wide" | "square" | null>(null);
+  // The loops load only after the app starts, so they can follow the theme on show (SB-73)
+  const night = useTheme().theme === "dark";
+  const scene = (path: string) => (night ? nightPlate(path) : path);
 
   useEffect(() => {
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
@@ -100,10 +105,12 @@ function HeroRoom() {
       motion.removeEventListener("change", onMotion);
       stop();
     };
-  }, []);
+  }, [night]);
 
   const loop = (shape: "wide" | "square", ref: typeof wide) => (
     <video
+      // At night the lamplit loop: a new video when the theme changes, so it loads the right one
+      key={night ? "night" : "day"}
       ref={ref}
       className={`landing-hero__loop landing-hero__loop--${shape}${playing === shape ? " is-playing" : ""}`}
       muted
@@ -114,23 +121,21 @@ function HeroRoom() {
       tabIndex={-1}
       onPlaying={() => setPlaying(shape)}
     >
-      <source src={ROOM[shape].webm} type="video/webm" />
-      <source src={ROOM[shape].mp4} type="video/mp4" />
+      <source src={scene(ROOM[shape].webm)} type="video/webm" />
+      <source src={scene(ROOM[shape].mp4)} type="video/mp4" />
     </video>
   );
 
   return (
     <div className="landing-hero__room" aria-hidden="true">
-      <picture>
-        <source
-          media="(min-width: 600px)"
-          srcSet={`${ROOM.wide.still} 1280w, ${ROOM.wide.still2x} 2560w`}
-          sizes="(min-width: 960px) 62vw, 100vw"
-          width={1280}
-          height={720}
-        />
-        <img className="landing-hero__still" src={ROOM.square.still} alt="" width={720} height={720} fetchPriority="high" />
-      </picture>
+      <Plate
+        sources={[{ media: "(min-width: 600px)", srcSet: `${ROOM.wide.still} 1280w, ${ROOM.wide.still2x} 2560w`, sizes: "(min-width: 960px) 62vw, 100vw", width: 1280, height: 720 }]}
+        className="landing-hero__still"
+        src={ROOM.square.still}
+        width={720}
+        height={720}
+        fetchPriority="high"
+      />
       {loop("wide", wide)}
       {loop("square", square)}
     </div>
@@ -250,12 +255,11 @@ export function Landing() {
       <Masthead>
         <div className="ring">
           {/* Ready by the door: the pack on the kitchen table. Decorative: the words beside it say it */}
-          <img
+          <Plate
             className="ring__pack"
             src="/art/scenes/pack-800.webp"
             srcSet="/art/scenes/pack-800.webp 800w, /art/scenes/pack-1600.webp 1600w"
             sizes="(min-width: 960px) 40vw, 100vw"
-            alt=""
             width={1600}
             height={1080}
             loading="lazy"
