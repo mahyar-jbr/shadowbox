@@ -10,7 +10,7 @@
  * after it. A tap or a key jumps to the end; with reduced motion it's the end at once. The card is
  * complete in the page from the first frame, and one polite line says the score and its caption.
  */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { Download, Mic } from "lucide-react";
 import type { Phase, ScoreRes } from "../../../api/contract";
@@ -45,6 +45,7 @@ export function ScoreScreen() {
     status: "loading",
   });
   const [attempt, setAttempt] = useState(0);
+  const inFlight = useRef<{ roundId: string; score: Promise<ScoreRes> } | null>(null);
   // With reduced motion there's no reveal: the end state at once
   const [stage, setStage] = useState<RevealStage>(() => (reducedMotion() ? "d" : "a"));
   const wide = useWide();
@@ -52,13 +53,18 @@ export function ScoreScreen() {
 
   useEffect(() => {
     let live = true;
-    api("POST /score", { body: { roundId } })
+    const request = inFlight.current?.roundId === roundId ? inFlight.current : {
+      roundId, score: api("POST /score", { body: { roundId } }),
+    };
+    inFlight.current = request;
+    request.score
       .then((data) => {
         if (!live) return;
         setScore({ status: "ready", data });
         reloadCase(); // so this round's score counts in the comparison and the list
       })
-      .catch((e: unknown) => live && setScore({ status: "error", message: e instanceof ApiRequestError ? e.message : MESSAGES.server }));
+      .catch((e: unknown) => live && setScore({ status: "error", message: e instanceof ApiRequestError ? e.message : MESSAGES.server }))
+      .finally(() => { if (inFlight.current === request) inFlight.current = null; });
     return () => {
       live = false;
     };

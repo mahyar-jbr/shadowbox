@@ -1,5 +1,5 @@
-// Spoken replies (SB-88; D101, D103). The adjudicator and the landlord's representative speak
-// with Amazon Polly's generative voices, Ruth and Stephen. Lines that are the same for everyone
+// Spoken replies (SB-88; D101, D104). The adjudicator and the landlord's representative speak
+// with Amazon Polly's generative voices, Matthew and Danielle. Lines that are the same for everyone
 // (bank lines without slots, their fallbacks, the exhibit questions and every line filled with
 // the fictional sample case) are made once as static files under web/public/voice by
 // scripts/prerender-voices.ts. The API makes the rest on request, up to a daily cap on characters,
@@ -12,10 +12,10 @@ import { PollyClient, SynthesizeSpeechCommand, type Engine, type SynthesizeSpeec
 /** The two speakers who talk aloud; the user's own words are never spoken back. */
 export type VoicedSpeaker = "adjudicator" | "other_side";
 
-/** Mahyar's picks (D103): Polly's generative Ruth and Stephen, US English. */
+/** Mahyar's picks (D104): Polly's generative Matthew and Danielle, US English. */
 export const VOICES: Record<VoicedSpeaker, { voice: VoiceId; engine: Engine }> = {
-  adjudicator: { voice: "Ruth", engine: "generative" },
-  other_side: { voice: "Stephen", engine: "generative" },
+  adjudicator: { voice: "Matthew", engine: "generative" },
+  other_side: { voice: "Danielle", engine: "generative" },
 };
 
 /** Polly runs where the rest of the stack does, so spoken lines stay in the United States. */
