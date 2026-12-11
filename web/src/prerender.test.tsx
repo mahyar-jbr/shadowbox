@@ -20,3 +20,22 @@ it("fetches nothing and shows no sign-in state while it renders", () => {
   expect(fetch).not.toHaveBeenCalled();
   expect(html).not.toContain("Sign out");
 });
+
+it("has only the Day pictures where the build doesn't allow Night, and lets a dark device pick the night ones where it does", () => {
+  const nightSource = /<source[^>]*media="\(prefers-color-scheme: dark\)/;
+  const nightFile = /\/art\/scenes\/[a-z-]+-night-/;
+  const off = renderLanding();
+  expect(off).not.toMatch(nightSource);
+  expect(off).not.toMatch(nightFile);
+  expect(off).toContain("/art/scenes/hero-phone-720.webp");
+  vi.stubEnv("VITE_NIGHT_THEME", "1");
+  try {
+    const on = renderLanding();
+    expect(on).toMatch(nightSource);
+    expect(on).toContain("/art/scenes/hero-night-phone-720.webp");
+    // The Day pictures are still there for a light device
+    expect(on).toContain("/art/scenes/hero-phone-720.webp");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

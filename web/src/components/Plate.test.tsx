@@ -22,11 +22,19 @@ it("names each scene's night copy beside its Day file, every picture in a srcset
   expect(nightPlate("/art/scenes/pack.svg")).toBe("/art/scenes/pack.svg");
 });
 
-it("is just the Day picture where the build doesn't allow Night", () => {
+it("is just the Day picture where the build doesn't allow Night, even for a dark device and at build time", () => {
   const { container } = render(scene());
   expect(sources(container)).toEqual([`${WIDE.media} → ${WIDE.srcSet}`]);
   expect(container.querySelector("img")!.getAttribute("src")).toBe("/art/scenes/mic-desk-phone-750.webp");
   expect(container.querySelector("img")!.getAttribute("alt")).toBe("");
+  // Even a stored Night choice changes nothing while Night is off
+  localStorage.setItem("sb-theme", "night");
+  act(() => chooseTheme("night"));
+  const html = document.createElement("div");
+  html.innerHTML = renderToString(scene());
+  expect(sources(html)).toEqual([`${WIDE.media} → ${WIDE.srcSet}`]);
+  expect(html.innerHTML).not.toContain("-night-");
+  localStorage.clear();
 });
 
 describe("with Night allowed", () => {
