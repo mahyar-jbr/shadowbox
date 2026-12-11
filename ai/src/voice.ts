@@ -2,9 +2,10 @@
 // with Amazon Polly's generative voices, Ruth and Stephen. Lines that are the same for everyone
 // (bank lines without slots, their fallbacks, the exhibit questions and every line filled with
 // the fictional sample case) are made once as static files under web/public/voice by
-// scripts/prerender-voices.ts. The API makes the rest on request, keeps them in memory for ten
-// minutes at most so a replay costs nothing, and never stores them anywhere. One log line per
-// request carries the voice, the characters billed and the time, never the line's text.
+// scripts/prerender-voices.ts. The API makes the rest on request, up to a daily cap on characters,
+// keeps them in memory for ten minutes at most so a replay costs nothing, and never stores them
+// anywhere. One log line per request carries the voice, the characters billed and the time,
+// never the line's text.
 import { createHash } from "node:crypto";
 import { PollyClient, SynthesizeSpeechCommand, type Engine, type SynthesizeSpeechCommandOutput, type VoiceId } from "@aws-sdk/client-polly";
 
@@ -55,12 +56,26 @@ export type Speak = (speaker: VoicedSpeaker, text: string) => Promise<Uint8Array
 
 type PollyLike = { send(command: SynthesizeSpeechCommand): Promise<Pick<SynthesizeSpeechCommandOutput, "AudioStream" | "RequestCharacters">> };
 
+/** The day's cap on spoken characters is spent: the browser reads the line in the device's own voice. */
+export class SpeechCapReached extends Error {
+  override name = "SpeechCapReached";
+  constructor() {
+    super("Today's spoken characters are used up.");
+  }
+}
+
 export type SpeechDeps = {
   client?: PollyLike;
   log?: (entry: SpeechLog) => void;
   now?: () => number;
   /** Lines kept in memory at once (each is tens of kilobytes). */
   maxEntries?: number;
+  /**
+   * The daily cap (D105): asked before each call to Polly, never for a line kept in memory.
+   * Resolves true when the day has room for this many characters and counts them; false means
+   * no, and the line throws SpeechCapReached without reaching Polly.
+   */
+  reserve?: (characters: number) => Promise<boolean>;
 };
 
 /** Speech with Polly, with a short memory so a replay doesn't pay twice. */
@@ -90,6 +105,8 @@ export function createSpeech(deps: SpeechDeps = {}): Speak {
       log({ type: "tts_call", speaker, voice, engine, characters: 0, latencyMs: 0, cached: true, outcome: "ok" });
       return kept.audio;
     }
+    // Plain text bills one character per character, so the line's length is what Polly charges.
+    if (deps.reserve && !(await deps.reserve(text.length))) throw new SpeechCapReached();
     try {
       const out = await client.send(new SynthesizeSpeechCommand({
         Engine: engine, VoiceId: voice, OutputFormat: "mp3", SampleRate: "24000", TextType: "text", Text: text,

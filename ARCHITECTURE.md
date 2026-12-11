@@ -415,7 +415,11 @@ stateDiagram-v2
 ```
 cases/<userId>/<caseId>/exhibits/<exhibitId>.<ext>
 cases/<userId>/<caseId>/pack/<timestamp>.pdf
+usage/speech/<YYYY-MM-DD>.json
+ops/usage-alerts.json
 ```
+
+`usage/speech/` holds the voices' daily count (D105): one small file per UTC day with only the date and the characters sent to Polly, never text. `ops/usage-alerts.json` holds which usage alerts the nightly check has already emailed this month.
 
 The sample case's six files are fictional and public, so the web app serves them as static files. Guests never get file copies.
 
