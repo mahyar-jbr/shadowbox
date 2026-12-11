@@ -19,6 +19,18 @@ import { byDay, mediumDay, todayInToronto } from "../lib/dates";
 
 export type CaseTab = "evidence" | "timeline" | "practice";
 
+const TAB_ORDER: CaseTab[] = ["evidence", "timeline", "practice"];
+
+/** Which way the reader moved between the case's tabs, so the new page slides in from that side. */
+function useTabSlide(tab: CaseTab | undefined): "left" | "right" | undefined {
+  const [seen, setSeen] = useState<{ tab: CaseTab | undefined; from?: "left" | "right" }>({ tab });
+  if (seen.tab !== tab) {
+    const from = tab && seen.tab ? (TAB_ORDER.indexOf(tab) > TAB_ORDER.indexOf(seen.tab) ? "right" : "left") : undefined;
+    setSeen({ tab, from });
+  }
+  return seen.tab === tab ? seen.from : undefined;
+}
+
 /** Opened without a tab, a case shows the part that needs attention. */
 function attentionTab(c: CaseRes, isSample: boolean): CaseTab {
   if (!isSample && c.exhibits.length === 0) return "evidence";
@@ -35,6 +47,8 @@ export function CaseScreen(props: { tab?: CaseTab }) {
   const [evidenceCount, setEvidenceCount] = useState<number | null>(null);
   const wide = useWide();
   const isSample = loadGuest()?.sampleCaseId === id;
+  // The tab on show (a case opened without one shows the part that needs attention), for the slide
+  const slideFrom = useTabSlide(props.tab ?? (state.status === "ready" ? attentionTab(state.data, isSample) : undefined));
   const back = isSample ? { label: "Back to the start", to: "/" } : { label: "Back to my cases", to: "/cases" };
 
   if (state.status !== "ready") {
@@ -118,7 +132,7 @@ export function CaseScreen(props: { tab?: CaseTab }) {
         />
       </Masthead>
 
-      <TabPanel id={tab}>
+      <TabPanel id={tab} from={slideFrom}>
         {tab === "evidence" &&
           (wide ? (
             // On a laptop the binder lies open: your exhibits on the left page, your timeline on the right.

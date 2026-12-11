@@ -42,13 +42,15 @@
   box-decoration-break: clone;
 }
 
-/* The one authored moment: a date draws its highlighter the moment it's heard, and an exhibit's sticker presses on */
+/* The one authored moment: a date draws its highlighter the moment it's heard, and an exhibit's sticker stamps on:
+   from a little large and turned to where it rests, landing with a settle. The same stamp everywhere a sticker goes on. */
 .date-mark--fresh {
-  animation: sb-swipe var(--duration-mark) var(--ease-out) both;
+  animation: sb-swipe var(--duration-mid) var(--ease-move) both;
 }
 
 .exhibit-tab--fresh {
-  animation: sb-stamp 240ms var(--ease-out) both;
+  display: inline-block;
+  animation: sb-stamp var(--duration-mark) var(--ease-settle) both;
 }
 
 @keyframes sb-swipe {
@@ -65,31 +67,13 @@
 @keyframes sb-stamp {
   from {
     opacity: 0;
-    transform: scale(1.12);
-  }
-  60% {
-    opacity: 1;
-  }
-  to {
-    transform: none;
-  }
-}
-
-/* A sticker pressed on by hand: it lands a little large and turned, then settles flat */
-@keyframes sb-press {
-  from {
-    opacity: 0;
-    transform: rotate(-6deg) scale(1.3);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: scale(1.14) rotate(-6deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .date-mark--fresh,
   .exhibit-tab--fresh {
-    animation: sb-fade 160ms ease both;
+    animation: sb-fade var(--duration-fast) ease both;
   }
 }

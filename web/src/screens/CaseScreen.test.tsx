@@ -267,3 +267,20 @@ it("says plainly when the case can't load, and tries again", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
 });
+
+it("slides a tab's page in from the side you moved toward", async () => {
+  renderCase(`/cases/${sampleId}/evidence`);
+  const panel = async () => (await screen.findByRole("tabpanel")) as HTMLElement;
+  expect((await panel()).hasAttribute("data-from")).toBe(false); // arriving on a case: a fade, no slide
+  await userEvent.click(screen.getByRole("tab", { name: "Timeline" }));
+  expect((await panel()).getAttribute("data-from")).toBe("right"); // Timeline is to the right of Evidence
+  await userEvent.click(screen.getByRole("tab", { name: /^Evidence/ }));
+  expect((await panel()).getAttribute("data-from")).toBe("left");
+});
+
+it("knows which way you moved from a case opened at the part that needs attention", async () => {
+  renderCase(); // opens on Timeline, the part that needs attention
+  await screen.findByRole("tabpanel");
+  await userEvent.click(screen.getByRole("tab", { name: /^Evidence/ }));
+  expect((await screen.findByRole("tabpanel")).getAttribute("data-from")).toBe("left");
+});
