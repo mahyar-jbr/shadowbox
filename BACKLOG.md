@@ -126,17 +126,16 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | 📋 Accounts and admin | Mahyar | 1 | 0 | 1 of 1 |
 | ☁️ Hosting | Mahyar | 1 | 1 | 1 of 1 |
 | 🤖 AI | Mahyar | 3 | 2 | 2 of 3 |
-| 🎨 Front end | Mahyar | 6 | 1 | 5 of 6 |
+| 🎨 Front end | Mahyar | 6 | 1 | 6 of 6 |
 | 🗄️ Backend and data | Kasra | 4 | 2 | 2 of 4 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **19** | **9** | **12 of 19** |
+| **Total** | | **19** | **9** | **13 of 19** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
 | Signed-in users (My cases fails on the live site) | Create, list and edit cases | SB-40 | Kasra | Dec 13 |
 | Testers using their own cases | Sign-in; evidence upload and read | SB-32; SB-33 | Kasra | Dec 12; Dec 13 |
 | Gate 2 (10 tester rounds) | Wave 1 testers booked | SB-35 | Kasra | Dec 13 |
-| Kasra, to finish SB-32 (#142) | The Forgot password screens | SB-95 | Mahyar (FE) | Dec 12 |
 | Testers, for Download PDF (hidden until then, D106; Print works) | The pack PDF route | SB-57 | Kasra | Dec 20 |
 
 ### 🧭 Mahyar · Setup and coordination
