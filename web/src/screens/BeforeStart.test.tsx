@@ -9,12 +9,27 @@ import { savedMode } from "../components/BeforeRound";
 import { BeforeStart } from "./BeforeStart";
 
 let sampleId: string;
+let mock: ReturnType<typeof createMockFetch>;
 
 beforeEach(async () => {
   localStorage.clear();
-  configureApi({ baseUrl: "/api", getAuthToken: async () => null, fetch: createMockFetch({ delayMs: 0 }) });
+  mock = createMockFetch({ delayMs: 0 });
+  configureApi({ baseUrl: "/api", getAuthToken: async () => null, fetch: mock });
   sampleId = (await ensureGuest()).sampleCaseId;
 });
+
+/** Resolves once the screen has its case, the way a person sees it before tapping. */
+function caseLoaded() {
+  return new Promise<void>((loaded) =>
+    configureApi({
+      fetch: async (input, init) => {
+        const res = await mock(input, init);
+        if (new URL(String(input), "http://x").pathname.endsWith(`/cases/${sampleId}`)) loaded();
+        return res;
+      },
+    }),
+  );
+}
 
 /** Where Before you start leads, and the way it asked for. */
 function Arrived(props: { at: string }) {
@@ -56,7 +71,9 @@ it("says how the practice runs and what the score listens for, the line included
 });
 
 it("on a first round, offers the microphone check or typing", async () => {
+  const loaded = caseLoaded();
   renderBefore();
+  await loaded; // the bar's title below comes from the case
   expect(screen.getByRole("link", { name: "Check your microphone" }).getAttribute("href")).toBe(`/cases/${sampleId}/mic`);
   await userEvent.click(screen.getByRole("button", { name: "Type my answers" }));
   expect(await screen.findByText("Round: typed")).toBeTruthy();
