@@ -86,10 +86,10 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| 🔨 | SB-14 | 🎯 AI module skeleton | S | SB-5; the live call needs SB-46 | Dec 10 | `ai/` exports `openRound`, `turn`, `readEvidence` and `score` with the contract's types, returning canned data; one shared helper gets JSON from Nova (schema, one retry, safe fallback); one real Nova 2 Lite call with an image works from the API Lambda through the `us.` profile; every call logs tokens and latency, never text |
-| 🔨 | SB-15 | Evidence reader | M | SB-14, SB-34 | Dec 13 | The six sample files are read into title, date, summary, events and at most about 1,500 characters of masked text, each in under 10 s on preview; the hydro bill's account number comes out as `[hidden]`; a HEIC or oversized file gets a plain message, not a crash; checked against the seed, never used as it |
+| ✅ | SB-14 | 🎯 AI module skeleton | S | SB-5; the live call needs SB-46 | Dec 10 | `ai/` exports `openRound`, `turn`, `readEvidence` and `score` with the contract's types, returning canned data; one shared helper gets JSON from the model (schema, one retry, safe fallback) behind one provider switch (Claude Haiku 5.5 now, Nova 2 Lite ready, D90); one real model call with an image works from the API Lambda, inference kept in the US; every call logs tokens and latency, never text |
+| ✅ | SB-15 | Evidence reader | M | SB-14, SB-34 | Dec 13 | The six sample files are read into title, date, summary, events and at most about 1,500 characters of masked text, each in under 10 s on preview; the hydro bill's account number comes out as `[hidden]`; a HEIC or oversized file gets a plain message, not a crash; checked against the seed, never used as it |
 | ✅ | SB-16 | 🎯 T6 question bank v1 | M | SB-3 | Dec 10 | JSON for all six phases plus the other side's responses; stable question IDs; every slot names the case or timeline field that fills it; every item has a phase and a public source; a test checks the format |
-| 🔨 | SB-17 | 🎯 Adjudicator and other-side replies | M | SB-43 | Dec 12 | Code fills bank questions from case facts, so most adjudicator lines need no Nova call; Nova plays the other side and asks one short follow-up when an answer misses the question; code cuts replies at 40 words, at a sentence end; schema-valid on 50 test turns after one retry; median turn under 2.5 s on preview, over 20 turns |
+| ✅ | SB-17 | 🎯 Adjudicator and other-side replies | M | SB-43 | Dec 12 | Code fills bank questions from case facts, so most adjudicator lines need no model call; the model plays the other side and asks one short follow-up when an answer misses the question; code cuts replies at 40 words, at a sentence end; schema-valid on 50 test turns after one retry; median turn under 2.5 s on preview, over 20 turns |
 | ✅ | SB-18 | 🎯 Guard v1: rules on both sides | S | SB-14 | Dec 12 | Advice, outcome and distress messages get the exact referral or crisis copy without calling Nova; replies are scanned for words like win, chances and recommend, percent amounts, case citations and statute sections, and swapped for a safe line; 14 tests pass, 4 of them allowed questions such as "Should I share my screen?" |
 | ✅ | SB-42 | 🎯 Hand-checked sample seed | S | SB-5 | Dec 9 | `sample/seed.json` in the contract's shape, written from the sample case facts: case fields, six exhibits with static file paths, and events that start unapproved |
 | ✅ | SB-43 | 🎯 Hearing logic in code | M | SB-14, SB-16 | Dec 11 | Plain code picks the phase, who speaks, the next question and when a phase ends, and ends the round at closing or after 20 user turns; each reply carries `nextTurn` and `timeLimitSec`; state rebuilds from saved turns; unit tests, no Nova calls |
@@ -171,14 +171,14 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| 🔨 | SB-53 | 🎯 CI on every pull request | M | SB-11 | Dec 15 | GitHub Actions runs lint (including a linter for `web/`), unit tests and the full guard test set on every pull request and every push to `main`, and owners merge only when it's green; the guard tests reach Nova through a role allowed only to call Nova 2 Lite |
+| ✅ | SB-53 | 🎯 CI on every pull request | M | SB-11 | Dec 15 | GitHub Actions runs lint (including a linter for `web/`), unit tests and the offline guard tests on every pull request and push, and owners merge only when it's green; on `main`, the full live guard set runs against the real model before every deploy, through a protected environment that can read only the model key (D91) |
 
 ### 🤖 Mahyar · AI
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | ✅ | SB-51 | 🎯 Clarity scorer | M | SB-14 | Dec 14 | `ai.score` returns the four checks and up to 3 highlights: rules count dates, exhibit numbers and time per turn (mic time, or words at 150 a minute); Nova judges only whether each question was answered; highlights are about delivery only; tests on sample transcripts, including one that fishes for a "strong case" note |
-| 🔨 | SB-52 | 🎯 Nova guard check and the full test set | M | SB-18 | Dec 15 | A Nova check on unclear input and on every Nova reply, with one regeneration and then a safe line; 58 prompts, 12 of them allowed questions, each run 3 times, all pass |
+| ✅ | SB-52 | 🎯 Model guard check and the full test set | M | SB-18 | Dec 15 | A model check on unclear input and on every model reply, with one regeneration and then a safe line; 58 prompts, 12 of them allowed questions, each run 3 times, all pass |
 
 ### 🎨 Mahyar · Front end
 
