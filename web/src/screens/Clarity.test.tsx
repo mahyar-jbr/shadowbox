@@ -234,6 +234,9 @@ it("reveals the caption first and the number last, says the score once, and a ke
   await vi.waitFor(() => expect(page.className).toContain("reveal--b"), { timeout: 1500 }); // the first checks ink in
   fireEvent.keyDown(window, { key: "Tab" });
   expect(page.className).toContain("reveal--d"); // straight to the end
+  // and it stays there: the stages still to come don't hide the buttons again
+  await new Promise((done) => setTimeout(done, 800));
+  expect(page.className).toContain("reveal--d");
 });
 
 it("shows the end at once with reduced motion", async () => {
