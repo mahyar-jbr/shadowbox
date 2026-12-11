@@ -222,9 +222,13 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
     if (!stored) return fail(400, "invalid_input", "That file didn't finish uploading. Add it again.");
     const attempts = (readAttempts.get(exhibitId) ?? 0) + 1;
     readAttempts.set(exhibitId, attempts);
-    if (stored.fileName.includes("fail-read") && attempts === 1) {
+    const failReason = stored.fileName.includes("fail-read") && attempts === 1 ? "network"
+      : stored.fileName.includes("fail-pages") ? "too_many_pages"
+      : stored.fileName.includes("fail-unreadable") ? "unreadable" : undefined;
+    if (failReason) {
       found.exhibit.status = "failed";
-      return fail(500, "server_error", "We couldn't read this file. Try again.");
+      found.exhibit.failReason = failReason;
+      return json(200, { exhibit: { ...found.exhibit }, summary: "", events: [] } satisfies ReadRes);
     }
     const words = stored.fileName.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim() || "File";
     found.exhibit.title = words.charAt(0).toUpperCase() + words.slice(1);
