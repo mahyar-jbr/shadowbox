@@ -3,7 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
 import { tokenDigest } from "../../db/guest.ts";
 import type { AppEnv } from "./app.ts";
-import { createUserRpc } from "./data-api.ts";
+import { createUserRpc, type HearingRpcName } from "./data-api.ts";
 import { createServiceRpc } from "./guest-data-api.ts";
 import { openHearing, takeHearingTurn, type HearingAI, type HearingStore } from "./hearing.ts";
 import { guestRoundIpKey } from "./rate-limits.ts";
@@ -46,7 +46,7 @@ export function registerHearingRoutes(app: Hono, env: AppEnv, access: ReturnType
       } catch {
         body = undefined;
       }
-      const rpc = <T>(name: Parameters<typeof userRpc>[0], args: object, write = false): Promise<T> =>
+      const rpc = <T>(name: HearingRpcName | "read_case_snapshot", args: object, write = false): Promise<T> =>
         identity.kind === "guest"
           ? guestRpc(name, { ...args, token_digest: tokenDigest(identity.token) })
           : userRpc(name, identity.jwt, write ? { ...args, p_proof: env.writeProof } : args);

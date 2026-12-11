@@ -39,6 +39,12 @@ async function as(role, sql, args = [], subject) {
 
 const rpc = async (role, sql, args, subject) => (await as(role, sql, args, subject))[0].result;
 const proof = randomBytes(32).toString("hex");
+const listOwned = (subject) => rpc("authenticated", "select public.list_owned_cases() as result", [], subject);
+const createOwned = (subject, consent = true, writeProof = proof) => rpc("authenticated",
+  "select public.create_owned_case('LTB_T6', 'Fictional new case', $1, '2099-04-12', $2, $3) as result",
+  [consent, { fileNumber: "123456789", tenantName: "Fictional Tenant" }, writeProof], subject);
+const editOwned = (subject, caseId, changes, writeProof = proof) => rpc("authenticated",
+  "select public.edit_owned_case($1, $2, $3) as result", [caseId, changes, writeProof], subject);
 const replaceWithProof = (jwt, { case_id, events }, writeProof) => rpc("authenticated",
   "select public.replace_case_timeline($1, $2, p_proof => $3) as result",
   [case_id, JSON.stringify(events), writeProof], jwt);
@@ -201,4 +207,77 @@ test("only a valid proof and the owner can replace a signed-in timeline", async 
     [signedIn.id], alice.jwt), []);
   assert.deepEqual((await readCase(transport, alice, signedIn.id)).body.timeline, saved.body.timeline);
   await assert.rejects(as("anon", "select public.read_case_snapshot($1)", [guest.id]), { code: "42501" });
+});
+
+test("case creation requires consent and D77 and takes its owner and deadline from PostgreSQL", async () => {
+  const subject = "fictional-case-creator";
+  assert.deepEqual(await listOwned(subject), { cases: [] });
+  await assert.rejects(createOwned(subject, false), { code: "22023" });
+  await assert.rejects(createOwned(subject, null), { code: "22023" });
+  for (const invalidProof of [null, "0".repeat(64)]) {
+    await assert.rejects(createOwned(subject, true, invalidProof), { code: "42501" });
+  }
+  await assert.rejects(as("authenticated", `insert into public.cases (type, title, consent_at)
+    values ('LTB_T6', 'Direct case', statement_timestamp())`, [], subject), { code: "42501" });
+  const created = await createOwned(subject);
+  const { rows: [stored] } = await pool.query(`select user_id, guest_token_hash, consent_at = created_at as consent_recorded,
+    delete_after = created_at + interval '720 hours' as default_retention
+    from public.cases where id = $1`, [created.id]);
+  assert.deepEqual(stored, { user_id: subject, guest_token_hash: null, consent_recorded: true, default_retention: true });
+  assert.deepEqual(created, {
+    id: created.id, type: "LTB_T6", title: "Fictional new case", hearingDate: "2099-04-12",
+    details: { fileNumber: "123456789", tenantName: "Fictional Tenant" },
+    deleteAfter: created.deleteAfter, canExtendDelete: true,
+  });
+  assert.deepEqual(await listOwned(subject), { cases: [{ ...created, roundCount: 0 }] });
+});
+
+test("the case list has only active owned cases and the last saved Clarity including zero", async () => {
+  const subject = "fictional-case-list-owner";
+  const other = await createOwned(blake.jwt);
+  const guest = await guestCase();
+  const created = await createOwned(subject);
+  const { rows: [{ id: expired }] } = await pool.query(`insert into public.cases
+    (user_id, type, title, consent_at, created_at) values ($1, 'LTB_T6', 'Expired case',
+      statement_timestamp(), statement_timestamp() - interval '31 days') returning id`, [subject]);
+  await pool.query(`insert into public.rounds (case_id, mode, started_at) values
+    ($1, 'typed', '2026-08-03T00:00Z'), ($2, 'typed', '2026-08-04T00:00Z')`, [created.id, other.id]);
+  for (const [started, clarity] of [["2026-08-01T00:00Z", 87], ["2026-08-02T00:00Z", 0]]) {
+    const [metric] = await as("service_role", `insert into public.metrics (case_type, round_index, clarity)
+      values ('LTB_T6', 1, $1) returning id`, [clarity]);
+    await pool.query(`insert into public.rounds (case_id, mode, started_at, closed_at, clarity, checks, highlights, metrics_id)
+      values ($1, 'typed', $2, $2, $3, '{"dates":0,"exhibits":0,"answers":0,"time":0}', '[]', $4)`,
+    [created.id, started, clarity, metric.id]);
+  }
+  assert.deepEqual(await listOwned(subject), { cases: [{ ...created, roundCount: 3, lastClarity: 0 }] });
+  for (const id of [expired, other.id, guest.id]) assert.equal(await editOwned(subject, id, { title: "Denied" }), null);
+  for (const role of ["anon", "service_role"]) {
+    await assert.rejects(as(role, "select public.list_owned_cases()"), { code: "42501" });
+    await assert.rejects(as(role, "select public.create_owned_case('LTB_T6','Denied',true,null,'{}',$1)", [proof]), { code: "42501" });
+    await assert.rejects(as(role, "select public.edit_owned_case($1,'{}',$2)", [created.id, proof]), { code: "42501" });
+  }
+});
+
+test("case edits keep the owner and retention, clear optional fields and preserve disjoint concurrent edits", async () => {
+  const subject = "fictional-case-editor";
+  const created = await createOwned(subject);
+  for (const invalidProof of [null, "0".repeat(64)]) {
+    await assert.rejects(editOwned(subject, created.id, { notes: "Denied" }, invalidProof), { code: "42501" });
+  }
+  for (const changes of [{ userId: blake.jwt }, { extendDelete: true }]) {
+    await assert.rejects(editOwned(subject, created.id, changes), { code: "22023" });
+  }
+  assert.deepEqual(await as("authenticated", "update public.cases set title = 'Direct edit' where id = $1 returning id",
+    [created.id], subject), []);
+  await Promise.all([
+    editOwned(subject, created.id, { title: "Updated title", hearingDate: null }),
+    editOwned(subject, created.id, { details: { unitAddress: "12 Fictional Lane" }, notes: "" }),
+  ]);
+  const { cases } = await listOwned(subject);
+  assert.deepEqual(cases, [{
+    id: created.id, type: "LTB_T6", title: "Updated title", details: { unitAddress: "12 Fictional Lane" },
+    notes: "", deleteAfter: created.deleteAfter, canExtendDelete: false, roundCount: 0,
+  }]);
+  const { rows: [stored] } = await pool.query("select user_id, retention_extended from public.cases where id = $1", [created.id]);
+  assert.deepEqual(stored, { user_id: subject, retention_extended: false });
 });
