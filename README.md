@@ -155,13 +155,13 @@ Gen 3 is new, so we checked every detail we rely on against the official docs on
 |---|---|
 | Claude Haiku 5.5, 240 to 900 practice rounds and their files | $0.30 to $1.30 |
 | Claude Haiku 5.5, the live guard set on every push to `main`, while we build (to Jan 14) | $3 to $9 |
-| Amazon Polly, the two voices for those rounds and our testing (daily caps keep it under $16) | $1 to $16 |
+| Amazon Polly, the two voices for those rounds and our testing (daily caps keep it under $15) | $1 to $15 |
 | S3 storage and uploads | $1 to $4 |
 | Lambda and EventBridge (the API and one nightly call fit the free tier) | $0 |
 | Amplify Gen 3, Basic plan | $0 |
-| **Total** | **$5 to $31 while we build, $2.50 to $22 after** |
+| **Total** | **$5 to $30 while we build, $2.50 to $21 after** |
 
-That is about 0.13 cents of AI per 15-minute practice round with its score (0.09 cents for the 20 turns, 0.04 cents for scoring), plus about 0.2 cents to read a case's files, measured from our own token logs on Dec 10 at Claude Haiku 5.5's price with US-only inference ($0.11 per million input tokens and $0.55 per million output tokens). Every push to `main` first plays the 58 guard prompts against the live model, for about 0.6 cents, and only then can CI deploy. If guests hit our daily cap of 200 rounds every day, guest rounds would cost about 26 cents a day, and our Anthropic workspace has a $50 monthly spend limit. The voices cost $30 per million characters. The 57 shared lines were made once, for about 10 cents; after that, a sample round uses about 0.3 to 1 cent of voice and a round of your own case about 1 to 2 cents. A daily cap of 15,000 characters in production and 2,000 on dev keeps the voices under $16 a month, all paid from our AWS credit; past it, your device's own voice reads.
+That is about 0.13 cents of AI per 15-minute practice round with its score (0.09 cents for the 20 turns, 0.04 cents for scoring), plus about 0.2 cents to read a case's files, measured from our own token logs on Dec 10 at Claude Haiku 5.5's price with US-only inference ($0.11 per million input tokens and $0.55 per million output tokens). Every push to `main` first plays the 58 guard prompts against the live model, for about 0.6 cents, and only then can CI deploy. If guests hit our daily cap of 200 rounds every day, guest rounds would cost about 26 cents a day, and our Anthropic workspace has a $50 monthly spend limit. The voices cost $30 per million characters. The 57 shared lines were made once, for about 10 cents; after that, a sample round uses about 0.3 to 1 cent of voice and a round of your own case about 1 to 2 cents. A daily cap of 14,000 characters in production and 2,000 on dev keeps the voices under $15 a month, all paid from our AWS credit; past it, your device's own voice reads.
 
 ## Results
 
