@@ -212,9 +212,9 @@ const PART_ICONS: Record<Phase, LucideIcon> = {
   closing: Quote,
 };
 
-/** How long a new part's card stays before it folds back into the track, and how long the fold takes. */
+/** How long a new part's card stays before it folds back into the track, and how long the fold takes (--duration-fast). */
 const CARD_MS = 3000;
-const FOLD_MS = 280;
+const FOLD_MS = 200;
 
 /**
  * The parts of the hearing, in order, each with its divider icon: done ones ticked, the current

@@ -344,7 +344,7 @@ it("hangs each part by its icon, and brings a new part's card for three seconds 
     act(() => vi.advanceTimersByTime(3000));
     expect(document.querySelector(".sb-partcard")?.className).toContain("sb-partcard--folding");
     expect(live.textContent).toBe("");
-    act(() => vi.advanceTimersByTime(280));
+    act(() => vi.advanceTimersByTime(200));
     expect(document.querySelector(".sb-partcard")).toBeNull();
   } finally {
     vi.useRealTimers();

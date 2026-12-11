@@ -125,9 +125,16 @@ export function Tabs<T extends string>(props: { label: string; tabs: readonly Ta
 }
 
 /** The page under the binder tabs: the chosen tab's paper continues into it. */
-export function TabPanel(props: { id: string; children: ReactNode }) {
+export function TabPanel(props: { id: string; children: ReactNode; /** The side the reader moved toward, for the page to slide in from. */ from?: "left" | "right" }) {
   return (
-    <section key={props.id} id={`panel-${props.id}`} role="tabpanel" aria-labelledby={`tab-${props.id}`} className="sb-tabpanel">
+    <section
+      key={props.id}
+      id={`panel-${props.id}`}
+      role="tabpanel"
+      aria-labelledby={`tab-${props.id}`}
+      className="sb-tabpanel"
+      data-from={props.from}
+    >
       {props.children}
     </section>
   );

@@ -241,7 +241,7 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 600ms var(--ease-out);
+  transition: opacity var(--duration-mid) var(--ease-move);
 }
 
 .landing-hero__loop.is-playing {
@@ -381,11 +381,11 @@
 }
 
 .landing-proof--seen .date-mark {
-  animation: sb-swipe 420ms cubic-bezier(0.2, 0.7, 0.2, 1) 300ms both;
+  animation: sb-swipe var(--duration-mid) var(--ease-move) 300ms both;
 }
 
 .landing-proof--seen .exhibit-tab {
-  animation: sb-press 320ms cubic-bezier(0.3, 1.25, 0.5, 1) 420ms both;
+  animation: sb-stamp var(--duration-mark) var(--ease-settle) var(--duration-mid) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -806,56 +806,63 @@
   }
 }
 
-/* Moving between screens: forward slides in from the right, back from the left, both fade */
+/* Moving between screens: forward slides in 24px from the right, back from the left, fading in;
+   with reduced motion it's only the fade. */
 ::view-transition-old(root) {
-  animation: 180ms var(--ease-out) both sb-nav-out;
+  animation: var(--duration-fast) var(--ease-move) both sb-nav-out;
 }
 
 ::view-transition-new(root) {
-  animation: 280ms var(--ease-out) both sb-nav-in;
+  animation: var(--duration-mid) var(--ease-move) both sb-nav-in, var(--duration-fast) ease both sb-fade;
 }
 
 html[data-sb-nav="back"]::view-transition-old(root) {
-  animation-name: sb-nav-out-back;
+  animation: var(--duration-fast) var(--ease-move) both sb-nav-out-back;
 }
 
 html[data-sb-nav="back"]::view-transition-new(root) {
-  animation-name: sb-nav-in-back;
+  animation: var(--duration-mid) var(--ease-move) both sb-nav-in-back, var(--duration-fast) ease both sb-fade;
 }
 
 @keyframes sb-nav-out {
   to {
     opacity: 0;
-    transform: translateX(-2rem);
+    transform: translateX(-24px);
   }
 }
 
 @keyframes sb-nav-in {
   from {
-    opacity: 0;
-    transform: translateX(2rem);
+    transform: translateX(24px);
   }
 }
 
 @keyframes sb-nav-out-back {
   to {
     opacity: 0;
-    transform: translateX(2rem);
+    transform: translateX(24px);
   }
 }
 
 @keyframes sb-nav-in-back {
   from {
-    opacity: 0;
-    transform: translateX(-2rem);
+    transform: translateX(-24px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  ::view-transition-group(*) {
     animation: none !important;
+  }
+
+  ::view-transition-old(root),
+  html[data-sb-nav="back"]::view-transition-old(root) {
+    animation: var(--duration-fast) ease both sb-fade-out;
+  }
+
+  ::view-transition-new(root),
+  html[data-sb-nav="back"]::view-transition-new(root) {
+    animation: var(--duration-fast) ease both sb-fade;
   }
 }
 

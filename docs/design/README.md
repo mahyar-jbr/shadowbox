@@ -122,33 +122,41 @@ Three faces, each with one job. All are open-licensed and self-hosted from npm (
 
 ## Motion
 
+A few speeds and two curves, used the same way on every screen (the A++ craft tokens). Each has its reduced pair in `tokens.css`: with reduced motion every speed becomes `duration-fast`, nothing overshoots, and what moves, scales or turns is stopped where it's drawn.
+
 | Token | Value | Use |
 | --- | --- | --- |
-| `duration-press` | 120ms | A button settling after its 0.97 press. |
-| `duration-state` | 200ms | Hover, a chip changing state, the mic turning blue. |
-| `duration-mark` | 260ms | The highlighter stroke across a date. |
-| `duration-sheet` | 320ms | Sheets and the exhibit drawer. |
-| `ease-out` | cubic-bezier(0.23, 1, 0.32, 1) | Anything that enters or answers a tap. |
-| `ease-in-out` | cubic-bezier(0.77, 0, 0.175, 1) | Things moving while already on screen. |
-| `ease-sheet` | cubic-bezier(0.32, 0.72, 0, 1) | Sheets sliding up. |
+| `duration-press` | 90ms | A button or tab giving under a finger: 1px down and 98.5%. Never links. |
+| `duration-fast` | 200ms | Fades, hovers, every fade with reduced motion. (`duration-state` is the same.) |
+| `duration-mark` | 300ms | A sticker stamping on; pencil turning to ink, rows 60ms apart. |
+| `duration-sheet` | 320ms | Sheets and the exhibit drawer arriving. |
+| `duration-mid` | 420ms | Cards that drop, the score's number, tab slides, the action bar rising, the highlighter's wipe, a label writing in. |
+| `duration-turn` | 560ms | A binder page turning (the pack, Between rounds). |
+| `duration-slow` | 900ms | Light coming up or going down; the focus fading in. |
+| `duration-glide` | 1100ms | The light following a voice around the room. |
+| `ease-move` | cubic-bezier(0.2, 0.7, 0.2, 1) | Anything that moves. |
+| `ease-settle` | cubic-bezier(0.3, 1.25, 0.5, 1) | Things that land: stickers, part cards, the leaf clipping on, a binder leaning out, the lock lifting. |
+| `ease-out`, `ease-in-out`, `ease-sheet` | as before | Older moves still on them; sheets sliding up. |
+
+Loops and clocks, which aren't moves: the sunbeams drift over 14s (28s while you type, 30s at rest), the mic's call ring 3.2s, the thinking dots 1.2s, the measuring ruler 2.4s, the PDF's riffle 760ms. With reduced motion they stop at rest.
 
 - Motion answers a tap or shows a change of state. Nothing moves on page load, and nothing moves to decorate. The landing's How it works is drawn, not animated: each step is a divider in the binder, its number on a tab, with a spot drawing of its own (the notice, your evidence, the mic, the four checks over a ruler). No step shows a score number, since a number alone reads as a grade. The lines we hold each have a drawing under a heavy rule, and the closing cover shows the people it's for, overlapping, with you among them in blue.
-- The one authored moment: when the person says a date, a highlighter stroke draws across it left to right; when they say an exhibit number, its sticker presses on, landing from a little larger. Play each once, the moment it is heard.
-- Press feedback is `scale(0.97)`. Never animate from `scale(0)`. Never use `transition: all`.
-- Exits are quicker than entrances: a sheet takes 320ms to arrive and 240ms to leave.
+- The one authored moment: when the person says a date, a highlighter stroke wipes across it left to right; when they say an exhibit number, its sticker stamps on, from 114% and turned 6 degrees to where it rests. The same stamp everywhere a sticker goes on: the round, a file just read on Evidence, the landing's example card. Play each once, the moment it happens.
+- Press feedback is 1px down and `scale(0.985)`, on buttons and tabs only. Never animate from `scale(0)`. Never use `transition: all`.
+- Exits are quicker than entrances: a sheet takes 320ms to arrive and 200ms to leave.
 - Hover effects only under `@media (hover: hover) and (pointer: fine)`.
-- With reduced motion on, things fade instead of moving: marks fade in, sheets and screens fade, the listening ring and the speaking bars hold still, and spinners pulse instead of turning.
+- With reduced motion on, things fade instead of moving: marks fade in, sheets, tabs and screens fade, the listening ring and the speaking bars hold still, and spinners pulse instead of turning.
 
 ### Every action, and what moves
 
 | When | What moves | How |
 | --- | --- | --- |
-| Any button, mic, tool or option is pressed | It settles to 97% and back | `duration-press`, `ease-out` |
+| Any button, mic, tool, tab or option is pressed | It sinks 1px to 98.5% and back | `duration-press`, `ease-move` |
 | A button's job finishes ("Looks right", "Saved") | The label cross-fades with a 2px blur, and a check draws its own stroke | 220ms, `ease-out`; check 320ms |
-| A tab is chosen | The paper tab cross-fades; the new panel settles in from 4px below | 200ms; panel 220ms |
+| A tab is chosen | The paper tab cross-fades; the new panel slides 24px in from the side you moved toward, fading in | `duration-mid`, `ease-move`; fade `duration-fast` |
 | A sheet opens or closes | It slides up over a fading scrim; down to close, or follows a finger and lets go | `ease-sheet`, 320ms in, 240ms out |
 | A confirmation opens | It fades in from 97% | 200ms in, 150ms out |
-| You move to another screen | Forward slides the new screen in 2rem from the right; back from the left; both fade (`navigate`) | 280ms in, 180ms out |
+| You move to another screen | Forward slides the new screen in 24px from the right; back from the left; both fade. With reduced motion, only the fade | `duration-mid` in, `duration-fast` out |
 | The mic starts listening | It turns blue and becomes a stop button; a ring breathes around it and grows with your voice | 200ms; ring follows `level` |
 | Your words are heard | Captions settle from `ink-soft` to ink; dates get the highlighter, exhibit numbers the sticker | `duration-mark`, once each |
 | A reply arrives | The new turn settles in from 6px below; while it's read aloud its nameplate shows moving bars | 200ms |
