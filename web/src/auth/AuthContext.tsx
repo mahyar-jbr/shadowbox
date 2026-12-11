@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 import { configureApi } from "../api/client";
-import type { AuthClient, User } from "./authClient";
+import { RESET_PATH, type AuthClient, type User } from "./authClient";
 import { Loading } from "../components/notices";
 
 type AuthState = {
@@ -11,6 +11,10 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Emails a link to choose a new password. The same answer whether or not the account exists. */
+  requestReset: (email: string) => Promise<void>;
+  /** Sets the new password from the link's token. Every session ends, this tab's too. */
+  resetPassword: (token: string, newPassword: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -58,8 +62,20 @@ export function AuthProvider(props: { client: AuthClient; children: ReactNode })
     setUser(null);
     setStatus("signed-out");
   }, [client]);
+  const requestReset = useCallback((email: string) => client.requestReset(email, new URL(RESET_PATH, window.location.origin).href), [client]);
+  const resetPassword = useCallback(
+    async (token: string, newPassword: string) => {
+      await client.resetPassword(token, newPassword);
+      setUser(null);
+      setStatus("signed-out");
+    },
+    [client],
+  );
 
-  const value = useMemo(() => ({ status, user, signIn, signUp, signOut }), [status, user, signIn, signUp, signOut]);
+  const value = useMemo(
+    () => ({ status, user, signIn, signUp, signOut, requestReset, resetPassword }),
+    [status, user, signIn, signUp, signOut, requestReset, resetPassword],
+  );
   return <AuthContext.Provider value={value}>{props.children}</AuthContext.Provider>;
 }
 

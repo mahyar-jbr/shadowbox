@@ -43,6 +43,8 @@ A guest can practise up to 5 rounds. Nothing about the guest is kept after 24 ho
 
 A case row on MyCases opens the tab that needs attention: Evidence with no files, Timeline when it hasn't been checked, Rehearse otherwise.
 
+**A forgotten password.** **Forgot your password?** on Sign in opens **ResetPassword**: the email, then **Send the link**. The answer is the same whether or not there's an account for that email, so the page never says who has one. The email's link opens **ChooseNewPassword**, which takes the one-time token out of the address bar at once. Saving the new password ends every session, and Sign in opens with "Your password is changed. Sign in with your new password." A link that has expired or was used already offers **Get a new link**.
+
 ## 3. A round, turn by turn
 
 ```

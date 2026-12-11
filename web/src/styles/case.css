@@ -154,6 +154,12 @@
   color: var(--ink-soft);
 }
 
+/* Forgot your password? under the password, and Back to sign in under the button: text links, left */
+.sign-in__forgot,
+.sign-in__back {
+  justify-self: start;
+}
+
 @media (min-width: 960px) {
   .sign-in__art {
     aspect-ratio: 4 / 3;

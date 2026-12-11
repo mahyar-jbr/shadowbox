@@ -16,10 +16,27 @@ export type AuthClient = {
   signOut: () => Promise<void>;
   /** A token for the API, or null when signed out. */
   getToken: () => Promise<string | null>;
+  /**
+   * Emails a link to choose a new password, pointing at `redirectTo`. It answers the same whether or
+   * not there's an account for the email, so nobody can use it to find out who has one.
+   */
+  requestReset: (email: string, redirectTo: string) => Promise<void>;
+  /** Sets a new password with the one-time token from the emailed link. Every session ends: nobody is signed in after. */
+  resetPassword: (token: string, newPassword: string) => Promise<void>;
 };
 
 /** A sign-in problem with a message that is safe to show. */
 export class AuthError extends Error {}
+
+/** A reset link that has expired, was used already, or was never right. */
+export const LINK_DEAD = "This link doesn't work anymore. It may have expired or been used already.";
+
+/** The reset link can't be used: the person needs a new one. */
+export class ResetLinkError extends AuthError {
+  constructor() {
+    super(LINK_DEAD);
+  }
+}
 
 const WRONG_PASSWORD = "That email and password don't match. Check them and try again.";
 const ACCOUNT_EXISTS = "There's already an account with that email. Sign in instead.";
@@ -42,17 +59,31 @@ const PLAIN: Record<string, string> = {
   INVALID_EMAIL: CHECK_EMAIL,
 };
 
+/** A reset link's own refusals, from Better Auth and Gen 3. */
+const DEAD_LINK_CODES = new Set(["INVALID_TOKEN", "invalid_token", "TOKEN_EXPIRED", "otp_expired"]);
+
 export const MIN_PASSWORD = 8;
 
+/** Where a reset email's link opens, on whichever site sent it. */
+export const RESET_PATH = "/reset-password";
+
 /** The part of Gen 3's auth client Shadowbox uses. Tests pass a stand-in. */
-export type Gen3Auth = Pick<AuthClientApi, "signIn" | "signUp" | "signOut" | "getSession" | "$store">;
+export type Gen3Auth = Pick<AuthClientApi, "signIn" | "signUp" | "signOut" | "getSession" | "$store" | "requestPasswordReset" | "resetPassword">;
 
 /** When sign-in can't work on this page: nobody is signed in, and signing in says why, plainly. */
 function unavailable(message: string): AuthClient {
   const refuse = async (): Promise<never> => {
     throw new AuthError(message);
   };
-  return { getSession: async () => null, signUp: refuse, signIn: refuse, signOut: async () => {}, getToken: async () => null };
+  return {
+    getSession: async () => null,
+    signUp: refuse,
+    signIn: refuse,
+    signOut: async () => {},
+    getToken: async () => null,
+    requestReset: refuse,
+    resetPassword: refuse,
+  };
 }
 
 /**
@@ -81,6 +112,8 @@ export function createAuthClient(backendUrl: string, publishableKey: string): Au
     signIn: async (email, password) => (await ready).signIn(email, password),
     signOut: async () => (await ready).signOut(),
     getToken: async () => (await ready).getToken(),
+    requestReset: async (email, redirectTo) => (await ready).requestReset(email, redirectTo),
+    resetPassword: async (token, newPassword) => (await ready).resetPassword(token, newPassword),
   };
 }
 
@@ -118,6 +151,24 @@ export function authClientOver(auth: Gen3Auth): AuthClient {
       if (auth.$store.get().likelySignedIn === false) return null;
       const { data } = await auth.getSession();
       return data.session?.access_token ?? null;
+    },
+    async requestReset(email, redirectTo) {
+      // Gen 3 adds the one-time token to redirectTo, which must be one of the backend's trusted origins
+      const { error } = await auth.requestPasswordReset({ email, redirectTo });
+      if (error) throw plainError(error);
+    },
+    async resetPassword(token, newPassword) {
+      const { error } = await auth.resetPassword({ token, newPassword });
+      if (error) {
+        // A password the backend refuses has its own words. Any other refusal is the link's (expired,
+        // used, or cut short when copied), and the way on is a new one.
+        if (error.code && DEAD_LINK_CODES.has(error.code)) throw new ResetLinkError();
+        if (error.code && PLAIN[error.code]) throw plainError(error);
+        if (error.status && error.status >= 400 && error.status < 500 && error.status !== 429) throw new ResetLinkError();
+        throw plainError(error);
+      }
+      // The reset ended every session on the server. Forget this tab's too, if it held one.
+      if (auth.$store.get().likelySignedIn !== false) await auth.signOut();
     },
   };
 }
