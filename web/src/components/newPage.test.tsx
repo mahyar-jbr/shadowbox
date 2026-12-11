@@ -2,9 +2,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { Link, MemoryRouter, Route, Routes } from "react-router";
-import { HOME_TITLE, useNewPage } from "./newPage";
+import { HOME_TITLE, useNewPage, usePageTitle } from "./newPage";
 
-function Page(props: { title: string; focusesAnswer?: boolean; late?: boolean }) {
+function Page(props: { title: string; name?: string; focusesAnswer?: boolean; late?: boolean }) {
+  usePageTitle(props.name ?? null);
   const answer = useRef<HTMLTextAreaElement>(null);
   const [ready, setReady] = useState(!props.late);
   useEffect(() => {
@@ -28,9 +29,9 @@ function Pages() {
   return (
     <Routes>
       <Route path="/" element={<Page key="landing" title="Rehearse your hearing out loud." />} />
-      <Route path="/pack" element={<Page key="pack" title="Hearing pack" />} />
-      <Route path="/round" element={<Page key="round" title="Round 1" focusesAnswer />} />
-      <Route path="/case" element={<Page key="case" title="No heat in Unit 4 (sample case)" late />} />
+      <Route path="/pack" element={<Page key="pack" title="Hearing pack" name="Hearing pack" />} />
+      <Route path="/round" element={<Page key="round" title="Round 1" name="Round 1" focusesAnswer />} />
+      <Route path="/case" element={<Page key="case" title="No heat in Unit 4 (sample case)" name="Your case" late />} />
     </Routes>
   );
 }
@@ -49,7 +50,7 @@ it("keeps the landing's title, and leaves focus alone on the first page", () => 
   expect(document.activeElement).toBe(document.body);
 });
 
-it("names each new page in the title and moves focus to its heading, so a screen reader reads it", async () => {
+it("names each new page in the tab and moves focus to its heading, so a screen reader reads it", async () => {
   renderAt("/");
   await userEvent.click(screen.getByRole("link", { name: "Get the hearing pack" }));
   const heading = screen.getByRole("heading", { level: 1, name: "Hearing pack" });
@@ -96,5 +97,5 @@ it("waits for a page that loads first", async () => {
   await userEvent.click(screen.getByRole("link", { name: "Open the case" }));
   const heading = await screen.findByRole("heading", { level: 1, name: "No heat in Unit 4 (sample case)" });
   await vi.waitFor(() => expect(document.activeElement).toBe(heading));
-  expect(document.title).toBe("No heat in Unit 4 (sample case) | Shadowbox");
+  expect(document.title).toBe("Your case | Shadowbox"); // the screen's name, never the case's title
 });
