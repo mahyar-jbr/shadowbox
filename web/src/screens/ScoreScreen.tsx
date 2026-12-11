@@ -86,7 +86,11 @@ export function ScoreScreen() {
   useEffect(() => {
     if (!reveal || !hasScore || reducedMotion()) return;
     const timers = [setTimeout(() => setStage("b"), 600), setTimeout(() => setStage("c"), 1200), setTimeout(() => setStage("d"), 1800)];
-    const skip = () => setStage("d");
+    // A tap or a key jumps to the end and stays there: the later stages mustn't bring the buttons down again
+    const skip = () => {
+      timers.forEach(clearTimeout);
+      setStage("d");
+    };
     window.addEventListener("pointerdown", skip);
     window.addEventListener("keydown", skip);
     return () => {
