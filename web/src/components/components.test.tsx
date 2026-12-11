@@ -1,12 +1,13 @@
 /** Tests for the shared components: roles, names, states and keyboard use. */
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { useState } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { Upload } from "lucide-react";
 import { FOOTER_NOTE } from "../copy";
 import { Button } from "./Button";
+import { ExhibitItem } from "./casebits";
 import { Checkbox, Choice, TextField } from "./fields";
 import { ActionBar, AppBar, Footer, Masthead, TabPanel, Tabs } from "./frame";
 import { EmptyState, Notice, StatusChip } from "./notices";
@@ -235,6 +236,196 @@ it("counts the answer time over the limit without stopping anyone, and names the
   rerender(dock("listening", -12));
   expect(screen.getByRole("timer").textContent).toBe("+0:12over");
   expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("0:12 over the 1:00 limit");
+  expect(screen.getByRole("timer").className).toContain("sb-dock__time--over"); // the ochre pill, never red
   expect(screen.getByRole("button", { name: "Stop and send your answer" }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByText("Listening. Tap again when you're done.")).toBeTruthy();
+});
+
+it("shows a file on its way as the state it's in: faded while uploading, under the highlighter while read, grey when it failed", () => {
+  const { container, rerender } = render(
+    <ul>
+      <ExhibitItem kind="photo" title="thermostat.jpg" status={{ tone: "working", text: "Uploading…" }} state="uploading" />
+    </ul>,
+  );
+  const item = () => container.querySelector("li")!;
+  expect(item().className).toContain("sb-file--uploading");
+  rerender(
+    <ul>
+      <ExhibitItem kind="photo" title="thermostat.jpg" status={{ tone: "working", text: "Reading…" }} state="reading" />
+    </ul>,
+  );
+  expect(item().className).toContain("sb-file--reading");
+  rerender(
+    <ul>
+      <ExhibitItem
+        kind="pdf"
+        title="Hydro bill"
+        status={{ tone: "alert", text: "Couldn't read" }}
+        state="failed"
+        failed={{ text: "Couldn't be read", action: <button type="button">Try again</button> }}
+      />
+    </ul>,
+  );
+  expect(item().className).toContain("sb-file--failed");
+  expect(item().textContent).toContain("Couldn't be read");
+  // A file waiting to be read isn't grey: it hasn't failed
+  rerender(
+    <ul>
+      <ExhibitItem kind="pdf" title="Hydro bill" status={{ tone: "neutral", text: "Uploaded" }} failed={{ text: "Not read yet", action: null }} />
+    </ul>,
+  );
+  expect(item().className).not.toMatch(/sb-file--(failed|reading|uploading)/);
+});
+
+it("lights the room for how the round feels, and says waiting and paused in its name", async () => {
+  const { HearingRoom } = await import("./round");
+  const room = (mood: "yourturn" | "thinking" | "hushed" | "care" | null, speaking: "adjudicator" | null = null) => (
+    <HearingRoom speaking={speaking} listening={false} voice={speaking !== null} lit mood={mood} />
+  );
+  const { container, rerender } = render(room("yourturn"));
+  const root = () => container.querySelector(".sb-room")!;
+  expect(root().className).toContain("sb-room--mood-yourturn");
+  expect(root().querySelector(".sb-room__focus")).not.toBeNull(); // the light follows the voice
+  expect(screen.getByRole("img", { name: "The hearing room in morning light." })).toBeTruthy();
+  rerender(room("thinking"));
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. Getting the reply…" })).toBeTruthy();
+  rerender(room(null, "adjudicator"));
+  expect(root().getAttribute("data-speaking")).toBe("adjudicator");
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The adjudicator is speaking." })).toBeTruthy();
+  rerender(room("hushed"));
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The round is paused." })).toBeTruthy();
+  rerender(room("care"));
+  expect(root().className).toContain("sb-room--mood-care");
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The round is paused." })).toBeTruthy();
+
+  // Before a round the room has no moods and no focus: only the empty seats and yours
+  rerender(<HearingRoom speaking={null} listening={false} lit empty mood="yourturn" />);
+  expect(root().className).not.toContain("sb-room--mood");
+  expect(root().querySelector(".sb-room__focus")).toBeNull();
+});
+
+it("keeps the name cards above the room's light, so each keeps its own colours whoever speaks", async () => {
+  const { HearingRoom } = await import("./round");
+  const { container, rerender } = render(<HearingRoom speaking="adjudicator" listening={false} voice lit />);
+  const art = () => container.querySelector(".sb-room__art")!;
+  const layers = () => [...art().children].map((el) => el.getAttribute("class"));
+  const names = () => [...container.querySelectorAll(".sb-room__names > .sb-room__placard")].map((el) => el.textContent);
+  // Painted after the focus, the beams and the shading, and outside the stage those lie over
+  expect(layers().indexOf("sb-room__names")).toBeGreaterThan(layers().indexOf("sb-room__vignette"));
+  expect(container.querySelector(".sb-room__stage .sb-room__placard")).toBeNull();
+  expect(names()).toEqual(["Landlord's rep", "Adjudicator", "You"]);
+  // Before a round, only your card
+  rerender(<HearingRoom speaking={null} listening={false} lit empty />);
+  expect(names()).toEqual(["You"]);
+});
+
+it("keeps an exhibit's sticker and the full stop after it on one line", async () => {
+  const { Marked } = await import("./round");
+  const { container } = render(
+    <p>
+      <Marked text="My text to him is Exhibit 1. The reply is Exhibit 2, then the photo." />
+    </p>,
+  );
+  const kept = Array.from(container.querySelectorAll(".sb-keep")).map((k) => k.textContent);
+  expect(kept).toEqual(["Exhibit 1.", "Exhibit 2,"]);
+  expect(container.textContent).toBe("My text to him is Exhibit 1. The reply is Exhibit 2, then the photo.");
+});
+
+it("hangs each part by its icon, and brings a new part's card for three seconds with its words read out", async () => {
+  vi.useFakeTimers();
+  try {
+    const { PhaseTrack } = await import("./round");
+    const { rerender } = render(<PhaseTrack phase="roll_call" />);
+    const parts = screen.getByRole("navigation", { name: "Parts of the hearing" });
+    const item = (name: string) => within(within(parts).getByRole("list")).getByText(name).closest("li")!;
+    // Every part has its divider icon, hidden from screen readers; the current one is the step, with who has the floor
+    expect(parts.querySelectorAll("li > svg")).toHaveLength(6);
+    for (const icon of parts.querySelectorAll("li > svg")) expect(icon.getAttribute("aria-hidden")).toBe("true");
+    expect(item("Roll call").getAttribute("aria-current")).toBe("step");
+    expect(item("Roll call").textContent).toContain("The adjudicator confirms the file, the address and who is there.");
+    // The first part brings no card: the round's start is its own moment
+    expect(document.querySelector(".sb-partcard")).toBeNull();
+    const live = within(parts).getByRole("status");
+    expect(live.textContent).toBe("");
+
+    rerender(<PhaseTrack phase="applicant_case" />);
+    expect(item("Roll call").textContent).toBe("Roll call, done"); // ticked, in words too
+    expect(item("Tenant's side").getAttribute("aria-current")).toBe("step");
+    const card = document.querySelector(".sb-partcard")!;
+    expect(card.getAttribute("aria-hidden")).toBe("true"); // for the eye; the live region says it once
+    expect(card.textContent).toContain("Tenant's side");
+    expect(live.textContent).toBe("Tenant's side. You explain the problem. The adjudicator asks one question at a time.");
+
+    act(() => vi.advanceTimersByTime(3000));
+    expect(document.querySelector(".sb-partcard")?.className).toContain("sb-partcard--folding");
+    expect(live.textContent).toBe("");
+    act(() => vi.advanceTimersByTime(200));
+    expect(document.querySelector(".sb-partcard")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("on Before you start, lists the parts with none under way and no card", async () => {
+  const { PhaseTrack } = await import("./round");
+  render(<PhaseTrack phase="roll_call" before />);
+  const parts = screen.getByRole("navigation", { name: "Parts of the hearing" });
+  expect(parts.querySelector("[aria-current]")).toBeNull();
+  expect(parts.textContent).not.toContain("The adjudicator confirms the file");
+  expect(document.querySelector(".sb-partcard")).toBeNull();
+});
+
+it("draws the part's moment over the room, and a new one when the part changes", async () => {
+  const { HearingRoom } = await import("./round");
+  const { container, rerender } = render(<HearingRoom speaking="adjudicator" listening={false} lit moment="roll-call" />);
+  const moment = () => container.querySelector(".sb-room__moment");
+  expect(moment()?.getAttribute("src")).toBe("/art/room/moment-roll-call.svg");
+  expect(moment()?.getAttribute("alt")).toBe(""); // inside the room's picture, which has the words
+  const first = moment();
+  rerender(<HearingRoom speaking="user" listening={false} lit moment="tenant" />);
+  expect(moment()?.getAttribute("src")).toBe("/art/room/moment-tenant.svg");
+  expect(moment()).not.toBe(first); // a fresh layer, so it pops in
+  rerender(<HearingRoom speaking="user" listening={false} lit />);
+  expect(moment()).toBeNull();
+});
+
+it("leaves the site footer off a round, so the answer dock rests at the foot of the screen", async () => {
+  const { Layout } = await import("./Layout");
+  const at = (path: string) => (
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route element={<Layout cover />}>
+          <Route path="cases/:id/rehearse" element={<p>The round</p>} />
+          <Route path="cases/:id/practice" element={<p>Rehearse</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  );
+  const { unmount } = render(at("/cases/c-1/rehearse"));
+  expect(screen.getByText("The round")).toBeTruthy();
+  expect(screen.queryByRole("contentinfo")).toBeNull();
+  unmount();
+  render(at("/cases/c-1/practice"));
+  expect(within(screen.getByRole("contentinfo")).getByText(FOOTER_NOTE)).toBeTruthy(); // the binder's pages keep it
+});
+
+it("begins a round from the empty desks: low, then lit, then everyone settling in", async () => {
+  const { HearingRoom } = await import("./round");
+  const room = (begin?: "dim" | "lit" | "settle") => <HearingRoom speaking={null} listening={false} lit begin={begin} />;
+  const { container, rerender } = render(room("dim"));
+  const root = () => container.querySelector(".sb-room")!;
+  const empty = () => container.querySelectorAll(".sb-room__seat--empty").length;
+  const people = () => container.querySelectorAll(".sb-room__seat--adjudicator, .sb-room__seat--other").length;
+  expect(root().getAttribute("data-begin")).toBe("dim");
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The seats are still empty." })).toBeTruthy();
+  // Both the empty desks and the people are drawn, so one crossfades into the other without a flicker
+  expect([empty(), people()]).toEqual([2, 4]);
+  rerender(room("lit"));
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The seats are still empty." })).toBeTruthy();
+  rerender(room("settle"));
+  expect(screen.getByRole("img", { name: "The hearing room in morning light." })).toBeTruthy();
+  expect([empty(), people()]).toEqual([2, 4]);
+  rerender(room());
+  expect(root().hasAttribute("data-begin")).toBe(false);
+  expect([empty(), people()]).toEqual([0, 4]); // up: the empty desks are gone
 });

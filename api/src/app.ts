@@ -2,12 +2,14 @@
 // The local entry point can register scripted routes.
 import { Hono } from "hono";
 import { createAi } from "../../ai/src/index.ts";
+import type { Speak } from "../../ai/src/voice.ts";
 import { createGuest } from "../../db/guest.ts";
-import type { HealthRes } from "../contract.ts";
+import type { AiModule, HealthRes } from "../contract.ts";
 import { registerCaseRoutes } from "./case-routes.ts";
 import { createGuestRpc } from "./guest-data-api.ts";
-import type { HearingAI } from "./hearing.ts";
 import { registerHearingRoutes } from "./hearing-routes.ts";
+import { registerScoreRoutes } from "./score-routes.ts";
+import { registerSpeechRoutes } from "./speech-routes.ts";
 import { createRequestAccess } from "./user-auth.ts";
 
 /** What the app needs from its environment; tests pass their own. */
@@ -43,15 +45,21 @@ async function checkBackend(env: AppEnv): Promise<HealthRes["db"]> {
   }
 }
 
-/** Create the Hono app, optionally registering routes supplied by the local server. */
-export function createApp(env: AppEnv, registerLocalRoutes?: (app: Hono) => void, hearingAi: HearingAI = createAi()) {
+/**
+ * Create the Hono app, optionally registering routes supplied by the local server. POST /speech
+ * exists only when `speak` is given (Polly in AWS; tests pass a fake).
+ */
+export function createApp(env: AppEnv, registerLocalRoutes?: (app: Hono) => void,
+  ai: Pick<AiModule, "openRound" | "turn" | "score"> = createAi(), speak?: Speak) {
   const app = new Hono();
 
   if (registerLocalRoutes) registerLocalRoutes(app);
   else {
     const access = createRequestAccess(env);
     registerCaseRoutes(app, env, access);
-    registerHearingRoutes(app, env, access, hearingAi);
+    registerHearingRoutes(app, env, access, ai);
+    registerScoreRoutes(app, env, access, ai.score);
+    if (speak) registerSpeechRoutes(app, env, access, speak);
     const guestRpc = createGuestRpc(env);
     app.post("/guest", async (c) => {
       c.header("Cache-Control", "no-store");

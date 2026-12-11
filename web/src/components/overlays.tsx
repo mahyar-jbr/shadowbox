@@ -8,7 +8,7 @@
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
-import { X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { IconButton } from "./Button";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -208,6 +208,8 @@ export function ActionList(props: { items: readonly ActionItem[] }) {
               <span className="sb-action__label">{it.label}</span>
               {it.description && <span className="sb-action__desc">{it.description}</span>}
             </span>
+            {/* A row that does something reads as an action, never as a box to tick */}
+            <ChevronRight className="sb-icon sb-action__go" aria-hidden="true" />
           </>
         );
         return (

@@ -1,8 +1,8 @@
 /** Tests for the case page and its timeline. */
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { configureApi, ensureGuest } from "../api/client";
+import { api, configureApi, ensureGuest } from "../api/client";
 import { createMockFetch } from "../api/mock";
 import { CaseScreen } from "./CaseScreen";
 
@@ -32,6 +32,17 @@ function renderCase(path = `/cases/${sampleId}`) {
 }
 
 const timelineItems = () => within(screen.getByRole("list", { name: "Timeline" })).getAllByRole("listitem");
+
+/** Checks the sample's events through the API, those `approved` picks by their place in date order. */
+async function checkTimeline(approved: (i: number) => boolean = () => true) {
+  const c = await api("GET /cases/:id", { params: { id: sampleId } });
+  const events = [...c.timeline]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(({ date, what, exhibitNumber, source }, i) => ({ date, what, ...(exhibitNumber === undefined ? {} : { exhibitNumber }), source, approved: approved(i) }));
+  await api("PUT /cases/:id/timeline", { params: { id: sampleId }, body: { events } });
+}
+
+const laptop = () => vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }));
 
 it("opens the case on its cover, with the binder tabs, at the part that needs attention", async () => {
   renderCase();
@@ -75,9 +86,8 @@ it("saves the timeline with Looks right, then opens Rehearse and offers practice
   expect(screen.queryByText("To check")).toBeNull();
   expect(screen.queryByRole("button", { name: "Looks right" })).toBeNull();
   await userEvent.click(screen.getByRole("tab", { name: "Rehearse" }));
-  expect(await screen.findByRole("button", { name: "Start round 1" })).toBeTruthy();
-  await userEvent.click(screen.getByRole("button", { name: "Type my answers instead" }));
-  expect(await screen.findByText("Rehearsal")).toBeTruthy();
+  const start = await screen.findByRole("link", { name: "Start a new round" });
+  expect(start.getAttribute("href")).toBe(`/cases/${sampleId}/before`); // Before you start, every round
 });
 
 it("edits an event in a sheet, which then needs checking again", async () => {
@@ -133,6 +143,116 @@ it("adds an event, and says what's missing first", async () => {
   expect(items[4]?.textContent).toContain("Added by you");
 });
 
+it("marks each event still to check, and on a phone shows the ribbon over the list only once all are checked", async () => {
+  renderCase();
+  await screen.findByRole("heading", { name: "Check your timeline" });
+  expect(timelineItems().every((item) => item.classList.contains("sb-event--check"))).toBe(true);
+  expect(document.querySelector(".sb-ribbon")).toBeNull(); // checking comes first
+
+  await userEvent.click(screen.getByRole("button", { name: "Looks right" }));
+  await userEvent.click(await screen.findByRole("tab", { name: "Timeline" }));
+  await screen.findByText("Your timeline is checked.");
+  const ribbon = document.querySelector(".sb-ribbon");
+  expect(ribbon).not.toBeNull();
+  expect(ribbon!.compareDocumentPosition(screen.getByRole("list", { name: "Timeline" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(document.querySelector(".sb-event--check")).toBeNull();
+
+  // An edit puts that event back to check, and the list first again
+  await userEvent.click(screen.getByRole("button", { name: "Edit the event on November 12, 2026" }));
+  await userEvent.click(within(screen.getByRole("dialog", { name: "Edit the event" })).getByRole("button", { name: "Save" }));
+  await screen.findByText("Event saved. Check it, then tap Looks right.");
+  expect(document.querySelectorAll(".sb-event--check")).toHaveLength(1);
+  expect(document.querySelector(".sb-ribbon")).toBeNull();
+});
+
+it("says so in the sheet when an edit doesn't save, and keeps what was typed", async () => {
+  configureApi({
+    fetch: async (input, init) => {
+      if (init?.method === "PUT") throw new TypeError("Failed to fetch");
+      return mock(input, init);
+    },
+  });
+  renderCase();
+  await userEvent.click(await screen.findByRole("button", { name: "Edit the event on November 12, 2026" }));
+  const sheet = screen.getByRole("dialog", { name: "Edit the event" });
+  const what = within(sheet).getByLabelText<HTMLTextAreaElement>("What happened");
+  await userEvent.type(what, " In the morning.");
+  await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
+  expect((await within(sheet).findByRole("alert")).textContent).toContain("Check your connection");
+  expect(what.value).toContain("In the morning.");
+  expect(screen.getAllByRole("alert")).toHaveLength(1); // not again behind the sheet
+});
+
+it("keeps Rehearse to the way to the timeline until the timeline is checked", async () => {
+  renderCase(`/cases/${sampleId}/practice`);
+  expect(await screen.findByText("Check your timeline first, then you can practise.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Go to your timeline" }).getAttribute("href")).toBe(`/cases/${sampleId}/timeline`);
+  expect(screen.queryByRole("link", { name: "Start a new round" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "See your hearing pack" })).toBeNull();
+});
+
+it("lists each round with its Clarity and the way to its score, beside the hearing pack", async () => {
+  await checkTimeline();
+  const round = await api("POST /rounds", { body: { caseId: sampleId, mode: "typed" } });
+  await api("POST /turn", { body: { roundId: round.roundId, clientTurnId: crypto.randomUUID(), text: "On November 3, 2026, I texted the property manager. That's Exhibit 1." } });
+  const { clarity } = await api("POST /score", { body: { roundId: round.roundId } });
+  renderCase(`/cases/${sampleId}/practice`);
+
+  const rounds = await screen.findByRole("list", { name: "Your practice rounds" });
+  expect(screen.getByRole("heading", { name: "Your practice rounds" })).toBeTruthy();
+  expect(within(rounds).getByRole("listitem").textContent).toBe(`Round 1:Clarity ${clarity}.See the score`);
+  const link = within(rounds).getByRole("link", { name: `Round 1: Clarity ${clarity}. See the score` });
+  expect(link.getAttribute("href")).toBe(`/cases/${sampleId}/rounds/${round.roundId}`);
+  expect(screen.getByRole("link", { name: "Start a new round" })).toBeTruthy();
+  const pack = screen.getByRole("region", { name: "Hearing pack" });
+  expect(within(pack).getByRole("link", { name: "See your hearing pack" }).getAttribute("href")).toBe(`/cases/${sampleId}/pack`);
+});
+
+it("on a laptop, opens the timeline across two pages: the ribbon and Looks right on the left, the events on the right", async () => {
+  laptop();
+  try {
+    await checkTimeline((i) => i > 0); // all but Nov 3
+    renderCase(`/cases/${sampleId}/timeline`);
+    const left = (await screen.findByRole("region", { name: "Check your timeline" })) as HTMLElement;
+    expect(left.querySelector(".sb-ribbon")).not.toBeNull();
+    expect(within(left).getByRole("button", { name: "Looks right" })).toBeTruthy();
+    expect(within(left).getByText("Rehearsal opens once your timeline looks right.")).toBeTruthy();
+    const right = left.nextElementSibling as HTMLElement;
+    expect(within(right).getByRole("list", { name: "Timeline" })).toBeTruthy();
+    expect(within(right).getByRole("button", { name: "Add an event" })).toBeTruthy();
+    expect(within(right).getAllByText("To check")).toHaveLength(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("keeps what's typed in the sheet when the window crosses the laptop width", async () => {
+  let wide = true;
+  const listeners = new Set<() => void>();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    get matches() {
+      return query === "(min-width: 960px)" && wide;
+    },
+    media: query,
+    addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+  }));
+  try {
+    renderCase(`/cases/${sampleId}/timeline`);
+    await userEvent.click(await screen.findByRole("button", { name: "Edit the event on November 12, 2026" }));
+    await userEvent.type(within(screen.getByRole("dialog", { name: "Edit the event" })).getByLabelText("What happened"), " In the morning.");
+    expect(document.querySelector(".case-spread")).not.toBeNull();
+
+    wide = false;
+    act(() => listeners.forEach((listener) => listener()));
+    expect(document.querySelector(".case-spread")).toBeNull(); // one column now
+    const what = within(screen.getByRole("dialog", { name: "Edit the event" })).getByLabelText<HTMLTextAreaElement>("What happened");
+    expect(what.value).toContain("In the morning.");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("says plainly when the case can't load, and tries again", async () => {
   let fail = true;
   configureApi({
@@ -146,4 +266,21 @@ it("says plainly when the case can't load, and tries again", async () => {
   fail = false;
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+});
+
+it("slides a tab's page in from the side you moved toward", async () => {
+  renderCase(`/cases/${sampleId}/evidence`);
+  const panel = async () => (await screen.findByRole("tabpanel")) as HTMLElement;
+  expect((await panel()).hasAttribute("data-from")).toBe(false); // arriving on a case: a fade, no slide
+  await userEvent.click(screen.getByRole("tab", { name: "Timeline" }));
+  expect((await panel()).getAttribute("data-from")).toBe("right"); // Timeline is to the right of Evidence
+  await userEvent.click(screen.getByRole("tab", { name: /^Evidence/ }));
+  expect((await panel()).getAttribute("data-from")).toBe("left");
+});
+
+it("knows which way you moved from a case opened at the part that needs attention", async () => {
+  renderCase(); // opens on Timeline, the part that needs attention
+  await screen.findByRole("tabpanel");
+  await userEvent.click(screen.getByRole("tab", { name: /^Evidence/ }));
+  expect((await screen.findByRole("tabpanel")).getAttribute("data-from")).toBe("left");
 });

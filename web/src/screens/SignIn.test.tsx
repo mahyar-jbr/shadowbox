@@ -6,6 +6,7 @@ import { App } from "../App";
 import { configureApi } from "../api/client";
 import { createMockFetch } from "../api/mock";
 import { AuthProvider } from "../auth/AuthContext";
+import type { AuthClient, User } from "../auth/authClient";
 import { createMockAuth } from "../auth/mockAuth";
 
 beforeEach(() => {
@@ -40,8 +41,39 @@ it("asks for sign-in before My cases, then comes back to it", async () => {
   await createAccount();
   expect(await screen.findByRole("heading", { name: "My cases" })).toBeTruthy();
   expect(await screen.findByRole("heading", { name: "No cases yet" })).toBeTruthy();
-  expect(screen.getByText("Start one when you're ready.")).toBeTruthy();
+  expect(screen.getByText("Start one with your Notice of Hearing nearby.")).toBeTruthy();
+  // Both ways in: a case of your own, or the sample
+  expect(screen.getByRole("link", { name: "Start a new case" }).getAttribute("href")).toBe("/cases/new");
+  expect(screen.getByRole("link", { name: "Try the sample case" }).getAttribute("href")).toBe("/sample");
   expect(within(account()).getByRole("button", { name: "Sign out" })).toBeTruthy();
+});
+
+it("shows the locked binder, and opens the lock while it signs you in", async () => {
+  const auth = createMockAuth();
+  await auth.signUp("sam@example.test", "warm-home-2026");
+  await auth.signOut();
+  let release = () => {};
+  const slow: AuthClient = {
+    ...auth,
+    signIn: (email, password) =>
+      new Promise<User>((done) => {
+        release = () => done(auth.signIn(email, password));
+      }),
+  };
+  renderApp("/sign-in", slow);
+  const art = document.querySelector(".sign-in__art")!;
+  expect(art.getAttribute("aria-hidden")).toBe("true"); // the lock line says it in words
+  expect(art.querySelector("img")!.getAttribute("src")).toBe("/art/scenes/binder-lock-1200.webp");
+
+  await userEvent.type(await screen.findByLabelText("Email"), "sam@example.test");
+  await userEvent.type(screen.getByLabelText("Password"), "warm-home-2026");
+  const screenRoot = document.querySelector(".sign-in")!;
+  expect(screenRoot.classList.contains("is-busy")).toBe(false);
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(screen.getByRole("button", { name: "Signing in…" }).getAttribute("aria-busy")).toBe("true");
+  expect(screenRoot.classList.contains("is-busy")).toBe(true); // the shackle lifts
+  release();
+  expect(await screen.findByRole("heading", { name: "My cases" })).toBeTruthy();
 });
 
 it("lists a new case in My cases", async () => {
@@ -59,6 +91,9 @@ it("lists a new case in My cases", async () => {
   const item = (await screen.findByRole("link", { name: /^No heat in winter/ })).closest("li")!;
   expect(item.textContent).toContain("Hearing on Feb 10, 2027");
   expect(item.textContent).toContain("No rounds yet");
+  // The case stands on the shelf, then the empty slot for the next one
+  const shelf = screen.getByRole("list", { name: "My cases" });
+  expect(within(shelf).getAllByRole("link").map((l) => l.textContent)).toEqual([expect.stringMatching(/^No heat in winter/), "Start a new case"]);
   expect(screen.getByText(/^Everything is deleted after 30 days/)).toBeTruthy();
 });
 

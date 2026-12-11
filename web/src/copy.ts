@@ -61,6 +61,7 @@ export const CONSENT_INTRO = "Before you upload:";
 export const CONSENT_POINTS = [
   "Your files are private to your account. We use them only to build your timeline and run your practice hearing.",
   "Files are stored with AWS in the United States.",
+  "Your files and practice answers go to Claude, an AI made by Anthropic, in the United States, to read them and run your practice. Anthropic doesn't use them to train its AI.",
   "Text that looks like an account or card number is hidden in what we save.",
   `${DELETE_RULE} ${DELETE_EXTENSION}`,
   "The AI never gives legal advice and never predicts how your hearing will go.",

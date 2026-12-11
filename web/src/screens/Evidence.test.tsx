@@ -93,7 +93,9 @@ it("uploads and reads each file, two at a time, then offers the timeline", async
   expect(maxAtOnce).toBe(2);
   expect(mock.uploads.map((u) => u.fields["Content-Type"])).toEqual(["image/jpeg", "application/pdf", "image/jpeg"]);
   expect(await screen.findByText("3 of 10 files")).toBeTruthy();
-  expect(screen.getByRole("status").textContent).toContain("added as Exhibit");
+  // The panel's own status, not the app bar's offline line (empty while online)
+  const said = screen.getAllByRole("status").map((s) => s.textContent ?? "");
+  expect(said.some((t) => t.includes("added as Exhibit"))).toBe(true);
 });
 
 it("checks the 10-file limit before asking for any upload link", async () => {
@@ -134,8 +136,24 @@ it("offers Try again for files a past visit left unread", async () => {
 
   renderEvidence();
   await screen.findByRole("list", { name: "Your evidence" });
-  expect(evidence().getByText("Couldn't be read")).toBeTruthy();
   expect(evidence().getByText("Couldn't read")).toBeTruthy();
+  // Until reads say why they failed, the chip says it once: no second line repeating it
+  expect(evidence().queryByText("Couldn't be read")).toBeNull();
   await userEvent.click(evidence().getByRole("button", { name: "Try again for exhibit 1" }));
   await vi.waitFor(() => expect(evidence().getByText("Read")).toBeTruthy());
+});
+
+it("counts the same files on the Evidence tab and in the panel, files on their way included", async () => {
+  const { input } = renderEvidence();
+  await screen.findByRole("heading", { name: "No files yet" });
+  const tab = screen.getByRole("tab", { name: /^Evidence/ });
+  const shown = () => screen.getByText(/^\d+ of 10 files$/).textContent!.split(" ")[0]!;
+  await userEvent.upload(input(), [jpg("thermostat.jpg"), pdf("hydro-bill.pdf"), jpg("text-to-manager.jpg")]);
+  // Right away, before the case has heard of them all
+  await screen.findByText(/^\d+ of 10 files$/);
+  expect(tab.textContent).toContain(shown());
+  // And once every file is in
+  await screen.findByRole("link", { name: "Check your timeline" }, { timeout: 3000 });
+  expect(shown()).toBe("3");
+  expect(tab.textContent).toContain("3");
 });

@@ -1,0 +1,57 @@
+/** The brand in the page's head: icons, the web manifest and the link preview all point at real files. */
+import { existsSync, readFileSync } from "node:fs";
+import { URL as NodeURL, fileURLToPath } from "node:url";
+
+// Node's URL, not the page's: jsdom's resolves the test file's address differently
+const web = (path: string) => fileURLToPath(new NodeURL(`../${path}`, import.meta.url));
+const head = readFileSync(web("index.html"), "utf8");
+const publicFile = (src: string) => web(`public${src}`);
+
+/** A meta tag's content, by its name or property. */
+const meta = (key: string) => new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`).exec(head)?.[1];
+
+/** A PNG's width and height, from its header. */
+function pngSize(src: string) {
+  const bytes = readFileSync(publicFile(src));
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+it("links the favicon, its PNG fallback, the home screen icon and the manifest, all of them real files", () => {
+  const links = [...head.matchAll(/<link rel="(icon|apple-touch-icon|manifest)" href="([^"]+)"/g)].map((m) => m[2]!);
+  expect(links).toEqual(["/favicon.svg", "/favicon-32.png", "/apple-touch-icon.png", "/manifest.webmanifest"]);
+  for (const href of links) expect(existsSync(publicFile(href)), href).toBe(true);
+  expect(pngSize("/favicon-32.png")).toEqual({ width: 32, height: 32 });
+  expect(pngSize("/apple-touch-icon.png")).toEqual({ width: 180, height: 180 });
+});
+
+it("gives link previews the share image at its real size, with the page's own description", () => {
+  const image = "https://shadowbox.amplify.app/art/brand/social.png";
+  expect(meta("og:image")).toBe(image); // crawlers need the full address
+  expect(meta("twitter:image")).toBe(image);
+  expect(meta("twitter:card")).toBe("summary_large_image");
+  const size = pngSize(new URL(image).pathname);
+  expect([meta("og:image:width"), meta("og:image:height")]).toEqual([String(size.width), String(size.height)]);
+  expect(meta("og:image:alt")).toBeTruthy();
+  expect(meta("twitter:image:alt")).toBe(meta("og:image:alt"));
+  // One description everywhere, and one title
+  expect(meta("og:description")).toBe(meta("description"));
+  expect(meta("twitter:description")).toBe(meta("description"));
+  const title = /<title>([^<]+)<\/title>/.exec(head)?.[1];
+  expect([meta("og:title"), meta("twitter:title")]).toEqual([title, title]);
+});
+
+it("lists home screen icons that exist at the sizes it gives, with a maskable one", () => {
+  const manifest = JSON.parse(readFileSync(publicFile("/manifest.webmanifest"), "utf8")) as {
+    name: string;
+    icons: { src: string; sizes: string; type: string; purpose: string }[];
+  };
+  expect(manifest.name).toBe("Shadowbox");
+  for (const icon of manifest.icons) {
+    expect(existsSync(publicFile(icon.src)), icon.src).toBe(true);
+    if (icon.type === "image/png") {
+      const { width, height } = pngSize(icon.src);
+      expect(icon.sizes).toBe(`${width}x${height}`);
+    }
+  }
+  expect(manifest.icons.filter((i) => i.purpose === "maskable")).toHaveLength(1);
+});

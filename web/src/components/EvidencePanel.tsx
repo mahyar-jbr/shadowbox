@@ -3,7 +3,7 @@
  * is, and Add a file. Photos are shrunk and stripped in the browser, files go up two at a
  * time, and each is read into the timeline. A file that fails says why and how to fix it.
  */
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Camera, EyeOff, FileText, Image, Info, Lock, Plus, RotateCcw, Upload } from "lucide-react";
 import type { CaseRes, Exhibit } from "../../../api/contract";
 import { LIMITS, UPLOAD_TYPES } from "../../../api/contract";
@@ -43,7 +43,13 @@ const ITEM_STATUS: Record<Item["step"], { tone: "neutral" | "working" | "done" |
   failed: { tone: "alert", text: "Didn't upload" },
 };
 
-export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSample: boolean }) {
+export function EvidencePanel(props: {
+  data: CaseRes;
+  reload: () => void;
+  isSample: boolean;
+  /** How many of the case's 10 slots are in use, files on their way included, so the tab says the same. */
+  onCount?: (used: number | null) => void;
+}) {
   const { data, reload, isSample } = props;
   const caseId = data.id;
   const [items, setItems] = useState<Item[]>([]);
@@ -113,6 +119,11 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
   const pending = items.filter((it) => !(it.step === "failed" && !it.exhibitId) && !(it.exhibitId && existingIds.has(it.exhibitId)));
   const used = existingIds.size + pending.length;
   const room = LIMITS.filesPerCase - used;
+  const { onCount } = props;
+  useEffect(() => {
+    onCount?.(used);
+  }, [onCount, used]);
+  useEffect(() => () => onCount?.(null), [onCount]);
 
   function addFiles(list: FileList | File[]) {
     const files = Array.from(list);
@@ -174,11 +185,12 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
         title={x.title}
         meta={meta}
         status={busy === "Reading" ? { tone: "working", text: "Reading…" } : x.status === "failed" ? { tone: "alert", text: "Couldn't read" } : { tone: "neutral", text: "Uploaded" }}
+        state={busy === "Reading" ? "reading" : x.status === "failed" ? "failed" : undefined}
         failed={
           isSample
             ? undefined
             : {
-                text: busy && busy !== "Reading" ? busy : x.status === "failed" ? "Couldn't be read" : "Not read yet",
+                text: busy && busy !== "Reading" ? busy : x.status === "failed" ? undefined : "Not read yet",
                 action: tryAgain(() => void retryStuck(x), `exhibit ${x.number}`, busy === "Reading"),
               }
         }
@@ -194,6 +206,7 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
         kind={docKind(it.name)}
         title={it.title ?? it.name}
         status={ITEM_STATUS[it.step]}
+        state={it.step === "failed" ? "failed" : it.step === "reading" ? "reading" : it.step === "done" ? undefined : "uploading"}
         fresh
         failed={it.step === "failed" ? { text: it.message ?? MESSAGES.server, action: tryAgain(() => enqueue([it.key]), it.name) } : undefined}
       >
@@ -227,7 +240,7 @@ export function EvidencePanel(props: { data: CaseRes; reload: () => void; isSamp
       )}
 
       {empty ? (
-        <EmptyState icon={<Upload className="sb-icon" />} title="No files yet" action={isSample ? undefined : addButton}>
+        <EmptyState art="/art/empty/files.svg" title="No files yet" action={isSample ? undefined : addButton}>
           <p>Photos, screenshots of texts, emails and PDFs. Up to 10 files for each case.</p>
         </EmptyState>
       ) : (

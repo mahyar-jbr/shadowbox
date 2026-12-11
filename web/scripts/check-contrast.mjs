@@ -13,7 +13,9 @@ for (const [, name, value] of css.matchAll(/--([\w-]+):\s*([^;]+);/g)) {
   tokens[name] = value.trim();
 }
 
+/** A token's color, or a color written out: the few drawn surfaces with words on them aren't tokens. */
 function resolve(name) {
+  if (/^#[0-9a-f]{6}$/i.test(name)) return name;
   let value = tokens[name];
   if (value === undefined) throw new Error(`Unknown token --${name}`);
   const ref = value.match(/^var\(--([\w-]+)\)$/);
@@ -49,6 +51,7 @@ const pairs = [
   ["ink-soft", "shade", TEXT, "secondary text on shade, disabled buttons"],
   ["ink-soft", "you-tint", TEXT, "secondary text on your band"],
   ["on-highlight", "highlight", TEXT, "a date you said"],
+  ["late", "late-tint", TEXT, "the timer once an answer runs over"],
   ["on-sticker", "sticker", TEXT, "an exhibit number"],
   ["on-action", "action", TEXT, "primary button label"],
   ["on-action", "action-hover", TEXT, "primary button label, hovered"],
@@ -73,6 +76,10 @@ const pairs = [
   ["paper", "ink", TEXT, "the adjudicator's placard in the hearing room; the current part of the hearing"],
   ["paper", "you", TEXT, "your placard in the hearing room"],
   ["you-on-cover", "cover", TEXT, "you on the cover"],
+  // My cases' lit wall (#e9d4ba at its darkest corner) and a binder's light streak (#3b362f where it's brightest)
+  ["ink", "#e9d4ba", TEXT, "the empty shelf's title on the wall"],
+  ["ink-soft", "#e9d4ba", TEXT, "the empty shelf's line on the wall"],
+  ["#d6d6d2", "#3b362f", TEXT, "the practice line on a binder, in its light streak"],
   ["rule-strong", "desk", NON_TEXT, "input and checkbox edges on the page"],
   ["rule-strong", "paper", NON_TEXT, "input edges on a card"],
   ["rule-strong", "shade", NON_TEXT, "edges on shade"],
@@ -89,6 +96,7 @@ const pairs = [
   ["focus", "help-tint", NON_TEXT, "focus ring in the help card"],
   ["focus", "alert-tint", NON_TEXT, "focus ring in an error"],
   ["you-on-cover", "cover", NON_TEXT, "focus ring on the cover"],
+  ["focus", "#e9d4ba", NON_TEXT, "focus ring on My cases' wall"],
 ];
 
 let failed = 0;
@@ -96,7 +104,8 @@ for (const [fg, bg, min, where] of pairs) {
   const ratio = contrast(resolve(fg), resolve(bg));
   const ok = ratio >= min;
   if (!ok) failed++;
-  const line = `${ok ? "pass" : "FAIL"}  ${ratio.toFixed(2).padStart(5)} (needs ${min})  --${fg} on --${bg}: ${where}`;
+  const name = (c) => (c.startsWith("#") ? c : `--${c}`);
+  const line = `${ok ? "pass" : "FAIL"}  ${ratio.toFixed(2).padStart(5)} (needs ${min})  ${name(fg)} on ${name(bg)}: ${where}`;
   console.log(line);
 }
 

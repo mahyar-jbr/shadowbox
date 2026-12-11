@@ -1,12 +1,12 @@
 /** Tests for consent and the new case form. */
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useParams } from "react-router";
 import type { CreateCaseReq } from "../../../api/contract";
 import { configureApi } from "../api/client";
 import { createMockFetch } from "../api/mock";
 import { CONSENT_INTRO, CONSENT_POINTS } from "../copy";
-import { NewCase } from "./NewCase";
+import { NewCase, pointIcon } from "./NewCase";
 
 let sent: CreateCaseReq[];
 
@@ -59,8 +59,14 @@ it("won't create the case until I understand is ticked", async () => {
   await userEvent.type(screen.getByLabelText("Short title"), "No heat");
   await create();
   expect(screen.getByText('Tick "I understand" to go on.')).toBeTruthy();
-  expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "I understand" }));
-  expect(sent).toHaveLength(0);
+  const box = screen.getByRole("checkbox", { name: "I understand" });
+  expect(document.activeElement).toBe(box);
+  // Read out politely as focus lands: the error is the box's own description, with no alert
+  expect(box.getAttribute("aria-invalid")).toBe("true");
+  const described = (box.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent);
+  expect(described).toContain('Tick "I understand" to go on.');
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(sent).toHaveLength(0); // no case, so nothing can be uploaded
   await tick();
   expect(screen.queryByText('Tick "I understand" to go on.')).toBeNull();
 });
@@ -111,4 +117,17 @@ it("asks for consent again for the next new case", async () => {
   first.unmount();
   renderNewCase();
   expect((screen.getByRole("checkbox", { name: "I understand" }) as HTMLInputElement).checked).toBe(false);
+});
+
+it("gives each consent promise its own icon, and any new one a plain check", () => {
+  const icons = CONSENT_POINTS.map((point) => pointIcon(point));
+  expect(new Set(icons).size).toBe(CONSENT_POINTS.length); // six promises, six icons
+  expect(icons).not.toContain(pointIcon("A promise not written yet."));
+  // The point naming the AI provider (D93) has its own icon, and only that point uses it
+  const aiIcon = pointIcon("Your words are processed by Claude in the United States.");
+  expect(icons.filter((icon) => icon === aiIcon)).toHaveLength(1);
+  renderNewCase();
+  const promises = within(screen.getByRole("region", { name: CONSENT_INTRO })).getAllByRole("listitem");
+  expect(promises).toHaveLength(CONSENT_POINTS.length);
+  for (const li of promises) expect(li.querySelector("svg")).toBeTruthy();
 });

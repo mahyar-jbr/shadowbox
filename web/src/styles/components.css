@@ -46,12 +46,13 @@
     border-color var(--duration-state, 200ms) var(--ease-out, ease-out),
     color var(--duration-state, 200ms) var(--ease-out, ease-out),
     box-shadow var(--duration-state, 200ms) var(--ease-out, ease-out),
-    transform var(--duration-press, 120ms) var(--ease-out, ease-out);
+    transform var(--duration-press) var(--ease-move);
 }
 .sb-btn .sb-icon { width: var(--icon-sm); height: var(--icon-sm); }
-.sb-btn__label--swap { animation: sb-swap 220ms var(--ease-out, ease-out) both; }
+.sb-btn__label--swap { animation: sb-swap var(--duration-fast) var(--ease-move) both; }
 @keyframes sb-swap { from { opacity: 0; filter: blur(2px); transform: translateY(2px); } }
-.sb-btn:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.97); }
+/* Press: buttons and tabs sink a pixel and give a little, for 90ms. Links never do. */
+.sb-btn:active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(1px) scale(0.985); }
 
 /* Primary: an ink key with a light top edge */
 .sb-btn--primary {
@@ -167,10 +168,11 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   transition:
     background-color var(--duration-state, 200ms) var(--ease-out, ease-out),
     border-color var(--duration-state, 200ms) var(--ease-out, ease-out),
-    transform var(--duration-press, 120ms) var(--ease-out, ease-out);
+    transform var(--duration-press) var(--ease-move);
 }
 .sb-check__input:active { transform: scale(0.9); }
-.sb-check__input:checked { background: var(--action); border-color: var(--action); }
+/* A box the person ticks is their own choice, so it's ticked in their blue */
+.sb-check__input:checked { background: var(--you); border-color: var(--you); }
 /* The check is drawn like a pen stroke, after the box fills */
 .sb-check__mark {
   grid-area: 1 / 1;
@@ -183,7 +185,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.sb-check__mark path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 240ms var(--ease-out, ease-out) 60ms; }
+.sb-check__mark path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--duration-mark) var(--ease-move) 60ms; }
 .sb-check__input:checked + .sb-check__mark path { stroke-dashoffset: 0; }
 .sb-check__label { display: block; font-size: 1.125rem; line-height: 1.75rem; font-weight: 640; }
 .sb-check__desc { display: block; margin-top: 2px; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
@@ -193,14 +195,24 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 /* ---------- Masthead: the binder cover ---------- */
 
 /* A dark, faintly grained cover, like book cloth. Only the cover is a large dark field by day. */
+/* The binder's cover: woven cloth with a stitched edge just inside it */
 .sb-masthead {
   --focus: var(--you-on-cover);
   position: relative;
-  background-color: var(--cover);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background: var(--cover) url("/art/textures/cloth.webp") 0 0 / 128px 128px;
   color: var(--on-cover);
   box-shadow: inset 0 -1px 0 var(--cover-rule);
 }
+.sb-masthead::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  pointer-events: none;
+}
+/* The binder tabs hang over the stitching */
+.sb-masthead > .sb-tabs { position: relative; z-index: 1; }
 .sb-masthead__body { padding: var(--space-2) var(--space-4) var(--space-5); }
 /* A deep cover leaves room under its body for the first card, which rises onto the edge with sb-lift */
 .sb-masthead--deep .sb-masthead__body { padding-bottom: calc(var(--space-7) + var(--space-4)); }
@@ -248,11 +260,11 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press, 120ms) var(--ease-out, ease-out);
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press) var(--ease-move);
 }
 .sb-icon-btn .sb-icon { width: var(--icon-sm); height: var(--icon-sm); }
 @media (hover: hover) and (pointer: fine) { .sb-icon-btn:hover { background: var(--shade); } }
-.sb-icon-btn:active { transform: scale(0.94); background: var(--shade); }
+.sb-icon-btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); background: var(--shade); }
 
 
 /* ---------- Tabs: binder dividers ---------- */
@@ -284,10 +296,11 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   font-weight: 640;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), color var(--duration-state, 200ms) var(--ease-out, ease-out);
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press) var(--ease-move);
 }
 .sb-tab[aria-selected="true"] { z-index: 2; background: var(--desk); color: var(--ink); box-shadow: 0 -1px 0 var(--rule), 1px 0 0 var(--rule), -1px 0 0 var(--rule); }
 @media (hover: hover) and (pointer: fine) { .sb-tab:not([aria-selected="true"]):hover { color: var(--ink); } }
+.sb-tab:active { transform: translateY(1px) scale(0.985); }
 .sb-tab__count {
   min-width: 1.5rem;
   padding: 0 6px;
@@ -304,9 +317,13 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   position: relative;
   padding: var(--space-5) var(--space-4) var(--space-4);
   background: var(--desk);
-  animation: sb-panel-in 220ms var(--ease-out, ease-out) both;
+  animation: sb-fade var(--duration-fast) ease both;
 }
-@keyframes sb-panel-in { from { opacity: 0; transform: translateY(4px); } }
+/* Turning to another tab: the page slides 24px in the direction you moved, fading in */
+.sb-tabpanel[data-from="right"] { animation: sb-from-right var(--duration-mid) var(--ease-move) both, sb-fade var(--duration-fast) ease both; }
+.sb-tabpanel[data-from="left"] { animation: sb-from-left var(--duration-mid) var(--ease-move) both, sb-fade var(--duration-fast) ease both; }
+@keyframes sb-from-right { from { transform: translateX(24px); } }
+@keyframes sb-from-left { from { transform: translateX(-24px); } }
 
 
 /* ---------- Status chip ---------- */
@@ -330,6 +347,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-chip--done { background: transparent; padding-left: 0; }
 .sb-chip--alert { background: var(--alert-tint); color: var(--alert); }
 .sb-chip--you { background: var(--you-tint); color: var(--you); }
+.sb-chip--check { background: var(--highlight); color: var(--on-highlight); }
 
 
 /* ---------- Notices ---------- */
@@ -346,7 +364,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   box-shadow: var(--shadow-paper);
 }
 .sb-notice > .sb-icon { width: var(--icon-md); height: var(--icon-md); margin-top: 2px; }
-.sb-notice--fresh { animation: sb-arrive 280ms var(--ease-out, ease-out) both; }
+.sb-notice--fresh { animation: sb-arrive var(--duration-mid) var(--ease-move) both; }
 .sb-notice__body { min-width: 0; display: grid; gap: var(--space-2); }
 .sb-notice__title { margin: 0; font-size: 1.3125rem; line-height: 1.75rem; font-weight: 680; }
 .sb-notice__text { margin: 0; font-size: 1.125rem; line-height: 1.75rem; }
@@ -360,6 +378,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-notice__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
 
 .sb-notice--help { background: var(--help-tint); box-shadow: none; }
+.sb-transcript .sb-notice--help { border-radius: 3px var(--radius-card) var(--radius-card) 3px; box-shadow: inset 3px 0 0 var(--help); }
 .sb-notice--help > .sb-icon, .sb-notice--help .sb-notice__title, .sb-notice--help .sb-notice__links a { color: var(--help); }
 
 /* Crisis is calm: ink on paper with a strong full edge. Never red, never an error. */
@@ -369,8 +388,59 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-notice--error { background: var(--alert-tint); box-shadow: none; }
 .sb-notice--error > .sb-icon, .sb-notice--error .sb-notice__title { color: var(--alert); }
 
+/* For your information: on the shade, no colour and no shadow */
+.sb-notice--info { background: var(--shade); box-shadow: none; }
 .sb-notice--info > .sb-icon { color: var(--ink); }
 .sb-notice--info .sb-notice__title { font-size: 1.125rem; line-height: 1.625rem; }
+
+/* Something done: ink on paper, its check drawn as it arrives */
+.sb-notice--done > .sb-icon { color: var(--ink); }
+.sb-notice--done > .sb-icon path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: sb-draw var(--duration-mark) var(--ease-move) 80ms forwards; }
+.sb-notice--done .sb-notice__text { font-weight: var(--weight-strong); }
+@keyframes sb-draw { to { stroke-dashoffset: 0; } }
+
+/* Loading says what it's doing, beside a page that turns */
+.sb-loading { display: flex; align-items: center; gap: var(--space-3); margin: 0; font-size: 1.0625rem; line-height: 1.375rem; font-weight: 640; color: var(--ink); }
+/* A ruler measuring: its ticks draw in from left to right, again and again */
+.sb-loading--ruler { display: grid; gap: var(--space-4); padding: 6px 0 4px; font-size: 1.125rem; line-height: 1.4; }
+.sb-measure { display: flex; justify-content: space-between; align-items: flex-start; height: 46px; padding: 0 12px; border-radius: 4px; background: linear-gradient(180deg, var(--paper), var(--shade)); box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+.sb-measure i { display: block; width: 2px; height: 11px; border-radius: 0 0 1px 1px; background: var(--ink); opacity: 0; animation: sb-tick 2.4s var(--ease-out) infinite; animation-delay: calc(var(--sb-i) * 140ms - 1.5s); }
+.sb-measure i:nth-child(5n + 1) { height: 19px; }
+@keyframes sb-tick { 0% { opacity: 0; } 14%, 64% { opacity: 1; } 100% { opacity: 0; } }
+/* The page turns over its left edge like a book's, so it keeps a page's width free on that side */
+.sb-pageturn { position: relative; flex: none; width: 34px; height: 40px; margin-left: 34px; }
+.sb-pageturn::before,
+.sb-pageturn::after { content: ""; position: absolute; inset: 0; border-radius: 3px; background: var(--paper); box-shadow: var(--shadow-paper); }
+.sb-pageturn::after { transform-origin: 0 50%; box-shadow: inset 0 0 0 1.5px var(--ink); animation: sb-page-turn 1300ms var(--ease-in-out, ease-in-out) infinite; }
+@keyframes sb-page-turn {
+  0% { transform: perspective(200px) rotateY(0); }
+  60%, 100% { transform: perspective(200px) rotateY(-160deg); opacity: 0.3; }
+}
+
+/* A line of text still to come: a soft bar with a slow shimmer */
+.sb-skel {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, var(--shade) 0%, var(--rule) 50%, var(--shade) 100%) 0 0 / 200% 100%;
+  animation: sb-shimmer 1400ms ease-in-out infinite;
+}
+@keyframes sb-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* Offline: a quiet line under the app bar. Empty, it takes no room, but stays a live region. */
+.sb-offline { margin: 0; padding: 0 calc(var(--space-4) + env(safe-area-inset-right, 0px)) 0 calc(var(--space-4) + env(safe-area-inset-left, 0px)); }
+.sb-offline[data-offline] {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: 9px;
+  background: var(--shade);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+.sb-offline .sb-icon { width: 18px; height: 18px; }
 
 
 /* ---------- Action bar ---------- */
@@ -396,7 +466,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-sheet-layer, .sb-dialog-layer { position: fixed; inset: 0; z-index: 20; display: grid; }
 .sb-sheet-layer { align-items: end; }
 .sb-dialog-layer { align-items: center; justify-items: center; padding: var(--space-4); }
-.sb-scrim { position: absolute; inset: 0; background: var(--scrim); animation: sb-fade 260ms ease backwards; transition: opacity 240ms ease; }
+.sb-scrim { position: absolute; inset: 0; background: var(--scrim); animation: sb-fade var(--duration-fast) ease backwards; transition: opacity var(--duration-fast) ease; }
 .sb-sheet {
   position: relative;
   display: grid;
@@ -420,7 +490,9 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-sheet__drag { display: grid; gap: var(--space-2); touch-action: none; }
 .sb-sheet__grabber { justify-self: center; width: 36px; height: 5px; border-radius: 3px; background: var(--rule); }
 .sb-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.sb-sheet__head .sb-icon-btn { margin: 0 -8px 0 0; }
+/* Close: a round shaded button, so it reads as a control on the white sheet */
+.sb-sheet__head .sb-icon-btn { flex: none; margin: 0; border-radius: 50%; background: var(--shade); }
+@media (hover: hover) and (pointer: fine) { .sb-sheet__head .sb-icon-btn:hover { background: var(--rule); } }
 .sb-sheet__head .sb-icon-btn .sb-icon { width: var(--icon-md); height: var(--icon-md); }
 .sb-sheet__title { margin: 0; font-family: var(--font-serif); font-size: 1.5rem; line-height: 1.875rem; font-weight: 600; letter-spacing: -0.01em; }
 .sb-sheet__body {
@@ -435,7 +507,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 }
 .sb-sheet-layer--closing, .sb-dialog-layer--closing { pointer-events: none; }
 .sb-sheet-layer--closing .sb-scrim, .sb-dialog-layer--closing .sb-scrim { opacity: 0; }
-.sb-sheet-layer--closing .sb-sheet { transform: translateY(100%); transition-duration: 240ms; }
+.sb-sheet-layer--closing .sb-sheet { transform: translateY(100%); transition-duration: var(--duration-fast); }
 
 .sb-dialog {
   position: relative;
@@ -449,7 +521,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   box-shadow: var(--shadow-pop);
   outline: none;
   animation: sb-dialog-in var(--duration-state, 200ms) var(--ease-out, ease-out) backwards;
-  transition: opacity 150ms var(--ease-out, ease-out), transform 150ms var(--ease-out, ease-out);
+  transition: opacity var(--duration-fast) var(--ease-move), transform var(--duration-fast) var(--ease-move);
 }
 @keyframes sb-dialog-in { from { opacity: 0; transform: scale(0.97); } }
 .sb-dialog-layer--closing .sb-dialog { opacity: 0; transform: scale(0.97); }
@@ -477,12 +549,15 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out);
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press) var(--ease-move);
 }
 @media (hover: hover) and (pointer: fine) { .sb-action:hover { background: var(--shade); } }
-.sb-action:active { background: var(--shade); }
+.sb-action:active { background: var(--shade); transform: translateY(1px) scale(0.985); }
 .sb-action__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-control); background: var(--paper); box-shadow: 0 0 0 1px var(--rule), var(--shadow-lift); flex: none; }
 .sb-action__icon .sb-icon { width: var(--icon-md); height: var(--icon-md); }
+/* A filled stop square: the end of something, never an empty box to tick */
+.sb-action__icon .sb-stop { width: 12px; height: 12px; color: var(--ink); }
+.sb-action__go { margin-left: auto; color: var(--ink-soft); flex: none; }
 .sb-action__text { display: grid; }
 .sb-action__label { font-size: 1.125rem; line-height: 1.625rem; font-weight: 640; }
 .sb-action__desc { font-size: 1rem; line-height: 1.375rem; color: var(--ink-soft); }
@@ -511,11 +586,11 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   font-weight: 640;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), border-color var(--duration-state, 200ms) var(--ease-out, ease-out), color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press, 120ms) var(--ease-out, ease-out);
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), border-color var(--duration-state, 200ms) var(--ease-out, ease-out), color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press) var(--ease-move);
 }
 .sb-choice:not(.sb-choice--scale) .sb-choice__label { justify-content: flex-start; }
 @media (hover: hover) and (pointer: fine) { .sb-choice__label:hover { border-color: var(--ink); } }
-.sb-choice__label:active { transform: scale(0.97); }
+.sb-choice__label:active { transform: translateY(1px) scale(0.985); }
 .sb-choice__input:checked + .sb-choice__label { background: var(--action); border-color: var(--action); color: var(--on-action); box-shadow: var(--shadow-control); }
 .sb-choice__input:focus-visible + .sb-choice__label { outline: var(--focus-ring, 3px) solid var(--focus); outline-offset: var(--focus-gap, 2px); }
 .sb-choice__ends { display: flex; justify-content: space-between; margin: var(--space-2) 0 0; font-size: 1rem; line-height: 1.375rem; color: var(--ink-soft); }
@@ -550,6 +625,28 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-empty__text { font-size: 1.125rem; line-height: 1.75rem; color: var(--ink-soft); max-width: var(--measure); }
 .sb-empty__text p { margin: 0; }
 .sb-empty__action { margin-top: var(--space-2); }
+.sb-empty__body { display: contents; }
+/* With a drawing: no pocket, the drawing over the words on a phone, beside them on a laptop */
+.sb-empty--art { gap: 18px; max-width: none; padding: 0; border: 0; border-radius: 0; }
+.sb-empty__art { justify-self: center; width: 100%; max-width: 340px; height: auto; }
+.sb-empty--art .sb-empty__body { display: grid; justify-items: start; gap: var(--space-3); width: 100%; }
+.sb-empty--art .sb-empty__title { font-size: 1.4375rem; line-height: 1.75rem; }
+.sb-empty--art h1.sb-empty__title { font-size: 2rem; line-height: 2.25rem; letter-spacing: -0.01em; }
+.sb-empty--art .sb-empty__action { display: grid; gap: 10px; width: 100%; margin-top: var(--space-1); }
+@media (min-width: 960px) {
+  .sb-empty--art { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 56px; max-width: 65rem; }
+  .sb-empty__art { max-width: none; }
+  .sb-empty--art h1.sb-empty__title { font-size: 2.5rem; line-height: 2.75rem; }
+  .sb-empty--art .sb-empty__action { grid-template-columns: repeat(2, max-content); width: auto; }
+}
+
+/* A promise kept, with its lock */
+.sb-lockline { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; margin: 0; font-size: 0.9375rem; line-height: 1.45; color: var(--ink-soft); }
+.sb-lockline .sb-icon { width: 20px; height: 20px; margin-top: 1px; }
+
+/* A word between two rules: "Just looking?" */
+.sb-divider { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); max-width: none; margin: 0; color: var(--ink-soft); font-size: 0.9375rem; }
+.sb-divider::before, .sb-divider::after { content: ""; height: 1px; background: var(--rule); }
 
 
 /* ---------- Footer ---------- */
@@ -637,7 +734,33 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   list-style: none;
 }
 .sb-file { position: relative; display: grid; align-content: start; justify-items: start; gap: 2px; min-width: 0; }
-.sb-file--fresh { animation: sb-arrive 260ms var(--ease-out, ease-out) both; }
+.sb-file--fresh { animation: sb-arrive var(--duration-mid) var(--ease-move) both; }
+/* A file just read gets its sticker stamped on, the same stamp as in a round */
+.sb-file--fresh .sb-file__sticker { animation: sb-stamp var(--duration-mark) var(--ease-settle) both; }
+/* On its way: uploading fades the file with its bar under it; reading runs the highlighter down the
+   page, as Shadowbox marks what it finds; a failed read goes grey, its reason and fix beside it. */
+.sb-file--uploading > .sb-docsheet { opacity: 0.55; transition: opacity var(--duration-fast) ease; }
+.sb-file__bar { appearance: none; display: block; width: 100%; height: 6px; margin-top: var(--space-2); border: 0; border-radius: 3px; background: var(--rule); color: var(--ink); overflow: hidden; }
+.sb-file__bar::-webkit-progress-bar { background: var(--rule); border-radius: 3px; }
+.sb-file__bar::-webkit-progress-value { background: var(--ink); border-radius: 3px; transition: width var(--duration-fast) ease; }
+.sb-file__bar::-moz-progress-bar { background: var(--ink); border-radius: 3px; }
+.sb-file--reading > .sb-docsheet::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 22%;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--highlight) 75%, transparent) 50%, transparent);
+  pointer-events: none;
+  animation: sb-read-band 1800ms var(--ease-in-out, ease-in-out) infinite;
+}
+@keyframes sb-read-band {
+  0% { top: 0; opacity: 0; }
+  15%, 85% { opacity: 1; }
+  100% { top: 78%; opacity: 0; }
+}
+.sb-file--failed > .sb-docsheet { opacity: 0.55; filter: grayscale(1); }
 .sb-file > .sb-docsheet { justify-self: stretch; margin-bottom: var(--space-2); }
 /* The exhibit sticker presses onto the sheet's top right corner, always "Exhibit 3" in full */
 .sb-file__sticker {
@@ -656,6 +779,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 }
 .sb-file__title { margin: 0; font-size: 1rem; line-height: 1.375rem; font-weight: 640; overflow-wrap: anywhere; }
 .sb-file__meta { margin: 0; font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-soft); }
+.sb-file__date { white-space: nowrap; }
 .sb-file > .sb-chip { margin-top: var(--space-1); }
 .sb-file__actions { display: grid; justify-items: start; gap: var(--space-2); margin-top: var(--space-1); }
 /* An empty sleeve waits for the next file */
@@ -726,31 +850,6 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   background: linear-gradient(to bottom left, transparent 50%, var(--rule) 50%);
 }
 
-.sb-doc { position: relative; display: block; width: 3rem; height: 3.875rem; margin-top: 2px; }
-.sb-doc__page {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border-radius: var(--radius-mark);
-  background: var(--paper);
-  box-shadow: 0 0 0 1px var(--rule), var(--shadow-lift);
-}
-.sb-doc--stack::before,
-.sb-doc--stack::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-mark);
-  background: var(--paper);
-  box-shadow: 0 0 0 1px var(--rule), 0 1px 2px rgba(22, 23, 27, 0.08);
-}
-.sb-doc--stack::before { transform: translate(5px, 4px) rotate(4deg); }
-.sb-doc--stack::after { transform: translate(2.5px, 2px) rotate(2deg); }
-.sb-doc--screenshot .sb-doc__page { border-radius: 8px; box-shadow: 0 0 0 1.5px var(--ink-soft), var(--shadow-lift); }
-.sb-doc--photo .sb-doc__page { background: var(--shade); }
 .sb-doc__art { width: 100%; height: 100%; display: block; }
 .sb-doc__ink { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
 .sb-doc__line { stroke: var(--rule-strong); stroke-width: 2; stroke-linecap: round; opacity: 0.6; }
@@ -760,69 +859,118 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-doc__hill { fill: var(--rule-strong); }
 
 
-/* ---------- Timeline: a spine with a stop for every event ---------- */
+/* ---------- Timeline: one ruled row for every event ---------- */
 
-.sb-timeline {
-  position: relative;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  max-width: var(--page-max);
-  background-image: linear-gradient(var(--rule-strong), var(--rule-strong));
-  background-repeat: no-repeat;
-  background-size: 1px calc(100% - 2.5rem);
-  background-position: calc(4rem + var(--space-3) + 0.5rem - 0.5px) 1.5rem;
-}
+/* The date and what happened on the left; the exhibit's sticker over Edit on the right. A row still
+   to check is washed with the highlighter, out to the page's edge, so the eye finds what's left. */
+.sb-timeline { display: grid; margin: 0; padding: 0; list-style: none; max-width: var(--page-max); }
 .sb-event {
+  --sb-event-bleed: var(--space-4);
   display: grid;
-  grid-template-columns: 4rem 1rem minmax(0, 1fr) auto;
-  column-gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  padding: var(--space-3) 0;
+  gap: 6px var(--space-3);
+  padding: 14px 0;
+  border-top: var(--border-hair) solid var(--rule);
 }
-.sb-event::before {
-  content: "";
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: center;
-  width: 11px; height: 11px;
-  margin-top: 0.5rem;
-  border-radius: 50%;
-  background: var(--desk);
-  box-shadow: inset 0 0 0 2.5px var(--ink);
+.sb-event--check {
+  margin-inline: calc(-1 * var(--sb-event-bleed));
+  padding-inline: var(--sb-event-bleed);
+  background: linear-gradient(90deg, rgb(255 226 74 / 0.16), rgb(255 226 74 / 0) 70%);
 }
-.sb-event--user::before { box-shadow: inset 0 0 0 2.5px var(--you); background: var(--you-tint); }
-.sb-event__date { grid-column: 1; grid-row: 1; display: grid; justify-items: end; text-align: right; font-variant-numeric: tabular-nums; }
-.sb-event__day { font-size: 1.125rem; line-height: 1.625rem; font-weight: 720; white-space: nowrap; }
-.sb-event__year { font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-soft); }
-.sb-event__body { grid-column: 3; grid-row: 1; min-width: 0; display: grid; gap: var(--space-1); }
-.sb-event > .sb-icon-btn { grid-column: 4; grid-row: 1; }
-.sb-event__what { margin: 0; font-size: 1.125rem; line-height: 1.75rem; text-wrap: pretty; }
-.sb-event__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
+.sb-event__date { grid-column: 1; font-weight: 680; font-variant-numeric: tabular-nums; line-height: 1.5rem; }
+.sb-event__what { grid-column: 1; margin: 0; text-wrap: pretty; }
+.sb-event__tags { grid-column: 1; display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; }
+.sb-event__side { grid-column: 2; grid-row: 1 / span 3; display: grid; justify-items: end; align-content: start; gap: var(--space-2); }
+.sb-event__side .exhibit-tab { margin-top: 1px; }
+.sb-event__edit { margin: 0; background: var(--shade); }
+@media (hover: hover) and (pointer: fine) { .sb-event__edit:hover { background: var(--rule); } }
 
 
 /* ---------- Case rows ---------- */
 
-.sb-cases { margin: 0; padding: 0; list-style: none; max-width: var(--page-max); border-radius: var(--radius-card); background: var(--paper); box-shadow: var(--shadow-paper); }
-.sb-caserow + .sb-caserow { box-shadow: inset 0 1px 0 var(--rule); }
-.sb-caserow__link {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: 4.5rem;
-  padding: var(--space-4) var(--space-3) var(--space-4) var(--space-4);
-  color: inherit;
-  text-decoration: none;
-  border-radius: var(--radius-card);
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out);
+/* My cases: the shelf in the lit room. A warm wall with sunbeams across it, a wooden plank under
+   each row, and each case a binder standing on it: cloth with a stitched edge, a light down its
+   spine, the case's name in a metal label holder, and the hearing day's leaf at its foot. A binder
+   leans out when you point at it. The beams light the wall behind the binders, never the words. */
+.sb-wall {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  overflow: clip;
+  margin: 0 calc(-1 * max(var(--space-4), env(safe-area-inset-right))) 0 calc(-1 * max(var(--space-4), env(safe-area-inset-left)));
+  padding: 26px max(var(--space-4), env(safe-area-inset-right)) 6px max(var(--space-4), env(safe-area-inset-left));
+  background: radial-gradient(120% 90% at 82% 0%, #fbeedb 0%, #f3e2ca 48%, #e9d4ba 100%);
 }
-.sb-caserow__link > .sb-icon { width: var(--icon-md); height: var(--icon-md); color: var(--ink-soft); }
-@media (hover: hover) and (pointer: fine) { .sb-caserow__link:hover { background: var(--shade); } }
-.sb-caserow__link:active { background: var(--shade); }
-.sb-caserow__body { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.sb-caserow__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.625rem; font-weight: 600; letter-spacing: -0.01em; }
-.sb-caserow__title .sb-chip { font-family: var(--font-sans); letter-spacing: 0; }
-.sb-caserow__meta { font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.sb-wall__beams { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0.6; filter: blur(8px); pointer-events: none; animation: sb-beams 14s ease-in-out infinite alternate; }
+/* Binders are 280px tall (340px on a laptop) and grow only if their words need it; each row's
+   first binder lays the plank, the wall's full width, so a taller row still stands on its own. */
+.sb-shelf { --bk: 280px; position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); align-items: end; gap: 30px 14px; margin: 0; padding: 0; list-style: none; }
+.sb-shelf > li { position: relative; padding-bottom: 14px; }
+.sb-shelf > li::after { position: absolute; bottom: 0; left: -100vw; right: -100vw; height: 14px; background: linear-gradient(180deg, #d6aa70 0 3px, #b0814c 3px 10px, #8f6234 10px 14px); box-shadow: 0 5px 0 rgba(70, 40, 12, 0.28); }
+.sb-shelf > li:nth-child(2n + 1)::after { content: ""; }
+.sb-binder {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 10px;
+  min-height: var(--bk);
+  padding: 16px 12px 12px 18px;
+  border-radius: 6px 6px 2px 2px;
+  background:
+    linear-gradient(112deg, rgba(255, 214, 150, 0) 38%, rgba(255, 214, 150, 0.16) 50%, rgba(255, 214, 150, 0) 62%),
+    var(--cover) url("/art/textures/cloth.webp") 0 0 / 128px 128px;
+  color: var(--on-cover);
+  box-shadow: -10px 6px 16px -8px rgba(70, 40, 12, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  text-decoration: none;
+  transition: transform var(--duration-mark) var(--ease-settle), box-shadow var(--duration-mark) var(--ease-move);
+}
+.sb-binder::before { content: ""; position: absolute; inset: 6px; border: 1.5px dashed rgba(255, 255, 255, 0.2); border-radius: 4px; pointer-events: none; }
+.sb-binder::after { content: ""; position: absolute; top: 14px; bottom: 14px; left: 8px; width: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); }
+.sb-binder:focus-visible { outline-offset: 3px; transform: translateY(-8px) rotate(-1.2deg); box-shadow: -14px 16px 24px -10px rgba(70, 40, 12, 0.55); }
+@media (hover: hover) and (pointer: fine) { .sb-binder:hover { transform: translateY(-8px) rotate(-1.2deg); box-shadow: -14px 16px 24px -10px rgba(70, 40, 12, 0.55); } }
+.sb-binder__holder { position: relative; z-index: 1; display: block; padding: 10px; border-radius: 4px; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 2.5px #c4c6cc, 0 1px 0 rgba(255, 255, 255, 0.25); }
+.sb-binder__title { display: block; font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.sb-binder__when { display: block; margin-top: 6px; font-size: 0.8125rem; line-height: 1.35; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+/* A shade lighter than the cover's soft grey: it sits in the light streak across the cloth */
+.sb-binder__practice { position: relative; z-index: 1; align-self: start; font-size: 0.84375rem; line-height: 1.35; color: #d6d6d2; }
+.sb-binder__foot { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-end; gap: 6px; }
+.sb-binder__foot .sb-stub { transform: rotate(3deg) scale(0.82); transform-origin: left bottom; }
+.sb-binder .sb-chip { background: var(--cover-raise); color: var(--on-cover); }
+/* The empty slot at the end of the shelf */
+.sb-binder--new { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.4); color: var(--ink); border: 2px dashed rgba(70, 45, 20, 0.5); box-shadow: none; font-size: 1rem; line-height: 1.25; font-weight: 640; text-align: center; }
+.sb-binder--new::before, .sb-binder--new::after { display: none; }
+.sb-binder--new .sb-icon { width: 26px; height: 26px; }
+/* No cases yet: the wall with an empty plank, and the two ways in above it */
+.sb-wall--empty { padding-top: 30px; padding-bottom: 40px; }
+.sb-wall__stack { position: relative; z-index: 1; display: grid; justify-items: start; gap: 12px; padding-bottom: 26px; }
+.sb-wall__title { margin: 0; font-family: var(--font-serif); font-size: 1.4375rem; line-height: 1.75rem; font-weight: 600; }
+.sb-wall__lead { margin: 0; font-size: 1.0625rem; line-height: 1.5; color: var(--ink-soft); }
+.sb-wall__actions { display: grid; gap: 10px; width: 100%; }
+.sb-wall__plank { position: absolute; left: max(var(--space-4), env(safe-area-inset-left)); right: max(var(--space-4), env(safe-area-inset-right)); bottom: 24px; height: 14px; border-radius: 2px; background: linear-gradient(180deg, #d1a46b, #b0814c 55%, #8f6234); box-shadow: inset 0 1px 0 rgba(255, 240, 215, 0.6), 0 9px 12px -6px rgba(70, 40, 12, 0.55); }
+/* From a tablet up the wall is a panel in the page's column, three binders to a row */
+@media (min-width: 600px) {
+  .sb-wall { margin: 0; padding: 32px 24px 8px; border-radius: var(--radius-card); }
+  .sb-shelf { grid-template-columns: repeat(3, minmax(0, 220px)); }
+  .sb-shelf > li:nth-child(2n + 1)::after { content: none; }
+  .sb-shelf > li:nth-child(3n + 1)::after { content: ""; }
+  .sb-wall--empty { padding: 40px 32px 52px; }
+  .sb-wall__actions { grid-template-columns: repeat(2, max-content); width: auto; }
+  .sb-wall__plank { left: 32px; right: 32px; bottom: 32px; }
+}
+/* A laptop stands four to a row, taller */
+@media (min-width: 960px) {
+  .sb-wall { padding: 48px 40px 8px; }
+  .sb-shelf { --bk: 340px; grid-template-columns: repeat(4, minmax(0, 220px)); gap: 30px 22px; }
+  .sb-shelf > li:nth-child(3n + 1)::after { content: none; }
+  .sb-shelf > li:nth-child(4n + 1)::after { content: ""; }
+  .sb-binder { padding: 22px 18px 18px 26px; }
+  .sb-binder__title { font-size: 1.25rem; }
+  .sb-binder__foot .sb-stub { transform: rotate(3deg); }
+  .sb-wall--empty { padding: 56px 48px 64px; }
+  .sb-wall__plank { left: 48px; right: 48px; bottom: 40px; }
+}
 
 .sb-masthead .sb-casehead__kind { color: var(--cover-soft); }
 .sb-masthead .sb-casehead__date { color: var(--on-cover); }
@@ -842,8 +990,11 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   background: #f1f0eb; /* the room's wall, under the drawings while they load */
 }
 .sb-room__art > img,
+.sb-room__stage,
+.sb-room__stage > img,
+.sb-room__names,
 .sb-room__light { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sb-room__seat { transition: opacity 300ms var(--ease-out); }
+.sb-room__seat { transition: opacity var(--duration-fast) var(--ease-move); }
 /* The landlord's rep sits a little in from the room's edge, so her desk isn't cut off */
 .sb-room__seat--other { transform: translateX(3%); }
 .sb-room__face--speaking { opacity: 0; }
@@ -863,12 +1014,14 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
     rgba(255, 255, 255, 0) 72%
   );
   opacity: 0;
-  transition: opacity 300ms var(--ease-out);
+  transition: opacity var(--duration-fast) var(--ease-move);
 }
 .sb-room[data-speaking="adjudicator"] .sb-room__light { --sb-light-x: 50%; --sb-light-y: 36%; opacity: 1; }
 .sb-room[data-speaking="other"] .sb-room__light { --sb-light-x: 19%; --sb-light-y: 48%; --sb-light-w: 22%; --sb-light-h: 36%; opacity: 1; }
 .sb-room[data-speaking="you"] .sb-room__light { --sb-light-x: 84%; --sb-light-y: 82%; --sb-light-w: 34%; --sb-light-h: 40%; opacity: 1; }
-/* Placards are text laid over the drawing: solid ink, outlined, solid blue, as the nameplates are */
+/* Placards are text laid over the drawing: solid ink, outlined, solid blue, as the nameplates are.
+   They sit above the light, the focus, the beams and the shading, so every name keeps its own
+   colours (AA) whoever is speaking; the light shows who has the floor. Only a pause dims them. */
 .sb-room__placard,
 .sb-room__voice { position: absolute; font: 700 clamp(11px, 2.1cqw, 17px) / 1 var(--font-sans); }
 .sb-room__placard {
@@ -877,7 +1030,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   isolation: isolate;
   clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
   transform: translate(-50%, -100%);
-  transition: opacity 300ms var(--ease-out);
+  transition: opacity var(--duration-fast) var(--ease-move);
 }
 .sb-room__placard--adjudicator { left: 50%; top: 49%; background: var(--ink); color: var(--paper); }
 .sb-room__placard--other { left: 19.3%; top: 60.6%; background: var(--ink-soft); color: var(--ink-soft); }
@@ -890,10 +1043,6 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
 }
 .sb-room__placard--you { left: 45.6%; top: 86%; background: var(--you); color: var(--paper); }
-.sb-room:not([data-speaking="none"]) .sb-room__placard { opacity: 0.72; }
-.sb-room[data-speaking="adjudicator"] .sb-room__placard--adjudicator,
-.sb-room[data-speaking="other"] .sb-room__placard--other,
-.sb-room[data-speaking="you"] .sb-room__placard--you { opacity: 1; }
 /* Voice bars over the speaker's placard; they move only while a voice plays */
 .sb-room__voice { display: none; align-items: flex-end; gap: 0.22em; height: 1.1em; transform: translate(-50%, calc(-100% - 2.4em)); }
 .sb-room__voice span { width: 0.22em; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(0.7); transform-origin: 50% 100%; }
@@ -906,50 +1055,225 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room[data-speaking="you"] .sb-room__voice { display: flex; left: 45.6%; top: 86%; color: var(--you); }
 
 
+/* In morning light: the painted room behind the drawings, the seats warmed to it and set a little
+   lower to stand on its floor, light falling through the window, the corners softly shaded. Empty,
+   before a round: the desks without their people, your seat ready, the room a little darker. */
+.sb-room--lit .sb-room__art { background: #2a241f; }
+.sb-room--lit .sb-room__back { object-fit: cover; transition: filter var(--duration-slow) var(--ease-move); }
+.sb-room--lit :is(.sb-room__stage, .sb-room__names) { transform: translateY(6.667%); }
+.sb-room--lit .sb-room__seat { filter: sepia(0.16) saturate(1.12); }
+.sb-room__beams { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0.55; filter: blur(1cqw); pointer-events: none; animation: sb-beams 14s ease-in-out infinite alternate; }
+.sb-room__vignette { position: absolute; inset: 0; background: radial-gradient(120% 90% at 62% 38%, transparent 55%, rgba(40, 24, 10, 0.28) 100%); mix-blend-mode: multiply; pointer-events: none; }
+@keyframes sb-beams { from { transform: translateX(-0.4%); opacity: 0.46; } to { transform: translateX(0.6%); opacity: 0.62; } }
+.sb-room[data-phase="empty"] .sb-room__back { filter: brightness(0.92) saturate(0.9); }
+
+/* The round begins, once. The room waits in low light with its desks empty, as on Before you
+   start; the light comes up and the sunbeams fade in; then everyone takes their seat, the empty
+   desks crossfading out as the people come in, so the desks never flicker. Then the round starts,
+   and the light glides to whoever speaks. Your name card stays until everyone settles. */
+.sb-room__stage { transition: filter var(--duration-slow) var(--ease-move); }
+.sb-room--lit .sb-room__beams { transition: opacity var(--duration-slow) var(--ease-move); }
+.sb-room[data-begin="dim"] .sb-room__back { filter: brightness(0.4) saturate(0.5); }
+.sb-room[data-begin="dim"] .sb-room__stage { filter: brightness(0.45) saturate(0.5); }
+.sb-room[data-begin="dim"] .sb-room__beams { opacity: 0; animation: none; }
+.sb-room[data-begin="lit"] .sb-room__beams { animation: none; }
+.sb-room[data-begin] .sb-room__seat { transition-duration: var(--duration-mid); }
+.sb-room[data-begin] :is(.sb-room__seat--adjudicator, .sb-room__seat--other) { opacity: 0; }
+.sb-room[data-begin="settle"] :is(.sb-room__seat--adjudicator, .sb-room__seat--other):not(.sb-room__face--speaking) { opacity: 0.78; }
+.sb-room[data-begin="settle"] .sb-room__seat--empty { opacity: 0; }
+.sb-room[data-begin] :is(.sb-room__placard--adjudicator, .sb-room__placard--other, .sb-room__voice),
+.sb-room[data-begin="settle"] .sb-room__placard--you { opacity: 0; }
+
+/* The part's moment over the room: a speech bubble with a picture, never words. It pops in as a
+   part begins and goes with the rest of the room's life while the round is paused. */
+.sb-room__moment { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; animation: sb-moment-in var(--duration-mid) var(--ease-settle) both; transition: opacity var(--duration-fast) ease; }
+.sb-room--mini .sb-room__moment { animation: none; }
+.sb-room--mood-hushed .sb-room__moment, .sb-room--mood-care .sb-room__moment { opacity: 0; }
+@keyframes sb-moment-in { from { opacity: 0; transform: translateY(1.5%) scale(0.98); } }
+
+/* In the lit room the light follows the voice: the room dims a little away from whoever has the
+   floor, and the focus glides to the next speaker (registered properties let the gradient move).
+   The pool of light is warm, and the voice bars sit beside the speaker's head, never across it. */
+@property --sb-fx { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+@property --sb-fy { syntax: "<percentage>"; inherits: false; initial-value: 40%; }
+@property --sb-fw { syntax: "<percentage>"; inherits: false; initial-value: 34%; }
+@property --sb-fh { syntax: "<percentage>"; inherits: false; initial-value: 56%; }
+@property --sb-fa { syntax: "<number>"; inherits: false; initial-value: 0; }
+.sb-room__focus {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse var(--sb-fw) var(--sb-fh) at var(--sb-fx) var(--sb-fy), rgba(22, 12, 4, 0) 40%, rgba(22, 12, 4, calc(var(--sb-fa) * 0.46)) 100%);
+  transition: --sb-fx var(--duration-glide) var(--ease-move), --sb-fy var(--duration-glide) var(--ease-move), --sb-fw var(--duration-glide) var(--ease-move), --sb-fh var(--duration-glide) var(--ease-move), --sb-fa var(--duration-slow) var(--ease-move);
+}
+.sb-room--lit[data-speaking="adjudicator"] .sb-room__focus { --sb-fx: 50%; --sb-fy: 38%; --sb-fw: 30%; --sb-fh: 56%; --sb-fa: 1; }
+.sb-room--lit.sb-room--mood-thinking .sb-room__focus { --sb-fx: 50%; --sb-fy: 38%; --sb-fw: 30%; --sb-fh: 56%; --sb-fa: 0.7; }
+.sb-room--lit[data-speaking="other"] .sb-room__focus { --sb-fx: 18%; --sb-fy: 54%; --sb-fw: 26%; --sb-fh: 52%; --sb-fa: 1; }
+.sb-room--lit[data-speaking="you"] .sb-room__focus,
+.sb-room--lit.sb-room--mood-yourturn .sb-room__focus,
+.sb-room--lit.sb-room--mood-writing .sb-room__focus { --sb-fx: 64%; --sb-fy: 90%; --sb-fw: 46%; --sb-fh: 62%; --sb-fa: 1; }
+.sb-room--lit.sb-room--mood-serious .sb-room__focus,
+.sb-room--lit.sb-room--mood-hushed .sb-room__focus,
+.sb-room--lit.sb-room--mood-care .sb-room__focus { --sb-fa: 0; }
+.sb-room--lit .sb-room__light { background: radial-gradient(ellipse var(--sb-light-w, 30%) var(--sb-light-h, 42%) at var(--sb-light-x, 50%) var(--sb-light-y, 40%), rgba(255, 214, 150, 0.55), rgba(255, 214, 150, 0) 72%); mix-blend-mode: screen; }
+.sb-room--lit[data-speaking="adjudicator"] .sb-room__voice { left: 59.5%; top: 37%; transform: translate(0, -100%); }
+.sb-room--lit[data-speaking="other"] .sb-room__voice { left: 24%; top: 47%; transform: translate(0, -100%); }
+
+/* Your turn: the warm pool rests on your seat and breathes; the mic carries one soft ring that echoes it */
+.sb-room--mood-yourturn .sb-room__light,
+.sb-room--mood-writing .sb-room__light { --sb-light-x: 84%; --sb-light-y: 82%; --sb-light-w: 34%; --sb-light-h: 40%; opacity: 0.7; }
+.sb-room--mood-yourturn .sb-room__light { animation: sb-turn 3.2s ease-in-out infinite; }
+@keyframes sb-turn { 0%, 100% { opacity: 0.42; } 50% { opacity: 0.86; } }
+.round[data-mood="yourturn"] .sb-mic[data-state="ready"]::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--you); opacity: 0; animation: sb-call 3.2s ease-out infinite; pointer-events: none; }
+@keyframes sb-call { 0% { opacity: 0.6; transform: scale(0.9); } 55%, 100% { opacity: 0; transform: scale(1.22); } }
+
+/* Waiting: the adjudicator considers. A small speech bubble beside their head holds three dots */
+.sb-room--mood-thinking .sb-room__light { --sb-light-x: 50%; --sb-light-y: 36%; opacity: 0.4; animation: sb-turn 2.4s ease-in-out infinite; }
+.sb-room--mood-thinking .sb-room__voice { display: flex; align-items: center; gap: 0.24em; left: 59.5%; top: 33%; height: auto; padding: 0.42em 0.55em; border-radius: 0.9em 0.9em 0.9em 0.15em; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink), 0 2px 4px rgba(22, 23, 27, 0.18); transform: translate(0, -100%); }
+.sb-room--mood-thinking .sb-room__voice span { width: 0.32em; height: 0.32em; border-radius: 50%; background: var(--ink); transform: none; animation: sb-think 1.2s ease-in-out infinite; }
+.sb-room--mood-thinking .sb-room__voice span:nth-child(2) { animation-delay: 0.18s; }
+.sb-room--mood-thinking .sb-room__voice span:nth-child(3) { animation-delay: 0.36s; }
+.sb-room--mood-thinking .sb-room__voice span:nth-child(4) { display: none; }
+@keyframes sb-think { 0%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-0.2em); } }
+
+/* Typing: the light rests on your seat, steady, and the beams slow to half speed while you write */
+.sb-room--mood-writing .sb-room__beams { animation-duration: 28s; }
+
+/* Over time: no alarm. The light moves on, warmer and lower, like a late afternoon */
+.sb-room--mood-late .sb-room__beams { opacity: 0.72; filter: blur(1cqw) sepia(0.45) saturate(1.5) hue-rotate(-10deg); animation: sb-late 10s ease-in-out infinite alternate; }
+.sb-room--mood-late .sb-room__back { filter: sepia(0.12) saturate(1.06); }
+@keyframes sb-late { from { transform: translateX(0.6%); } to { transform: translateX(2.6%); } }
+
+/* An advice reply on screen: plain light. The warm beams go out, the colour drains, nothing pulses */
+.sb-room--mood-serious .sb-room__beams { opacity: 0; animation: none; }
+.sb-room--mood-serious .sb-room__back { filter: saturate(0.6) brightness(0.86); }
+.sb-room--mood-serious .sb-room__light { background: radial-gradient(ellipse var(--sb-light-w, 30%) var(--sb-light-h, 42%) at var(--sb-light-x, 50%) var(--sb-light-y, 40%), rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 72%); }
+
+/* Paused: the lights go down, the faces rest, nothing moves until you come back */
+.sb-room--mood-hushed .sb-room__back { filter: brightness(0.55) saturate(0.45); }
+.sb-room--mood-hushed .sb-room__beams { opacity: 0; animation: none; }
+.sb-room--mood-hushed :is(.sb-room__stage, .sb-room__names) { opacity: 0.72; }
+
+/* The crisis pause: the room steps back almost to dark and stops, even with motion on */
+.sb-room--mood-care .sb-room__back { filter: brightness(0.32) saturate(0.25); }
+.sb-room--mood-care :is(.sb-room__stage, .sb-room__names) { opacity: 0.3; }
+.sb-room--mood-care .sb-room__beams { opacity: 0; }
+.sb-room--mood-care, .sb-room--mood-care * { animation: none !important; transition: none !important; }
+
+/* Paused, and the crisis pause: a paper tag on the room says so */
+.sb-room__paused { position: absolute; left: 50%; top: 42%; z-index: 4; display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: var(--radius-round); background: var(--paper); color: var(--ink); font: 680 15px / 1 var(--font-sans); white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 10px 24px -10px rgba(0, 0, 0, 0.5); transform: translate(-50%, -50%); }
+.sb-room__paused .sb-icon { width: 16px; height: 16px; }
+
+/* After a round the room rests: empty, the light low, the sunbeams slowed right down */
+.sb-room--mood-rest .sb-room__back { filter: brightness(0.74) saturate(0.82); }
+.sb-room--mood-rest .sb-room__beams { opacity: 0.42; animation-duration: 30s; }
+
+/* A sheet or dialog open over the round holds the light where it is */
+.round--held .sb-room__beams, .round--held .sb-room__light { animation-play-state: paused; }
+
 /* ---------- The parts of the hearing ---------- */
 
-/* On a page: a list, the done parts ticked and the current one filled */
+/* On a page: a list, each part with its divider icon. Done parts are shaded and ticked in blue;
+   the current one is ink, with who has the floor in it under its name. */
+.sb-phases { position: relative; }
 .sb-phases__title { margin: 0 0 var(--space-2); font-size: var(--text-label); line-height: 1.375rem; color: var(--ink-soft); }
 .sb-phases__parts { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .sb-phases__part {
-  display: flex;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 18px;
   align-items: center;
-  gap: var(--space-2);
+  gap: 4px 10px;
   padding: 9px 12px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 0.9375rem;
-  line-height: 1.25rem;
+  line-height: 1.3;
   font-weight: 640;
   color: var(--ink-soft);
   box-shadow: inset 0 0 0 1px var(--rule);
 }
-.sb-phases__part .sb-icon { width: 16px; height: 16px; flex: none; }
+.sb-phases__icon { width: 20px; height: 20px; }
+.sb-phases__check { display: grid; color: var(--you); }
+.sb-phases__check .sb-icon { width: 16px; height: 16px; stroke-width: 3; }
+/* A shade lighter than the cover's soft grey, on ink */
+.sb-phases__line { grid-column: 1 / -1; padding-left: 32px; font-size: 0.875rem; line-height: 1.45; font-weight: 400; color: #d6d6d2; }
 .sb-phases__part--done { color: var(--ink); background: var(--shade); box-shadow: none; }
-.sb-phases__part--current { color: var(--paper); background: var(--ink); box-shadow: none; }
-/* On a cover: chips for the current part and what comes next */
-.sb-masthead .sb-phases { margin-top: var(--space-3); }
-.sb-masthead .sb-phases__title { display: none; }
-.sb-masthead .sb-phases__parts { display: flex; overflow: hidden; }
+.sb-phases__part--current { padding: 12px; color: var(--paper); background: var(--ink); box-shadow: none; }
+/* On a phone's cover: binder dividers hanging from its lower edge, over the stitching. Each part
+   is its icon; the current one opens white with its name, and done ones wear a blue tick. */
+.sb-masthead__body:has(> .sb-phases:last-child) { padding-bottom: 0; }
+.sb-masthead .sb-phases { z-index: 1; margin: var(--space-3) calc(-1 * var(--space-2)) 0; }
+.sb-masthead .sb-phases__title, .sb-masthead .sb-phases__line { display: none; }
+.sb-masthead .sb-phases__parts { display: flex; gap: 4px; overflow: hidden; }
 .sb-masthead .sb-phases__part {
-  flex: none;
-  padding: 7px 12px;
-  border-radius: var(--radius-round);
-  font-size: 0.875rem;
-  line-height: 1rem;
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  gap: 7px;
+  min-width: 30px;
+  height: 40px;
+  padding: 0 4px;
+  border-radius: 10px 10px 0 0;
+  font-size: 0.84375rem;
+  line-height: 1.1;
   color: var(--cover-soft);
   background: var(--cover-raise);
   box-shadow: none;
 }
-.sb-masthead .sb-phases__part--done { display: none; }
-.sb-masthead .sb-phases__part--current { color: var(--ink); background: var(--on-cover); }
+.sb-masthead .sb-phases__icon { width: 19px; height: 19px; flex: none; }
+.sb-masthead .sb-phases__name { max-width: 128px; text-wrap: balance; }
+/* Only the open divider shows its name; the others keep theirs for screen readers */
+.sb-masthead .sb-phases__part:not(.sb-phases__part--current) .sb-phases__name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.sb-masthead .sb-phases__part--done { color: var(--on-cover); }
+.sb-masthead .sb-phases__part--current { flex: 0 1 auto; padding: 0 12px 0 10px; color: var(--ink); background: var(--paper); }
+.sb-masthead .sb-phases__check { position: absolute; top: 2px; right: 2px; place-items: center; width: 13px; height: 13px; border-radius: 50%; color: var(--cover); background: var(--you-on-cover); }
+.sb-masthead .sb-phases__check .sb-icon { width: 9px; height: 9px; stroke-width: 4; }
 
+/* A new part's card drops from the track (420 ms), stays three seconds while its line fills, then
+   folds back in. On a laptop it covers the list it folds into, leaving the room in view; on a
+   phone it hangs under the cover from a tab of its own. */
+.sb-partcard {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: var(--shadow-pop);
+  transform-origin: 50% 0;
+  animation: sb-card-in var(--duration-mid) var(--ease-settle) both;
+}
+.sb-partcard--folding { animation: sb-card-fold var(--duration-fast) var(--ease-move) both; }
+.sb-partcard__tab { display: flex; align-items: center; color: var(--ink); }
+.sb-partcard__tab .sb-icon { width: 20px; height: 20px; }
+.sb-partcard__name { margin: 0; font-family: var(--font-serif); font-size: 1.625rem; line-height: 1.12; font-weight: 600; letter-spacing: -0.01em; }
+.sb-partcard__line { margin: 0; font-size: 1rem; line-height: 1.5; color: var(--ink-soft); }
+.sb-partcard__time { flex: none; height: 4px; margin-top: auto; border-radius: 2px; background: var(--rule) linear-gradient(var(--ink), var(--ink)) 0 0 / 0% 100% no-repeat; animation: sb-card-time 3000ms linear both; }
+.sb-masthead .sb-partcard { top: calc(100% + 30px); bottom: auto; left: var(--space-2); right: var(--space-2); padding: 22px 18px 18px; }
+.sb-masthead .sb-partcard__time { margin-top: 4px; }
+.sb-masthead .sb-partcard__tab { position: absolute; top: -30px; left: 18px; height: 30px; padding: 0 12px; border-radius: 9px 9px 0 0; background: var(--paper); box-shadow: 0 -1px 0 rgba(22, 23, 27, 0.06); }
+@keyframes sb-card-in { from { opacity: 0; transform: translateY(-14px); } }
+@keyframes sb-card-fold { to { opacity: 0; transform: translateY(-10px) scaleY(0.92); } }
+@keyframes sb-card-time { to { background-size: 100% 100%; } }
 
 /* ---------- The calendar ribbon: tear-off days with the exhibits pinned to theirs ---------- */
 
 /* It sizes itself from its column's width, so it always takes all of it */
 .sb-ribbon { position: relative; width: 100%; overflow-x: auto; padding: 0 0 6px; }
 .sb-ribbon__track { display: flex; align-items: flex-start; min-width: max-content; padding: 80px 4px 0 34px; }
-.sb-ribbon--narrow .sb-ribbon__track { padding-left: 12px; }
+/* Stacked rows start 16px in: room for a sticker on a month's first days beside its neighbour */
+.sb-ribbon--narrow .sb-ribbon__track { padding-left: 16px; }
 /* Stacked, each row's top padding fits its own pins (set inline) */
 .sb-ribbon--narrow .sb-ribbon__track + .sb-ribbon__track { margin-top: 6px; }
 .sb-ribbon--narrow .sb-ribbon__days { align-items: flex-end; }
@@ -985,15 +1309,14 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   line-height: 1;
   font-weight: 700;
   white-space: nowrap;
-  transform: translateX(-50%) rotate(-4deg);
+  transform: translateX(calc(-50% + var(--sb-dx, 0px))) rotate(-4deg);
 }
-.sb-ribbon__pin::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1.5px; height: 6px; background: var(--ink); }
-.sb-ribbon__pin--1 { bottom: calc(100% + 28px); }
-.sb-ribbon__pin--1::after { height: 28px; }
-.sb-ribbon__pin--2 { bottom: calc(100% + 50px); }
-.sb-ribbon__pin--2::after { height: 50px; }
-.sb-ribbon__pin--lean { transform: translateX(-10px) rotate(-4deg); }
-.sb-ribbon__pin--lean::after { left: 10px; }
+/* The stem stays on its day while the sticker slides (--sb-dx); rows sit 26px apart */
+.sb-ribbon__pin::after { content: ""; position: absolute; left: calc(50% - var(--sb-dx, 0px)); top: 100%; width: 1.5px; height: 6px; background: var(--ink); }
+.sb-ribbon__pin--1 { bottom: calc(100% + 32px); }
+.sb-ribbon__pin--1::after { height: 32px; }
+.sb-ribbon__pin--2 { bottom: calc(100% + 58px); }
+.sb-ribbon__pin--2::after { height: 58px; }
 .sb-ribbon__num {
   position: absolute;
   top: calc(100% + 7px);
@@ -1015,7 +1338,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 }
 .sb-ribbon__track > .sb-stub { margin: -10px 0 0 4px; transform: rotate(2deg); }
 .sb-ribbon__days > .sb-stub { flex: none; margin: 0 0 -8px 10px; transform: rotate(2deg); }
-.sb-ribbon__end { display: flex; align-items: center; gap: 4px; padding: 14px 0 6px 12px; }
+.sb-ribbon__end { display: flex; align-items: center; gap: 4px; padding: 14px 0 6px 16px; }
 .sb-ribbon__end .sb-ribbon__gap { align-self: center; height: 2px; margin: 0; }
 
 /* A read-only timeline: the date, what happened, and its exhibit's sticker */
@@ -1113,7 +1436,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-turn__status .sb-icon { width: var(--icon-sm); height: var(--icon-sm); }
 .sb-turn__text { margin: 0; font-size: 1.125rem; line-height: 1.75rem; max-width: var(--measure); text-wrap: pretty; overflow-wrap: anywhere; }
 .sb-turn--user .sb-turn__text { color: var(--you); }
-.sb-turn__interim { color: var(--ink-soft); }
+.sb-turn__interim { color: var(--ink-soft); text-decoration: underline dotted 1.5px rgba(79, 81, 88, 0.6); text-underline-offset: 4px; }
+.sb-keep { white-space: nowrap; }
 .sb-turn__caret {
   display: inline-block;
   width: 2px; height: 1.1em;
@@ -1171,6 +1495,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-dock__status { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
 .sb-dock__who { margin: 0; font-size: 1rem; line-height: 1.375rem; font-weight: 640; color: var(--ink); }
 .sb-dock__time { margin: 0; display: inline-flex; align-items: baseline; gap: var(--space-2); color: var(--ink); white-space: nowrap; }
+.sb-dock__time--over { padding: 5px 10px; border-radius: var(--radius-round); background: var(--late-tint); color: var(--late); }
 .sb-dock__clock { font-family: var(--font-mono); font-size: 1.75rem; line-height: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .sb-dock__limit { font-size: 1rem; line-height: 1.375rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .sb-dock__controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-2); }
@@ -1195,13 +1520,13 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press, 120ms) var(--ease-out, ease-out);
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press) var(--ease-move);
 }
 .sb-dock__tool .sb-icon { width: var(--icon-md); height: var(--icon-md); }
-.sb-dock__tool:active:not(:disabled) { transform: scale(0.97); background: var(--shade); }
+.sb-dock__tool:active:not(:disabled) { transform: translateY(1px) scale(0.985); background: var(--shade); }
 .sb-dock__tool:disabled { color: var(--ink-soft); cursor: default; }
 @media (hover: hover) and (pointer: fine) { .sb-dock__tool:hover:not(:disabled) { background: var(--shade); } }
-.sb-dock__body { animation: sb-arrive 220ms var(--ease-out, ease-out) both; }
+.sb-dock__body { animation: sb-arrive var(--duration-fast) var(--ease-move) both; }
 .sb-dock__hint { margin: 0; text-align: center; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); min-height: 24px; }
 .sb-dock__typed { display: grid; gap: var(--space-2); }
 .sb-dock__row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
@@ -1222,10 +1547,10 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   box-shadow: var(--shadow-control), 0 0 0 7px var(--shade), 0 0 0 8px var(--rule);
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), box-shadow var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press, 120ms) var(--ease-out, ease-out);
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), box-shadow var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press) var(--ease-move);
 }
 .sb-mic .sb-icon { width: 30px; height: 30px; }
-.sb-mic:active:not(:disabled) { transform: scale(0.96); }
+.sb-mic:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
 @media (hover: hover) and (pointer: fine) {
   .sb-mic:hover:not(:disabled) { background-color: var(--action-hover); }
   .sb-mic[data-state="listening"]:hover { background-color: var(--you-strong); }
@@ -1256,42 +1581,121 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-casepage__exhibit { grid-column: 3; }
 
 
-/* ---------- Round brief ---------- */
+/* ---------- What the score listens for ---------- */
 
-.sb-brief { display: grid; gap: var(--space-4); max-width: var(--page-max); }
-.sb-brief__title { margin: 0; font-family: var(--font-serif); font-size: 1.75rem; line-height: 2.125rem; font-weight: 600; letter-spacing: -0.015em; }
-.sb-brief__lead { margin: 0; font-size: 1.125rem; line-height: 1.75rem; max-width: var(--measure); text-wrap: pretty; }
-.sb-brief__sub { margin: var(--space-2) 0 0; font-size: 1.125rem; line-height: 1.625rem; font-weight: 680; }
-.sb-brief__list { display: grid; margin: 0; border-radius: var(--radius-card); background: var(--paper); box-shadow: var(--shadow-paper); }
-.sb-brief__item { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--space-3); padding: var(--space-4); }
-.sb-brief__item + .sb-brief__item { box-shadow: inset 0 1px 0 var(--rule); }
-.sb-brief__item dt { font-size: 1.125rem; line-height: 1.75rem; font-weight: 680; }
-.sb-brief__item dd { display: grid; gap: var(--space-2); margin: 0; font-size: 1.125rem; line-height: 1.75rem; }
-.sb-brief__eg { color: var(--you); }
-.sb-brief__note { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
-.sb-brief__note .sb-icon { width: var(--icon-sm); height: var(--icon-sm); margin-top: 2px; color: var(--ink); }
-.sb-brief__actions { display: grid; justify-items: center; gap: var(--space-2); margin-top: var(--space-2); }
-
-
-/* ---------- Mic check ---------- */
-
-.sb-miccheck { display: grid; gap: var(--space-3); }
-.sb-miccheck__text { margin: 0; font-size: 1.125rem; line-height: 1.75rem; max-width: var(--measure); }
-/* The stage looks like one of your turns: you-tint, your words in blue as they settle */
-.sb-miccheck__stage {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--you-tint);
+/* Four cards behind divider tabs, like a binder's index: on a phone each tab sits a little further
+   along than the last; on a laptop the cards stand two by two. The examples carry the real marks:
+   a highlighted date, a stickered exhibit. */
+.sb-brief__list { display: grid; gap: 40px; margin: 30px 0 0; }
+.sb-brief__item { position: relative; padding: 18px 18px 16px; border-radius: 12px; background: var(--paper); box-shadow: var(--shadow-paper); }
+.sb-brief__item:first-child { border-radius: 0 12px 12px 12px; }
+.sb-brief__item dt {
+  position: absolute;
+  top: -30px;
+  left: calc(var(--i, 0) * 23%);
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 9px 9px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -1px 0 rgba(22, 23, 27, 0.06), -1px 0 0 rgba(22, 23, 27, 0.04), 1px 0 0 rgba(22, 23, 27, 0.04);
+  font-size: 0.9375rem;
+  line-height: 30px;
+  font-weight: 700;
 }
-.sb-miccheck__words { margin: 0; min-height: 3.5rem; font-size: 1.3125rem; line-height: 1.75rem; font-weight: 640; color: var(--you); text-wrap: pretty; overflow-wrap: anywhere; }
-.sb-miccheck__words--empty { font-weight: 400; color: var(--ink-soft); }
-.sb-miccheck__interim { color: var(--ink-soft); font-weight: 400; }
-.sb-miccheck__heard { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: 1.125rem; line-height: 1.75rem; font-weight: 640; }
-.sb-miccheck__heard .sb-icon { width: var(--icon-md); height: var(--icon-md); }
+.sb-brief__item dd { display: grid; gap: var(--space-2); margin: 0; font-size: 1rem; line-height: 1.5rem; }
+.sb-brief__eg { font-size: 1.0625rem; line-height: 1.625rem; }
+.sb-brief__note { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
+.sb-brief__note .sb-icon { width: var(--icon-sm); height: var(--icon-sm); margin-top: 2px; color: var(--ink); flex: none; }
+@media (min-width: 960px) {
+  .sb-brief__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 20px; }
+  .sb-brief__item, .sb-brief__item:first-child { border-radius: 0 12px 12px 12px; }
+  .sb-brief__item dt { left: 0; }
+}
+
+
+/* ---------- Mic check: a sound check at your table ---------- */
+
+/* The scene on the cover: your table and the mic in morning light, a ring around the mic and
+   thirteen ink bars beside it in your blue. Flat until the mic opens; a slow breathe while it
+   listens; up when the recognizer hears sound or speech, a pulse for each piece of words; grey and
+   dimmed when nothing came or the mic can't be used. Never a loudness meter, never red. */
+.sb-micscene { position: relative; overflow: hidden; aspect-ratio: 3 / 2; border-radius: 8px; background: #2a241f; container-type: inline-size; }
+.sb-micscene__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter var(--duration-slow) var(--ease-move); }
+.sb-micscene__ring { position: absolute; left: 42.5%; top: 47.5%; width: 12cqw; height: 12cqw; margin: -6cqw 0 0 -6cqw; border: 0.6cqw solid var(--you); border-radius: 50%; opacity: 0; }
+.sb-micscene__bars { position: absolute; left: 49%; top: 36%; display: flex; align-items: center; gap: 1.1cqw; height: 20%; }
+.sb-micscene__bars i { display: block; width: 1.1cqw; height: calc(var(--h) * 2%); min-height: 4%; border-radius: 99px; background: var(--you); opacity: 0.9; transform: scaleY(0.12); transform-origin: 50% 50%; transition: transform 80ms linear, background-color 300ms var(--ease-out); }
+.sb-micscene--listen .sb-micscene__ring { animation: sb-ping 1.6s var(--ease-out) infinite; }
+.sb-micscene--listen .sb-micscene__bars i,
+.sb-micscene--heard .sb-micscene__bars i { animation: sb-breathe 1.4s ease-in-out var(--d) infinite alternate both; }
+.sb-micscene--heard .sb-micscene__ring { opacity: 0.5; transform: scale(1.15); }
+.sb-micscene--voice .sb-micscene__bars i { animation: none; transform: scaleY(0.45); }
+.sb-micscene--voice .sb-micscene__bars[data-beat="a"] i { animation: sb-beat-a var(--duration-mid) var(--ease-move) var(--db) both; }
+.sb-micscene--voice .sb-micscene__bars[data-beat="b"] i { animation: sb-beat-b var(--duration-mid) var(--ease-move) var(--db) both; }
+.sb-micscene--off .sb-micscene__art { filter: saturate(0.35) brightness(0.78); }
+.sb-micscene--off .sb-micscene__bars i { background: #8c8a85; transform: scaleY(0.1); }
+@keyframes sb-ping { 0% { opacity: 0.75; transform: scale(0.7); } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes sb-breathe { from { transform: scaleY(0.1); } to { transform: scaleY(0.28); } }
+@keyframes sb-beat-a { 0% { transform: scaleY(0.45); } 35% { transform: scaleY(1); } 100% { transform: scaleY(0.45); } }
+@keyframes sb-beat-b { 0% { transform: scaleY(0.45); } 35% { transform: scaleY(1); } 100% { transform: scaleY(0.45); } }
+.sb-masthead .sb-micscene { margin-top: var(--space-1); }
+
+/* The page under it: one centred column */
+.sb-miccheck { display: grid; justify-items: center; gap: var(--space-4); padding-top: var(--space-5); padding-bottom: var(--space-7); text-align: center; }
+.sb-miccheck__title { margin: 0; font-family: var(--font-serif); font-size: var(--text-title-1); line-height: 2.375rem; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+.sb-miccheck__lead { margin: 0; font-size: 1.0625rem; line-height: 1.625rem; color: var(--ink-soft); text-wrap: pretty; }
+.sb-miccheck .sb-lockline { justify-self: stretch; text-align: start; }
 .sb-miccheck__fine { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
-.sb-miccheck__actions { display: grid; justify-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+.sb-miccheck__actions { display: grid; justify-items: center; gap: var(--space-2); width: 100%; }
+.sb-miccheck__status { margin: 0; font-size: 1.25rem; line-height: 1.625rem; font-weight: 680; text-wrap: balance; }
+.sb-miccheck__status small { display: block; margin-top: 4px; font-size: 1rem; line-height: 1.5rem; font-weight: 400; color: var(--ink-soft); }
+.sb-miccheck__status--long { justify-self: stretch; font-size: 1.0625rem; line-height: 1.65; font-weight: 400; text-align: start; text-wrap: pretty; }
+
+.sb-switchrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px var(--space-3); justify-self: stretch; text-align: start; }
+.sb-switchrow__label { grid-column: 1; font-weight: 640; line-height: 1.375rem; cursor: pointer; }
+.sb-switchrow__hint { grid-column: 1; margin: 0; font-size: var(--text-label); line-height: 1.375rem; color: var(--ink-soft); }
+.sb-switch {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border-radius: var(--radius-round);
+  background: var(--rule-strong);
+  cursor: pointer;
+  appearance: none;
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out);
+}
+.sb-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform var(--duration-state, 200ms) var(--ease-out, ease-out);
+}
+.sb-switch:checked { background: var(--you); }
+.sb-switch:checked::after { transform: translateX(20px); }
+.sb-switch:disabled { cursor: progress; opacity: 0.7; }
+
+/* What the mic heard, on a slip of paper taped to the page, in your blue */
+.sb-slip { position: relative; justify-self: stretch; min-height: 92px; margin: 6px 0 2px; padding: 20px 18px 16px; border-radius: 3px; background: var(--paper); box-shadow: 0 1px 2px rgba(22, 23, 27, 0.08), 0 10px 22px -12px rgba(22, 23, 27, 0.3); transform: rotate(-0.7deg); text-align: start; }
+.sb-slip::before { content: ""; position: absolute; left: 50%; top: -9px; width: 72px; height: 18px; margin-left: -36px; background: rgba(240, 226, 196, 0.82); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); transform: rotate(1.5deg); }
+.sb-slip__words { margin: 0; font-size: 1.125rem; line-height: 1.5; font-weight: 500; color: var(--you); text-wrap: pretty; overflow-wrap: anywhere; }
+.sb-slip__words--empty { color: #5a6bb8; }
+.sb-slip__guess { color: var(--ink-soft); }
+
+@media (min-width: 960px) {
+  .sb-micscene { max-width: 960px; margin-inline: auto; aspect-ratio: 1.93 / 1; }
+  .sb-micscene__ring { left: 31.3%; top: 48%; width: 7cqw; height: 7cqw; margin: -3.5cqw 0 0 -3.5cqw; border-width: 0.35cqw; }
+  .sb-micscene__bars { left: 36.5%; top: 39%; height: 18%; gap: 0.7cqw; }
+  .sb-micscene__bars i { width: 0.7cqw; }
+  .sb-miccheck__actions { justify-items: stretch; }
+}
 
 /* ---------- Clarity card and its ruler ---------- */
 
@@ -1322,7 +1726,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-ruler__ticks { position: absolute; top: 0; left: 12px; width: calc(100% - 24px); height: 18px; overflow: visible; }
 .sb-ruler__tick { stroke: var(--rule-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .sb-ruler__tick--major { stroke: var(--ink); stroke-width: 1.5; }
-.sb-ruler__ink { position: absolute; left: 12px; bottom: 9px; width: calc((100% - 24px) * var(--sb-v) / 100); height: 5px; border-radius: 3px; background: var(--ink); }
+/* The ink follows --sb-show while the reveal plays; otherwise it equals the score */
+.sb-ruler__ink { position: absolute; left: 12px; bottom: 9px; width: calc((100% - 24px) * var(--sb-show, var(--sb-v)) / 100); height: 5px; border-radius: 3px; background: var(--ink); }
 .sb-ruler__mark,
 .sb-ruler__ghost {
   position: absolute;
@@ -1361,23 +1766,36 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-meter__cell { position: relative; height: 8px; overflow: hidden; border-radius: 3px; background: var(--rule); }
 .sb-meter__fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--ink); }
 
-/* The arrival, once, when a round has just ended: the number lands, the pointer and the ink bar
-   travel from the last round's place, then the cells fill one by one. */
-.sb-clarity--reveal .sb-clarity__num { animation: sb-arrive 320ms var(--ease-out, ease-out) both; }
-.sb-clarity--reveal .sb-ruler__ink { animation: sb-ruler-ink 700ms var(--ease-out, ease-out) 200ms both; }
-.sb-clarity--reveal .sb-ruler__mark { animation: sb-ruler-mark 700ms var(--ease-out, ease-out) 200ms both; }
-.sb-checks--reveal .sb-meter__fill { animation: sb-meter-fill 420ms var(--ease-out, ease-out) both; animation-delay: calc(900ms + var(--sb-i, 0) * 120ms); }
-@keyframes sb-ruler-ink { from { width: calc((100% - 24px) * var(--sb-from) / 100); } }
-@keyframes sb-ruler-mark { from { left: calc(12px + (100% - 24px) * var(--sb-from) / 100); } }
-@keyframes sb-meter-fill { from { width: 0; } }
+/* The reveal, on one clock for the page (.reveal--a to --d): the caption and an empty ruler, then
+   the first two checks ink in cell by cell as the ink travels halfway, then the other two and the
+   rest of the way as the pointer drops, then the number, with the trend, the notes and the rounds.
+   Only opacity and travel change: the card is complete in the page throughout. */
+.reveal .sb-clarity__figure { opacity: 0; transform: translateY(8px); transition: opacity var(--duration-mid) var(--ease-move), transform var(--duration-mid) var(--ease-move); }
+.reveal--d .sb-clarity__figure { opacity: 1; transform: none; }
+.reveal .sb-ruler__ink { transition: width var(--duration-slow) var(--ease-move); }
+.reveal .sb-ruler__mark, .reveal .sb-ruler__ghost, .reveal .sb-ruler__ghost-label { opacity: 0; transition: opacity var(--duration-fast) var(--ease-move); }
+.reveal--c .sb-ruler__mark, .reveal--d .sb-ruler__mark, .reveal--d .sb-ruler__ghost, .reveal--d .sb-ruler__ghost-label { opacity: 1; }
+.reveal .sb-crow { opacity: 0; transform: translateY(6px); transition: opacity var(--duration-mark) var(--ease-move), transform var(--duration-mark) var(--ease-move); }
+.reveal .sb-crow:nth-child(2), .reveal .sb-crow:nth-child(4) { transition-delay: 120ms; }
+.reveal--b .sb-crow:nth-child(-n + 2), .reveal--c .sb-crow, .reveal--d .sb-crow { opacity: 1; transform: none; }
+.reveal .sb-meter__fill { transform: scaleX(0); transform-origin: left; transition: transform var(--duration-mark) var(--ease-move); }
+.reveal .sb-meter__cell:nth-child(2) .sb-meter__fill { transition-delay: 80ms; }
+.reveal .sb-meter__cell:nth-child(3) .sb-meter__fill { transition-delay: 160ms; }
+.reveal .sb-meter__cell:nth-child(4) .sb-meter__fill { transition-delay: 240ms; }
+.reveal .sb-meter__cell:nth-child(5) .sb-meter__fill { transition-delay: 320ms; }
+.reveal--b .sb-crow:nth-child(-n + 2) .sb-meter__fill, .reveal--c .sb-meter__fill, .reveal--d .sb-meter__fill { transform: none; }
+.reveal .sb-clarity__trend, .reveal .between__later { opacity: 0; transition: opacity var(--duration-mid) var(--ease-move); }
+.reveal--d .sb-clarity__trend, .reveal--d .between__later { opacity: 1; }
+.reveal--d .between__later { transition-delay: 200ms; }
 @keyframes sb-fill { from { transform: scaleX(0); } }
 
 /* The notes for next time: the person's own words on a blue tint, and what to change */
 .sb-notes { display: grid; gap: 12px; }
 .sb-notes__title { margin: 0 0 2px; font-family: var(--font-serif); font-size: 1.375rem; line-height: 1.75rem; font-weight: 600; }
-.sb-quote { display: grid; gap: 6px; margin: 0; padding: 12px 14px; border-radius: 6px; background: var(--you-tint); }
-.sb-quote blockquote { margin: 0; padding-left: 0.45em; font-size: 1.0625rem; line-height: 1.5; color: var(--you); text-indent: -0.45em; }
-.sb-quote figcaption { font-size: 0.9375rem; line-height: 1.4; color: var(--ink); }
+.sb-quote { display: grid; gap: 10px; margin: 0; }
+.sb-quote .sb-slip { min-height: 0; margin: 6px 0 0; padding: 18px 18px 14px 1.45em; font-size: 1.0625rem; line-height: 1.5; text-indent: -0.45em; color: var(--you); transform: rotate(var(--sb-t, 0deg)); }
+.sb-quote figcaption { padding: 0 4px; font-size: 0.9375rem; line-height: 1.45; color: var(--ink); }
+.sb-notes { gap: 18px; }
 
 
 /* ---------- Rounds so far ---------- */
@@ -1385,15 +1803,18 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-rounds { max-width: var(--page-max); }
 .sb-rounds__title { margin: 0 0 var(--space-2); font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.625rem; font-weight: 600; }
 .sb-rounds__list { margin: 0; padding: 0; list-style: none; }
+.sb-rounds__list { border-top: var(--border-hair) solid var(--rule); }
 .sb-round {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr auto 3.5rem;
   align-items: baseline;
   gap: var(--space-3);
-  padding: var(--space-2) 0;
+  padding: 12px 4px 12px 20px;
+  border-bottom: var(--border-hair) solid var(--rule);
   font-variant-numeric: tabular-nums;
 }
-.sb-round + .sb-round { box-shadow: inset 0 1px 0 var(--rule); }
+.sb-round--current::before { content: ""; position: absolute; left: 2px; top: -1px; width: 9px; height: calc(100% + 9px); background: var(--you); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 6px), 0 100%); }
 .sb-round__name { font-size: 1.125rem; line-height: 1.625rem; }
 .sb-round__date { font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.375rem; color: var(--ink-soft); }
 .sb-round__score { font-family: var(--font-mono); font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; text-align: right; color: var(--ink-soft); }
@@ -1409,24 +1830,63 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 /* ---------- Motion preferences ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .sb-check__input:active, .sb-icon-btn:active, .sb-choice__label:active { transform: none; }
+  /* The sound check holds still: no ping, the bars at one level, the words are the feedback */
+  .sb-micscene__ring, .sb-micscene__bars i { animation: none !important; transition: none; }
+  .sb-micscene--listen .sb-micscene__ring { opacity: 0.5; }
+  .sb-micscene--heard .sb-micscene__bars i { transform: scaleY(0.7); }
+  .sb-room__beams { animation: none; }
+  /* The round begins with one 200 ms fade from the empty room */
+  .sb-room--lit .sb-room__back, .sb-room--lit .sb-room__beams, .sb-room__stage, .sb-room[data-begin] .sb-room__seat { transition-duration: var(--duration-fast); }
+  /* The wall's beams hold still and the binders don't lean */
+  .sb-wall__beams { animation: none; }
+  .sb-binder:hover, .sb-binder:focus-visible { transform: none; }
+  /* A new part's card fades in and out; the moment just appears */
+  .sb-partcard { animation: sb-fade var(--duration-fast) ease both; }
+  .sb-partcard--folding { animation: sb-fade-out var(--duration-fast) ease both; }
+  .sb-room__moment { animation: none; }
+  /* Every light holds still at its resting level; the mic's ring shows without moving */
+  .sb-room__focus { transition: none; }
+  .sb-room--mood-yourturn .sb-room__light, .sb-room--mood-thinking .sb-room__light { animation: none; }
+  .round[data-mood="yourturn"] .sb-mic[data-state="ready"]::after { animation: none; opacity: 0.45; transform: scale(1.06); }
+  .sb-room--mood-thinking .sb-room__voice span { animation: none; opacity: 0.75; }
+  .sb-room--mood-late .sb-room__beams { animation: none; transform: translateX(1.6%); }
+  .sb-check__input:active, .sb-choice__label:active { transform: none; }
   .sb-check__mark path { transition: none; }
   .sb-spinner { animation: sb-fade-loop 1.6s ease-in-out infinite; border-right-color: currentColor; }
-  .sb-sheet { animation: sb-fade 160ms ease backwards; transition: opacity 160ms ease; }
+  .sb-sheet { animation: sb-fade var(--duration-fast) ease backwards; transition: opacity var(--duration-fast) ease; }
   .sb-sheet-layer--closing .sb-sheet { transform: none; opacity: 0; }
-  .sb-dialog { animation: sb-fade 160ms ease backwards; transition: opacity 150ms ease; }
+  .sb-dialog { animation: sb-fade var(--duration-fast) ease backwards; transition: opacity var(--duration-fast) ease; }
   .sb-dialog-layer--closing .sb-dialog { transform: none; }
   .sb-action, .sb-choice__label, .sb-tab { transition: none; }
   .sb-btn, .sb-mic, .sb-dock__tool, .sb-check__input, .sb-icon-btn, .sb-choice__label { transition-property: background-color, border-color, color, opacity; }
-  .sb-btn__label--swap, .sb-dock__body, .sb-tabpanel, .sb-file--fresh, .sb-notice--fresh { animation: sb-fade 160ms ease both; }
-  .sb-btn:active:not(:disabled), .sb-mic:active:not(:disabled), .sb-dock__tool:active:not(:disabled) { transform: none; }
+  .sb-btn__label--swap, .sb-dock__body, .sb-tabpanel, .sb-tabpanel[data-from], .sb-file--fresh, .sb-file--fresh .sb-file__sticker, .sb-notice--fresh { animation: sb-fade var(--duration-fast) ease both; }
+  .sb-btn:active:not(:disabled), .sb-mic:active:not(:disabled), .sb-dock__tool:active:not(:disabled), .sb-tab:active, .sb-action:active, .sb-icon-btn:active:not(:disabled) { transform: none; }
   .sb-mic[data-state="listening"]::after { animation: none; opacity: 0.45; }
   .sb-eq span, .sb-room[data-voice="on"] .sb-room__voice span { animation: none; transform: scaleY(0.7); }
-  .sb-room__seat, .sb-room__light, .sb-room__placard { transition-duration: 150ms; }
+  .sb-room__seat, .sb-room__light, .sb-room__placard { transition-duration: var(--duration-fast); }
   .sb-turn__caret { animation: none; }
-  .sb-turn--fresh { animation: sb-fade 160ms ease both; }
-  .sb-clarity--reveal .sb-clarity__num { animation: sb-fade 200ms ease both; }
-  .sb-clarity--reveal .sb-ruler__ink, .sb-clarity--reveal .sb-ruler__mark, .sb-checks--reveal .sb-meter__fill { animation: none; }
+  .sb-turn--fresh { animation: sb-fade var(--duration-fast) ease both; }
+  .sb-measure i { animation: none; opacity: 0.6; }
+  .sb-notice--done > .sb-icon path { animation: none; stroke-dashoffset: 0; }
+  .sb-pageturn::after { animation: none; }
+  .sb-skel { animation: none; }
+  .sb-file--reading > .sb-docsheet::after { animation: none; top: 39%; opacity: 1; }
+  .reveal *, .between .sb-actionbar, .between .between__actions { transition: none !important; }
 }
 @keyframes sb-fade { from { opacity: 0; } }
+@keyframes sb-fade-out { to { opacity: 0; } }
 @keyframes sb-fade-loop { 50% { opacity: 0.35; } }
+
+/* On a laptop a sheet is a dialog in the middle of the window: nothing to drag, no reaching down */
+@media (min-width: 960px) {
+  .sb-sheet-layer { align-items: center; padding: var(--space-5); }
+  .sb-sheet {
+    max-width: 520px;
+    padding: 22px 24px 24px;
+    border-radius: 20px;
+    animation-name: sb-dialog-in;
+    animation-duration: var(--duration-fast);
+  }
+  .sb-sheet__grabber { display: none; }
+  .sb-sheet-layer--closing .sb-sheet { transform: none; opacity: 0; transition: opacity var(--duration-fast) ease; }
+}

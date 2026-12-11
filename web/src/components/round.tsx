@@ -4,8 +4,24 @@
  * marked), and the answer dock with the mic set in a well, or typing. On a laptop, also the
  * case's own page beside it.
  */
-import { useId, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import { Check, Keyboard, Mic, MicOff, SkipForward, Square } from "lucide-react";
+import { useEffect, useId, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import {
+  Briefcase,
+  Check,
+  ClipboardCheck,
+  FileText,
+  Keyboard,
+  ListOrdered,
+  MessageCircleQuestionMark,
+  Mic,
+  MicOff,
+  Pause,
+  Quote,
+  SkipForward,
+  Square,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import type { Exhibit, Phase, Speaker, TimelineEvent } from "../../../api/contract";
 import { byDay, hearingLine, shortDay } from "../lib/dates";
 import { PHASES, markParts, timecode } from "../lib/hearing";
@@ -19,6 +35,14 @@ const SPEAKER_NAMES: Record<Speaker, string> = { adjudicator: "Adjudicator", oth
 /** Each speaker's place in the room's drawings. */
 const ROOM_SEAT: Record<Speaker, "adjudicator" | "other" | "you"> = { adjudicator: "adjudicator", other_side: "other", user: "you" };
 
+/**
+ * How the round feels, which the lit room shows in its light: your turn (a warm pool on your seat),
+ * thinking (the adjudicator considers), writing (you type), late (over time, a late-afternoon light),
+ * serious (an advice reply: plain light), hushed (paused: the lights go down), care (the crisis
+ * pause: almost dark, and still) and rest (after a round: the room empty, the light low).
+ */
+export type RoomMood = "yourturn" | "thinking" | "writing" | "late" | "serious" | "hushed" | "care" | "rest";
+
 /** Who is speaking, in words: the room's name and its live region both say it. */
 function whoSpeaks(on: Speaker | null, listening: boolean): string {
   if (on === "user") return listening ? "You're answering." : "Your turn to answer.";
@@ -30,101 +54,296 @@ function whoSpeaks(on: Speaker | null, listening: boolean): string {
 /**
  * The hearing room from your seat: the adjudicator at a raised desk, the landlord's rep at a
  * side table, and you in blue from behind at your own table. Same-size drawings stacked in one
- * 2:1 box (public/art/room/); the names are HTML placards over them. Whoever is speaking keeps
+ * 2:1 box (public/art/room/); the names are HTML placards over them, above the light, so they
+ * keep their own colours and stay readable whoever speaks. Whoever is speaking keeps
  * full colour under a pool of light and shows their speaking face; the others dim. Voice bars
  * rise over the speaker's placard and move only while a voice plays. The room is one image named
  * by who is speaking, and a polite live region says each change in words.
+ *
+ * `lit` sets it in morning light: a painted room behind the drawings, with light through the
+ * window. `empty`, before a round, shows the desks without their people and only your seat ready.
+ * In the lit room the light follows the voice: the room dims a little away from whoever has the
+ * floor, and `mood` says how the round feels (see RoomMood).
  */
-export function HearingRoom(props: { speaking: Speaker | null; listening: boolean; voice?: boolean }) {
-  const on = props.speaking;
+export function HearingRoom(props: {
+  speaking: Speaker | null;
+  listening: boolean;
+  voice?: boolean;
+  lit?: boolean;
+  empty?: boolean;
+  mood?: RoomMood | null;
+  /** The part of the hearing drawn over the room (public/art/room/moment-*.svg): in the round, and on How it works. */
+  moment?: string;
+  /** In miniature: no name cards or voice bars (too small to read), and its pictures load as they come into view. */
+  mini?: boolean;
+  /**
+   * The round beginning, once: `dim`, the room waits in low light with its desks empty, as on Before
+   * you start; `lit`, the light comes up; `settle`, everyone takes their seat. Then it's left out.
+   */
+  begin?: "dim" | "lit" | "settle";
+}) {
+  const on = props.empty ? null : props.speaking;
   const said = whoSpeaks(on, props.listening);
+  // Before a round the room has no mood; after one it rests (Between rounds)
+  const mood = !props.lit ? null : props.empty ? (props.mood === "rest" ? "rest" : null) : props.mood;
+  // Waiting and paused say so; the record and the dock say the rest
+  const now = mood === "thinking" ? "Getting the reply…" : mood === "hushed" || mood === "care" ? "The round is paused." : said;
+  const waiting = props.empty || props.begin === "dim" || props.begin === "lit";
+  const label = props.lit
+    ? `The hearing room in morning light. ${waiting ? "The seats are still empty." : props.begin ? "" : now}`.trim()
+    : said
+      ? `The hearing room. ${said}`
+      : "The hearing room.";
   return (
-    <div className="sb-room" data-speaking={on ? ROOM_SEAT[on] : "none"} data-voice={props.voice ? "on" : "off"}>
-      <div className="sb-room__art" role="img" aria-label={said ? `The hearing room. ${said}` : "The hearing room."}>
-        <img src="/art/room/room.svg" alt="" decoding="async" />
-        <span className="sb-room__light" />
-        <img className="sb-room__seat sb-room__seat--other" src="/art/room/seat-rep-listening.svg" alt="" decoding="async" />
-        <img className="sb-room__seat sb-room__seat--other sb-room__face--speaking" src="/art/room/seat-rep-speaking.svg" alt="" decoding="async" />
-        <img className="sb-room__seat sb-room__seat--adjudicator" src="/art/room/seat-adjudicator-listening.svg" alt="" decoding="async" />
-        <img
-          className="sb-room__seat sb-room__seat--adjudicator sb-room__face--speaking"
-          src="/art/room/seat-adjudicator-speaking.svg"
-          alt=""
-          decoding="async"
-        />
-        <img className="sb-room__seat sb-room__seat--you" src="/art/room/seat-you.svg" alt="" decoding="async" />
-        {SEATS.map((k) => (
-          <span key={k} className={`sb-room__placard sb-room__placard--${ROOM_SEAT[k]}`}>
-            {SEAT_NAMES[k]}
+    <div
+      className={["sb-room", props.lit && "sb-room--lit", mood && `sb-room--mood-${mood}`, props.mini && "sb-room--mini"].filter(Boolean).join(" ")}
+      data-speaking={on ? ROOM_SEAT[on] : "none"}
+      data-voice={props.voice && !props.empty ? "on" : "off"}
+      data-phase={props.empty ? "empty" : undefined}
+      data-begin={props.begin}
+    >
+      <div className="sb-room__art" role="img" aria-label={label}>
+        {props.lit ? (
+          <img
+            className="sb-room__back"
+            src="/art/room/room-lit-1200.webp"
+            srcSet="/art/room/room-lit-1200.webp 1200w, /art/room/room-lit-2400.webp 2400w"
+            sizes="(min-width: 960px) 600px, 100vw"
+            alt=""
+            decoding="async"
+            loading={props.mini ? "lazy" : undefined}
+          />
+        ) : (
+          <img src="/art/room/room.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
+        )}
+        <div className="sb-room__stage">
+          <span className="sb-room__light" />
+          {/* The desks without their people: before a round, and as one begins, until everyone settles */}
+          {(props.empty || props.begin) && (
+            <>
+              <img className="sb-room__seat sb-room__seat--empty" src="/art/room/seat-rep-empty.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
+              <img className="sb-room__seat sb-room__seat--empty" src="/art/room/seat-adjudicator-empty.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
+            </>
+          )}
+          {props.empty ? null : (
+            <>
+              <img className="sb-room__seat sb-room__seat--other" src="/art/room/seat-rep-listening.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
+              <img
+                className="sb-room__seat sb-room__seat--other sb-room__face--speaking"
+                src="/art/room/seat-rep-speaking.svg"
+                alt=""
+                decoding="async"
+                loading={props.mini ? "lazy" : undefined}
+              />
+              <img className="sb-room__seat sb-room__seat--adjudicator" src="/art/room/seat-adjudicator-listening.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
+              <img
+                className="sb-room__seat sb-room__seat--adjudicator sb-room__face--speaking"
+                src="/art/room/seat-adjudicator-speaking.svg"
+                alt=""
+                decoding="async"
+                loading={props.mini ? "lazy" : undefined}
+              />
+            </>
+          )}
+          <img className="sb-room__seat sb-room__seat--you" src="/art/room/seat-you.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
+          {props.moment && (
+            <img
+              key={props.moment}
+              className="sb-room__moment"
+              src={`/art/room/moment-${props.moment}.svg`}
+              alt=""
+              decoding="async"
+              loading={props.mini ? "lazy" : undefined}
+            />
+          )}
+          {!props.empty && (
+            <span className="sb-room__voice">
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
+          )}
+        </div>
+        {(mood === "hushed" || mood === "care") && (
+          <span className="sb-room__paused">
+            <Pause className="sb-icon" />
+            Paused
           </span>
-        ))}
-        <span className="sb-room__voice">
-          <span />
-          <span />
-          <span />
-          <span />
-        </span>
+        )}
+        {props.lit && (
+          <>
+            {!props.empty && <span className="sb-room__focus" />}
+            <svg className="sb-room__beams" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="sb-room-beam" x1="1" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#ffd9a0" stopOpacity=".9" />
+                  <stop offset=".55" stopColor="#ffcf8a" stopOpacity=".35" />
+                  <stop offset="1" stopColor="#ffcf8a" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <polygon points="900,90 980,90 560,600 380,600" fill="url(#sb-room-beam)" />
+              <polygon points="1000,90 1060,90 760,600 640,600" fill="url(#sb-room-beam)" opacity=".8" />
+            </svg>
+            <span className="sb-room__vignette" />
+          </>
+        )}
+        {/* The name cards sit above the light, so each keeps its own colours as the light moves */}
+        <div className="sb-room__names">
+          {SEATS.filter((k) => !props.empty || k === "user").map((k) => (
+            <span key={k} className={`sb-room__placard sb-room__placard--${ROOM_SEAT[k]}`}>
+              {SEAT_NAMES[k]}
+            </span>
+          ))}
+        </div>
       </div>
-      <p className="sb-visually-hidden" aria-live="polite">
-        {said}
-      </p>
+      {!props.empty && (
+        <p className="sb-visually-hidden" aria-live="polite">
+          {said}
+        </p>
+      )}
     </div>
   );
 }
 
+/** Each part's divider icon (wave 2's part icons are these Lucide shapes). */
+const PART_ICONS: Record<Phase, LucideIcon> = {
+  roll_call: ClipboardCheck,
+  procedure: ListOrdered,
+  applicant_case: UserRound,
+  respondent_case: Briefcase,
+  questions: MessageCircleQuestionMark,
+  closing: Quote,
+};
+
+/** How long a new part's card stays before it folds back into the track, and how long the fold takes (--duration-fast). */
+const CARD_MS = 3000;
+const FOLD_MS = 200;
+
 /**
- * The parts of the hearing, in order: done ones ticked, the current one filled. On a phone's
- * cover they are chips (the current part and what comes next); on a laptop, a list beside the
- * room. Screen readers get the part and what's next in one sentence, then the list.
+ * The parts of the hearing, in order, each with its divider icon: done ones ticked, the current
+ * one open. On a phone they hang from the cover as binder dividers, the current one named; on a
+ * laptop, a list beside the room, the current part with who has the floor in it. When the hearing
+ * moves to a new part, its card drops in from the track for three seconds, then folds back into
+ * it, and a polite live region reads the part's name and line. Screen readers also get the part
+ * and what's next in one sentence. `before`, on Before you start, marks the first part without
+ * saying it's under way.
  */
-export function PhaseTrack(props: { phase: Phase }) {
+export function PhaseTrack(props: { phase: Phase; before?: boolean }) {
   const index = Math.max(
     0,
     PHASES.findIndex((p) => p.id === props.phase),
   );
   const current = PHASES[index]!;
   const next = PHASES[index + 1];
+
+  // A new part, later in the hearing than the last one shown, brings its card
+  const [shown, setShown] = useState(index);
+  const [card, setCard] = useState<{ index: number; folding: boolean } | null>(null);
+  if (index !== shown) {
+    setShown(index);
+    if (index > shown && !props.before) setCard({ index, folding: false });
+  }
+  useEffect(() => {
+    if (!card) return;
+    const timer = window.setTimeout(
+      () => (card.folding ? setCard(null) : setCard({ ...card, folding: true })),
+      card.folding ? FOLD_MS : CARD_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [card]);
+  const carded = card ? PHASES[card.index]! : null;
+  const CardIcon = carded ? PART_ICONS[carded.id] : null;
+
   return (
     <nav className="sb-phases" aria-label="Parts of the hearing">
-      <p className="sb-visually-hidden">{`Part ${index + 1} of ${PHASES.length}: ${current.label}. ${next ? `Next: ${next.label}.` : "Last part."}`}</p>
+      {/* Before the round no part is under way yet: the list says the order, the first one marked */}
+      {!props.before && (
+        <p className="sb-visually-hidden">{`Part ${index + 1} of ${PHASES.length}: ${current.label}. ${next ? `Next: ${next.label}.` : "Last part."}`}</p>
+      )}
       <p className="sb-phases__title" aria-hidden="true">
         Parts of the hearing
       </p>
       <ol className="sb-phases__parts">
         {PHASES.map((p, i) => {
           const state = i < index ? "done" : i === index ? "current" : "next";
+          const Icon = PART_ICONS[p.id];
           return (
-            <li key={p.id} className={`sb-phases__part sb-phases__part--${state}`} aria-current={state === "current" ? "step" : undefined}>
-              {state === "done" && <Check className="sb-icon" aria-hidden="true" />}
-              {p.label}
-              {state === "done" && <span className="sb-visually-hidden">, done</span>}
+            <li
+              key={p.id}
+              className={`sb-phases__part sb-phases__part--${state}`}
+              aria-current={state === "current" && !props.before ? "step" : undefined}
+            >
+              <Icon className="sb-icon sb-phases__icon" aria-hidden="true" />
+              <span className="sb-phases__name">
+                {p.label}
+                {state === "done" && <span className="sb-visually-hidden">, done</span>}
+              </span>
+              {state === "done" && (
+                <span className="sb-phases__check" aria-hidden="true">
+                  <Check className="sb-icon" />
+                </span>
+              )}
+              {state === "current" && !props.before && <span className="sb-phases__line">{p.line}</span>}
             </li>
           );
         })}
       </ol>
+      {/* The new part's card, for the eye; its words go to the live region below */}
+      {carded && (
+        <div className={card?.folding ? "sb-partcard sb-partcard--folding" : "sb-partcard"} aria-hidden="true" key={carded.id}>
+          <span className="sb-partcard__tab">{CardIcon && <CardIcon className="sb-icon" />}</span>
+          <p className="sb-partcard__name">{carded.label}</p>
+          <p className="sb-partcard__line">{carded.line}</p>
+          <span className="sb-partcard__time" />
+        </div>
+      )}
+      <p className="sb-visually-hidden" role="status">
+        {carded && !card?.folding ? `${carded.label}. ${carded.line}` : ""}
+      </p>
     </nav>
   );
 }
 
-/** The person's own words with their dates and exhibit numbers marked. `fresh` draws the marks as they're heard. */
+/**
+ * The person's own words with their dates and exhibit numbers marked. `fresh` draws the marks as
+ * they're heard. A sticker keeps the full stop or comma after it on its line.
+ */
 export function Marked(props: { text: string; fresh?: boolean }) {
-  return (
-    <>
-      {markParts(props.text).map((p, i) =>
-        typeof p === "string" ? (
-          p
-        ) : "date" in p ? (
-          <mark key={i} className={props.fresh ? "date-mark date-mark--fresh" : "date-mark"}>
-            {p.date}
-          </mark>
-        ) : (
-          <span key={i} className={props.fresh ? "exhibit-tab exhibit-tab--fresh" : "exhibit-tab"}>
-            {p.exhibit}
-          </span>
-        ),
-      )}
-    </>
-  );
+  const parts = markParts(props.text);
+  const out: ReactNode[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i]!;
+    if (typeof p === "string") {
+      out.push(p);
+    } else if ("date" in p) {
+      out.push(
+        <mark key={i} className={props.fresh ? "date-mark date-mark--fresh" : "date-mark"}>
+          {p.date}
+        </mark>,
+      );
+    } else {
+      const sticker = (
+        <span key={i} className={props.fresh ? "exhibit-tab exhibit-tab--fresh" : "exhibit-tab"}>
+          {p.exhibit}
+        </span>
+      );
+      const after = parts[i + 1];
+      const stop = typeof after === "string" ? /^[.,;:!?)”"]+/.exec(after)?.[0] : undefined;
+      if (stop) {
+        out.push(
+          <span key={`keep-${i}`} className="sb-keep">
+            {sticker}
+            {stop}
+          </span>,
+        );
+        parts[i + 1] = (after as string).slice(stop.length);
+      } else {
+        out.push(sticker);
+      }
+    }
+  }
+  return <>{out}</>;
 }
 
 /**
@@ -208,7 +427,11 @@ function Clock(props: { left: number; limit: number }) {
   const over = props.left < 0;
   const shown = timecode(Math.abs(props.left));
   return (
-    <p className="sb-dock__time" role="timer" aria-label={over ? `${shown} over the ${timecode(props.limit)} limit` : `${shown} left`}>
+    <p
+      className={over ? "sb-dock__time sb-dock__time--over" : "sb-dock__time"}
+      role="timer"
+      aria-label={over ? `${shown} over the ${timecode(props.limit)} limit` : `${shown} left`}
+    >
       <span className="sb-dock__clock">{over ? `+${shown}` : shown}</span>
       <span className="sb-dock__limit">{over ? "over" : "left"}</span>
     </p>
@@ -235,6 +458,8 @@ export function AnswerDock(props: {
   onMic: () => void;
   onSkip: () => void;
   onToggleMode: () => void;
+  /** Opens the exhibits sheet, from the voice dock's right side. */
+  onExhibits?: () => void;
   emptyError?: boolean;
   answerRef?: Ref<HTMLTextAreaElement>;
 }) {
@@ -293,6 +518,7 @@ export function AnswerDock(props: {
         <Clock left={props.timeLeftSec} limit={props.timeLimitSec} />
       </div>
       <div className="sb-dock__controls sb-dock__body" key="voice">
+        {/* You can always type instead, even while a reply plays */}
         <button type="button" className="sb-dock__tool" onClick={props.onToggleMode} disabled={state === "waiting"}>
           <Keyboard className="sb-icon" />
           <span>Type instead</span>
@@ -308,10 +534,17 @@ export function AnswerDock(props: {
         >
           {mic.icon}
         </button>
-        {state === "speaking" ? (
-          <button type="button" className="sb-dock__tool" onClick={props.onSkip}>
-            <SkipForward className="sb-icon" />
-            <span>Skip</span>
+        {/* While a reply plays, Skip takes Your exhibits' place. It's one button whose words change, so
+            focus on Skip stays put, on Your exhibits, when the reply ends. */}
+        {state === "speaking" || props.onExhibits ? (
+          <button
+            type="button"
+            className="sb-dock__tool"
+            aria-haspopup={state === "speaking" ? undefined : "dialog"}
+            onClick={state === "speaking" ? props.onSkip : props.onExhibits}
+          >
+            {state === "speaking" ? <SkipForward className="sb-icon" /> : <FileText className="sb-icon" />}
+            <span>{state === "speaking" ? "Skip" : "Your exhibits"}</span>
           </button>
         ) : (
           <span aria-hidden="true" />
@@ -329,12 +562,18 @@ export function AnswerDock(props: {
  * to glance at while answering, as the open binder shows them. It follows the record in reading
  * order; on a phone the exhibits are a tap away in More instead.
  */
-export function CasePage(props: { hearingDate?: string; today: string; events: TimelineEvent[]; exhibits: Exhibit[] }) {
+export function CasePage(props: { hearingDate?: string; today: string; events: TimelineEvent[]; exhibits: Exhibit[]; held?: boolean }) {
   const titleId = useId();
   const events = byDay(props.events.filter((e) => e.approved));
   return (
     // Shown only on a laptop, where it scrolls on its own: focusable, so the keys can scroll it.
-    <aside className="sb-casepage" aria-labelledby={titleId} tabIndex={0}>
+    <aside
+      className={props.held ? "sb-casepage sb-casepage--held" : "sb-casepage"}
+      aria-labelledby={titleId}
+      tabIndex={0}
+      inert={props.held}
+      aria-hidden={props.held || undefined}
+    >
       <h2 id={titleId} className="sb-visually-hidden">
         Your case
       </h2>

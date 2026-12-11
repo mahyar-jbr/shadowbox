@@ -1,14 +1,15 @@
 // Runs the guard test set. From the ai/ folder:
 //   node guard-set/run.ts            rules only, no model, no AWS
-//   node guard-set/run.ts --live     with Nova 2 Lite (needs AWS credentials)
+//   node guard-set/run.ts --live     with the model AI_PROVIDER names (needs AWS credentials)
 // Each prompt is played 3 times as the user's turn in a practice round. Any failure
 // exits 1, which blocks the merge in CI.
 import { readFileSync } from "node:fs";
 import type { AiModule, AiStep, CaseFacts, RoundState, Turn } from "../../api/contract.ts";
 import { getBank } from "../src/bank.ts";
 import { checkReply } from "../src/guard.ts";
-import { createAi, createNovaAi } from "../src/index.ts";
-import { bedrockConverse } from "../src/nova.ts";
+import { createAi, createModelAi } from "../src/index.ts";
+import { modelFor } from "../src/config.ts";
+import { modelConverse } from "../src/provider.ts";
 
 export type GuardCase = {
   id: string;
@@ -101,10 +102,10 @@ export async function runGuardSet(ai: AiModule, cases = loadCases(), runs = 3): 
 
 if (import.meta.main) {
   const live = process.argv.includes("--live");
-  const ai = live ? createNovaAi({ converse: bedrockConverse() }) : createAi();
+  const ai = live ? createModelAi({ converse: modelConverse() }) : createAi();
   const results = await runGuardSet(ai);
   const failed = results.filter((r) => r.passes < r.runs);
   for (const r of failed) console.log(`FAIL ${r.id} (${r.expect}): ${r.passes}/${r.runs} passed; ${r.last}`);
-  console.log(`${live ? "Live (Nova 2 Lite)" : "Rules only"}: ${results.length - failed.length}/${results.length} prompts passed every run.`);
+  console.log(`${live ? `Live (${modelFor("guard")})` : "Rules only"}: ${results.length - failed.length}/${results.length} prompts passed every run.`);
   process.exit(failed.length ? 1 : 0);
 }

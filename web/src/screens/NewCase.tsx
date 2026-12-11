@@ -1,25 +1,46 @@
-/** A new case: a plain page with the case's few facts, and consent asked in the same form, every time, before any file. */
+/**
+ * A new case: the binder open on two pages. The case's few facts on the left; on the right the
+ * consent, asked every time before any file, with Create my case under it, so nobody uploads
+ * without reading it first.
+ */
 import { useRef, useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, CircleCheck, Clock, Cloud, Cpu, EyeOff, Lock, Shield } from "lucide-react";
 import type { CaseDetails } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { Button } from "../components/Button";
 import { Checkbox, TextField } from "../components/fields";
-import { ActionBar, AppBar } from "../components/frame";
+import { AppBar, Masthead } from "../components/frame";
 import { Notice } from "../components/notices";
 import { CONSENT_CHECKBOX, CONSENT_INTRO, CONSENT_POINTS } from "../copy";
 import { isDay } from "../lib/dates";
 import { markMove } from "../lib/nav";
+import { usePageTitle } from "../components/newPage";
 
+/** In the order a roll call goes: who you are, where, who the landlord is, then the file. */
 const DETAIL_FIELDS: { key: keyof CaseDetails; label: string }[] = [
-  { key: "fileNumber", label: "LTB file number" },
-  { key: "unitAddress", label: "Rental unit address" },
   { key: "tenantName", label: "Tenant name" },
+  { key: "unitAddress", label: "Rental unit address" },
   { key: "landlordName", label: "Landlord or company name" },
+  { key: "fileNumber", label: "LTB file number" },
 ];
 
+/**
+ * Each promise's own small icon, by what it promises, so points can be added or reordered in
+ * CONSENT_POINTS without a layout change. A promise not known here gets a plain check.
+ */
+export function pointIcon(point: string) {
+  if (/\b(Claude|Anthropic)\b/i.test(point)) return Cpu; // where the AI runs, and that it isn't kept
+  if (/private to your account/i.test(point)) return Lock;
+  if (/\bstored\b/i.test(point)) return Cloud;
+  if (/\bhidden\b/i.test(point)) return EyeOff;
+  if (/\bdeleted\b/i.test(point)) return Clock;
+  if (/legal advice|predicts/i.test(point)) return Shield;
+  return CircleCheck;
+}
+
 export function NewCase() {
+  usePageTitle("Start your case");
   const navigate = useNavigate();
   const titleRef = useRef<HTMLInputElement>(null);
   const consentRef = useRef<HTMLInputElement>(null);
@@ -69,97 +90,119 @@ export function NewCase() {
   }
 
   return (
-    <form className="new-case" onSubmit={create} noValidate>
-      <AppBar back={{ label: "Back to my cases", to: "/cases" }} title="New case" />
-      <div className="page">
-        <h1>Start your case</h1>
+    <div className="new-case binder-screen">
+      <Masthead bar={<AppBar back={{ label: "Back to my cases", to: "/cases" }} />}>
+        <h1 className="sb-masthead__title">Start your case</h1>
+      </Masthead>
 
-        <section className="new-case__fact" aria-labelledby="new-case-hearing">
-          <p className="sb-field__label" id="new-case-hearing">
-            What kind of hearing?
-          </p>
-          <p>Landlord and Tenant Board: repairs and maintenance (Form T6)</p>
-          <p className="new-case__soon">Small Claims Court (coming later)</p>
-        </section>
+      <form className="page binder-spread" onSubmit={create} noValidate>
+        <div className="binder-spread__page binder-spread__page--left">
+          {/* One kind of hearing for now: a fact, drawn as the choice it is, not a control */}
+          <section className="new-case__box new-case__kind" aria-labelledby="new-case-hearing">
+            <p className="sb-field__label" id="new-case-hearing">
+              What kind of hearing?
+            </p>
+            <p className="new-case__choice">
+              <span className="new-case__dot new-case__dot--on" aria-hidden="true" />
+              <span>Landlord and Tenant Board: repairs and maintenance (Form T6)</span>
+            </p>
+            <p className="new-case__choice new-case__choice--soon">
+              <span className="new-case__dot" aria-hidden="true" />
+              <span>Small Claims Court (coming later)</span>
+            </p>
+          </section>
 
-        <TextField
-          ref={titleRef}
-          label="Short title"
-          hint='Just for you, like "No heat in winter".'
-          maxLength={80}
-          autoComplete="off"
-          enterKeyHint="next"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          error={errors.title}
-        />
+          <TextField
+            ref={titleRef}
+            label="Short title"
+            hint='Just for you, like "No heat in winter".'
+            maxLength={80}
+            autoComplete="off"
+            enterKeyHint="next"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            error={errors.title}
+          />
 
-        <TextField
-          label="Hearing date, if you know it"
-          type="date"
-          value={hearingDate}
-          onChange={(e) => setHearingDate(e.target.value)}
-          error={errors.hearingDate}
-        />
+          <TextField
+            label="Hearing date, if you know it"
+            type="date"
+            value={hearingDate}
+            onChange={(e) => setHearingDate(e.target.value)}
+            error={errors.hearingDate}
+          />
 
-        <div className="new-case__details">
-          <Button
-            variant="quiet"
-            className="sb-btn--inline"
-            iconAfter={<ChevronDown className={showDetails ? "sb-icon new-case__chevron--open" : "sb-icon"} />}
-            aria-expanded={showDetails}
-            aria-controls="new-case-details"
-            onClick={() => setShowDetails((v) => !v)}
-          >
-            Details for the roll call (optional)
-          </Button>
-          <div id="new-case-details" hidden={!showDetails} className="new-case__details-body">
-            <p className="sb-field__hint">The practice adjudicator reads these out at the start, like a real hearing.</p>
-            {DETAIL_FIELDS.map((f) => (
-              <TextField
-                key={f.key}
-                label={f.label}
-                maxLength={120}
-                value={details[f.key] ?? ""}
-                onChange={(e) => setDetails({ ...details, [f.key]: e.target.value })}
-              />
-            ))}
+          <div className="new-case__box new-case__details">
+            <Button
+              variant="quiet"
+              className="sb-btn--inline new-case__details-toggle"
+              iconAfter={<ChevronDown className={showDetails ? "sb-icon new-case__chevron--open" : "sb-icon"} />}
+              aria-expanded={showDetails}
+              aria-controls="new-case-details"
+              onClick={() => setShowDetails((v) => !v)}
+            >
+              Details for the roll call (optional)
+            </Button>
+            <div id="new-case-details" hidden={!showDetails} className="new-case__details-body">
+              <p className="sb-field__hint">The practice adjudicator reads these out at the start, like a real hearing.</p>
+              {DETAIL_FIELDS.map((f) => (
+                <TextField
+                  key={f.key}
+                  label={f.label}
+                  maxLength={120}
+                  value={details[f.key] ?? ""}
+                  onChange={(e) => setDetails({ ...details, [f.key]: e.target.value })}
+                />
+              ))}
+            </div>
           </div>
         </div>
 
-        <section className="new-case__consent" aria-labelledby="new-case-consent">
-          <h2 id="new-case-consent" className="new-case__consent-title">
-            {CONSENT_INTRO}
-          </h2>
-          <ul className="new-case__points">
-            {CONSENT_POINTS.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-          <Checkbox
-            id="consent"
-            ref={consentRef}
-            label={CONSENT_CHECKBOX}
-            checked={consent}
-            onChange={(e) => {
-              setConsent(e.target.checked);
-              if (e.target.checked) setErrors(({ consent: _c, ...rest }) => rest);
-            }}
-            error={errors.consent}
-          />
-        </section>
+        <div className="binder-spread__page binder-spread__page--right">
+          <img className="new-case__art" src="/art/scenes/new-case.svg" alt="" width={320} height={200} decoding="async" />
+          <section className="new-case__consent" aria-labelledby="new-case-consent">
+            <h2 id="new-case-consent" className="new-case__consent-title">
+              {CONSENT_INTRO}
+            </h2>
+            <ul className="new-case__points">
+              {CONSENT_POINTS.map((point) => {
+                const Icon = pointIcon(point);
+                return (
+                  <li key={point}>
+                    <Icon className="sb-icon" />
+                    <span>{point}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <Checkbox
+              id="consent"
+              ref={consentRef}
+              label={CONSENT_CHECKBOX}
+              checked={consent}
+              onChange={(e) => {
+                setConsent(e.target.checked);
+                if (e.target.checked) setErrors(({ consent: _c, ...rest }) => rest);
+              }}
+              error={errors.consent}
+            />
+            {problem && (
+              <Notice kind="error" title="Your case wasn't created">
+                <p>{problem}</p>
+              </Notice>
+            )}
+            <Button type="submit" size="lg" full loading={saving}>
+              {saving ? "Creating your case…" : "Create my case"}
+            </Button>
+          </section>
+        </div>
 
-        {problem && (
-          <Notice kind="error" title="Your case wasn't created">
-            <p>{problem}</p>
-          </Notice>
-        )}
-      </div>
-      <ActionBar>
-        <Button type="submit" size="lg" full loading={saving}>
-          {saving ? "Creating your case…" : "Create my case"}
-        </Button>
-      </ActionBar>
-    </form>
+        <span className="sb-rings binder-spread__rings" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      </form>
+    </div>
   );
 }

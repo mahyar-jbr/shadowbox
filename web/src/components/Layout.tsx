@@ -1,5 +1,5 @@
 /** The frame around every screen: skip link, the app bar, the screen, and the footer. */
-import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Outlet, useLocation, useMatch, useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthContext";
 import { Button, ButtonLink } from "./Button";
 import { AppBar, Footer } from "./frame";
@@ -51,9 +51,12 @@ export function Brand() {
 
 /**
  * The frame around every screen. With `cover`, the screen draws its own top (a cover
- * with its app bar, or a form's app bar) and the page runs edge to edge.
+ * with its app bar, or a form's app bar) and the page runs edge to edge. A round has no
+ * footer, so its answer dock rests at the foot of the screen.
  */
 export function Layout(props: { cover?: boolean }) {
+  // The footer belongs to the binder's pages, not the hearing: a round runs to the foot of the screen
+  const inRound = useMatch("/cases/:id/rehearse") !== null;
   return (
     <div className="shell">
       <a className="skip-link" href="#main">
@@ -63,7 +66,7 @@ export function Layout(props: { cover?: boolean }) {
       <main className={props.cover ? "shell__main shell__main--flush" : "shell__main"} id="main" tabIndex={-1}>
         <Outlet />
       </main>
-      <Footer />
+      {!inRound && <Footer />}
     </div>
   );
 }

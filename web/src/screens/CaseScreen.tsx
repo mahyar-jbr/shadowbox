@@ -1,26 +1,38 @@
 /** A case: its cover with the hearing day, the binder tabs (Evidence, Timeline, Rehearse), and Case settings. */
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { Settings } from "lucide-react";
+import { Lock, Settings } from "lucide-react";
 import type { CaseRes } from "../../../api/contract";
 import { loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";
 import { Button, ButtonLink, IconButton } from "../components/Button";
 import { CalendarRibbon } from "../components/CalendarRibbon";
 import { CaseData } from "../components/CaseData";
-import { type AnswerMode, MicSetup, RoundBrief, savedMode } from "../components/BeforeRound";
-import { CaseHeader, ExhibitItem, ExhibitList, exhibitLook } from "../components/casebits";
+import { CaseHeader } from "../components/casebits";
 import { EvidencePanel } from "../components/EvidencePanel";
 import { AppBar, Masthead, TabPanel, Tabs } from "../components/frame";
-import { Notice, StatusChip } from "../components/notices";
+import { Loading, Notice, StatusChip } from "../components/notices";
 import { Sheet } from "../components/overlays";
 import { Timeline } from "../components/Timeline";
 import { useWide } from "../components/useWide";
-import { byDay, mediumDay, shortDay, todayInToronto } from "../lib/dates";
-import { markMove } from "../lib/nav";
-import { canSpeak, unlockSpeech } from "../voice/voice";
+import { byDay, mediumDay, todayInToronto } from "../lib/dates";
+import { usePageTitle } from "../components/newPage";
 
 export type CaseTab = "evidence" | "timeline" | "practice";
+
+const TAB_ORDER: CaseTab[] = ["evidence", "timeline", "practice"];
+/** Each tab's label, which also names the page in the browser's tab */
+const TAB_LABELS: Record<CaseTab, string> = { evidence: "Evidence", timeline: "Timeline", practice: "Rehearse" };
+
+/** Which way the reader moved between the case's tabs, so the new page slides in from that side. */
+function useTabSlide(tab: CaseTab | undefined): "left" | "right" | undefined {
+  const [seen, setSeen] = useState<{ tab: CaseTab | undefined; from?: "left" | "right" }>({ tab });
+  if (seen.tab !== tab) {
+    const from = tab && seen.tab ? (TAB_ORDER.indexOf(tab) > TAB_ORDER.indexOf(seen.tab) ? "right" : "left") : undefined;
+    setSeen({ tab, from });
+  }
+  return seen.tab === tab ? seen.from : undefined;
+}
 
 /** Opened without a tab, a case shows the part that needs attention. */
 function attentionTab(c: CaseRes, isSample: boolean): CaseTab {
@@ -34,8 +46,15 @@ export function CaseScreen(props: { tab?: CaseTab }) {
   const navigate = useNavigate();
   const { state, reload, replace } = useCase(id);
   const [settings, setSettings] = useState(false);
+  // The Evidence tab counts what its panel counts, files on their way included
+  const [evidenceCount, setEvidenceCount] = useState<number | null>(null);
   const wide = useWide();
   const isSample = loadGuest()?.sampleCaseId === id;
+  // The tab on show (a case opened without one shows the part that needs attention), for the slide
+  const shown = props.tab ?? (state.status === "ready" ? attentionTab(state.data, isSample) : undefined);
+  const slideFrom = useTabSlide(shown);
+  // The tab names the page, never the case's own title: tab titles show in history and screen shares
+  usePageTitle(shown ? TAB_LABELS[shown] : "Your case");
   const back = isSample ? { label: "Back to the start", to: "/" } : { label: "Back to my cases", to: "/cases" };
 
   if (state.status !== "ready") {
@@ -44,9 +63,24 @@ export function CaseScreen(props: { tab?: CaseTab }) {
         <AppBar back={back} />
         <div className="page">
           {state.status === "loading" ? (
-            <p className="loading" aria-busy="true">
-              Loading your case
-            </p>
+            <>
+              <Loading>Loading your case</Loading>
+              {/* The shape of what's coming, so the page doesn't jump when it arrives */}
+              <div className="case-skeleton" aria-hidden="true">
+                <span className="sb-skel" style={{ width: "60%" }} />
+                <span className="sb-skel" />
+                <span className="sb-skel" style={{ width: "85%" }} />
+                <div className="case-skeleton__docs">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="case-skeleton__doc">
+                      <span className="case-skeleton__sheet" />
+                      <span className="sb-skel" style={{ width: "80%" }} />
+                      <span className="sb-skel" style={{ width: "50%" }} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
           ) : (
             <Notice
               kind="error"
@@ -87,9 +121,9 @@ export function CaseScreen(props: { tab?: CaseTab }) {
           <Tabs
             label="Case sections"
             tabs={[
-              { id: "evidence", label: "Evidence", count: exhibits.length },
-              { id: "timeline", label: "Timeline" },
-              { id: "practice", label: "Rehearse" },
+              { id: "evidence", label: TAB_LABELS.evidence, count: evidenceCount ?? exhibits.length },
+              { id: "timeline", label: TAB_LABELS.timeline },
+              { id: "practice", label: TAB_LABELS.practice },
             ]}
             current={tab}
             onChange={(next) => open(next)}
@@ -104,54 +138,34 @@ export function CaseScreen(props: { tab?: CaseTab }) {
         />
       </Masthead>
 
-      <TabPanel id={tab}>
+      <TabPanel id={tab} from={slideFrom}>
         {tab === "evidence" &&
           (wide ? (
             // On a laptop the binder lies open: your exhibits on the left page, your timeline on the right.
-            <div className="evidence-spread">
-              <section className="evidence-spread__page" aria-labelledby="evidence-exhibits-title">
+            <div className="case-spread evidence-spread">
+              <section className="case-spread__page" aria-labelledby="evidence-exhibits-title">
                 <h2 id="evidence-exhibits-title">Your exhibits</h2>
-                <EvidencePanel data={c} reload={reload} isSample={isSample} />
+                <EvidencePanel data={c} reload={reload} isSample={isSample} onCount={setEvidenceCount} />
               </section>
               <TimelinePage c={c} />
-              <span className="sb-rings" aria-hidden="true">
+              <span className="sb-rings case-spread__rings" aria-hidden="true">
                 <i />
                 <i />
                 <i />
               </span>
             </div>
           ) : (
-            <EvidencePanel data={c} reload={reload} isSample={isSample} />
+            <EvidencePanel data={c} reload={reload} isSample={isSample} onCount={setEvidenceCount} />
           ))}
         {tab === "timeline" && (
-          <div className="case-timeline">
-            <Timeline
-              caseId={c.id}
-              hearingDate={c.hearingDate}
-              events={c.timeline}
-              exhibits={exhibits}
-              onSaved={(timeline) => replace((data) => ({ ...data, timeline }))}
-              onApproved={() => open("practice", { checked: true })}
-            />
-            {/* On a laptop, the exhibits sit beside the timeline, to check each exhibit number against its file. */}
-            {wide && exhibits.length > 0 && (
-              <aside className="case-timeline__exhibits" aria-labelledby="case-exhibits-title">
-                <h2 id="case-exhibits-title">Your exhibits</h2>
-                <ExhibitList label="Your exhibits">
-                  {exhibits.map((x) => (
-                    <ExhibitItem
-                      key={x.id}
-                      number={x.number}
-                      {...exhibitLook(x)}
-                      title={x.title}
-                      meta={x.date ? shortDay(x.date) : undefined}
-                      status={{ tone: x.status === "read" ? "done" : "neutral", text: x.status === "read" ? "Read" : "Uploaded" }}
-                    />
-                  ))}
-                </ExhibitList>
-              </aside>
-            )}
-          </div>
+          <Timeline
+            caseId={c.id}
+            hearingDate={c.hearingDate}
+            events={c.timeline}
+            exhibits={exhibits}
+            onSaved={(timeline) => replace((data) => ({ ...data, timeline }))}
+            onApproved={() => open("practice", { checked: true })}
+          />
         )}
         {tab === "practice" && <PracticePanel c={c} isSample={isSample} />}
       </TabPanel>
@@ -171,12 +185,11 @@ export function CaseScreen(props: { tab?: CaseTab }) {
  */
 function TimelinePage(props: { c: CaseRes }) {
   const events = byDay(props.c.timeline);
+  const reading = props.c.exhibits.some((x) => x.status === "uploaded");
   return (
-    <section className="evidence-spread__page" aria-labelledby="evidence-timeline-title">
+    <section className="case-spread__page" aria-labelledby="evidence-timeline-title">
       <h2 id="evidence-timeline-title">Your timeline</h2>
-      {events.length === 0 ? (
-        <p className="evidence-spread__empty">Your timeline fills in as your files are read.</p>
-      ) : (
+      {events.length > 0 && (
         <>
           {events.some((e) => e.approved) && <CalendarRibbon events={events} hearingDate={props.c.hearingDate} />}
           <ol className="sb-events">
@@ -185,7 +198,7 @@ function TimelinePage(props: { c: CaseRes }) {
                 <time dateTime={e.date}>{mediumDay(e.date)}</time>
                 <div>
                   <p>{e.what}</p>
-                  {!e.approved && <StatusChip>To check</StatusChip>}
+                  {!e.approved && <StatusChip tone="check">To check</StatusChip>}
                 </div>
                 {e.exhibitNumber !== undefined && <span className="exhibit-tab">Exhibit {e.exhibitNumber}</span>}
               </li>
@@ -193,17 +206,27 @@ function TimelinePage(props: { c: CaseRes }) {
           </ol>
         </>
       )}
+      {/* While files are still being read, or before any are, the drawing says what's coming */}
+      {(events.length === 0 || reading) && (
+        <div className="evidence-spread__fills">
+          <img src="/art/empty/timeline.svg" alt="" width={320} height={200} decoding="async" />
+          <p className="evidence-spread__empty">Your timeline fills in as your files are read.</p>
+        </div>
+      )}
     </section>
   );
 }
 
-/** The Rehearse tab: the brief and Start round N, the rounds so far, and the hearing pack. */
+/**
+ * The Rehearse tab. Once the timeline is checked: the hearing room and Start a new round, which
+ * opens Before you start, then the rounds so far and the hearing pack card; on a laptop the binder
+ * lies open, the room on the left page. Before that, one page: the empty room and the way to the
+ * timeline.
+ */
 function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
   const { c, isSample } = props;
-  const navigate = useNavigate();
   const checked = (useLocation().state as { checked?: boolean } | null)?.checked === true;
-  const statusRef = useRef<HTMLParagraphElement>(null);
-  const [micSetup, setMicSetup] = useState(false);
+  const statusRef = useRef<HTMLElement>(null);
   const canPractice = c.timeline.some((e) => e.approved);
   const rounds = [...c.rounds].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
 
@@ -212,62 +235,77 @@ function PracticePanel(props: { c: CaseRes; isSample: boolean }) {
     if (checked) statusRef.current?.focus();
   }, [checked]);
 
-  function go(mode: AnswerMode) {
-    setMicSetup(false);
-    markMove("forward");
-    navigate(`/cases/${c.id}/rehearse`, { state: { mode }, viewTransition: true });
-  }
+  const roundList = rounds.length > 0 && (
+    <section className="practice__rounds" aria-labelledby="rounds-title">
+      <h2 id="rounds-title">Your practice rounds</h2>
+      <ol className="round-list" aria-labelledby="rounds-title">
+        {rounds.map((r, i) => (
+          <li key={r.id} className="round-list__item">
+            <span className="round-list__n">Round {i + 1}:</span>
+            {r.clarity != null ? (
+              <>
+                <span className="round-list__score">
+                  Clarity <b>{r.clarity}</b>.
+                </span>
+                <Link to={`/cases/${c.id}/rounds/${r.id}`} aria-label={`Round ${i + 1}: Clarity ${r.clarity}. See the score`}>
+                  See the score
+                </Link>
+              </>
+            ) : (
+              <span className="round-list__none">Not scored</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+  const note = isSample && <p className="practice__note">The sample case and your practice answers are deleted after 24 hours.</p>;
 
-  /** iPhone reads replies aloud only after a tap, so the tap that starts the round unlocks it. */
-  function start() {
-    if (canSpeak()) unlockSpeech();
-    const mode = savedMode();
-    if (mode) go(mode);
-    else setMicSetup(true);
+  if (!canPractice) {
+    return (
+      <div className="practice practice--locked">
+        <img className="practice__room practice__room--empty" src="/art/room/room-empty.svg" alt="" width={1200} height={600} decoding="async" />
+        <div className="practice__locked">
+          <Lock className="sb-icon" aria-hidden="true" />
+          <p>Check your timeline first, then you can practise.</p>
+          <ButtonLink to={`/cases/${c.id}/timeline`}>Go to your timeline</ButtonLink>
+        </div>
+        {roundList}
+        {note}
+      </div>
+    );
   }
 
   return (
-    <div className="practice">
-      {checked && (
-        <p className="practice__status" role="status" tabIndex={-1} ref={statusRef}>
-          Timeline saved. You can start practising.
-        </p>
-      )}
-      {canPractice ? (
-        <RoundBrief round={rounds.length + 1} isGuest={isSample} compact={rounds.length > 0} onStart={start} onType={() => go("typed")} />
-      ) : (
-        <section aria-labelledby="practice-title">
-          <h2 id="practice-title">Practice</h2>
-          <p>
-            Check your timeline first, then you can practise. <Link to={`/cases/${c.id}/timeline`}>Go to your timeline</Link>
-          </p>
-        </section>
-      )}
-      {rounds.length > 0 && (
-        <ol className="round-list" aria-label="Your practice rounds">
-          {rounds.map((r, i) => (
-            <li key={r.id} className="round-list__item">
-              <span>Round {i + 1}</span>
-              {r.clarity != null ? (
-                <Link to={`/cases/${c.id}/rounds/${r.id}`} aria-label={`Round ${i + 1}: Clarity ${r.clarity}. See the score`}>
-                  Clarity {r.clarity}
-                </Link>
-              ) : (
-                <span className="round-list__none">Not scored</span>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
-      <section aria-labelledby="pack-title">
-        <h2 id="pack-title">Hearing pack</h2>
-        <p>Your timeline, exhibit list and notes on one page, to print or keep on your phone.</p>
-        <ButtonLink variant="secondary" to={`/cases/${c.id}/pack`}>
-          See your hearing pack
+    <div className="practice case-spread case-spread--5-7">
+      <div className="case-spread__page practice__page">
+        {checked && (
+          <Notice kind="done" className="practice__status" focusable ref={statusRef}>
+            <p>Timeline saved. You can start practising.</p>
+          </Notice>
+        )}
+        <img className="practice__room" src="/art/room/hearing-room.svg" alt="" width={1200} height={600} decoding="async" />
+        <ButtonLink size="lg" full to={`/cases/${c.id}/before`} viewTransition>
+          Start a new round
         </ButtonLink>
-      </section>
-      {isSample && <p className="practice__note">The sample case and your practice answers are deleted after 24 hours.</p>}
-      <MicSetup key={String(micSetup)} open={micSetup} onClose={() => setMicSetup(false)} onDone={go} />
+      </div>
+      <div className="case-spread__page practice__page">
+        {roundList}
+        <section className="pack-card" aria-labelledby="pack-title">
+          <img src="/art/scenes/pack.svg" alt="" width={256} height={170} loading="lazy" decoding="async" />
+          <div className="pack-card__body">
+            <h2 id="pack-title">Hearing pack</h2>
+            <p>Your timeline, exhibit list and notes on one page, to print or keep on your phone.</p>
+            <Link to={`/cases/${c.id}/pack`}>See your hearing pack</Link>
+          </div>
+        </section>
+        {note}
+      </div>
+      <span className="sb-rings case-spread__rings" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
     </div>
   );
 }

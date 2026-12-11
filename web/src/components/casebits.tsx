@@ -1,11 +1,11 @@
 /**
  * The case's own pieces: the calendar leaf for the hearing day, the case header on a
- * case's cover, and the rows on My cases.
+ * case's cover, and the binders on My cases' shelf.
  */
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { Exhibit } from "../../../api/contract";
-import { ChevronRight } from "lucide-react";
+import { Plus } from "lucide-react";
 import { hearingLine, leafParts } from "../lib/dates";
 import { markMove } from "../lib/nav";
 import { StatusChip } from "./notices";
@@ -45,23 +45,30 @@ export function CaseHeader(props: { kind: ReactNode; title: string; hearingDate?
   );
 }
 
-/** One case on My cases. The whole row is one link; the chevron is hidden from screen readers. */
-export function CaseRow(props: { to: string; title: string; hearingDate?: string; today: string; rounds: number; lastClarity?: number; sample?: boolean }) {
+/**
+ * A case as a binder on the shelf: cloth with a stitched edge, its name on the label holder with
+ * when the hearing is, the practice so far, and the hearing day's leaf at its foot.
+ */
+export function CaseBinder(props: {
+  to: string;
+  title: string;
+  hearingDate?: string;
+  today: string;
+  rounds: number;
+  lastClarity?: number;
+  sample?: boolean;
+}) {
   const line = props.hearingDate ? hearingLine(props.hearingDate, props.today, true) : null;
   const practice = props.rounds
     ? `${props.rounds} ${props.rounds === 1 ? "round" : "rounds"}${props.lastClarity !== undefined ? `, latest Clarity ${props.lastClarity}` : ""}`
     : "No rounds yet";
   return (
-    <li className="sb-caserow">
-      <Link className="sb-caserow__link" to={props.to} viewTransition onClick={() => markMove("forward")}>
-        {props.hearingDate ? <Stub date={props.hearingDate} small /> : <span className="sb-stub sb-stub--sm sb-stub--blank" aria-hidden="true" />}
-        <span className="sb-caserow__body">
-          <span className="sb-caserow__title">
-            {props.title}
-            {props.sample && <StatusChip>Sample</StatusChip>}
-          </span>
+    <li>
+      <Link className="sb-binder" to={props.to} viewTransition onClick={() => markMove("forward")}>
+        <span className="sb-binder__holder">
+          <span className="sb-binder__title">{props.title}</span>
           {line && (
-            <span className="sb-caserow__meta">
+            <span className="sb-binder__when">
               {line.text}
               {line.chip && (
                 <>
@@ -70,20 +77,65 @@ export function CaseRow(props: { to: string; title: string; hearingDate?: string
               )}
             </span>
           )}
-          <span className="sb-caserow__meta">{practice}</span>
         </span>
-        <ChevronRight className="sb-icon" />
+        <span className="sb-binder__practice">{practice}</span>
+        <span className="sb-binder__foot">
+          {props.hearingDate && <Stub date={props.hearingDate} />}
+          {props.sample && <StatusChip>Sample</StatusChip>}
+        </span>
       </Link>
     </li>
   );
 }
 
-/** The ruled card holding the case rows. */
-export function CaseList(props: { children: ReactNode }) {
+/** Two beams of morning sun across the wall, behind whatever stands in front of it. */
+function WallBeams() {
+  const beam = useId();
   return (
-    <ul className="sb-cases" aria-label="My cases">
-      {props.children}
-    </ul>
+    <svg className="sb-wall__beams" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={beam} x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffd9a0" stopOpacity=".9" />
+          <stop offset=".55" stopColor="#ffcf8a" stopOpacity=".35" />
+          <stop offset="1" stopColor="#ffcf8a" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points="980,0 1080,0 520,600 330,600" fill={`url(#${beam})`} />
+      <polygon points="1120,0 1190,0 760,600 640,600" fill={`url(#${beam})`} opacity=".8" />
+    </svg>
+  );
+}
+
+/** The shelf the binders stand on, on the lit wall, ending with an empty slot to start a new case. */
+export function CaseShelf(props: { children: ReactNode }) {
+  return (
+    <div className="sb-wall">
+      <ul className="sb-shelf" aria-label="My cases">
+        {props.children}
+        <li>
+          <Link className="sb-binder sb-binder--new" to="/cases/new" viewTransition onClick={() => markMove("forward")}>
+            <Plus className="sb-icon" />
+            Start a new case
+          </Link>
+        </li>
+      </ul>
+      <WallBeams />
+    </div>
+  );
+}
+
+/** No cases yet: the same wall with an empty plank, and what to do above it. */
+export function EmptyShelf(props: { title: string; lead: string; children: ReactNode }) {
+  return (
+    <div className="sb-wall sb-wall--empty">
+      <div className="sb-wall__stack">
+        <h2 className="sb-wall__title">{props.title}</h2>
+        <p className="sb-wall__lead">{props.lead}</p>
+        <div className="sb-wall__actions">{props.children}</div>
+      </div>
+      <span className="sb-wall__plank" aria-hidden="true" />
+      <WallBeams />
+    </div>
   );
 }
 
@@ -113,17 +165,6 @@ function DocArt(props: { kind: DocKind }) {
         </>
       )}
     </svg>
-  );
-}
-
-/** A small drawing of a kind of file, as on the landing page's steps. Decorative. */
-export function Doc(props: { kind: DocKind }) {
-  return (
-    <span className={`sb-doc sb-doc--${props.kind}`} aria-hidden="true">
-      <span className="sb-doc__page">
-        <DocArt kind={props.kind} />
-      </span>
-    </span>
   );
 }
 
@@ -181,25 +222,32 @@ export function ExhibitItem(props: {
   /** The document's date, or other details, after its kind. */
   meta?: ReactNode;
   status: { tone: "neutral" | "working" | "done" | "alert"; text: string };
-  /** For a failed file: why, and the button that fixes it. */
-  failed?: { text: string; action: ReactNode };
+  /** For a file that needs a hand: why (when there's more to say than its chip), and the button that fixes it. */
+  failed?: { text?: string; action: ReactNode };
+  /** How the file looks while it's on its way: faded with its bar, under the highlighter, or grey. */
+  state?: "uploading" | "reading" | "failed";
   children?: ReactNode;
   fresh?: boolean;
 }) {
   return (
-    <li className={["sb-file", props.failed && "sb-file--failed", props.fresh && "sb-file--fresh"].filter(Boolean).join(" ")}>
+    <li className={["sb-file", props.state && `sb-file--${props.state}`, props.fresh && "sb-file--fresh"].filter(Boolean).join(" ")}>
       <DocSheet kind={props.kind} src={props.thumb} />
       {props.number !== undefined && <span className="exhibit-tab sb-file__sticker">Exhibit {props.number}</span>}
       <p className="sb-file__title">{props.title}</p>
       <p className="sb-file__meta">
         {KIND_WORDS[props.kind]}
-        {props.meta && <>, {props.meta}</>}
+        {/* The date stays in one piece: "Nov 10, 2026" never breaks after "Nov" */}
+        {props.meta && (
+          <>
+            , <span className="sb-file__date">{props.meta}</span>
+          </>
+        )}
       </p>
       <StatusChip tone={props.status.tone}>{props.status.text}</StatusChip>
       {props.children}
       {props.failed && (
         <div className="sb-file__actions">
-          <p className="sb-file__meta">{props.failed.text}</p>
+          {props.failed.text && <p className="sb-file__meta">{props.failed.text}</p>}
           {props.failed.action}
         </div>
       )}

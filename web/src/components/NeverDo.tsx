@@ -1,24 +1,29 @@
-/** The three rules, as "What Shadowbox will never do": on the landing page and How it works. */
+/** The three rules, as "What Shadowbox will never do", each on a card with its drawing (How it works). */
 import { Link } from "react-router";
 
-/** The heading and list. The caller labels its section with the heading's id, `never-do`. */
+/** The list; the caller's section heading names it. */
 export function NeverDo() {
   return (
-    <>
-      <h2 id="never-do">What Shadowbox will never do</h2>
-      <ul className="rules">
-        <li>
-          <strong>Give legal advice.</strong> It won't tell you what evidence to use, what to argue, or whether you will
-          win. If you ask, it points you to <Link to="/free-legal-help">free legal help</Link>.
-        </li>
-        <li>
+    <ul className="rules guide-never">
+      <li>
+        <img src="/art/spots/help.svg" alt="" width={64} height={54} loading="lazy" decoding="async" />
+        <p>
+          <strong>Give legal advice.</strong> It won't tell you what evidence to use, what to argue, or whether you will win. If you ask, it
+          points you to <Link to="/free-legal-help">free legal help</Link>.
+        </p>
+      </li>
+      <li>
+        <img src="/art/spots/ruler.svg" alt="" width={64} height={54} loading="lazy" decoding="async" />
+        <p>
           <strong>Judge your case.</strong> It looks at how clearly you spoke, not how strong your case is.
-        </li>
-        <li>
-          <strong>Share your files.</strong> Your files are private to you and deleted after 30 days. See{" "}
-          <Link to="/privacy">Privacy</Link>.
-        </li>
-      </ul>
-    </>
+        </p>
+      </li>
+      <li>
+        <img src="/art/spots/private.svg" alt="" width={64} height={54} loading="lazy" decoding="async" />
+        <p>
+          <strong>Share your files.</strong> Your files are private to you and deleted after 30 days. See <Link to="/privacy">Privacy</Link>.
+        </p>
+      </li>
+    </ul>
   );
 }

@@ -52,7 +52,7 @@ function stubCase(summary: CaseSummary, createdAt: number): StubCase {
 
 function roundSummaries(rounds: StubCase["rounds"]): CaseRes["rounds"] {
   return Array.from(rounds.values(), (round) => ({
-    id: round.id, startedAt: round.startedAt, ...(round.score && { clarity: round.score.clarity }),
+    id: round.id, startedAt: round.startedAt, ...(round.score && { clarity: round.score.clarity, checks: round.score.checks }),
   }));
 }
 

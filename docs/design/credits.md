@@ -3,9 +3,34 @@
 ## Illustrations
 - People: Open Peeps by Pablo Stanley (https://www.openpeeps.com/), CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).
   Busts generated with DiceBear's open-peeps style (https://www.dicebear.com/styles/open-peeps/), DiceBear by Florian Körner, MIT.
-  Files: web/public/art/people/*.svg (each keeps its credit in its metadata), and the seats in web/public/art/room/.
-- The hearing room, spot drawings, empty states, the "you" silhouette and the textures were made for Shadowbox.
+  Files: web/public/art/people/*.svg (each keeps its credit in its metadata; the landing's closing cover shows person-1 to
+  person-6), the seats in web/public/art/room/, and the scene that shows people: web/public/art/scenes/new-case.svg.
+- The hearing room, spot drawings (web/public/art/spots/), empty states, the "you" silhouette (people/you.svg), the textures
+  (textures/cloth.webp) and the brand mark were made for Shadowbox.
+  The mark (you, in blue, from behind, facing a lit nameplate) is the favicon, the app icons and the link preview: web/public/favicon.svg,
+  favicon-32.png, apple-touch-icon.png and web/public/art/brand/.
+- The empty desks before a round (web/public/art/room/seat-adjudicator-empty.svg and seat-rep-empty.svg) are our seat
+  drawings without their people, made for Shadowbox.
+- The parts of a hearing drawn over the room on How it works (web/public/art/room/moment-*.svg) were made for Shadowbox.
 - Sample exhibit thumbnails are made from our own fictional sample files.
+
+## Generated images
+Generated with Higgsfield on Dec 10, 2026 (GPT Image 2.6 for the pictures, MAGI-2 for the landing's loop), on our Higgsfield
+plan, from our own drawings (the hearing room and its seats above). Higgsfield's Terms of Use (Oct 23, 2026), section 4.4, put no restriction on commercial use of the
+outputs, and the outputs are ours. They are illustrations, not photos of real people or places. The prompts, models and job
+ids are kept with the design files, outside this repo (design-wip/higgsfield/TALLY.md).
+
+| File | What it shows | Made from |
+|---|---|---|
+| web/public/art/room/room-lit-1200.webp and room-lit-2400.webp | The hearing room in morning light, behind the seat drawings | Our hearing room drawing, repainted, then upscaled with ByteDance Image Upscale |
+| web/public/art/scenes/mic-desk-phone-750.webp, mic-desk-phone-1500.webp, mic-desk-wide-1200.webp and mic-desk-wide-2400.webp | The mic check's close-up of your table, mic and binder | Crops of a generated close-up of our hearing room, repainted from our room drawing |
+| web/public/art/scenes/hero-1280.webp and hero-2560.webp | The hearing room in morning light with everyone seated, on the landing and How it works | Our hearing room drawing and its Open Peeps people, repainted, then upscaled with ByteDance Image Upscale |
+| web/public/art/scenes/hero-1280.webm, hero-1280.mp4, hero-phone-720.webp, hero-phone-720.webm and hero-phone-720.mp4 | The landing's lit room: its five-second loop, and the phone's square still and loop | The still above, animated with MAGI-2 (job bccacfef); the phone's files are a square crop of the still and the loop |
+| web/public/art/scenes/help-desk-1200.webp and help-desk-2400.webp | A community legal clinic's front counter, on Free legal help | Generated with our hearing pack picture (itself made from our printed pack) as its reference (job 5fe4931c), then upscaled with ByteDance Image Upscale (job e705e66f) |
+| web/public/art/scenes/binder-lock-1200.webp and binder-lock-2400.webp | A closed binder with a small padlock, on Privacy and Sign in | Generated with our hearing pack picture (itself made from our printed pack) as its reference (job 041b8e6f), then upscaled with ByteDance Image Upscale (job dd2affa1) |
+| web/public/art/scenes/pack-800.webp and pack-1600.webp | A hearing pack ready by the door, on the landing's closing band | Generated with our printed pack and the hearing room still as references (job b29d23ae), then upscaled with ByteDance Image Upscale (job 5e853649) |
+
+Every generated image added later gets its entry here, in the same change that adds it.
 
 ## Fonts
 - Source Serif 4 by Frank Grießhammer for Adobe, SIL Open Font License 1.1.

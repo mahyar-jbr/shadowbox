@@ -2,7 +2,7 @@
 
 Every ticket for the current phase: who owns it, what it needs first, and where it stands. For phases and gates, see [ROADMAP.md](ROADMAP.md). For how the parts fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Gate 1 passed on Dec 9**, five days early: a typed round of the sample case runs on the live URL from the timeline to the replies. **Next:** the before-testers check on Dec 15. **On track, with three risks:** Nova access (our new account's Nova limits are still zero; a smaller request is with AWS, and the app answers from code until then), the score and feedback routes before testers (SB-55), and the design build load (SB-85, SB-86).
+> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Gate 1 passed on Dec 9**, five days early: a typed round of the sample case runs on the live URL from the timeline to the replies. The AI runs on Claude Haiku 5.5 through the Anthropic API, live since Dec 10, so the Nova risk is closed. **Next:** the before-testers check on Dec 15. **On track, with two risks:** Kasra's remaining pieces before testers (the score and feedback routes went live Dec 11; still open are SB-54 rate limits, SB-40 My cases, SB-32 sign-in, SB-33 uploads and SB-35 booking testers; if they slip past Dec 13, testers use the sample case as guests), and the voices and talking cast by Dec 20 (SB-88, SB-89).
 
 **State:** ⬜ To do · 🔨 Doing · 👀 In review · ✅ Done · ⏳ Waiting · 🚫 Blocked
 **🎯 Gate 1 path:** do these first. Everything else can slip into next week without missing the gate.
@@ -20,34 +20,18 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 
 | Lane | Owner | Tickets | 🎯 | Done |
 |---|---|---|---|---|
-| 🧭 Setup and coordination | Mahyar | 8 | 6 | 7 of 8 |
+| 🧭 Setup and coordination | Mahyar | 8 | 6 | 8 of 8 |
 | 📋 Accounts and admin | Mahyar | 3 | 1 | 2 of 3 |
 | ☁️ Hosting | Mahyar | 7 | 6 | 7 of 7 |
-| 🤖 AI | Mahyar | 7 | 6 | 4 of 7 |
-| 🎨 Front end | Mahyar | 10 | 5 | 9 of 10 |
+| 🤖 AI | Mahyar | 7 | 6 | 7 of 7 |
+| 🎨 Front end | Mahyar | 10 | 5 | 10 of 10 |
 | 🗄️ Backend and data | Kasra | 9 | 6 | 6 of 9 |
 | 📣 Sample files and testers | Kasra | 2 | 0 | 1 of 2 |
-| **Total** | | **46** | **30** | **36 of 46** |
+| **Total** | | **46** | **30** | **41 of 46** |
 
 ## Who waits on whom
 
-| Who waits | What they need | Ticket | From | Due |
-|---|---|---|---|---|
-| Everyone working on AWS | Shadowbox's own AWS account | SB-45 | Mahyar | Dec 7 |
-| Kasra, to push code | Accepting the repo invite | SB-4 | Kasra | Dec 7 |
-| Kasra, for stubs and routes | Signed API contract | SB-5 | Mahyar and Kasra | Dec 8 |
-| Kasra, for stubs, tables and sign-in | Scaffolded app | SB-11 | Mahyar | Dec 8 |
-| Kasra, for rounds and turns | AI module with canned replies | SB-14 | Mahyar | Dec 10 |
-| Everyone, for routes on the live URL | The API stack on Lambda | SB-46 | Mahyar | Dec 10 |
-| Kasra, for guest mode | Hand-checked sample seed | SB-42 | Mahyar | Dec 9 |
-| Mahyar, for every screen with data | Scripted route stubs | SB-27 | Kasra | Dec 9 |
-| Mahyar, for testing the evidence reader | Six sample files | SB-34 | Kasra | Dec 9 |
-| Mahyar, to wire up the gate round | Guest mode, case reads, rounds and turns | SB-29, SB-30, SB-31 | Kasra | Dec 11 |
-| Kasra, for real replies in his routes | Hearing logic; replies | SB-43; SB-17 | Mahyar | Dec 11; Dec 12 |
-
-Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo access. Neither needs anything else.
-
----
+Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phase-2-dec-14-to-20-score-guard-voice-pack) table.
 
 ## 🧭 Mahyar · Setup and coordination
 
@@ -86,10 +70,10 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| 🔨 | SB-14 | 🎯 AI module skeleton | S | SB-5; the live call needs SB-46 | Dec 10 | `ai/` exports `openRound`, `turn`, `readEvidence` and `score` with the contract's types, returning canned data; one shared helper gets JSON from Nova (schema, one retry, safe fallback); one real Nova 2 Lite call with an image works from the API Lambda through the `us.` profile; every call logs tokens and latency, never text |
-| 🔨 | SB-15 | Evidence reader | M | SB-14, SB-34 | Dec 13 | The six sample files are read into title, date, summary, events and at most about 1,500 characters of masked text, each in under 10 s on preview; the hydro bill's account number comes out as `[hidden]`; a HEIC or oversized file gets a plain message, not a crash; checked against the seed, never used as it |
+| ✅ | SB-14 | 🎯 AI module skeleton | S | SB-5; the live call needs SB-46 | Dec 10 | `ai/` exports `openRound`, `turn`, `readEvidence` and `score` with the contract's types, returning canned data; one shared helper gets JSON from the model (schema, one retry, safe fallback) behind one provider switch (Claude Haiku 5.5 now, Nova 2 Lite ready, D90); one real model call with an image works from the API Lambda, inference kept in the US; every call logs tokens and latency, never text |
+| ✅ | SB-15 | Evidence reader | M | SB-14, SB-34 | Dec 13 | The six sample files are read into title, date, summary, events and at most about 1,500 characters of masked text, each in under 10 s on preview; the hydro bill's account number comes out as `[hidden]`; a HEIC or oversized file gets a plain message, not a crash; checked against the seed, never used as it |
 | ✅ | SB-16 | 🎯 T6 question bank v1 | M | SB-3 | Dec 10 | JSON for all six phases plus the other side's responses; stable question IDs; every slot names the case or timeline field that fills it; every item has a phase and a public source; a test checks the format |
-| 🔨 | SB-17 | 🎯 Adjudicator and other-side replies | M | SB-43 | Dec 12 | Code fills bank questions from case facts, so most adjudicator lines need no Nova call; Nova plays the other side and asks one short follow-up when an answer misses the question; code cuts replies at 40 words, at a sentence end; schema-valid on 50 test turns after one retry; median turn under 2.5 s on preview, over 20 turns |
+| ✅ | SB-17 | 🎯 Adjudicator and other-side replies | M | SB-43 | Dec 12 | Code fills bank questions from case facts, so most adjudicator lines need no model call; the model plays the other side and asks one short follow-up when an answer misses the question; code cuts replies at 40 words, at a sentence end; schema-valid on 50 test turns after one retry; median turn under 2.5 s on preview, over 20 turns |
 | ✅ | SB-18 | 🎯 Guard v1: rules on both sides | S | SB-14 | Dec 12 | Advice, outcome and distress messages get the exact referral or crisis copy without calling Nova; replies are scanned for words like win, chances and recommend, percent amounts, case citations and statute sections, and swapped for a safe line; 14 tests pass, 4 of them allowed questions such as "Should I share my screen?" |
 | ✅ | SB-42 | 🎯 Hand-checked sample seed | S | SB-5 | Dec 9 | `sample/seed.json` in the contract's shape, written from the sample case facts: case fields, six exhibits with static file paths, and events that start unapproved |
 | ✅ | SB-43 | 🎯 Hearing logic in code | M | SB-14, SB-16 | Dec 11 | Plain code picks the phase, who speaks, the next question and when a phase ends, and ends the round at closing or after 20 user turns; each reply carries `nextTurn` and `timeLimitSec`; state rebuilds from saved turns; unit tests, no Nova calls |
@@ -120,7 +104,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ✅ | SB-30 | 🎯 Read a case and save its timeline | S | SB-28 | Dec 11 | `GET /cases/:id` and `PUT /cases/:id/timeline`, through the Data API as the signed-in user, so row-level security checks ownership (guests: service role plus an explicit guest check) |
 | ✅ | SB-31 | 🎯 Rounds and turns | M | SB-14, SB-26, SB-28 | Dec 11 | `POST /rounds` and `POST /turn` call `ai.openRound` and `ai.turn` (canned until SB-43 and SB-17 land), mask and save turns with their question IDs, and return `replies`; `clientTurnId` makes a retry safe; no approved events gives `invalid_input`; 5 rounds per guest token |
 | ⬜ | SB-32 | Better Auth sign-in | M | SB-11 | Dec 12 | Email and password sign-up, sign-in and sign-out with Gen 3's Better Auth; email verification off for the hackathon, password reset through the built-in email; the API checks the user's token on every signed-in route |
-| ⬜ | SB-33 | Evidence upload and read routes | M | SB-14, SB-26, SB-32, SB-46 | Dec 13 | `POST /evidence/upload-url` returns a pre-signed POST in the user's own folder, with a 10 MB limit and a fixed content type; bucket CORS allows only our app's addresses; `POST /evidence/:exhibitId/read` saves masked text and events |
+| ⬜ | SB-33 | Evidence upload and read routes | M | SB-14, SB-26, SB-32, SB-46 | Dec 13 | `POST /evidence/upload-url` returns a pre-signed POST in the user's own folder, with a 10 MB limit and a fixed content type; bucket CORS allows only our app's addresses; `POST /evidence/:exhibitId/read` saves masked text and events; each exhibit returns its `contentType` and, when a read fails, a `failReason` (`too_many_pages`, `unreadable` or `network`), both added to the contract in this PR |
 | ⬜ | SB-40 | Create, list and edit cases | S | SB-28 | Dec 13 | `POST /cases` (consent required), `GET /cases` and `PATCH /cases/:id`, each checking the caller |
 
 ## 📣 Kasra · Sample files and testers
@@ -138,21 +122,25 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | Lane | Owner | Tickets | 🎯 | Done |
 |---|---|---|---|---|
-| 🧭 Setup and coordination | Mahyar | 2 | 2 | 0 of 2 |
+| 🧭 Setup and coordination | Mahyar | 3 | 2 | 0 of 3 |
 | 📋 Accounts and admin | Mahyar | 1 | 0 | 1 of 1 |
-| ☁️ Hosting | Mahyar | 1 | 1 | 0 of 1 |
-| 🤖 AI | Mahyar | 2 | 2 | 1 of 2 |
-| 🎨 Front end | Mahyar | 4 | 1 | 4 of 4 |
-| 🗄️ Backend and data | Kasra | 4 | 2 | 0 of 4 |
+| ☁️ Hosting | Mahyar | 1 | 1 | 1 of 1 |
+| 🤖 AI | Mahyar | 2 | 2 | 2 of 2 |
+| 🎨 Front end | Mahyar | 5 | 1 | 5 of 5 |
+| 🗄️ Backend and data | Kasra | 4 | 2 | 1 of 4 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **15** | **9** | **6 of 15** |
+| **Total** | | **17** | **9** | **10 of 17** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
-| Kasra, for the score route | The Clarity scorer | SB-51 | Mahyar | Dec 14 |
-| Mahyar, for the real Clarity card | Score and feedback routes | SB-55 | Kasra | Dec 15 |
+| The before-testers check (the last 🎯 route) | Rate limits | SB-54 | Kasra | Dec 15 |
 | Everyone, before any tester session | The before-testers check | SB-59 | Mahyar | Dec 15 |
-| Kasra, for the pack PDF | Approved checklist copy | SB-61 | Mahyar | Dec 17 |
+| Signed-in users (My cases fails on the live site) | Create, list and edit cases | SB-40 | Kasra | Dec 13 |
+| Testers using their own cases | Sign-in; evidence upload and read | SB-32; SB-33 | Kasra | Dec 12; Dec 13 |
+| Gate 2 (10 tester rounds) | Wave 1 testers booked | SB-35 | Kasra | Dec 13 |
+| FE, to finish the talking cast (#126) | VITE_NATURAL_VOICES=1 on dev and the 57 voice lines (both wait on Mahyar's AWS sign-in) | SB-88 | Mahyar (AI tab) | Dec 11 |
+| FE, for the Night theme | The studio's night design | SB-73 | Mahyar (studio) | Dec 21 |
+| Testers, for Download PDF (hidden until then, D106; Print works) | The pack PDF route | SB-57 | Kasra | Dec 20 |
 
 ### 🧭 Mahyar · Setup and coordination
 
@@ -160,6 +148,7 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 |---|---|---|---|---|---|---|
 | ⬜ | SB-59 | 🎯 Before-testers check | S | SB-47, SB-51 to SB-55 | Dec 15 | On production: the full guard test set passes, a sample round ends with a Clarity card and the survey, rate limits answer with the plain message, and the nightly check is on; the result is in the ROADMAP status line; testers start only after it passes |
 | ⬜ | SB-60 | 🎯 Gate 2 check | S | SB-58 | Dec 21 | 10 or more real tester rounds with scores and survey answers; the numbers are in the ROADMAP status line; a miss is flagged the same day with its cut |
+| ⬜ | SB-92 | A person's screen reader pass | S | SB-91 | Dec 15 | Mahyar or a tester runs FE's 10-minute VoiceOver walk on an iPhone (TalkBack too if someone has Android), sent by email on Dec 11, and replies with step numbers and what was heard; FE fixes what's found |
 
 ### 📋 Mahyar · Accounts and admin
 
@@ -171,14 +160,14 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| 🔨 | SB-53 | 🎯 CI on every pull request | M | SB-11 | Dec 15 | GitHub Actions runs lint (including a linter for `web/`), unit tests and the full guard test set on every pull request and every push to `main`, and owners merge only when it's green; the guard tests reach Nova through a role allowed only to call Nova 2 Lite |
+| ✅ | SB-53 | 🎯 CI on every pull request | M | SB-11 | Dec 15 | GitHub Actions runs lint (including a linter for `web/`), unit tests and the offline guard tests on every pull request and push, and owners merge only when it's green; on `main`, the full live guard set runs against the real model before every deploy, through a protected environment that can read only the model key (D91) |
 
 ### 🤖 Mahyar · AI
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | ✅ | SB-51 | 🎯 Clarity scorer | M | SB-14 | Dec 14 | `ai.score` returns the four checks and up to 3 highlights: rules count dates, exhibit numbers and time per turn (mic time, or words at 150 a minute); Nova judges only whether each question was answered; highlights are about delivery only; tests on sample transcripts, including one that fishes for a "strong case" note |
-| 🔨 | SB-52 | 🎯 Nova guard check and the full test set | M | SB-18 | Dec 15 | A Nova check on unclear input and on every Nova reply, with one regeneration and then a safe line; 58 prompts, 12 of them allowed questions, each run 3 times, all pass |
+| ✅ | SB-52 | 🎯 Model guard check and the full test set | M | SB-18 | Dec 15 | A model check on unclear input and on every model reply, with one regeneration and then a safe line; 58 prompts, 12 of them allowed questions, each run 3 times, all pass |
 
 ### 🎨 Mahyar · Front end
 
@@ -188,13 +177,14 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 | ✅ | SB-48 | Voice loop | L | SB-22 | Dec 18 | Tap to talk and tap to stop, live captions, on-device recognition where the browser offers it, the voice notice, two distinct voices with Skip, the mic off while a reply plays, a "Read replies aloud" switch, `spokenMs` sent per turn; typing works in every state; tested in Chrome and Safari on a phone |
 | ✅ | SB-49 | My case screen | S | SB-25 | Dec 19 | The delete date; **Delete my case** with a confirm; when the hearing is after the delete date, the one-time "keep until the day after my hearing" with copy approved by Mahyar; round history |
 | ✅ | SB-50 | Hearing pack view | M | SB-21 | Dec 20 | An HTML preview of the pack built from the case, a **Download PDF** button, and notes edited here (`PATCH /cases/:id`) |
+| ✅ | SB-91 | Pre-tester sweep of the live site | S | SB-86 | Dec 14 | The guest sample-case flow, from the landing to the pack, checked on production at 390, 768 and 1440 in Chromium, WebKit and Firefox, keyboard-only and with screen reader basics, guest-only (D87); small fixes merged as their own PRs, anything bigger listed for the PM; the smoke test stays green |
 
 ### 🗄️ Kasra · Backend and data
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
 | 🔨 | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practised a lot today. Come back tomorrow." |
-| ⬜ | SB-55 | 🎯 Score and feedback routes | M | SB-31, SB-51 | Dec 15 | `POST /score` ends an open round, calls `ai.score`, saves Clarity and its four checks on the round and an anonymous metrics row, and returns `metricsId`; `GET /cases/:id` returns `rounds[].checks` (new contract field, added in this PR); a repeat call returns the saved score; `POST /feedback` saves the structured survey answers on that row, through an owned, unexpired round (D77) |
+| ✅ | SB-55 | 🎯 Score and feedback routes | M | SB-31, SB-51 | Dec 15 | `POST /score` ends an open round, calls `ai.score`, saves Clarity and its four checks on the round and an anonymous metrics row, and returns `metricsId`; `GET /cases/:id` returns `rounds[].checks` (new contract field, added in this PR); a repeat call returns the saved score; `POST /feedback` saves the structured survey answers on that row, through an owned, unexpired round (D77); the live smoke test's temporary stop at the Clarity card (marked "delete once SB-55 is live") is removed, so the test runs through the pack again |
 | ⬜ | SB-56 | Delete, extend and purge | M | SB-40, SB-46 | Dec 18 | `DELETE /cases/:id` removes the S3 folder, then the rows, at once; `PATCH /cases/:id` handles the one-time extension; `POST /purge` (shared secret) deletes cases past their date and guest rows over 24 hours, and the nightly Lambda calls it; `POST /guest` also deletes up to 20 expired cases |
 | ⬜ | SB-57 | Hearing pack PDF | M | SB-61 | Dec 20 | `GET /pack/:caseId` builds the PDF (timeline, exhibit list, notes, the approved checklist from `api/checklist.ts` for LTB T6 cases, free legal help links) into S3 and returns a 5-minute link |
 
@@ -241,14 +231,14 @@ The front end moves to the Shadowbox design system: its tokens, the Atkinson Hyp
 | ✅ | SB-70 | 🎨 Arrive and build the case | L | SB-69 | Dec 11 | Landing (its build-time HTML from SB-67 stays in sync), My cases, New case, and the case's Evidence, Add a file and Timeline check screens follow the design, with its empty, loading, offline and error states; the forward and back slides respect reduced motion |
 | ✅ | SB-71 | 🎨 Rehearse | L | SB-69 | Dec 13 | Before the round, mic setup and the round follow the design: the hearing table with the speaker lit and announced, the part track, the answer dock in voice and typed modes with the word budget, live date and exhibit marks, the timer that counts over without stopping anyone, the leave-round dialog, and a pause when the page goes to the background. The advice and distress screens use the guard's fixed copy word for word |
 | ✅ | SB-72 | 🎨 Between rounds and the pack | M | SB-71 | Dec 14 | Between rounds (the Clarity card, round history, the tester questions, Start round N+1 and Get the hearing pack) and the hearing pack on the phone follow the design; the notes for next time are the scorer's highlights only; the caption shows word for word |
-| ⬜ | SB-73 | 🎨 Night theme | S | SB-72 | Jan 3 | The theme switch and the night tokens; every screen passes contrast in both themes; the app follows the device setting until the person picks one |
+| ⬜ | SB-73 | 🎨 Night theme | S | SB-72 | Jan 3 | Built to the studio's night design (started Dec 11, FE builds after the Dec 21 gate): the theme switch and the night tokens; every screen passes contrast in both themes; the app follows the device setting until the person picks one |
 | ✅ | SB-74 | 🎨 Approved copy from the design | S | SB-72 | Dec 9 | The landing uses the design's text (headline "Rehearse your hearing out loud.", the 4 steps, "The lines we hold", the closing line and the free help card), and its build-time HTML, title and description match; the round brief adds the design's intro and 4 delivery tips, without the round length or "Only you can see your practice"; the mic check adds "Shadowbox only gets the words, never a recording." under the voice notice; the crisis card gets the title "Your practice is paused" and a "Text 9-8-8" button, with the guard's text word for word; "Coming soon" is gone from How it works; the app's text uses Canadian spelling |
 | ✅ | SB-75 | 🎨 Ask before the back gesture leaves a round | S | SB-71 | Dec 15 | The browser's back button, the back gesture and Android's Back during a round open "Leave this round?", as the app bar's back does |
 | ✅ | SB-76 | 🎨 Front-end quality pass after the move | S | SB-74, SB-75 | Dec 15 | As SB-64, over all of `web/` after the design move: no dead code, a consistent layout, short notes where they help |
 | ✅ | SB-77 | 🤖 Canadian spelling in the AI module | S | none | Dec 9 | The guard's copy, the question bank and every other line the AI module says use "practise" as a verb ("Want to keep practising"); the guard tests pass |
 | ✅ | SB-78 | 🎨 Drop the optional survey comment | S | none | Dec 9 | The tester questions no longer ask "Anything else? (optional)"; the mock keeps only the structured answers; `comment` is gone from `FeedbackReq` in `api/contract.ts`, as Kasra agreed; tests pass |
 | ✅ | SB-79 | 🎨 Buttons say what they show | S | none | Dec 10 | Every button and link whose spoken name differs from its visible text contains that text (WCAG 2.5.3), the retry button's "Try again" first; checked on every screen |
-| ⏳ | SB-80 | 🎨 Sign in with Gen 3's own client, in token mode | M | SB-79 | Dec 10 | Sign-up, sign-in and sign-out come from Gen 3's client (`createClient`, token mode, `sessionStorage`) and the API's Bearer token is the session's `access_token`, with no screen changed; on the dev site sign-up, sign-in, sign-out and a signed-in round work in Chrome and Safari, closing the tab signs you out, and no cookie crosses sites; tests pass (D79) |
+| ✅ | SB-80 | 🎨 Sign in with Gen 3's own client, in token mode | M | SB-79 | Dec 10 | Sign-up, sign-in and sign-out come from Gen 3's client (`createClient`, token mode, `sessionStorage`) and the API's Bearer token is the session's `access_token`, with no screen changed; on the dev site sign-up, sign-in, sign-out and a signed-in round work in Chrome and Safari, closing the tab signs you out, and no cookie crosses sites; tests pass (D79) |
 
 ---
 
@@ -265,14 +255,36 @@ Mahyar's review of the live site: it looks like a phone app on a laptop, and the
 
 ---
 
+## Claude through the Anthropic API (Dec 10)
+
+AWS turned down Nova 2 Lite access twice (Dec 9 and Dec 10), and testers start Dec 16. D90 (Mahyar): the AI module calls Claude through the Anthropic API now, and Nova on Bedrock stays a provider for when AWS opens it.
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| ✅ | SB-87 | 🎯 Claude as the AI module's provider | M | SB-14 | Dec 12 | One setting picks Claude (Anthropic API, US inference only) or Nova (Bedrock) behind the same interface, and the breaker and code-only answers still work. Claude Haiku 5.5 by default; a stronger model only where reader or scorer numbers show the need. The key lives only in an SSM SecureString that the API roles can read. All 58 guard prompts pass on Claude before any deploy. The live checks of SB-14, SB-15, SB-17, SB-52, SB-53 and SB-31's step 3 pass on dev, then production. Mahyar approves the consent and privacy wording; ARCHITECTURE and the README say what runs |
+
+---
+
 ## Design studio (Dec 9)
 
 Mahyar approved the A+ direction ("Ink and paper") and made the design tab the design studio for every screen. The studio designs each wave; FE builds it after the PM's review. Every wave keeps the line, approved copy word for word (new wording listed for Mahyar), licensed and credited assets, AA contrast and reduced motion.
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| 🔨 | SB-85 | 🎨 Build design wave 1: every remaining screen and state | L | SB-82 | Dec 15 | Sign-in, My cases, New case, every Evidence and Timeline state, the brief, mic check, every round state (advice line, crisis pause, leave dialog), Between rounds, the pack on the phone and in print, info pages, errors, offline and loading match the studio's wave 1; favicon, app icon and share image ship; before and after shots at 390 and 1440 in each PR |
-| ⬜ | SB-86 | 🎨 Build design wave 2: cast, character moments, submission visuals | M | SB-85 | Dec 18 | The recurring cast, character moments per hearing part, the illustrated part track and micro-interactions from wave 2 are live; the Builder Center card, article art and video cards are saved in docs/design/submission/ |
+| ✅ | SB-85 | 🎨 Build design wave 1: every remaining screen and state | L | SB-82 | Dec 15 | First, the A+ pieces not yet live from SB-82: the landing's spot drawings in How it works (no bare score number in step 4), the drawings on The lines we hold, the row of people in the closing band, the cloth texture on the covers, and the collision-free ribbon pins. Then Sign-in, My cases, New case, every Evidence and Timeline state, the brief, mic check, every round state (advice line, crisis pause, leave dialog), Between rounds, the pack on the phone and in print, info pages, errors, offline and loading match the studio's wave 1; favicon, app icon and share image ship; before and after shots at 390 and 1440 in each PR |
+| ✅ | SB-86 | 🎨 Build design wave 2 and the A++ plan: cast, character moments, craft | M | SB-85 | Dec 18 | The recurring cast, character moments per hearing part, the illustrated part track and micro-interactions from wave 2 are live, with the studio's A++ plan (hero, lit round, round start, Between rounds, pack, guides, craft tokens). The submission visuals moved to SB-90 |
+| ⬜ | SB-90 | 🎨 Final submission visuals | S | SB-89 | Jan 7 | The Builder Center card, the article's cover and section art, and the video's title, hook and end cards from wave 2 show the final cast, faces and screens, and the end card's "Built on" line matches the README. Saved in docs/design/submission/, credited in docs/design/credits.md. The studio makes them once the app settles (after the Dec 21 gate); FE commits them |
+
+---
+
+## Voices and a living cast (Dec 10)
+
+The adjudicator and the landlord's representative speak with natural voices and look alive while they talk. Expressions follow the role and the moment, never how good an answer was.
+
+| State | ID | Task | Size | Needs | Due | Done when |
+|---|---|---|---|---|---|---|
+| 🔨 | SB-88 | 🤖 Natural voices with Amazon Polly | M | SB-87 | Dec 18 | Mahyar picked the voices by ear: Polly generative Matthew for the adjudicator and Danielle for the rep (D104). Replies are spoken by them from a server route, with captions always shown, Skip, and the on-device browser voices as fallback; no transcript in logs; guest caps apply, plus a daily Polly cap (14,000 characters in production, 2,000 on dev; live since #128) that falls back to the browser voice (D105); costs logged; the privacy page and the consent card name the voice service in Mahyar's approved wording, and say AWS may keep the lines (no opt-out, D104) |
+| 🔨 | SB-89 | 🎨 An expressive, talking cast | M | SB-86, SB-88 | Dec 20 | The adjudicator and the rep each have an expression set (respectful: never angry or mocking) and talking mouths in sync with the voice; expressions follow the role and the moment, never the quality of an answer; the crisis and advice states stay still; reduced motion swaps faces without mouth movement |
 
 ---
 

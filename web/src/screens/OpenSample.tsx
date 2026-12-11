@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiRequestError, MESSAGES, ensureGuest } from "../api/client";
 import { Button } from "../components/Button";
-import { Notice } from "../components/notices";
+import { Loading, Notice } from "../components/notices";
 
 /** Makes or reuses a guest, then goes to its copy of the sample case. */
 export function OpenSample() {
@@ -27,9 +27,7 @@ export function OpenSample() {
 
   if (!error) {
     return (
-      <p className="loading" role="status">
-        Opening the sample case
-      </p>
+      <Loading>Opening the sample case</Loading>
     );
   }
   return (

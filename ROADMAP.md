@@ -2,7 +2,7 @@
 
 What happens when, who owns it, and whether we're on track. For what Shadowbox is, see [README.md](README.md). For how it's built, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Status (Dec 9, 2026):** Phase 1, setup and skeleton. **Gate 1 passed on Dec 9**, five days early: a typed practice round of the sample case runs on the live URL from the timeline to the replies. Next: the before-testers check on Dec 15. **On track, with two risks:** Nova access on our new AWS account (the app answers from code until it opens), and the score routes before testers.
+> **Status (Dec 10, 2026):** Phase 1, setup and skeleton. **Gate 1 passed on Dec 9**, five days early: a typed practice round of the sample case runs on the live URL from the timeline to the replies. Since Dec 10 the AI runs on Claude Haiku 5.5 through the Anthropic API, after AWS turned down our Nova requests twice. Next: the before-testers check on Dec 15. **On track, with two risks:** Kasra's remaining pieces before testers (the score routes went live Dec 11; rate limits, My cases, sign-in, uploads and booking testers are still open), and the natural voices and talking cast by Dec 20.
 
 Everything we build holds to three rules: practice, never advice; clarity, not case strength; private by default. A milestone that breaks one of them isn't done.
 
@@ -50,7 +50,7 @@ gantt
     Account, app, API, budgets     :ai1, 2026-12-07, 2026-12-11
     Seed, hearing logic, replies   :ai2, 2026-12-09, 2026-12-13
     Reader, nightly usage check    :ai3, 2026-12-12, 2026-12-14
-    Scorer, Nova guard, CI         :ai4, 2026-12-13, 2026-12-16
+    Scorer, guard check, CI        :ai4, 2026-12-13, 2026-12-16
     Small Claims question bank     :ai5, 2026-12-22, 2027-01-04
     section Backend and data
     Stubs, tables, guest, turns    :be1, 2026-12-07, 2026-12-12
@@ -72,7 +72,7 @@ gantt
 |---|---|---|---|---|
 | 0. Understand and plan | Dec 6 to 7 | README, ARCHITECTURE and ROADMAP agreed | These three documents | Approved by Mahyar |
 | 1. Setup and skeleton | Dec 7 to 13 | Repo, our own AWS account, Amplify app live, the sample case, typed rehearsal; sign-in, upload and the evidence reader if time allows | A typed round of the sample case on the live URL, from timeline to reply | Gate 1 on Dec 14 |
-| 2. Score, guard, voice, pack | Dec 14 to 20 | By Dec 15, before testers: Clarity score, the Nova guard check, the full guard test set and CI. Then the voice loop, hearing pack, privacy features and nightly purge | 10 or more rounds by real testers, with scores | Gate 2 on Dec 21 |
+| 2. Score, guard, voice, pack | Dec 14 to 20 | By Dec 15, before testers: Clarity score, the model guard check, the full guard test set and CI. Then the voice loop, hearing pack, privacy features and nightly purge | 10 or more rounds by real testers, with scores | Gate 2 on Dec 21 |
 | 3. Small Claims and polish | Dec 22 to Jan 3 | Small Claims practice, accessibility, reliability, fixes from testers | A Small Claims round, or a decision to cut it | Small Claims works, or is cut |
 | 4. Testers, wave 2 | Jan 4 to 10 | 30 rounds in total, numbers collected | Round 1 vs round 3 Clarity, preparedness, "felt like advice" | Gate 3 on Jan 10 (freeze) |
 | 5. Submission | Jan 8 to 14 | Video, article, final README, Agent Toolkit proof, category tag | The submitted project | Submitted Jan 14 |
@@ -83,7 +83,7 @@ gantt
 | Workstream | Owner |
 |---|---|
 | Screens, design, voice loop, consent, sample case | Mahyar |
-| Hearing logic, Nova prompts, question bank, guard and its tests, Clarity scorer | Mahyar |
+| Hearing logic, AI prompts, question bank, guard and its tests, Clarity scorer | Mahyar |
 | AWS account, Amplify project, environments, deploys, CI, nightly check, budget alerts, Agent Toolkit proof | Mahyar |
 | API routes, Better Auth, S3 uploads, Postgres, masking, deletion, purge, hearing pack PDF | Kasra |
 | README and article drafts, tester sign-ups and scheduling, before and after numbers | Kasra |
@@ -112,7 +112,7 @@ These are the big deliverables. Day-to-day tickets are in [BACKLOG.md](BACKLOG.m
 - [x] **Gate 1:** a typed round end to end on the live URL (passed Dec 9)
 
 **Phase 2: score, guard, voice, pack (Dec 14 to 20)**
-- [ ] By Dec 15: Clarity score card with the caption, the Nova guard check, the 58-prompt guard test set and CI on every pull request, rate limits
+- [ ] By Dec 15: Clarity score card with the caption, the model guard check, the 58-prompt guard test set and CI on every pull request, rate limits
 - [ ] No tester session until the guard test set passes on production
 - [ ] Voice loop with captions, two voices and typed fallback
 - [ ] Round history and the hearing pack PDF
@@ -163,7 +163,7 @@ These are the big deliverables. Day-to-day tickets are in [BACKLOG.md](BACKLOG.m
 | Canada can't enter, or the team rules change | Closed | High | Read on Dec 7: Canada isn't excluded, and a team of up to 5 shares one entry and one prize | Mahyar |
 | The AI scorer can't read a page that needs JavaScript | Medium | High | The landing page's text is in the HTML itself, and nothing blocks bots (SB-67) | Mahyar |
 | Not enough testers | Medium | High | Outreach starts in week 1; the sample case works for testers with no case; a harder push in wave 2 | Kasra |
-| The guard lets advice through | Medium | High | Rules on both sides from the first build; the Nova check and the 58-prompt test set in CI before any tester; a new test for every failure; we ask every tester | Mahyar |
+| The guard lets advice through | Medium | High | Rules on both sides from the first build; the model check and the 58-prompt test set in CI before any tester; a new test for every failure; we ask every tester | Mahyar |
 | Mahyar carries front end, AI, hosting and every review | High | High | Code runs the hearing and a hand-checked seed shortens the gate path. If behind, cut in this order: two voices to one, the pack's preview to download only, round history to round 1 vs latest | Mahyar |
 | A judge meets a sleeping backend | High | Low | The landing page wakes it as it loads; the first reply may take a few seconds | Mahyar |
 | Costs spike | Low | Medium | Budget alerts at $25, $50 and $100, plus an anomaly alert; limits per user, per guest and in total; token logs | Mahyar |

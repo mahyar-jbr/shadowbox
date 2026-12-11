@@ -1,5 +1,5 @@
 /** Tests for the voice loop, with fake speech engines. */
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { TurnReq } from "../../../api/contract";
@@ -70,13 +70,33 @@ it("reads replies in the adjudicator's voice, with a Speaking label and Skip; th
   expect(line.text).toMatch(/Who is here for the tenant\?/);
   expect(line.voice?.name).toBe("Clara");
   expect(screen.getByText("Speaking")).toBeTruthy();
-  expect(screen.getByRole("img", { name: "The hearing room. The adjudicator is speaking." })).toBeTruthy();
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The adjudicator is speaking." })).toBeTruthy();
   expect((screen.getByRole("button", { name: "The mic is off while the reply plays" }) as HTMLButtonElement).disabled).toBe(true);
   expect((screen.getByRole("button", { name: "Type instead" }) as HTMLButtonElement).disabled).toBe(false); // typing still works
 
-  await userEvent.click(screen.getByRole("button", { name: "Skip" }));
+  expect(document.querySelector(".round")?.hasAttribute("data-mood")).toBe(false); // the light is on the speaker
+
+  expect(screen.queryByRole("button", { name: "Your exhibits" })).toBeNull(); // Skip has its place while the reply plays
+
+  const skip = screen.getByRole("button", { name: "Skip" });
+  await userEvent.click(skip);
   expect(screen.queryByText("Speaking")).toBeNull();
+  // The same button, in the same place, is Your exhibits again: focus on Skip doesn't get lost
+  expect(screen.getByRole("button", { name: "Your exhibits" })).toBe(skip);
+  expect(document.activeElement).toBe(skip);
   expect((screen.getByRole("button", { name: "Start answering" }) as HTMLButtonElement).disabled).toBe(false);
+  expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("yourturn"); // the warm pool on your seat
+});
+
+it("moves the light to a reply read aloud while you type, then back to your seat", async () => {
+  const speech = await setup({ manualSpeech: true, typed: true });
+  await startRound();
+  await vi.waitFor(() => expect(speech.isSpeaking()).toBe(true));
+  expect(screen.getByRole("textbox")).toBeTruthy(); // typed mode
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The adjudicator is speaking." })).toBeTruthy();
+  expect(document.querySelector(".round")?.hasAttribute("data-mood")).toBe(false); // the light is on the speaker, not your seat
+  speech.finish();
+  await vi.waitFor(() => expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("writing"));
 });
 
 it("gives the other side a different voice", async () => {
@@ -165,4 +185,21 @@ it("opens typed when typing was chosen, with Use the mic still there", async () 
   await userEvent.click(screen.getByRole("button", { name: "Use the mic" }));
   expect(screen.getByRole("button", { name: "Start answering" })).toBeTruthy();
   expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+it("opens the exhibits from the dock while speaking your answers, and keeps More for ending the round", async () => {
+  await setup();
+  await startRound();
+  const exhibits = await screen.findByRole("button", { name: "Your exhibits" });
+  expect(exhibits.getAttribute("aria-haspopup")).toBe("dialog");
+  await userEvent.click(exhibits);
+  const sheet = await screen.findByRole("dialog", { name: "Your exhibits" });
+  expect(within(sheet).getAllByRole("listitem")).toHaveLength(6);
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Your exhibits" })).toBeNull());
+  // The bar's More ends the round; the exhibits live in the dock now, not twice
+  await userEvent.click(screen.getByRole("button", { name: "More" }));
+  const more = await screen.findByRole("dialog", { name: "More" });
+  expect(within(more).getByRole("button", { name: /^End the round/ })).toBeTruthy();
+  expect(within(more).queryByRole("button", { name: /^Exhibits/ })).toBeNull();
 });

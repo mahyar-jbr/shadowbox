@@ -1,7 +1,8 @@
 /**
  * Live smoke test: one new guest walks the sample case on a real site, the way a judge would,
- * from the timeline to the hearing pack. It never makes an account; the guest's copy of the
- * sample deletes itself after 24 hours. Each step names itself when it fails.
+ * from the timeline through a typed round, Clarity and feedback to the hearing pack. It never makes
+ * an account; the guest's copy of the sample deletes itself after 24 hours. Each step names itself
+ * when it fails.
  *
  *   BASE_URL=https://shadowbox.amplify.app npm run smoke
  */
@@ -51,8 +52,13 @@ test("a guest runs a typed round of the sample case, from the timeline to the he
   });
 
   const send = page.getByRole("button", { name: "Send answer" });
-  await test.step("Start round 1 in typed mode", async () => {
-    await page.getByRole("button", { name: "Type my answers instead" }).click();
+  await test.step("Start round 1 in typed mode, from Before you start", async () => {
+    // Rehearse opens Before you start; on a device that hasn't practised yet it offers the mic check or typing
+    await page.getByRole("link", { name: "Start a new round" }).click();
+    const before = page.getByRole("heading", { name: "Before you start" });
+    await expect(before.or(error), "Start round 1: Before you start didn't open").toBeVisible();
+    await failOnError(page, "Before you start");
+    await page.getByRole("button", { name: "Type my answers" }).click();
     await expect(send.or(error), "Start round 1: the first question never came").toBeVisible({ timeout: 60_000 });
     await failOnError(page, "Start round 1");
   });
@@ -77,6 +83,8 @@ test("a guest runs a typed round of the sample case, from the timeline to the he
           { message: `Answer ${answers}: no reply came back`, timeout: 90_000, intervals: [500] },
         )
         .not.toBe("waiting");
+      // Once the round is over, Between rounds is the next step's to check
+      if (roundIsOver()) break;
       await failOnError(page, `Answer ${answers}`);
     }
     expect(answers, "The round ended before the first answer").toBeGreaterThan(0);
@@ -96,6 +104,19 @@ test("a guest runs a typed round of the sample case, from the timeline to the he
     await expect(caption.or(error), "Clarity card: neither the score nor an error showed").toBeVisible({ timeout: 90_000 });
     await failOnError(page, "Clarity card");
     await expect(caption, "Clarity card: the caption isn't word for word").toHaveText(SCORE_CAPTION);
+  });
+
+  await test.step("Save the two survey answers", async () => {
+    const survey = page.getByRole("form", { name: "Two quick questions" });
+    await survey.getByRole("radio", { name: "4", exact: true }).check();
+    await survey.getByRole("radio", { name: "No", exact: true }).check();
+    const [reply] = await Promise.all([
+      page.waitForResponse((response) => response.request().method() === "POST" && /\/feedback$/.test(new URL(response.url()).pathname)),
+      survey.getByRole("button", { name: "Send answers" }).click(),
+    ]);
+    expect(reply.status(), "Feedback: the survey didn't save").toBe(200);
+    expect(await reply.json()).toEqual({ saved: true });
+    await expect(page.getByText("Thanks. Your answers are saved with no name or case attached.")).toBeVisible();
   });
 
   await test.step("Open the hearing pack", async () => {

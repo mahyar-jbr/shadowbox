@@ -5,7 +5,7 @@ AWS resources Shadowbox runs in its own account, in us-east-1, as CloudFormation
 | Template | What it creates |
 |---|---|
 | `template.yaml` (+ `samconfig.toml`) | The API stack, once per Amplify app: the Hono API on Lambda, the evidence bucket and the nightly check |
-| `ci-role.yaml` | GitHub's OIDC provider and the role CI assumes to run the guard test set against Nova 2 Lite. It trusts only this repository's workflows and may only call that one model through the US profile |
+| `ci-role.yaml` | GitHub's OIDC provider and the role CI's guard-live job assumes to run the guard test set against the live model before every deploy (D91). It trusts only this repository's `guard-live` environment, which accepts `main` only, and may only read the Anthropic key's one SSM parameter and call Nova 2 Lite through the `us.` profile |
 | `deploy-role.yaml` | The role CI's "Deploy production" job assumes to run `aws amplifygen3 deploy -e production`. Only this repository's `production` environment can assume it |
 | `api-deploy-role.yaml` (+ `deploy-api-code.sh`) | The role CI's "Deploy the API" job assumes to put new code on the API stacks' Lambdas: update the code, publish a version, move the `live` alias. Nothing else. Only this repository's `api-production` environment can assume it |
 
@@ -66,6 +66,35 @@ aws amplifygen3 db query --app shadowbox --env production \
 
 For the dev app, use `--app shadowbox-dev --env preview`. Until that row exists, every write answers `403`. To change the proof, insert the new hash, deploy the stack with the new proof, then delete the old row.
 
+### The model and its key
+
+The stack's `AiProvider` picks where the API's model calls go (D90), set as `AI_PROVIDER` on the Lambda: `anthropic` for Claude through the Anthropic API, or `nova` for Nova 2 Lite on Bedrock. It defaults to `nova`, so a stack changes provider only when its own deploy says so. The Anthropic key lives only in the SSM SecureString `/shadowbox/anthropic-api-key` in us-east-1, in the Shadowbox workspace of the Claude Console (a monthly spend limit, US-only inference). The API role may read that one parameter and nothing else in SSM; the Lambda reads it once per container and never logs it. Every request also asks for US-only inference (`inference_geo: "us"`).
+
+Mahyar stores or replaces the key himself, at a hidden prompt, so it never lands in shell history, a file or a message:
+
+```bash
+read -rs "KEY?Anthropic key (hidden): "; echo
+printf '%s' "$KEY" | aws ssm put-parameter --region us-east-1 --name /shadowbox/anthropic-api-key \
+  --type SecureString --tier Standard --overwrite --value file:///dev/stdin
+unset KEY
+aws ssm get-parameter --region us-east-1 --name /shadowbox/anthropic-api-key --with-decryption \
+  --query 'length(Parameter.Value)'    # a length, never the key
+```
+
+To switch a stack, add `AiProvider=anthropic` (or `nova`) to its `sam deploy --parameter-overrides`. A new container reads a replaced key; to make every container read it at once, deploy the stack again.
+
+### Spoken replies
+
+The API's role may call Amazon Polly's `SynthesizeSpeech` in us-east-1 only (SB-88). `POST /speech` speaks one AI line of the caller's own round, found by its number, never text the client sends; lines that are the same for everyone are static files under `/voice` on the site (`npm run voices:prerender` in `ai/`). Each request logs one `tts_call` line with the characters billed, never the text. Polly bills by character: about $30 per million for the generative voices, so a full round with no static lines is about 6 cents.
+
+**The daily cap (D105).** Before each call to Polly, the API adds the line's characters to the day's count: `usage/speech/<YYYY-MM-DD>.json` (UTC days) in the stack's own bucket, outside every user's folder, holding only `{date, characters}`. It writes with `If-Match` on the ETag it read (`If-None-Match: *` for the day's first line), so two servers can't both spend the last characters. Past 14,000 characters a day in production (`AppName=shadowbox`) or 2,000 on dev, or when the count can't be read or written, `/speech` answers `429`, logs a `tts_cap` line (counts only) and the browser reads the line in the device's own voice. Lines kept in memory and the static files never count. The role's existing S3 access to its bucket covers it, so there is no template change. Today's count:
+
+```bash
+BUCKET=$(aws cloudformation describe-stacks --stack-name shadowbox-api \
+  --query "Stacks[0].Outputs[?OutputKey=='EvidenceBucketName'].OutputValue" --output text)
+aws s3 cp "s3://${BUCKET}/usage/speech/$(date -u +%F).json" -
+```
+
 ### Nova's Region
 
 The API calls Nova 2 Lite through the `us.` profile, which keeps prompts in US Regions wherever it's called from. It calls from us-east-1 unless the stack's `NovaRegion` says otherwise (`us-east-1`, `us-east-2` or `us-west-2`, set as `NOVA_REGION` on the Lambda). A new account can get Nova access and quotas in one US Region before another (check with `aws bedrock get-foundation-model-availability --region <r> --model-id amazon.nova-2-lite-v1:0` and the Bedrock quotas in Service Quotas). To switch, add `NovaRegion=<r>` to the `sam deploy` above, update the CI role stack (`ci-role.yaml`, which already allows all three), and set the repo variable for the live guard set: `gh variable set NOVA_REGION --body <r>`.
@@ -80,6 +109,8 @@ After every check passes on `main`, CI's "Deploy the API" job bundles `api/` and
 4. updates the nightly check's code.
 
 It never changes the template or the settings (backend, secrets, origins): those still go through `sam deploy` above, with its change set. `/health` reports the commit built into the bundle.
+
+**A release window** (a migration the new API code needs): pause API deploys (`gh variable set DEPLOY_API --body off`) before the merge. The merge's run deploys production's site and applies the migration; its "Deploy production" log says how many were applied. Then `gh variable set DEPLOY_API --body on` and press "Run workflow" on `main` (`gh workflow run ci.yml --ref main`): the live guard set runs on it too, then the API goes to dev and production. "Run workflow" also redeploys production's site, which takes a few build minutes.
 
 ### Run the nightly check by hand
 
@@ -102,8 +133,9 @@ A direct invoke runs a live check inside the dev API Lambda, against the fiction
 FN=$(aws cloudformation describe-stack-resource --stack-name shadowbox-dev-api \
   --logical-resource-id ApiFunction --query StackResourceDetail.PhysicalResourceId --output text)
 SITE=https://preview-6yth--shadowbox-dev.amplify.app
-aws lambda invoke --function-name "$FN:live" --cli-binary-format raw-in-base64-out --cli-read-timeout 300 \
-  --payload "{\"selfTest\":\"image\",\"siteUrl\":\"$SITE\"}" /dev/stdout    # one Nova call with an image (SB-14)
+# Keep the braces: in zsh, "$FN:live" reads :l as "lowercase" and calls a function that doesn't exist.
+aws lambda invoke --function-name "${FN}:live" --cli-binary-format raw-in-base64-out --cli-read-timeout 300 \
+  --payload "{\"selfTest\":\"image\",\"siteUrl\":\"$SITE\"}" /dev/stdout    # one model call with an image (SB-14)
 #   {"selfTest":"reader","siteUrl":"..."}  the six sample files, each under 10 s (SB-15)
 #   {"selfTest":"turns","count":20}        median turn time and schema checks (SB-17)
 ```
@@ -126,17 +158,24 @@ aws cloudformation deploy --template-file infra/ci-role.yaml --stack-name shadow
 aws cloudformation deploy --template-file infra/deploy-role.yaml --stack-name shadowbox-deploy-role --capabilities CAPABILITY_NAMED_IAM --region us-east-1
 aws cloudformation deploy --template-file infra/api-deploy-role.yaml --stack-name shadowbox-api-deploy-role --capabilities CAPABILITY_NAMED_IAM --region us-east-1
 
+# The guard set's environment accepts workflow runs from main only (D91), so pull
+# requests and forks can never assume the role that reads the model key.
+printf '%s' '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' \
+  | gh api -X PUT repos/mahyar-jbr/shadowbox/environments/guard-live --input -
+gh api -X POST repos/mahyar-jbr/shadowbox/environments/guard-live/deployment-branch-policies -f name=main -f type=branch
+
 # Each stack's RoleArn output becomes a secret, so the account ID never shows in the
 # repo's public Actions logs. Piping it in keeps it off the screen too.
 aws cloudformation describe-stacks --stack-name shadowbox-ci-role --region us-east-1 \
-  --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text | gh secret set AWS_GUARD_ROLE_ARN
+  --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text | gh secret set AWS_GUARD_ROLE_ARN --env guard-live
 aws cloudformation describe-stacks --stack-name shadowbox-deploy-role --region us-east-1 \
   --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text | gh secret set AWS_DEPLOY_ROLE_ARN --env production
 aws cloudformation describe-stacks --stack-name shadowbox-api-deploy-role --region us-east-1 \
   --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text | gh secret set AWS_API_DEPLOY_ROLE_ARN --env api-production
 
 # A repo variable switches each job on, once its role and the AWS side are ready.
-gh variable set GUARD_LIVE --body on          # once Nova 2 Lite answers
+gh variable set AI_PROVIDER --body anthropic  # the model the stacks use (D90), for the guard set
+gh variable set GUARD_LIVE --body on          # once that model answers: every deploy then waits for the live guard set
 gh variable set DEPLOY_PRODUCTION --body on   # once the production app exists
 gh variable set DEPLOY_API --body on          # once both API stacks exist
 ```

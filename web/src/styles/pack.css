@@ -1,8 +1,18 @@
 /*
-  The hearing pack: on the phone, a sheet of paper laid out like the printed pack
-  (docs/design/hearing-pack.md), with the binder's cover as its header band. It prints
-  without the app around it, always in the Day palette.
+  The hearing pack as a binder (docs/design/hearing-pack.md). On a phone: a cloth spine, one page at
+  a time, and divider tabs standing out at the right edge; a page turns over at the spine. On a
+  laptop the binder lies open: the cover on the left, the section on the right, rings at the spine.
+  It prints without the app around it, every page in order, always in the Day palette.
 */
+
+.pack__body {
+  position: relative;
+  z-index: 2;
+  gap: var(--space-4);
+  margin-top: calc(var(--space-3) * -1);
+  padding-right: 10px;
+  padding-left: 14px;
+}
 
 .pack__actions {
   display: flex;
@@ -11,78 +21,343 @@
   gap: var(--space-3);
 }
 
-.pack__page {
-  overflow: hidden;
-  border-radius: var(--radius-card);
+/* The binder: the spine, the stack of pages, and the tabs */
+.pack-binder {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 34px;
+  align-items: start;
+}
+
+.pack-binder > * {
+  grid-row: 1;
+}
+
+.pack-binder__spine {
+  grid-column: 1;
+  align-self: stretch;
+  border-radius: 6px 0 0 6px;
+  background: var(--cover) url("/art/textures/cloth.webp") 0 0 / 128px 128px;
+  box-shadow: inset -5px 0 8px -5px rgba(0, 0, 0, 0.6);
+}
+
+.pack-binder__spine i {
+  display: none;
+}
+
+.pack-binder__stack {
+  position: relative;
+  grid-column: 2;
+  perspective: 1800px;
+}
+
+/* A page: paper with the stack's edges at its foot. It turns over its left edge, at the spine. */
+.pack-page {
+  position: relative;
+  padding: 22px 18px 26px;
+  border-radius: 0 4px 4px 0;
   background: var(--paper);
-  box-shadow: var(--shadow-paper);
+  box-shadow:
+    1px 1px 0 #f2f1ec,
+    2px 2px 0 var(--rule),
+    3px 3px 0 #f2f1ec,
+    4px 4px 0 var(--rule),
+    0 14px 30px -14px rgba(22, 23, 27, 0.35);
+  transform-origin: left center;
+  backface-visibility: hidden;
 }
 
-/* The band: the only large dark area, so the pack is easy to find in a stack of paper */
-.pack__band {
+.pack-page.is-on {
+  z-index: 1;
+}
+
+.pack-page.is-leaving,
+.pack-page.is-under {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+}
+
+.pack-page.is-leaving,
+.pack-page.is-arriving {
+  z-index: 3;
+}
+
+.pack-page.is-under {
+  z-index: 0;
+}
+
+/* A page turns at a hand's pace: quick to lift, slow to settle (the studio's turning curve) */
+.pack-page.is-leaving {
+  animation: pack-leave var(--duration-turn) var(--ease-move) both;
+}
+
+.pack-page.is-arriving {
+  animation: pack-arrive var(--duration-turn) var(--ease-move) both;
+}
+
+/* A shade crosses the page as it turns */
+.pack-page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(22, 23, 27, 0.28), rgba(22, 23, 27, 0) 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pack-page.is-leaving::after {
+  animation: pack-shade var(--duration-turn) var(--ease-move) both;
+}
+
+@keyframes pack-leave {
+  from { transform: rotateY(0); }
+  to { transform: rotateY(-180deg); }
+}
+
+@keyframes pack-arrive {
+  from { transform: rotateY(-180deg); }
+  to { transform: rotateY(0); }
+}
+
+@keyframes pack-shade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.pack-page:focus {
+  outline: none;
+}
+
+.pack-page:focus-visible {
+  outline: var(--focus-ring) solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The page edges at the right of the stack riffle while the PDF is made */
+.pack-binder__edges {
+  position: absolute;
+  top: 10px;
+  right: -9px;
+  bottom: 10px;
+  z-index: 0;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--space-4) var(--space-4);
-  background: var(--cover);
-  color: var(--on-cover);
+  gap: 1px;
+  width: 8px;
+  pointer-events: none;
 }
 
-.pack__brand {
+.pack-binder__edges i {
+  flex: 1;
+  border-radius: 0 2px 2px 0;
+  background: #fbfaf6;
+  box-shadow: 1px 0 0 var(--rule);
+}
+
+.pack-binder.is-making .pack-binder__edges i {
+  animation: pack-riffle 760ms ease-in-out infinite;
+}
+
+.pack-binder.is-making .pack-binder__edges i:nth-child(2) { animation-delay: 90ms; }
+.pack-binder.is-making .pack-binder__edges i:nth-child(3) { animation-delay: 180ms; }
+.pack-binder.is-making .pack-binder__edges i:nth-child(4) { animation-delay: 270ms; }
+
+@keyframes pack-riffle {
+  0%, 100% { transform: none; }
+  45% { transform: translate(-3px, -2px); }
+}
+
+/* The tabs: divider tabs standing out at the right edge; the open one is ink */
+.pack-binder__tabs {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-column: 3;
+  gap: 8px;
+  padding-top: 20px;
+}
+
+.pack-tab {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 50px;
+  margin-left: -1px;
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 2px 1px 0 rgba(22, 23, 27, 0.06);
+  cursor: pointer;
+  appearance: none;
+  transition: transform var(--duration-press) var(--ease-move);
+}
+
+.pack-tab[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.pack-tab:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.pack-tab:focus-visible {
+  outline: var(--focus-ring) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.pack-tab--cover i {
+  display: block;
+  width: 12px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--cover) url("/art/textures/cloth.webp") 0 0 / 64px 64px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+/* The cover page: the approved cover, set for a screen */
+.pack-page p {
   margin: 0;
-  font-size: var(--text-fine);
-  line-height: 1.25rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
 }
 
-.pack__title {
-  margin: var(--space-2) 0 0;
-  font-size: var(--text-title-2);
-  line-height: 1.875rem;
+.pack-page__k {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1;
+  font-weight: 800;
+}
+
+.pack-page__title {
+  margin: 12px 0 22px;
+  padding-right: 66px;
+  font-family: var(--font-serif);
+  font-size: 1.8125rem;
+  line-height: 1.08;
+  font-weight: 600;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
-.pack__body {
+.pack-page--cover > .sb-stub {
+  position: absolute;
+  top: 16px;
+  right: 12px;
+  transform: rotate(3deg) scale(0.78);
+  transform-origin: top right;
+}
+
+.pack-page__facts {
   display: grid;
-  gap: var(--space-5);
-  padding: var(--space-4);
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin: 0 0 24px;
 }
 
-.pack__body p {
-  margin: 0;
-}
-
-.pack__body h3 {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-serif);
-  font-size: var(--text-body);
-  line-height: 1.5rem;
-  font-weight: var(--weight-title);
-}
-
-/* Facts: a label over each value */
-.pack__facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-  font-size: var(--text-label);
-  line-height: 1.375rem;
-}
-
-.pack__facts dt {
+.pack-page__facts dt {
+  margin: 0 0 3px;
   color: var(--ink-soft);
+  font-size: 0.8125rem;
 }
 
-.pack__facts dd {
+.pack-page__facts dd {
   margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.35;
   font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 
-/* Tables: header over a strong rule, rows divided by hairlines */
+.pack-page__index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--ink);
+}
+
+.pack-page__index button {
+  display: grid;
+  grid-template-columns: 28px auto minmax(12px, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 13px 0;
+  border: 0;
+  border-bottom: var(--border-hair) solid var(--rule);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+}
+
+.pack-page__index button:focus-visible {
+  outline: var(--focus-ring) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.pack-page__index-n {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.pack-page__index-t {
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.pack-page__dots {
+  border-bottom: 2px dotted var(--rule-strong);
+  transform: translateY(-4px);
+}
+
+/* On paper only: the edge tabs and the cover's foot */
+.pack-page__edge,
+.pack-page__printfoot {
+  display: none;
+}
+
+/* A section's heading: its number in a box, over a strong rule */
+.pack-page__h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 6px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  font-weight: 600;
+}
+
+.pack-page__n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* Tables: kept as tables for screen readers; on a phone each row reads as a ledger line, its
+   header row out of sight. The roles stay explicit because a changed display can drop them. */
 .pack__table {
   width: 100%;
   border-collapse: collapse;
@@ -107,44 +382,102 @@
 
 /* Dates are bold with tabular figures, never highlighted: the highlighter is for dates said out loud */
 .pack__date {
-  font-weight: var(--weight-strong);
+  font-family: var(--font-mono);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.pack__mark {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pack__mark .exhibit-tab {
+  font-size: 0.8125rem;
+}
+
+@media screen and (max-width: 959px) {
+  .pack__table thead tr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .pack__table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 12px 0;
+    border-bottom: var(--border-hair) solid var(--rule);
+  }
+
+  .pack__table tbody td {
+    padding: 0;
+    border: 0;
+  }
+
+  .pack__table--timeline td.pack__date {
+    grid-column: 1 / -1;
+  }
+
+  .pack__table--exhibits tbody tr {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .pack__table--exhibits td.pack__mark {
+    text-align: left;
+  }
+
+  .pack__table--exhibits td.pack__date {
+    grid-column: 2;
+    color: var(--ink-soft);
+    font-weight: 500;
+    font-size: 0.8125rem;
+  }
 }
 
 /* The checklist: an empty box before each item, to tick with a pen */
 .pack__boxes {
   display: grid;
-  gap: var(--space-2);
-  margin: 0;
+  gap: 14px;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-label);
-  line-height: 1.375rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
 .pack__boxes li {
   display: grid;
-  grid-template-columns: 1rem 1fr;
-  gap: var(--space-2);
+  grid-template-columns: 22px 1fr;
+  gap: 12px;
 }
 
 .pack__boxes li::before {
   content: "";
-  width: 0.875rem;
-  height: 0.875rem;
-  margin-top: 0.2rem;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
   border: 1.5px solid var(--ink);
-  border-radius: 2px;
+  border-radius: 3px;
+}
+
+/* Your notes, on lined paper */
+.pack__lined {
+  min-height: 288px;
+  margin-top: 10px;
+  background: repeating-linear-gradient(180deg, transparent 0 31px, #dfe5f2 31px 32px);
 }
 
 .pack__notes {
-  min-height: 4rem;
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-hair) solid var(--rule-strong);
-  border-radius: var(--radius-chip);
   white-space: pre-wrap;
   font-size: var(--text-label);
+  line-height: 32px;
 }
 
 .pack__empty,
@@ -152,31 +485,183 @@
   color: var(--ink-soft);
 }
 
-.pack__help {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-label);
-  line-height: 1.375rem;
-  overflow-wrap: anywhere;
-}
-
-.pack__foot {
-  padding-top: var(--space-2);
-  border-top: var(--border-hair) solid var(--rule);
-  font-size: var(--text-fine);
-  line-height: 1.25rem;
-}
-
 .pack__notes-form {
   display: grid;
   gap: var(--space-3);
+  margin-top: var(--space-5);
 }
 
 .pack__saved:empty {
   display: none;
+}
+
+.pack__help {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.pack__url {
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.pack__foot {
+  margin-top: 22px !important;
+  padding-top: 12px;
+  border-top: var(--border-hair) solid var(--rule);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+/* The PDF is ready: a slip on top of the binder */
+.pack__ready {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 6px 0 4px;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.pack__ready .sb-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+}
+
+.pack__ready a {
+  color: var(--you);
+  font-weight: var(--weight-strong);
+}
+
+/* With reduced motion the page changes at once, and the edges hold still */
+@media (prefers-reduced-motion: reduce) {
+  .pack-page.is-leaving,
+  .pack-page.is-arriving,
+  .pack-page.is-leaving::after,
+  .pack-binder.is-making .pack-binder__edges i {
+    animation: none;
+  }
+
+  .pack-tab:active {
+    transform: none;
+  }
+}
+
+/* On a laptop the binder lies open: the cover on the left, its index the way in, the section on
+   the right, rings at the spine and the tabs at the right edge. No cover tab: the cover is open. */
+@media screen and (min-width: 960px) {
+  .pack {
+    background: var(--shade);
+  }
+
+  .pack__body {
+    max-width: calc(var(--wide-max) + 2 * var(--space-6));
+    margin: calc(var(--space-4) * -1) auto 0;
+    padding: 0 var(--space-6) var(--space-8);
+  }
+
+  .pack-binder {
+    grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 42px;
+  }
+
+  .pack-binder__left {
+    grid-column: 1;
+    align-self: stretch;
+  }
+
+  .pack-binder__left .pack-page {
+    height: 100%;
+    border-radius: 4px 0 0 4px;
+    box-shadow: var(--shadow-pop);
+  }
+
+  .pack-binder__spine {
+    display: flex;
+    flex-direction: column;
+    grid-column: 2;
+    align-items: center;
+    justify-content: space-around;
+    padding: 60px 0;
+    border-radius: 0;
+    background:
+      linear-gradient(90deg, rgba(22, 23, 27, 0.12), rgba(22, 23, 27, 0) 40%, rgba(22, 23, 27, 0) 60%, rgba(22, 23, 27, 0.12)),
+      #efeee9;
+    box-shadow: none;
+  }
+
+  .pack-binder__spine i {
+    display: block;
+    width: 34px;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #f4f4f1, #b9b9b3);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+
+  .pack-binder__stack {
+    display: flex;
+    flex-direction: column;
+    grid-column: 3;
+    align-self: stretch;
+  }
+
+  .pack-binder__stack > .pack-page.is-on {
+    flex: 1;
+  }
+
+  .pack-binder__tabs {
+    grid-column: 4;
+    padding-top: 40px;
+  }
+
+  .pack-tab {
+    width: 42px;
+    height: 60px;
+    font-size: 1rem;
+  }
+
+  .pack-page {
+    padding: 40px 40px 44px;
+  }
+
+  .pack-page__title {
+    margin: 14px 0 28px;
+    font-size: 2.5rem;
+  }
+
+  .pack-page--cover > .sb-stub {
+    top: 34px;
+    right: 34px;
+    transform: rotate(3deg);
+  }
+
+  .pack-page__facts {
+    gap: 16px 28px;
+    margin-bottom: 34px;
+  }
+
+  .pack-page__facts dd {
+    font-size: 1rem;
+  }
+
+  .pack-page__h {
+    font-size: 1.875rem;
+  }
+
+  .pack__acts {
+    display: flex;
+    gap: var(--space-3);
+    margin-top: 26px;
+  }
 }
 
 @media print {
@@ -184,8 +669,12 @@
   .shell > .sb-footer,
   .pack .sb-masthead,
   .pack .sb-actionbar,
+  .pack__acts,
   .pack__notes-form,
-  .pack .page > p[role="status"] {
+  .pack__ready,
+  .pack-binder__tabs,
+  .pack-binder__spine,
+  .pack-binder__edges {
     display: none !important;
   }
 
@@ -193,73 +682,157 @@
     background: #fff;
   }
 
+  .pack,
   .pack .page {
     padding: 0;
+    background: #fff;
   }
 
-  .pack__page {
+  /* Every page, in order: no tabs, no turning */
+  .pack-binder {
+    display: block;
+  }
+
+  .pack-binder__stack {
+    perspective: none;
+  }
+
+  .pack-page,
+  .pack-page[hidden] {
+    position: static !important;
+    display: block !important;
+    margin: 0 0 24px;
     border-radius: 0;
     box-shadow: none;
+    transform: none !important;
+    animation: none !important;
   }
 
-  .pack__band {
+  .pack-page::after {
+    display: none;
+  }
+
+  .pack-page + .pack-page {
+    break-before: page;
+  }
+
+  /* The cover prints as the pack's first page, letter size: a light grey spine (no texture, so it
+     doesn't eat toner), the case, its facts and the numbered index, the same numbers as tabs
+     outlined on the edge, and the note at its foot. Ink on white, no pictures. */
+  .pack-page.pack-page--cover {
+    position: relative !important;
+    box-sizing: border-box;
+    min-height: calc(11in - 24mm - 2px);
+    margin: 0;
+    padding: 0.75in 1.5in 0.8in 0.95in;
+    background: #fff;
+    break-after: page;
+  }
+
+  .pack-page--cover::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 0.55in;
+    background: #d9d9d6;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-}
 
-/* On a laptop the pack is a print preview: the sheet on the desk, two thirds of the width, and a
-   rail beside it with Download PDF and Print on top, their status under them, then your notes.
-   Screens only, so printing is unchanged. */
-@media screen and (min-width: 960px) {
-  .pack {
-    display: grid;
-    grid-template-columns:
-      [full-start] minmax(var(--gutter-wide), 1fr)
-      [sheet-start] minmax(0, calc(var(--wide-max) * 2 / 3))
-      [sheet-end rail-start] minmax(0, calc(var(--wide-max) / 3))
-      [rail-end] minmax(var(--gutter-wide), 1fr) [full-end];
-    grid-template-rows: auto auto auto auto auto 1fr;
-    background: var(--shade);
+  .pack-page--cover .pack-page__k {
+    font-size: 12pt;
   }
 
-  .pack > .sb-masthead {
-    grid-column: full;
-    grid-row: 1;
-  }
-
-  .pack > .page {
-    display: contents;
-  }
-
-  .pack .pack__page {
-    grid-column: sheet;
-    grid-row: 2 / 7;
-    margin: var(--space-6) 0 var(--space-7);
-  }
-
-  .pack > .page > :not(.pack__page) {
-    grid-column: rail;
-    margin: 0 0 var(--space-4) var(--space-6);
-  }
-
-  .pack > .sb-actionbar {
-    position: sticky;
-    top: var(--space-5);
-    grid-column: rail;
-    grid-row: 2;
-    align-self: start;
-    margin: var(--space-6) 0 var(--space-4) var(--space-6);
+  .pack-page--cover .pack-page__title {
+    max-width: 5in;
+    margin: 14pt 0 30pt;
     padding: 0;
+    font-size: 38pt;
+    line-height: 1.04;
   }
 
-  .pack > .sb-actionbar .sb-actionbar__buttons {
-    grid-auto-flow: row;
-    justify-content: stretch;
+  .pack-page--cover > .sb-stub {
+    top: 0.65in;
+    right: 1.5in;
+    transform: rotate(3deg);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
   }
 
-  .pack > .sb-actionbar .sb-btn--full {
-    width: 100%;
+  .pack-page--cover .sb-stub__month {
+    background: #fff;
+    box-shadow: inset 0 -1.5px 0 var(--ink);
+  }
+
+  .pack-page--cover .pack-page__facts {
+    gap: 14pt 28pt;
+    margin-bottom: 34pt;
+  }
+
+  .pack-page--cover .pack-page__facts dt {
+    font-size: 10pt;
+  }
+
+  .pack-page--cover .pack-page__facts dd {
+    font-size: 13pt;
+  }
+
+  .pack-page--cover .pack-page__index button {
+    grid-template-columns: 0.45in auto minmax(12px, 1fr);
+    padding: 11pt 0;
+  }
+
+  .pack-page--cover .pack-page__index-t {
+    font-size: 16pt;
+  }
+
+  .pack-page__edge {
+    position: absolute;
+    top: 3.9in;
+    right: 0;
+    display: grid !important;
+    gap: 8pt;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pack-page__edge li {
+    display: grid;
+    place-items: center;
+    width: 0.48in;
+    height: 0.75in;
+    border: 1.5px solid var(--ink);
+    border-right: 0;
+    border-radius: 10px 0 0 10px;
+    background: #fff;
+    font-family: var(--font-mono);
+    font-size: 14pt;
+    font-weight: 700;
+  }
+
+  .pack-page__printfoot {
+    position: absolute;
+    right: 0.6in;
+    bottom: 0.25in;
+    left: 0.95in;
+    display: block !important;
+    padding-top: 8pt;
+    border-top: 1px solid var(--rule);
+    color: var(--ink-soft);
+    font-size: 9pt;
+  }
+
+  /* Every page has the same 12 mm margin: most printers can't reach the paper's outer 5 or 6 mm,
+     so the cover's spine and tabs sit inside it, at the edges of its content box. One margin for
+     every page also keeps the one width a printer lays the whole document out at. */
+  @page {
+    margin: 12mm;
+  }
+
+  /* One plain outline on an exhibit's chip: it photocopies crisply */
+  .pack .exhibit-tab {
+    box-shadow: inset 0 0 0 1.5px var(--sticker-edge);
   }
 }
-

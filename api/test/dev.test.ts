@@ -98,6 +98,9 @@ it("serves all 16 contract routes over HTTP and completes the scripted hearing",
     expect(score.caption).toBe(SCORE_CAPTION);
     expect(score.highlights[0].quote).toContain("account [hidden]");
     expect(await ok("POST /score", { headers, body: scoreBody })).toEqual(score);
+    expect((await ok("GET /cases/:id", { path: casePath, headers })).rounds).toEqual([{
+      id: opening.roundId, startedAt: expect.any(String), clarity: score.clarity, checks: score.checks,
+    }]);
     const feedback = { metricsId: score.metricsId, morePrepared: 4, feltLikeAdvice: false } as const;
     expect((await send("POST /feedback", { headers: foreign, body: feedback })).status).toBe(404);
     const legacyFeedback = { ...feedback, comment: "Fictional legacy input" };

@@ -83,13 +83,18 @@ jobs:
       - run: node --test db/test/guest.test.ts
 
   guard-live:
-    name: Guard set against Nova 2 Lite
+    name: Guard set against the live model
     needs: ai
     runs-on: ubuntu-latest
-    # Runs once the GUARD_LIVE repo variable is "on". The role's ARN is a secret, so
-    # the account ID never shows in these public logs. The role may only call
-    # Nova 2 Lite (infra/ci-role.yaml).
-    if: vars.GUARD_LIVE == 'on'
+    # The line's gate before every deploy (D91): once the GUARD_LIVE repo variable is "on",
+    # every push to main, and every "Run workflow" on main (so a release window can promote
+    # the API without a push), plays the 58 guard prompts against the model the stacks use
+    # (AI_PROVIDER: anthropic or nova), and both deploy jobs wait for it. It runs in the
+    # guard-live environment, which accepts main only; the role trusts that environment
+    # alone (infra/ci-role.yaml), so pull requests and forks can't reach the key. The
+    # role's ARN is an environment secret, so the account ID never shows in these logs.
+    if: vars.GUARD_LIVE == 'on' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    environment: guard-live
     permissions:
       contents: read
       id-token: write
@@ -108,10 +113,19 @@ jobs:
           role-to-assume: ${{ secrets.AWS_GUARD_ROLE_ARN }}
           aws-region: us-east-1
           mask-aws-account-id: true
+      # The guard set reads the key from SSM itself and never prints it. Masking it first
+      # means no later line of this job could show it either.
+      - name: Mask the model key
+        if: vars.AI_PROVIDER == 'anthropic'
+        run: |
+          key="$(aws ssm get-parameter --name /shadowbox/anthropic-api-key --with-decryption --query Parameter.Value --output text)"
+          echo "::add-mask::$key"
+          unset key
       - run: npm ci
-      # Which US Region to call Nova from (ai/src/config.ts); us-east-1 when unset.
+      # NOVA_REGION: the US Region to call Nova from (ai/src/config.ts); us-east-1 when unset.
       - run: npm run guard:live
         env:
+          AI_PROVIDER: ${{ vars.AI_PROVIDER }}
           NOVA_REGION: ${{ vars.NOVA_REGION }}
 
   # Production deploys only from here: a push to main, after every check above passes
