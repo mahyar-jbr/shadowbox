@@ -1,16 +1,20 @@
 import { createHash } from "node:crypto";
+import { handle, type LambdaEvent } from "hono/aws-lambda";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.ts";
 import type { AiStep, CaseRes, RoundStepRes, Turn } from "../contract.ts";
 import type { HearingAI } from "../src/hearing.ts";
+import { guestRoundIpKey } from "../src/rate-limits.ts";
 
 const id = "c1050044-13ee-4b0c-ba7c-20e122640770";
 const retryId = "6e9d9493-7d49-4948-8cf2-f10b99210645";
 const guestToken = "X".repeat(43);
 const guest = { "X-Guest-Token": guestToken };
 const backendUrl = "https://backend.example";
-const env = { backendUrl, publishableKey: "public-key", writeProof: "server-proof", awsRegion: "us-east-1", version: "test" };
+const env = { backendUrl, publishableKey: "public-key", writeProof: "5a".repeat(32), awsRegion: "us-east-1", version: "test" };
+const sourceIp = "192.0.2.10";
+const rateLimited = { error: { code: "rate_limited", message: "You've practised a lot today. Come back tomorrow." } };
 const step: AiStep = {
   phase: "applicant_case", guard: null, next: { turn: "answer", timeLimitSec: 60 },
   roundDone: false, replies: [{ speaker: "adjudicator", text: "Please tell me more.", questionId: "fixture.question" }],
@@ -54,7 +58,8 @@ describe("Hono hearing routes", () => {
       .mockResolvedValueOnce(Response.json({ status: "saved", response: result }));
     const ai = hearingAi();
     const app = createApp({ ...env, fetch: send }, undefined, ai);
-    const response = await app.request("/rounds", post({ caseId: id, mode: "voice", phase: "applicant_case" }));
+    const response = await app.request("/rounds", post({ caseId: id, mode: "voice", phase: "applicant_case" }),
+      { requestContext: { http: { sourceIp } } });
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual(result);
@@ -71,8 +76,58 @@ describe("Hono hearing routes", () => {
         case_id: id, token_digest: `\\x${createHash("sha256").update(guestToken).digest("hex")}`,
       });
       expect(String(req?.body)).not.toContain(guestToken);
+      expect(String(req?.body)).not.toContain(sourceIp);
+      expect(String(req?.body)).not.toContain(env.writeProof);
       expect(String(req?.body)).not.toContain("p_proof");
     }
+    expect(JSON.parse(String(send.mock.calls[0][1]?.body))).not.toHaveProperty("guest_ip_key");
+    expect(JSON.parse(String(send.mock.calls[1][1]?.body))).toMatchObject({ guest_ip_key: guestRoundIpKey(sourceIp, env.writeProof) });
+  });
+
+  it("takes the IP only from the Function URL event and returns the exact quota error", async () => {
+    const send = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json(snapshot))
+      .mockResolvedValueOnce(Response.json({ status: "daily_limit" }));
+    const http = handle(createApp({ ...env, fetch: send }, undefined, hearingAi()));
+    const invoke = (event: unknown) => http(event as LambdaEvent);
+    const event = {
+      version: "2.0", rawPath: "/rounds", rawQueryString: "", isBase64Encoded: false,
+      headers: { ...guest, host: "app.lambda-url.example", "content-type": "application/json",
+        "x-forwarded-for": "203.0.113.1", "x-real-ip": "203.0.113.2", forwarded: "for=203.0.113.3" },
+      requestContext: { domainName: "app.lambda-url.example", http: { method: "POST", path: "/rounds", sourceIp } },
+      body: JSON.stringify({ caseId: id, mode: "typed" }),
+    };
+    const missing = await invoke({ ...event, requestContext: { ...event.requestContext,
+      http: { method: "POST", path: "/rounds" } } });
+    expect(missing.statusCode).toBe(503);
+    expect(missing.headers?.["cache-control"]).toBe("no-store");
+    expect(JSON.parse(missing.body)).toMatchObject({ error: { code: "server_error" } });
+    expect(send).not.toHaveBeenCalled();
+
+    const limited = await invoke(event);
+    expect(limited.statusCode).toBe(429);
+    expect(limited.headers?.["cache-control"]).toBe("no-store");
+    expect(JSON.parse(limited.body)).toEqual(rateLimited);
+    expect(JSON.parse(String(send.mock.calls[1][1]?.body)).guest_ip_key).toBe(guestRoundIpKey(sourceIp, env.writeProof));
+  });
+
+  it("canonicalizes equivalent IPs and fails closed for invalid provenance or secret", async () => {
+    const ip = (value: unknown, proof: string | undefined = env.writeProof) => guestRoundIpKey(value, proof);
+    expect(ip(sourceIp)).toMatch(/^\\x[a-f0-9]{64}$/);
+    expect(ip("::FFFF:192.0.2.10")).toBe(ip(sourceIp));
+    expect(ip("2001:0Db8:0000:0000:0000:0000:0000:0001")).toBe(ip("2001:db8::1"));
+    expect(ip("2001:db8::2")).not.toBe(ip("2001:db8::1"));
+    expect(ip(sourceIp, "7f".repeat(32))).not.toBe(ip(sourceIp));
+    expect(ip(sourceIp, "weak")).toBeUndefined();
+    for (const invalid of [undefined, "example.com", "192.0.2.10, 192.0.2.11", "fe80::1%en0", "127.0.0.1:80"]) {
+      expect(ip(invalid)).toBeUndefined();
+    }
+    const send = vi.fn<typeof fetch>();
+    const app = createApp({ ...env, writeProof: undefined, fetch: send }, undefined, hearingAi());
+    const response = await app.request("/rounds", post({ caseId: id, mode: "typed" }),
+      { requestContext: { http: { sourceIp } } });
+    expect(response.status).toBe(503);
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("verifies a signed-in JWT and masks user text before AI and D77 persistence", async () => {
@@ -102,8 +157,34 @@ describe("Hono hearing routes", () => {
     expect(JSON.parse(String(read[1]?.body))).not.toHaveProperty("p_proof");
     expect(JSON.parse(String(write[1]?.body))).toEqual({
       round_id: id, client_turn_id: retryId, expected_seq: 1, spoken_ms: 1200,
-      user_text: "Bank account number is [hidden].", p_proof: "server-proof",
+      user_text: "Bank account number is [hidden].", p_proof: env.writeProof,
       step: { ...step, replies: result.replies },
+    });
+  });
+
+  it("binds signed-in openings to the verified bearer and rejects a user-supplied quota identity", async () => {
+    const { privateKey, publicKey } = await generateKeyPair("ES256");
+    const jwt = await new SignJWT({}).setProtectedHeader({ alg: "ES256", kid: "fixture" })
+      .setIssuer(backendUrl).setAudience(backendUrl).setSubject("fictional-owner")
+      .setExpirationTime("1m").sign(privateKey);
+    const send = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ keys: [{ ...await exportJWK(publicKey), kid: "fixture", alg: "ES256" }] }))
+      .mockResolvedValueOnce(Response.json(snapshot))
+      .mockResolvedValueOnce(Response.json({ status: "daily_limit" }));
+    const ai = hearingAi();
+    const app = createApp({ ...env, fetch: send }, undefined, ai);
+    const headers = { ...guest, Authorization: `Bearer ${jwt}` };
+    const req = { caseId: id, mode: "typed" };
+    expect((await app.request("/rounds", post({ ...req, userId: "another-owner" }, headers))).status).toBe(400);
+    expect(ai.openRound).not.toHaveBeenCalled();
+    const res = await app.request("/rounds", post(req, headers));
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual(rateLimited);
+    const [, read, write] = send.mock.calls;
+    expect(new Headers(read[1]?.headers).get("authorization")).toBe(`Bearer ${jwt}`);
+    expect(new Headers(write[1]?.headers).get("authorization")).toBe(`Bearer ${jwt}`);
+    expect(JSON.parse(String(write[1]?.body))).toEqual({
+      case_id: id, mode: "typed", p_proof: env.writeProof, step: { ...step, replies: [{ ...step.replies[0], seq: 1 }] },
     });
   });
 
