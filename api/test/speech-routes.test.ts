@@ -10,9 +10,10 @@ const roundId = "0746c6e5-bec6-40ab-9557-ac908dcca9cc";
 const clientTurnId = "005f70c5-511b-41ca-9b69-dfa04e6dcafa";
 const signingKey = await generateKeyPair("ES256");
 const jwk = { ...await exportJWK(signingKey.publicKey), alg: "ES256", kid: "fixture" };
-const sign = () => new SignJWT({}).setProtectedHeader({ alg: "ES256", kid: "fixture" }).setIssuer(backendUrl)
-  .setAudience(backendUrl).setSubject("fictional-user").setExpirationTime(Math.floor(Date.now() / 1000) + 60)
-  .sign(signingKey.privateKey);
+const sign = (subject = "fictional-user", lifetime = 60) =>
+  new SignJWT({}).setProtectedHeader({ alg: "ES256", kid: "fixture" }).setIssuer(backendUrl)
+    .setAudience(backendUrl).setSubject(subject).setExpirationTime(Math.floor(Date.now() / 1000) + lifetime)
+    .sign(signingKey.privateKey);
 
 const QUESTION = "When did you first tell the landlord about the problem, and how?";
 const ANSWER = "On November 3, by text. That's Exhibit 1.";
@@ -128,6 +129,18 @@ describe("POST /speech", () => {
     const res = await post({ roundId, seq: 1 }, guest);
     expect(res.status).toBe(429);
     expect((await post({ roundId, seq: 1 }, { "X-Guest-Token": "K".repeat(43) })).status).toBe(200);
+  });
+
+  it("keeps the same signed-in allowance when the JWT renews", async () => {
+    const { post, send } = fixture(open);
+    const initial = { Authorization: `Bearer ${await sign()}` };
+    const renewed = { Authorization: `Bearer ${await sign("fictional-user", 120)}` };
+    for (let i = 0; i < SPEECH_PER_HOUR; i++) expect((await post({ roundId, seq: 1 }, initial)).status).toBe(200);
+    send.mockClear();
+    const limited = await post({ roundId, seq: 1, userId: "other-user" }, { ...renewed, "X-User-Id": "other-user" });
+    expect(limited.status).toBe(429);
+    expect(send).not.toHaveBeenCalled();
+    expect((await post({ roundId, seq: 1 }, { Authorization: `Bearer ${await sign("other-user")}` })).status).toBe(200);
   });
 });
 
