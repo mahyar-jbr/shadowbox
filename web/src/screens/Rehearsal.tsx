@@ -8,7 +8,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, Turn } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { useCase } from "../api/useCase";
-import { Ellipsis, FileText, MessageSquare, Pause, Phone, RotateCcw, Square } from "lucide-react";
+import { Ellipsis, FileText, MessageSquare, Pause, Phone, RotateCcw } from "lucide-react";
 import { BackGuard } from "../components/BackGuard";
 import { type AnswerMode, savedMode } from "../components/BeforeRound";
 import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Button";
@@ -16,7 +16,6 @@ import { ExhibitItem, ExhibitList, exhibitLook } from "../components/casebits";
 import { AppBar, Masthead } from "../components/frame";
 import { AnswerDock, CasePage, HearingRoom, PhaseTrack, Transcript, Turn as TurnEntry, type RoomMood } from "../components/round";
 import { useWide } from "../components/useWide";
-import { Checkbox } from "../components/fields";
 import { Loading, Notice } from "../components/notices";
 import { ActionList, Dialog, Sheet } from "../components/overlays";
 import { formatDay, todayInToronto } from "../lib/dates";
@@ -221,6 +220,7 @@ export function Rehearsal() {
   const answerStart = useRef(0);
   const [slow, setSlow] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const readAloudId = useId();
   const [exhibitsOpen, setExhibitsOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [crisisOpen, setCrisisOpen] = useState(false);
@@ -506,9 +506,18 @@ export function Rehearsal() {
             title={`Round ${roundNumber}`}
             subtitle={status === "paused" ? "Paused" : caseTitle}
             actions={
-              (status === "active" || status === "sending") && (
+              // Pause is the promise: one tap, in the same place in every state. While paused (and at the
+              // crisis pause) it shows pressed and only Keep practising resumes; Back and More stay usable.
+              inRound && (
                 <>
-                  <IconButton label="Pause the round" icon={<Pause className="sb-icon" />} onClick={pause} disabled={status === "sending"} />
+                  <IconButton
+                    label="Pause the round"
+                    icon={<Pause className="sb-icon" />}
+                    className="round__pause"
+                    aria-pressed={status === "paused"}
+                    onClick={pause}
+                    disabled={status !== "active"}
+                  />
                   <IconButton label="More" icon={<Ellipsis className="sb-icon" />} aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
                 </>
               )
@@ -665,6 +674,7 @@ export function Rehearsal() {
                   setTyping((t) => !t);
                   setFocusTarget("answer");
                 }}
+                onExhibits={exhibits.length > 0 ? () => setExhibitsOpen(true) : undefined}
                 emptyError={emptyError}
                 answerRef={answerRef}
               />
@@ -685,8 +695,19 @@ export function Rehearsal() {
       <Sheet title="More" open={moreOpen} onClose={() => setMoreOpen(false)}>
         <ActionList
           items={[
-            { icon: <Square className="sb-icon" />, label: "End the round", description: "See how clearly you spoke", onClick: endRound },
-            ...(exhibits.length > 0
+            {
+              // The stop everyone knows: a filled square, so it can't pass for an empty checkbox
+              icon: (
+                <svg className="sb-stop" viewBox="0 0 12 12" aria-hidden="true">
+                  <rect width="12" height="12" rx="2" fill="currentColor" />
+                </svg>
+              ),
+              label: "End the round",
+              description: "See how clearly you spoke",
+              onClick: endRound,
+            },
+            // The voice dock has Your exhibits; while typing, the exhibits are here instead
+            ...(exhibits.length > 0 && mode === "typed"
               ? [
                   {
                     icon: <FileText className="sb-icon" />,
@@ -701,8 +722,21 @@ export function Rehearsal() {
               : []),
           ]}
         />
+        {/* A setting, drawn as the switch it is, apart from the actions above */}
         {voiceOut && (
-          <Checkbox role="switch" label="Read replies aloud" checked={readAloud} onChange={(e) => toggleReadAloud(e.target.checked)} />
+          <div className="sb-switchrow round__readaloud">
+            <label className="sb-switchrow__label" htmlFor={readAloudId}>
+              Read replies aloud
+            </label>
+            <input
+              id={readAloudId}
+              className="sb-switch"
+              type="checkbox"
+              role="switch"
+              checked={readAloud}
+              onChange={(e) => toggleReadAloud(e.target.checked)}
+            />
+          </div>
         )}
       </Sheet>
 

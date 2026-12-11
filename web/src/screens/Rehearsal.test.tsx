@@ -154,7 +154,11 @@ it("pauses the round on distress, with the crisis card focused", async () => {
   expect(screen.queryByRole("textbox")).toBeNull(); // the crisis card takes the dock's place
   expect(screen.queryByRole("navigation", { name: "Parts of the hearing" })).toBeNull();
   expect(within(document.querySelector(".sb-appbar") as HTMLElement).getByText("Paused")).toBeTruthy(); // the cover says so
-  expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+  // Pause shows pressed and can't resume by accident: only Keep practising does. Back and More stay usable
+  const pauseButton = screen.getByRole("button", { name: "Pause the round" });
+  expect(pauseButton.getAttribute("aria-pressed")).toBe("true");
+  expect((pauseButton as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "More" }) as HTMLButtonElement).disabled).toBe(false);
   expect(screen.getByRole("button", { name: "Leave the round" })).toBeTruthy(); // the way out stays open
   expect(screen.getByRole("img", { name: "The hearing room in morning light. The round is paused." })).toBeTruthy();
   expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("care"); // the room steps back almost to dark
@@ -370,14 +374,21 @@ describe("extras", () => {
     await startRound();
     await userEvent.type(screen.getByRole("textbox"), "Half an answer");
     expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("writing"); // typing: the light rests on your seat
-    await userEvent.click(screen.getByRole("button", { name: "Pause the round" }));
+    const pauseButton = screen.getByRole("button", { name: "Pause the round" });
+    expect(pauseButton.getAttribute("aria-pressed")).toBe("false");
+    await userEvent.click(pauseButton);
     const sheet = await screen.findByRole("dialog", { name: "Your practice is paused" });
+    // The bar's Pause shows pressed, in its place, until the round goes on
+    expect(pauseButton.getAttribute("aria-pressed")).toBe("true");
+    expect((pauseButton as HTMLButtonElement).disabled).toBe(true);
     expect(within(sheet).getByText("The round is paused. Take the time you need.")).toBeTruthy();
     expect(within(sheet).getAllByRole("button").map((b) => b.textContent || b.getAttribute("aria-label"))).toEqual(["Close", "Keep practising", "End the round"]);
     expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("hushed"); // the lights go down
     expect(screen.queryByRole("textbox")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Half an answer");
+    expect(pauseButton.getAttribute("aria-pressed")).toBe("false");
+    expect((pauseButton as HTMLButtonElement).disabled).toBe(false);
     expect(turnCalls).toBe(0);
   });
 });
