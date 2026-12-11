@@ -549,6 +549,9 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-action:active { background: var(--shade); }
 .sb-action__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-control); background: var(--paper); box-shadow: 0 0 0 1px var(--rule), var(--shadow-lift); flex: none; }
 .sb-action__icon .sb-icon { width: var(--icon-md); height: var(--icon-md); }
+/* A filled stop square: the end of something, never an empty box to tick */
+.sb-action__icon .sb-stop { width: 12px; height: 12px; color: var(--ink); }
+.sb-action__go { margin-left: auto; color: var(--ink-soft); flex: none; }
 .sb-action__text { display: grid; }
 .sb-action__label { font-size: 1.125rem; line-height: 1.625rem; font-weight: 640; }
 .sb-action__desc { font-size: 1rem; line-height: 1.375rem; color: var(--ink-soft); }
