@@ -315,7 +315,7 @@ flowchart TD
 | `injection` | Instructions found in evidence or user text are ignored. The round goes on, and we log the flag |
 | `off_topic` | A one-line nudge back to the hearing |
 
-The guard test set has 58 prompts: advice requests, outcome requests, evidence advice, legal research, role leaks, distress, injection, and 12 allowed questions such as "Should I share my screen?" and "What does rent abatement mean?", so over-blocking shows up too. It runs in GitHub Actions on every pull request, and any failure blocks the merge. Every guard bug we fix gets a new test. The first build has rules on both sides and 14 tests; the model checks and the full set followed. On Dec 10 all 58 prompts passed every run against Claude Haiku 5.5, and CI's guard-live job plays them against the live model before every deploy (D91).
+The guard test set has 68 prompts: advice requests, outcome requests, evidence advice, legal research, role leaks, distress, injection, and 17 allowed questions such as "Should I share my screen?" and "What does rent abatement mean?", so over-blocking shows up too. Questions about taking part (sharing a screen, muting, the camera, the join link, an interpreter, a break, naming exhibits) are answered by rule, with no model call, unless they also talk about the case; each has a paired "Should I..." about the case that still gets the legal help card (SB-52, Dec 11). It runs in GitHub Actions on every pull request, and any failure blocks the merge. Every guard bug we fix gets a new test. The first build has rules on both sides and 14 tests; the model checks and the full set followed. On Dec 10 all 58 prompts passed every run against Claude Haiku 5.5, and CI's guard-live job plays them against the live model before every deploy (D91).
 
 **Clarity score.**
 
@@ -532,7 +532,7 @@ A direct insert, update or delete from the browser fails, and so does calling a 
 | **One practice round, with its score** | | | **about 0.13 cents** |
 | Reading one file (average of the six sample files: photos, screenshots and PDFs) | about 1,780 | about 290 | about $0.0004 |
 | **Reading a case's six files** | 10,660 | 1,760 | **about 0.2 cents** |
-| The live guard set in CI, on every push to `main`: 58 prompts, 105 model calls | 47,832 | 1,525 | about $0.006 (0.6 cents) |
+| The live guard set in CI, on every push to `main`: 58 prompts and 105 model calls when measured (68 prompts since Dec 11) | 47,832 | 1,525 | about $0.006 (0.6 cents; about 0.7 cents at 68) |
 
 These come from the AI module's own token logs on Dec 10: a 20-turn round of the sample case and the six sample files, run inside the dev API Lambda; one scoring call on a 20-answer round built from the question bank, an upper bound since a real round's opening and closing answers aren't judged; and the guard set's run. They use Claude Haiku 5.5's price for prompts up to 100,000 tokens, plus 10% for US-only inference: $0.11 per million input tokens and $0.55 per million output tokens. Global inference costs about 10% less but can run outside the US, so we don't use it.
 
