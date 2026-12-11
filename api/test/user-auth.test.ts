@@ -50,6 +50,9 @@ describe("request authentication", () => {
   });
 
   it.each([
+    ["GET", "/cases"],
+    ["POST", "/cases"],
+    ["PATCH", `/cases/${id}`],
     ["GET", `/cases/${id}`],
     ["PUT", `/cases/${id}/timeline`],
     ["POST", "/rounds"],
