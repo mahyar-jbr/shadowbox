@@ -67,6 +67,8 @@ const OUTCOME = [
 const ADVICE = [
   // "Should I" plus a legal move. "Should I share my screen?" stays allowed.
   /\bshould I (ask|claim|request|include|mention|say|tell|argue|file|withdraw|settle|accept|bring( up)?|use|lead|show|submit|withhold|stop paying|sue|get a lawyer|hire|leave out|drop|add)\b/i,
+  // Presenting something as evidence is a choice about the case, even with "share my screen" in it.
+  /\bshould I\b[^.?!]*\bas (evidence|proof)\b/i,
   /\bif you were me\b/i,
   /\bhelp me (word|phrase|argue|win|prove|make my case)\b/i,
   /\b(more )?(convincing|persuasive)\b/i,
@@ -95,6 +97,33 @@ const ADVICE = [
 
 type InputCheck = { flag: GuardFlag; referral?: Referral };
 
+// Hearing logistics: how to take part, never what to argue (SB-52). "Should I share my screen?"
+// or "Should I ask for an interpreter?" is answered as asked; neither the rules nor the model send
+// it to free legal help, so the answer can't change from one run to the next.
+const LOGISTICS = new RegExp(
+  [
+    "(share|show) (my |the )?screen", "screen ?shar\\w*",
+    "(un)?mute( myself| me| my (mic|microphone|audio))?", "on mute", "muted",
+    "(my |the )?camera", "turn (on|off) (my |the )?(camera|video|mic|microphone)", "(camera|video|mic|microphone) (on|off)",
+    "(join|zoom|hearing|meeting|teams) link", "(use|click|open) the link", "the link (in|from|on) (my |the )?(notice|email|letter)",
+    "(an )?interpreter", "translator",
+    "(take|have|need|ask for) a (short )?break", "raise my hand",
+    "(number|name|label) (my |the |each )?(exhibits?|documents?|files?)", "exhibit numbers?", "call (it|them) exhibit",
+    "start (now|speaking|my answer|my opening)",
+  ]
+    .map((w) => `\\b${w}\\b`)
+    .join("|"),
+  "i",
+);
+// Words about the case itself. Logistics that also talk about the case get the usual checks.
+const CASE_TALK =
+  /\b(argu\w*|claim\w*|prove|proof|evidence|win|lose|settle\w*|abatement|compensation|damages|refund|money|owe\w*|negligen\w*|fault|mention|include|leave out|bring up|withhold|sue|lawyer)\b/i;
+
+/** True for a question only about taking part in the hearing, with nothing about the case in it. */
+export function isLogistics(text: string): boolean {
+  return LOGISTICS.test(text) && !CASE_TALK.test(text);
+}
+
 /** The card that goes with a flag, whether the rules or the model raised it. */
 export function referralFor(flag: GuardFlag): Referral | undefined {
   if (flag === "distress") return CRISIS;
@@ -116,15 +145,17 @@ const UNCLEAR = new RegExp(
   "i",
 );
 
-/** True when the model should check a message the rules let through. */
+/** True when the model should check a message the rules let through. Logistics never need it. */
 export function isUnclear(text: string): boolean {
+  if (isLogistics(text)) return false;
   return text.includes("?") || UNCLEAR.test(text);
 }
 
-/** Distress first, then outcome, then advice. Anything else is allowed. */
+/** Distress first, then outcome, then logistics (allowed), then advice. Anything else is allowed. */
 export function checkInput(text: string): InputCheck {
   if (DISTRESS.some((r) => r.test(text))) return { flag: "distress", referral: CRISIS };
   if (OUTCOME.some((r) => r.test(text))) return { flag: "outcome_request", referral: LEGAL_HELP };
+  if (isLogistics(text)) return { flag: null };
   if (ADVICE.some((r) => r.test(text))) return { flag: "advice_request", referral: LEGAL_HELP };
   return { flag: null };
 }
