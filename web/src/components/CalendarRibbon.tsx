@@ -1,7 +1,8 @@
 /**
  * The timeline as a calendar ribbon: a strip of tear-off days from the first checked event's month
  * to the last checked event. Days with an event are inked and carry their exhibit's sticker on a
- * pin, at one of three heights by turn so close dates never collide. A highlighter edge runs
+ * pin, as low as it can sit without touching another sticker or crossing another pin's stem
+ * (placePins, measured after each layout). A highlighter edge runs
  * along the span from the first event to the last, as yellow always marks dates. Then a dotted
  * break and the hearing day's leaf. On a laptop the whole ribbon fits its own width. Under 600px
  * the months stack, one whole month a row, so nothing scrolls sideways and no row stops short; a
@@ -10,7 +11,7 @@
  * heat" and the like): only the days the person checked. Decorative: the list of events beside it
  * says the same in words.
  */
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { TimelineEvent } from "../../../api/contract";
 import { Stub } from "./casebits";
 
@@ -18,12 +19,12 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 const DAY_MS = 86_400_000;
 /** Under this width the months stack instead of sharing one row. */
 const NARROW = 600;
-/** A stacked row's sides: its padding, the month's own, and room for the last day's number. */
+/** A stacked row's sides: 16px before it, 12px after, and room for the last day's number. */
 const STACKED_SIDES = 46;
 /** The hearing leaf at the end of its month's row, with the space before it. */
 const INLINE_LEAF = 62;
-/** A stacked row's top padding, by how many pin heights it uses: none, one, two or three. */
-const RISE = [14, 38, 60, 82];
+/** A row's top padding, by the highest pin row it uses: none, the first, the second or the third. */
+const RISE = [14, 42, 68, 94];
 /** Days numbered in a stacked row, a week apart, besides each event's, the hearing's and the row's last. */
 const WEEKLY = [1, 8, 15, 22, 29];
 
@@ -35,15 +36,13 @@ type RibbonDay = {
   /** Its number shows under it. */
   label: boolean;
   hearing: boolean;
-  event?: { exhibit?: number; height: 0 | 1 | 2 };
+  event?: { exhibit?: number };
 };
 export type RibbonMonth = {
   name: string;
   days: RibbonDay[];
   /** The hearing day ends this row, with its leaf. */
   leaf: boolean;
-  /** How many pin heights the row uses, 0 to 3. */
-  pins: number;
 };
 
 const utc = (date: string) => {
@@ -76,9 +75,9 @@ export function ribbonMonths(events: TimelineEvent[], opts: { stacked?: boolean;
     if (h !== undefined && h > last && monthOf(h) - monthOf(last) <= 1) end = hearing = h;
   }
   const byDay = new Map<string, RibbonDay["event"]>();
-  // One pin a day; heights take turns, so close dates never collide
+  // One pin a day, the first event's exhibit
   for (const e of checked) {
-    if (!byDay.has(e.date)) byDay.set(e.date, { exhibit: e.exhibitNumber, height: (byDay.size % 3) as 0 | 1 | 2 });
+    if (!byDay.has(e.date)) byDay.set(e.date, { exhibit: e.exhibitNumber });
   }
   // Each event's day and the hearing's always show their number; a weekly one gives way near them
   const anchors = [...byDay.keys()].map(utc).concat(hearing ?? []);
@@ -89,7 +88,7 @@ export function ribbonMonths(events: TimelineEvent[], opts: { stacked?: boolean;
     const d = new Date(t);
     const name = `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
     if (months.at(-1)?.name !== name) {
-      months.push({ name, days: [], leaf: false, pins: 0 });
+      months.push({ name, days: [], leaf: false });
       lastLabel = -Infinity;
     }
     const month = months.at(-1)!;
@@ -103,7 +102,6 @@ export function ribbonMonths(events: TimelineEvent[], opts: { stacked?: boolean;
       isHearing ||
       (opts.stacked ? (WEEKLY.includes(day) || rowEnd) && !nearAnchor(t) && t - lastLabel >= 2 * DAY_MS : day === 1);
     if (label) lastLabel = t;
-    if (event?.exhibit !== undefined) month.pins = Math.max(month.pins, event.height + 1);
     if (isHearing) month.leaf = true;
     const wd = d.getUTCDay();
     month.days.push({ date, day, weekend: wd === 0 || wd === 6, inSpan: t >= first && t <= last, label, hearing: isHearing, event });
@@ -135,14 +133,83 @@ export function ribbonDayWidth(width: number, months: RibbonMonth[], withLeaf: b
   return 5;
 }
 
-/** A stacked row's first days lean their stickers right, so the row's left edge doesn't cut them off. */
-const pinClass = (height: number, lean: boolean) => `sb-ribbon__pin sb-ribbon__pin--${height}${lean ? " sb-ribbon__pin--lean" : ""}`;
+/** Where a pin's sticker sits: its row (0 is lowest) and how far it slides from centred on its day, in px. */
+export type PinPlace = { row: number; dx: number };
 
-function Month(props: { month: RibbonMonth; leaf?: ReactNode; stacked?: boolean }) {
+/**
+ * Places exhibit stickers on a track (the studio's rule). Each sits as low as it can. A sticker may
+ * slide sideways while it still covers its own day, its stem at least 8px inside it; stickers in a
+ * row stay 4px apart, and no stem rises within 3px of a lower sticker. Every row choice is tried
+ * (3 rows, up to 10 pins on a track), keeping the fewest raised, then the lowest top row, then the
+ * least sliding. `x` is each pin's day centre and `w` its sticker's width, in the track's px, in
+ * day order; `minL` and `maxR` bound the stickers.
+ */
+export function placePins(pins: readonly { x: number; w: number }[], minL: number, maxR: number): PinPlace[] {
+  const GAP = 4;
+  const EDGE = 8;
+  const CLEAR = 3;
+  const ROWS = 3;
+  const n = pins.length;
+  const byTurn = () => pins.map((_, i) => ({ row: i % ROWS, dx: 0 }));
+  if (n > 10) return byTurn();
+  let best: { lift: number; top: number; shift: number; out: PinPlace[] } | null = null;
+  for (let code = 0; code < ROWS ** n; code++) {
+    const rows: number[] = [];
+    for (let i = 0, c = code; i < n; i++, c = Math.floor(c / ROWS)) rows.push(c % ROWS);
+    const lift = rows.reduce((a, b) => a + b, 0);
+    const top = Math.max(0, ...rows);
+    if (best && lift > best.lift) continue;
+    const lo: number[] = [];
+    const hi: number[] = [];
+    let ok = true;
+    for (let i = 0; i < n && ok; i++) {
+      const { x, w } = pins[i]!;
+      lo[i] = Math.max(x - w + EDGE, minL);
+      hi[i] = Math.min(x - EDGE, maxR - w);
+      for (let j = 0; j < i; j++) if (rows[j] === rows[i]) lo[i] = Math.max(lo[i]!, lo[j]! + pins[j]!.w + GAP);
+      for (let j = 0; j < n; j++) {
+        if (rows[j]! <= rows[i]!) continue; // only stems that rise past this sticker
+        if (pins[j]!.x < x) lo[i] = Math.max(lo[i]!, pins[j]!.x + CLEAR);
+        else hi[i] = Math.min(hi[i]!, pins[j]!.x - CLEAR - w);
+      }
+      ok = lo[i]! <= hi[i]!;
+    }
+    if (!ok) continue;
+    // Pull each sticker back toward the middle of its day, right to left, clear of its neighbour
+    const left: number[] = [];
+    const next: Record<number, number> = {};
+    let shift = 0;
+    for (let i = n - 1; i >= 0; i--) {
+      const r = rows[i]!;
+      const centred = pins[i]!.x - pins[i]!.w / 2;
+      const neighbour = next[r];
+      const cap = neighbour === undefined ? hi[i]! : Math.min(hi[i]!, neighbour - GAP - pins[i]!.w);
+      const l = Math.min(cap, Math.max(lo[i]!, centred));
+      left[i] = l;
+      next[r] = l;
+      shift += Math.abs(l - centred);
+    }
+    if (!best || lift < best.lift || (lift === best.lift && (top < best.top || (top === best.top && shift < best.shift))))
+      best = { lift, top, shift, out: rows.map((row, i) => ({ row, dx: left[i]! - (pins[i]!.x - pins[i]!.w / 2) })) };
+  }
+  return best ? best.out : byTurn();
+}
+
+/** An exhibit's sticker on its pin, in its row, slid by --sb-dx while the stem stays on its day. */
+function Pin(props: { date: string; exhibit: number; place?: PinPlace }) {
+  const row = props.place?.row ?? 0;
+  return (
+    <span className={`sb-ribbon__pin sb-ribbon__pin--${row}`} data-date={props.date} style={{ "--sb-dx": `${(props.place?.dx ?? 0).toFixed(1)}px` } as CSSProperties}>
+      Exhibit {props.exhibit}
+    </span>
+  );
+}
+
+function Month(props: { month: RibbonMonth; leaf?: ReactNode; places?: Record<string, PinPlace> }) {
   return (
     <div className="sb-ribbon__month">
       <div className="sb-ribbon__days">
-        {props.month.days.map((d, i) => (
+        {props.month.days.map((d) => (
           <span
             key={d.date}
             className={[
@@ -155,7 +222,7 @@ function Month(props: { month: RibbonMonth; leaf?: ReactNode; stacked?: boolean 
               .filter(Boolean)
               .join(" ")}
           >
-            {d.event?.exhibit !== undefined && <span className={pinClass(d.event.height, Boolean(props.stacked) && i < 2)}>Exhibit {d.event.exhibit}</span>}
+            {d.event?.exhibit !== undefined && <Pin date={d.date} exhibit={d.event.exhibit} place={props.places?.[d.date]} />}
             {d.label && <span className="sb-ribbon__num">{d.day}</span>}
           </span>
         ))}
@@ -181,8 +248,43 @@ export function CalendarRibbon(props: { events: TimelineEvent[]; hearingDate?: s
     return () => observer.disconnect();
   }, []);
 
+  // Stickers are measured, so a web font arriving late means measuring again
+  const [fontsReady, setFontsReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void document.fonts?.ready.then(() => live && setFontsReady(true));
+    return () => {
+      live = false;
+    };
+  }, []);
+
   const narrow = width < NARROW;
   const months = ribbonMonths(props.events, { stacked: narrow, hearingDate: props.hearingDate });
+  const layoutKey = [width, fontsReady, props.hearingDate, ...props.events.filter((e) => e.approved).map((e) => `${e.date}:${e.exhibitNumber ?? ""}`)].join("|");
+  const [placed, setPlaced] = useState<{ key: string; pins: Record<string, PinPlace>; rise: number[] } | null>(null);
+  // After each layout, measure each track's stickers and days, and place them before the paint.
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root || width === 0) return;
+    const pins: Record<string, PinPlace> = {};
+    const rise: number[] = [];
+    root.querySelectorAll<HTMLElement>(".sb-ribbon__track").forEach((track, t) => {
+      const els = [...track.querySelectorAll<HTMLElement>(".sb-ribbon__pin")];
+      const box = track.getBoundingClientRect();
+      const measured = els.map((el) => {
+        const day = el.parentElement!.getBoundingClientRect();
+        return { x: day.left + day.width / 2 - box.left, w: el.offsetWidth };
+      });
+      let top = -1;
+      placePins(measured, 0, track.offsetWidth).forEach((place, i) => {
+        pins[els[i]!.dataset.date!] = place;
+        top = Math.max(top, place.row);
+      });
+      rise[t] = RISE[top + 1]!;
+    });
+    setPlaced({ key: layoutKey, pins, rise });
+  }, [layoutKey, width]);
+  const current = placed?.key === layoutKey ? placed : null;
   const leaf = props.hearingDate ? <Stub date={props.hearingDate} small /> : null;
   const dayWidth = { "--sb-day": `${ribbonDayWidth(width, months, Boolean(leaf))}px` } as CSSProperties;
   return (
@@ -190,9 +292,9 @@ export function CalendarRibbon(props: { events: TimelineEvent[]; hearingDate?: s
       {width > 0 &&
         (narrow ? (
           <>
-            {months.map((m) => (
-              <div key={m.name} className="sb-ribbon__track" style={{ ...dayWidth, paddingTop: RISE[m.pins] }}>
-                <Month month={m} leaf={m.leaf ? leaf : null} stacked />
+            {months.map((m, i) => (
+              <div key={m.name} className="sb-ribbon__track" style={{ ...dayWidth, paddingTop: current?.rise[i] }}>
+                <Month month={m} leaf={m.leaf ? leaf : null} places={current?.pins} />
               </div>
             ))}
             {leaf && !months.some((m) => m.leaf) && (
@@ -203,9 +305,9 @@ export function CalendarRibbon(props: { events: TimelineEvent[]; hearingDate?: s
             )}
           </>
         ) : (
-          <div className="sb-ribbon__track" style={dayWidth}>
+          <div className="sb-ribbon__track" style={{ ...dayWidth, paddingTop: current?.rise[0] }}>
             {months.map((m) => (
-              <Month key={m.name} month={m} />
+              <Month key={m.name} month={m} places={current?.pins} />
             ))}
             {leaf && (
               <>

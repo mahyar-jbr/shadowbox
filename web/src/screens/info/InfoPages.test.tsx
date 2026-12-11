@@ -66,3 +66,14 @@ it("uses the approved voice notice on Privacy", () => {
   renderAt("/privacy");
   expect(screen.getByText((_, el) => el?.tagName === "LI" && el.textContent === `Your voice. ${VOICE_NOTICE}`)).toBeTruthy();
 });
+
+it("names the AI on Privacy, as the last and widest protection", () => {
+  renderAt("/privacy");
+  const protect = screen.getByRole("heading", { name: "How we protect it" }).closest("section")!;
+  const items = within(protect).getAllByRole("listitem");
+  const ai = items.at(-1)!;
+  expect(ai.querySelector("strong")?.textContent).toBe("The AI.");
+  expect(ai.textContent).toContain("Shadowbox's AI is Claude, made by Anthropic.");
+  // On a laptop it runs across both columns; no other protection does
+  expect(items.filter((li) => li.classList.contains("guide-protect__wide"))).toEqual([ai]);
+});

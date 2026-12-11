@@ -1,21 +1,23 @@
 /**
- * Before a round: the brief (how the practice runs and what the score listens for, with
- * the real marks) and the first-time microphone check, so the mic is sorted before the
- * adjudicator speaks, never in the middle of an answer.
+ * Before a round: the four things the score listens for, with the real marks, and the microphone
+ * check, so the mic is sorted before the adjudicator speaks, never in the middle of an answer. The
+ * check explains first, then asks the browser, then shows the person their own words. Nothing from
+ * it is saved, and typing is always there.
  */
-import { useEffect, useId, useRef, useState } from "react";
-import { CircleCheck, Keyboard, Lock, Mic, RotateCcw } from "lucide-react";
-import { GUEST_NOTE, SCORE_CAPTION } from "../../../api/contract";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useNavigate } from "react-router";
+import { Keyboard, Lock, Mic, RotateCcw } from "lucide-react";
 import { VOICE_NOTICE } from "../copy";
-import { Listener, canListen, installOnDevice, listenProblem, onDeviceStatus, type OnDevice } from "../voice/voice";
+import { markMove } from "../lib/nav";
+import { Listener, canListen, canSpeak, installOnDevice, listenProblem, onDeviceStatus, unlockSpeech, type OnDevice } from "../voice/voice";
 import { Button } from "./Button";
-import { Sheet } from "./overlays";
+import { AppBar, Masthead } from "./frame";
 
 const MODE_KEY = "shadowbox.answerMode";
 
 export type AnswerMode = "voice" | "typed";
 
-/** The way this device answered last time, once the microphone check has been done. */
+/** The way this device answered last time, once the microphone check or typing has been chosen. */
 export function savedMode(): AnswerMode | null {
   try {
     const mode = localStorage.getItem(MODE_KEY);
@@ -25,7 +27,7 @@ export function savedMode(): AnswerMode | null {
   }
 }
 
-function saveMode(mode: AnswerMode) {
+export function saveMode(mode: AnswerMode) {
   try {
     localStorage.setItem(MODE_KEY, mode);
   } catch {
@@ -33,120 +35,203 @@ function saveMode(mode: AnswerMode) {
   }
 }
 
-/** How a round runs and the four things the score listens for, with Start round N. Delivery only. */
-export function RoundBrief(props: { round: number; isGuest: boolean; onStart: () => void; onType: () => void; compact?: boolean }) {
-  const titleId = useId();
-  const checks = (
-    <dl className="sb-brief__list">
-      <div className="sb-brief__item">
-        <dt>Dates</dt>
-        <dd>
-          <span>Say when it happened.</span>
-          <span className="sb-brief__eg">
-            “The heat stopped on <mark className="date-mark date-mark--fresh">November 3</mark>.”
-          </span>
-        </dd>
-      </div>
-      <div className="sb-brief__item">
-        <dt>Exhibits</dt>
-        <dd>
-          <span>Name the exhibit when you mention your evidence.</span>
-          <span className="sb-brief__eg">
-            “My text to him is <span className="exhibit-tab exhibit-tab--fresh">Exhibit 1</span>.”
-          </span>
-        </dd>
-      </div>
-      <div className="sb-brief__item">
-        <dt>Answers</dt>
-        <dd>
-          <span>Answer the question in your first sentence, then explain.</span>
-        </dd>
-      </div>
-      <div className="sb-brief__item">
-        <dt>Time</dt>
-        <dd>
-          <span>Keep your opening under 3 minutes and each answer under 1.</span>
-        </dd>
-      </div>
-    </dl>
-  );
+/**
+ * Into the round, speaking or typing. iPhone reads replies aloud only after a tap, so the tap that
+ * starts the round unlocks it.
+ */
+export function useStartRound(caseId: string, label?: RoundLabel) {
+  const navigate = useNavigate();
+  return (mode: AnswerMode, opts: { replace?: boolean } = {}) => {
+    if (canSpeak()) unlockSpeech();
+    markMove("forward");
+    // The round's bar knows the case's name and the round's number from its first frame
+    navigate(`/cases/${caseId}/rehearse`, { state: { mode, ...label }, replace: opts.replace, viewTransition: true });
+  };
+}
+
+/** What the round's bar says before the case has loaded there: the case's name and the round's number. */
+export type RoundLabel = { title: string; round: number };
+
+/** The bar's words for the next round of a loaded case. */
+export function nextRoundLabel(c: { title: string; rounds: readonly unknown[] }): RoundLabel {
+  return { title: c.title, round: c.rounds.length + 1 };
+}
+
+const CHECKS: { term: string; say: string; example?: ReactNode }[] = [
+  {
+    term: "Dates",
+    say: "Say when it happened.",
+    example: (
+      <>
+        “The heat stopped on <mark className="date-mark date-mark--fresh">November 3</mark>.”
+      </>
+    ),
+  },
+  {
+    term: "Exhibits",
+    say: "Name the exhibit when you mention your evidence.",
+    example: (
+      <>
+        “My text to him is <span className="exhibit-tab exhibit-tab--fresh">Exhibit 1</span>.”
+      </>
+    ),
+  },
+  { term: "Answers", say: "Answer the question in your first sentence, then explain." },
+  { term: "Time", say: "Keep your opening under 3 minutes and each answer under 1." },
+];
+
+/**
+ * The four things the score listens for, as cards behind divider tabs: what to do and, where it
+ * helps, an example with the real marks (a highlighted date, a stickered exhibit). Delivery only.
+ */
+export function ScoreChecks() {
   return (
-    <section className="sb-brief" aria-labelledby={titleId}>
-      <h2 id={titleId} className="sb-brief__title">
-        {props.compact ? "Practice" : "Before you start"}
-      </h2>
-      {props.compact ? (
-        <details className="sb-brief__more">
-          <summary>How your score works</summary>
-          <h3 className="sb-brief__sub">What your score listens for</h3>
-          {checks}
-        </details>
-      ) : (
-        <>
-          <p className="sb-brief__lead">The adjudicator runs your practice in the same order as a real LTB hearing. You can pause at any time.</p>
-          <h3 className="sb-brief__sub">What your score listens for</h3>
-          {checks}
-        </>
-      )}
-      <p className="sb-brief__note">
-        <Lock className="sb-icon" />
-        <span>{SCORE_CAPTION}</span>
-      </p>
-      {props.isGuest && <p className="sb-brief__note">{GUEST_NOTE}</p>}
-      <div className="sb-brief__actions">
-        <Button size="lg" full icon={<Mic className="sb-icon" />} onClick={props.onStart}>
-          {`Start round ${props.round}`}
-        </Button>
-        <Button variant="quiet" icon={<Keyboard className="sb-icon" />} onClick={props.onType}>
-          Type my answers instead
-        </Button>
-      </div>
-    </section>
+    <dl className="sb-brief__list">
+      {CHECKS.map((c, i) => (
+        <div key={c.term} className="sb-brief__item" style={{ "--i": i } as CSSProperties}>
+          <dt>{c.term}</dt>
+          <dd>
+            <span>{c.say}</span>
+            {c.example && <span className="sb-brief__eg">{c.example}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
 type CheckState = "ask" | "check" | "silent" | "heard" | "denied" | "unsupported";
 
+/** The bars' heights, a voice's shape rather than a meter's. */
+const BARS = [10, 18, 28, 40, 30, 46, 34, 22, 38, 26, 16, 24, 12];
+
 /**
- * The first-time microphone check, in a sheet: why, then the browser's own prompt, then the
- * person sees their own words. Nothing from the check is saved. Typing is always there.
+ * The sound check's scene: your table and the mic in morning light, with a ring around the mic and
+ * thirteen ink bars beside it. They lie flat until the mic opens, breathe while it listens, rise
+ * when the recognizer hears sound or speech and pulse with each word it hears, then settle. Words,
+ * not loudness: no second mic stream, so this is the same path the round uses. Grey and dimmed when
+ * nothing came or the mic can't be used. Decorative: the page says each state in words.
  */
-export function MicSetup(props: { open: boolean; onClose: () => void; onDone: (mode: AnswerMode) => void }) {
+function MicScene(props: { scene: "idle" | "listen" | "heard" | "off"; voice: boolean; beat: "" | "a" | "b" }) {
+  return (
+    <div className={`sb-micscene sb-micscene--${props.scene}${props.voice ? " sb-micscene--voice" : ""}`} aria-hidden="true">
+      <picture>
+        <source
+          media="(min-width: 960px)"
+          srcSet="/art/scenes/mic-desk-wide-1200.webp 1200w, /art/scenes/mic-desk-wide-2400.webp 2400w"
+          sizes="960px"
+          width={1200}
+          height={622}
+        />
+        <img
+          className="sb-micscene__art"
+          src="/art/scenes/mic-desk-phone-750.webp"
+          srcSet="/art/scenes/mic-desk-phone-750.webp 750w, /art/scenes/mic-desk-phone-1500.webp 1500w"
+          sizes="100vw"
+          width={750}
+          height={500}
+          alt=""
+          decoding="async"
+        />
+      </picture>
+      <span className="sb-micscene__ring" />
+      <span className="sb-micscene__bars" data-beat={props.beat || undefined}>
+        {BARS.map((h, i) => (
+          <i key={i} style={{ "--h": h, "--d": `${(i * 83) % 600}ms`, "--db": `${(i * 29) % 120}ms` } as CSSProperties} />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * The microphone check, a sound check at your table: why, then the browser's own prompt, then the
+ * person's own words on a taped slip, in their blue. Where the browser can fetch on-device speech,
+ * a switch keeps it on the device. When nothing is heard, the mic is blocked or the browser can't
+ * listen, it stays calm and offers typing. The scene sits on the cover, under the way back.
+ */
+export function MicCheck(props: { back: { label: string; to: string }; onDone: (mode: AnswerMode) => void }) {
   const [state, setState] = useState<CheckState>(() => (canListen() ? "ask" : "unsupported"));
   const [words, setWords] = useState({ settled: "", guessing: "" });
   const [onDevice, setOnDevice] = useState<OnDevice>("unsupported");
+  /** The browser could fetch on-device speech when the check opened, so the person has a choice. */
+  const [offered, setOffered] = useState(false);
+  const [keep, setKeep] = useState(true);
+  /** The mic is open now. */
+  const [listening, setListening] = useState(false);
+  /** Sound or speech is under way, or words just came: the bars rise. */
+  const [voice, setVoice] = useState(false);
+  /** Flips with each piece of words, so the bars pulse once for it. */
+  const [beat, setBeat] = useState<"" | "a" | "b">("");
   const listener = useRef<Listener | null>(null);
+  const heardAny = useRef(false);
+  const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const switchId = useId();
+  const hintId = useId();
 
   useEffect(() => {
-    if (canListen()) void onDeviceStatus().then(setOnDevice);
-    return () => listener.current?.abort();
+    if (canListen())
+      void onDeviceStatus().then((status) => {
+        setOnDevice(status);
+        if (status === "downloadable" || status === "downloading") setOffered(true);
+      });
+    return () => {
+      listener.current?.abort();
+      clearTimeout(settle.current);
+    };
   }, []);
 
-  // After 8 quiet seconds the hint changes. The check never fails loudly.
+  // After 8 seconds with nothing heard, the words change. The check never fails loudly.
   useEffect(() => {
     if (state !== "check") return;
-    const timer = setTimeout(() => setState((s) => (s === "check" ? "silent" : s)), 8000);
+    const timer = setTimeout(() => setState((s) => (s === "check" && !heardAny.current ? "silent" : s)), 8000);
     return () => clearTimeout(timer);
   }, [state]);
 
+  // The button that led here may be gone, so focus goes to what's happening now
+  useEffect(() => {
+    if (state !== "ask" && state !== "unsupported") statusRef.current?.focus();
+  }, [state]);
+
+  function stopListening() {
+    listener.current?.abort();
+    listener.current = null;
+    clearTimeout(settle.current);
+    setListening(false);
+    setVoice(false);
+  }
+
   function allow() {
+    stopListening();
+    heardAny.current = false;
     setWords({ settled: "", guessing: "" });
+    setBeat("");
     const l = new Listener({
-      onDevice: onDevice === "available",
+      onDevice: onDevice === "available" && keep,
       onText: (settled, guessing) => {
         setWords({ settled, guessing });
-        if (settled.trim()) {
-          setState("heard");
-          listener.current?.abort();
-          listener.current = null;
-        }
+        if (!settled.trim() && !guessing.trim()) return;
+        heardAny.current = true;
+        // Each piece of words pulses the bars; a browser that never says speech started gets its rise here
+        setBeat((b) => (b === "a" ? "b" : "a"));
+        setVoice(true);
+        clearTimeout(settle.current);
+        settle.current = setTimeout(() => setVoice(false), 900);
+        if (settled.trim()) setState((s) => (s === "check" || s === "silent" ? "heard" : s));
       },
       onProblem: (code) => {
         const found = listenProblem(code);
         if (!found) return;
-        listener.current?.abort();
-        listener.current = null;
-        setState(found.blocksMic ? "denied" : "silent");
+        stopListening();
+        setState((s) => (s === "heard" ? s : found.blocksMic ? "denied" : "silent"));
+      },
+      onSound: (event) => {
+        if (event === "start") setVoice(true);
+        if (event === "end") {
+          clearTimeout(settle.current);
+          setVoice(false);
+        }
       },
     });
     try {
@@ -156,110 +241,147 @@ export function MicSetup(props: { open: boolean; onClose: () => void; onDone: (m
       return;
     }
     listener.current = l;
+    setListening(true);
     setState("check");
   }
 
   function finish(mode: AnswerMode) {
-    listener.current?.abort();
-    listener.current = null;
+    stopListening();
     saveMode(mode);
     props.onDone(mode);
   }
 
-  async function keepOnDevice() {
-    await installOnDevice();
-    setOnDevice(await onDeviceStatus());
+  async function choose(on: boolean) {
+    setKeep(on);
+    if (on && onDevice === "downloadable") {
+      setOnDevice("downloading");
+      await installOnDevice();
+      setOnDevice(await onDeviceStatus());
+    }
   }
 
-  const typeButton = (label: string) => (
-    <Button variant="quiet" icon={<Keyboard className="sb-icon" />} onClick={() => finish("typed")}>
-      {label}
+  const typeInstead = (look: "quiet" | "secondary") => (
+    <Button variant={look} size={look === "quiet" ? "md" : "lg"} full={look !== "quiet"} icon={<Keyboard className="sb-icon" />} onClick={() => finish("typed")}>
+      Type my answers instead
     </Button>
   );
 
-  return (
-    <Sheet title="Check your microphone" open={props.open} onClose={props.onClose}>
-      <div className="sb-miccheck">
-        {state === "ask" && (
-          <>
-            <p className="sb-miccheck__text">{VOICE_NOTICE}</p>
-            <p className="sb-miccheck__text">Shadowbox only gets the words, never a recording.</p>
-            {onDevice === "available" && <p className="sb-miccheck__fine">This browser turns your speech into text on this device.</p>}
-            {(onDevice === "downloadable" || onDevice === "downloading") && (
-              <Button variant="secondary" onClick={() => void keepOnDevice()}>
+  const scene = state === "ask" ? "idle" : state === "check" ? "listen" : state === "heard" ? "heard" : "off";
+  const cover = (
+    <Masthead bar={<AppBar back={props.back} />}>
+      <MicScene scene={scene} voice={listening && voice} beat={listening ? beat : ""} />
+    </Masthead>
+  );
+
+  if (state === "ask") {
+    const switchOn = keep && (onDevice === "downloading" || onDevice === "available");
+    return (
+      <>
+        {cover}
+        <div className="page sb-miccheck">
+          <h1 className="sb-miccheck__title">Check your microphone</h1>
+          <p className="sb-miccheck__lead">{VOICE_NOTICE}</p>
+          {offered ? (
+            <div className="sb-switchrow">
+              <label className="sb-switchrow__label" htmlFor={switchId}>
                 Keep my speech on this device
-              </Button>
-            )}
-            <p className="sb-miccheck__fine">Your browser will ask to use the microphone next.</p>
-            <div className="sb-miccheck__actions">
-              <Button size="lg" full icon={<Mic className="sb-icon" />} onClick={allow}>
-                Turn on the microphone
-              </Button>
-              {typeButton("Type my answers instead")}
-            </div>
-          </>
-        )}
-        {state === "unsupported" && (
-          <>
-            <p className="sb-miccheck__text">
-              Speaking doesn't work in this browser. You can type your answers, and your score works the same way. To speak, open Shadowbox in
-              Chrome or Safari.
-            </p>
-            <div className="sb-miccheck__actions">
-              <Button size="lg" full icon={<Keyboard className="sb-icon" />} onClick={() => finish("typed")}>
-                Type my answers
-              </Button>
-            </div>
-          </>
-        )}
-        {state === "denied" && (
-          <>
-            <p className="sb-miccheck__text">
-              That's fine. You can type your answers, and your score works the same way. To speak later, allow the microphone for this site in
-              your browser's settings, then try again.
-            </p>
-            <div className="sb-miccheck__actions">
-              <Button size="lg" full icon={<Keyboard className="sb-icon" />} onClick={() => finish("typed")}>
-                Type my answers
-              </Button>
-              <Button variant="quiet" icon={<RotateCcw className="sb-icon" />} onClick={allow}>
-                Try the microphone again
-              </Button>
-            </div>
-          </>
-        )}
-        {(state === "check" || state === "silent" || state === "heard") && (
-          <>
-            <p className="sb-miccheck__text">Say a sentence out loud, like your name and your unit number.</p>
-            <div className={state === "heard" ? "sb-miccheck__stage sb-miccheck__stage--heard" : "sb-miccheck__stage"}>
-              {words.settled || words.guessing ? (
-                <p className="sb-miccheck__words" aria-live="polite">
-                  {words.settled}
-                  {words.guessing && <span className="sb-miccheck__interim">{(words.settled ? " " : "") + words.guessing}</span>}
+              </label>
+              {switchOn && (
+                <p className="sb-switchrow__hint" id={hintId}>
+                  This browser turns your speech into text on this device.
                 </p>
-              ) : (
-                <p className="sb-miccheck__words sb-miccheck__words--empty">Your words will show here.</p>
               )}
+              <input
+                id={switchId}
+                className="sb-switch"
+                type="checkbox"
+                role="switch"
+                checked={switchOn}
+                disabled={onDevice === "downloading"}
+                aria-describedby={switchOn ? hintId : undefined}
+                onChange={(e) => void choose(e.target.checked)}
+              />
             </div>
-            {state === "heard" ? (
-              <p className="sb-miccheck__heard" role="status">
-                <CircleCheck className="sb-icon" />
-                We can hear you.
+          ) : (
+            onDevice === "available" && <p className="sb-miccheck__fine">This browser turns your speech into text on this device.</p>
+          )}
+          <p className="sb-lockline">
+            <Lock className="sb-icon" aria-hidden="true" />
+            <span>Shadowbox only gets the words, never a recording.</span>
+          </p>
+          <div className="sb-miccheck__actions">
+            <Button size="lg" full icon={<Mic className="sb-icon" />} onClick={allow}>
+              Turn on the microphone
+            </Button>
+            <p className="sb-miccheck__fine">Your browser will ask to use the microphone next.</p>
+            {typeInstead("quiet")}
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  const slip = state === "check" || state === "silent" || state === "heard";
+  return (
+    <>
+      {cover}
+      <div className={`page sb-miccheck sb-miccheck--${state}`}>
+        <h1 className="sb-visually-hidden">Check your microphone</h1>
+        <p className={slip ? "sb-miccheck__status" : "sb-miccheck__status sb-miccheck__status--long"} role="status" tabIndex={-1} ref={statusRef}>
+          {state === "check" && (
+            <>
+              Waiting to hear you
+              <small>Say a sentence out loud, like your name and your unit number.</small>
+            </>
+          )}
+          {state === "silent" && "Still nothing. Check the mic isn't muted, or type instead."}
+          {state === "heard" && "We can hear you."}
+          {state === "denied" &&
+            "That's fine. You can type your answers, and your score works the same way. To speak later, allow the microphone for this site in your browser's settings, then try again."}
+          {state === "unsupported" &&
+            "Speaking doesn't work in this browser. You can type your answers, and your score works the same way. To speak, open Shadowbox in Chrome or Safari."}
+        </p>
+        {slip && (
+          // What the mic heard, on a taped slip of paper in your blue
+          <div className="sb-slip">
+            {words.settled || words.guessing ? (
+              <p className="sb-slip__words" aria-live="polite">
+                {words.settled}
+                {words.guessing && <span className="sb-slip__guess">{(words.settled ? " " : "") + words.guessing}</span>}
               </p>
             ) : (
-              <p className="sb-miccheck__fine" role="status">
-                {state === "silent" ? "Still nothing. Check the mic isn't muted, or type instead." : "Listening… Nothing from this check is saved."}
-              </p>
+              <p className="sb-slip__words sb-slip__words--empty">Your words will show here.</p>
             )}
-            <div className="sb-miccheck__actions">
-              <Button size="lg" full disabled={state !== "heard"} onClick={() => finish("voice")}>
-                {state === "heard" ? "Sounds good" : "Waiting to hear you"}
-              </Button>
-              {typeButton("Type my answers instead")}
-            </div>
-          </>
+          </div>
         )}
+        {listening && (state === "check" || state === "heard") && <p className="sb-miccheck__fine">Listening… Nothing from this check is saved.</p>}
+        <div className="sb-miccheck__actions">
+          {state === "check" && typeInstead("quiet")}
+          {state === "silent" && (
+            <>
+              <Button size="lg" full icon={<RotateCcw className="sb-icon" />} onClick={allow}>
+                Try the microphone again
+              </Button>
+              {typeInstead("secondary")}
+            </>
+          )}
+          {state === "heard" && (
+            <Button size="lg" full onClick={() => finish("voice")}>
+              Sounds good
+            </Button>
+          )}
+          {(state === "denied" || state === "unsupported") && (
+            <Button size="lg" full icon={<Keyboard className="sb-icon" />} onClick={() => finish("typed")}>
+              Type my answers
+            </Button>
+          )}
+          {state === "denied" && (
+            <Button variant="quiet" icon={<RotateCcw className="sb-icon" />} onClick={allow}>
+              Try the microphone again
+            </Button>
+          )}
+        </div>
       </div>
-    </Sheet>
+    </>
   );
 }

@@ -203,11 +203,96 @@
   }
 }
 
-/* Landing: the cover with the headline, the specimen pulled half out of it, then the rules */
+/* Landing: the hearing room from your seat in morning light, with the headline and the two ways
+   in. A phone shows the room square, with the bar over its top and the words rising onto its foot;
+   a tablet shows it wide. No stitched edge on this cover: it's night, with the room lit. */
+.landing-hero {
+  --night: #121114;
+  background: var(--night);
+  box-shadow: none;
+}
+
+.landing-hero::after {
+  display: none;
+}
+
+.landing-hero__room {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #2a241f;
+}
+
+.landing-hero__room picture,
+.landing-hero__still,
+.landing-hero__loop {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.landing-hero__still,
+.landing-hero__loop {
+  object-fit: cover;
+}
+
+/* The loop starts on the still's own frame, so it fades in over it without a seam */
+.landing-hero__loop {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--duration-mid) var(--ease-move);
+}
+
+.landing-hero__loop.is-playing {
+  opacity: 1;
+}
+
+.landing-hero__loop--wide {
+  display: none;
+}
+
+/* Shade at the top for the bar, the room clear, then into the night under the words */
+.landing-hero__room::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(18, 17, 20, 0.88) 0%,
+    rgba(18, 17, 20, 0.6) 12%,
+    rgba(18, 17, 20, 0) 28%,
+    rgba(18, 17, 20, 0) 46%,
+    rgba(18, 17, 20, 0.86) 78%,
+    var(--night) 100%
+  );
+  pointer-events: none;
+}
+
+.landing-hero > .sb-appbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.landing-hero > .sb-offline {
+  position: absolute;
+  top: calc(3.5rem + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  z-index: 3;
+}
+
+.landing-hero > .sb-masthead__body {
+  position: relative;
+  z-index: 1;
+  margin-top: -44px;
+}
+
 .hero {
   display: grid;
   gap: var(--space-3);
-  padding-top: var(--space-5);
 }
 
 .hero__title {
@@ -221,9 +306,10 @@
   text-wrap: balance;
 }
 
+/* A shade brighter than the cover's soft grey: it sits beside the lit room */
 .hero__lead {
   margin: 0;
-  color: var(--cover-soft);
+  color: #d6d6d2;
 }
 
 .hero__ctas {
@@ -239,18 +325,14 @@
   line-height: 1.5rem;
 }
 
-.specimen {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-}
-
-.landing > .specimen {
-  margin-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right));
-}
-
 .landing .page--under {
-  padding-top: var(--space-5);
+  padding-top: var(--space-6);
+}
+
+/* Right under the lit cover, so no rule above it */
+.landing .landing-how {
+  padding-top: 0;
+  box-shadow: none;
 }
 
 .landing-how__head {
@@ -258,31 +340,72 @@
   gap: var(--space-3);
 }
 
-.specimen__device {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-3) var(--space-3);
-  border-radius: 24px;
-  background: var(--desk);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 0 0 6px var(--cover-raise), var(--shadow-pop);
-}
-
-.specimen__cover {
-  margin: calc(var(--space-4) * -1) calc(var(--space-3) * -1) 0;
-  padding: var(--space-3) var(--space-3) var(--space-2);
-  border-radius: 24px 24px 0 0;
-  background: var(--cover);
-}
-
-.specimen__device .sb-turn {
-  grid-template-columns: 2.75rem minmax(0, 1fr);
-  padding-right: var(--space-3);
-}
-
-.specimen__caption {
+.landing-how__lead {
+  margin: 0;
   color: var(--ink-soft);
   font-size: var(--text-label);
   line-height: 1.5rem;
+}
+
+/* The proof of that line: a round's two turns on a paper card, between the line and the steps.
+   Its marks wait to be seen, then go on once, as in a round: the highlight swipes in and the
+   sticker presses on. */
+.landing-proof {
+  margin: 0 0 var(--space-3);
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: var(--shadow-pop);
+}
+
+.landing-proof .sb-transcript {
+  max-width: none;
+}
+
+/* The round's own timecode margin, so the hairline sits in the gap, not on the words */
+.landing-proof .sb-turn {
+  padding-right: var(--space-3);
+}
+
+.landing-proof .exhibit-tab {
+  display: inline-block;
+}
+
+.landing-proof--waiting .date-mark {
+  background-size: 0% 100%;
+  box-shadow: none;
+}
+
+.landing-proof--waiting .exhibit-tab {
+  opacity: 0;
+}
+
+.landing-proof--seen .date-mark {
+  animation: sb-swipe var(--duration-mid) var(--ease-move) 300ms both;
+}
+
+.landing-proof--seen .exhibit-tab {
+  animation: sb-stamp var(--duration-mark) var(--ease-settle) var(--duration-mid) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-proof .date-mark,
+  .landing-proof .exhibit-tab {
+    animation: none;
+  }
+
+  .landing-proof--waiting .date-mark {
+    background-size: 100% 100%;
+    box-shadow: inset 0 -2px 0 var(--highlight-edge);
+  }
+
+  .landing-proof--waiting .exhibit-tab {
+    opacity: 1;
+  }
+
+  .landing-hero__loop {
+    display: none;
+  }
 }
 
 .page-section {
@@ -299,33 +422,53 @@
   letter-spacing: -0.015em;
 }
 
-/* How it works: four steps, each with a small object from the product */
+/* How it works: four steps, each a divider in the binder: a tab with its number, then a drawing */
 .landing-steps {
   display: grid;
-  gap: var(--space-6);
+  gap: 30px;
   margin: 0;
-  padding: 0;
+  padding: 22px 0 0;
   list-style: none;
 }
 
-.landing-steps li {
+.landing-step {
+  position: relative;
   display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
+  grid-template-columns: 120px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+  padding: var(--space-4) 18px var(--space-5);
+  border-radius: 4px 10px 10px 10px;
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
 }
 
-.landing-steps__art {
-  display: grid;
-  place-items: center;
-  height: 5rem;
-  border-radius: var(--radius-card);
-  background: var(--shade);
+.landing-step__tab {
+  position: absolute;
+  top: -22px;
+  left: 0;
+  height: 22px;
+  padding: 0 14px;
+  border-radius: 8px 8px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -1px 0 rgba(22, 23, 27, 0.07), -1px 0 0 rgba(22, 23, 27, 0.07), 1px 0 0 rgba(22, 23, 27, 0.07);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 22px;
+  font-weight: 700;
 }
 
-.landing-steps h3,
-.landing-lines h3 {
-  margin: 0 0 var(--space-1);
+.landing-step__art {
+  grid-row: span 2;
+  width: 120px;
+  height: auto;
+}
+
+.landing-step h3,
+.landing-line h3 {
+  margin: 0;
   font-family: var(--font-serif);
   font-size: 1.375rem;
   line-height: 1.75rem;
@@ -333,85 +476,102 @@
   letter-spacing: -0.01em;
 }
 
-.landing-steps h3 span {
-  margin-right: 6px;
-  color: var(--ink-soft);
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  font-weight: 500;
+.landing-step h3 {
+  align-self: end;
 }
 
-.landing-steps p,
-.landing-lines p {
+.landing-step p,
+.landing-line p {
+  align-self: start;
   margin: 0;
   color: var(--ink-soft);
 }
 
-.landing-steps__docs {
-  position: relative;
-  width: 3.5rem;
-  height: 3.875rem;
-}
-
-.landing-steps__docs .sb-doc {
-  position: absolute;
-}
-
-.landing-steps__docs .sb-doc:first-child {
-  left: -6px;
-  top: 4px;
-  transform: rotate(-8deg);
-}
-
-.landing-steps__docs .sb-doc:last-child {
-  left: 14px;
-  top: 0;
-  transform: rotate(5deg);
-}
-
-.landing-steps__mic {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--you);
-  color: var(--on-you);
-  box-shadow: var(--shadow-control), 0 0 0 5px var(--you-tint);
-}
-
-.landing-steps__score {
-  display: grid;
-  justify-items: center;
-  font-size: var(--text-title-1);
-  line-height: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-
-.landing-steps__score .sb-meter {
-  width: 52px;
-  margin-top: 6px;
-  gap: 3px;
-}
-
-/* At this size rounded cells read as dots: keep them square */
-.landing-steps__score .sb-meter__cell,
-.landing-steps__score .sb-meter__fill {
-  border-radius: 1px;
-}
-
+/* The lines we hold: each under a heavy rule, with its drawing */
 .landing-lines {
   display: grid;
-  gap: var(--space-5);
+  gap: 22px;
 }
 
-/* The second cover: the founding line */
+.landing-line {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: var(--space-1) 14px;
+  align-items: start;
+  padding-top: 14px;
+  box-shadow: inset 0 2px 0 var(--ink);
+}
+
+.landing-line__art {
+  grid-row: span 2;
+  width: 96px;
+  height: auto;
+}
+
+.landing-line h3 {
+  font-size: 1.3125rem;
+}
+
+/* The second cover: the people it's for, and the founding line, centred */
 .ring {
   display: grid;
+  justify-items: center;
   gap: var(--space-5);
   padding: var(--space-7) max(var(--space-4), env(safe-area-inset-right)) var(--space-7) max(var(--space-4), env(safe-area-inset-left));
+  text-align: center;
+}
+
+.ring .sb-btn--full {
+  width: auto;
+}
+
+/* Ready by the door: the pack, on top on a phone and beside the words on a laptop */
+.ring__pack {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -18px rgba(0, 0, 0, 0.6);
+}
+
+.ring__words {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  width: 100%;
+}
+
+/* Seven people practising, overlapping like a crowd, and you among them in blue */
+.crowd {
+  display: flex;
+  justify-content: center;
+  justify-self: stretch;
+  width: 100%;
+}
+
+/* Each face grows to 72px and shrinks to fit a narrow phone; a width of 0 keeps the row from
+   insisting on its full width */
+.crowd__face {
+  flex: 0 1 72px;
+  min-width: 0;
+  width: 0;
+  height: auto;
+  aspect-ratio: 1;
+  margin-left: -12px;
+  border-radius: 50%;
+  background: var(--cover-raise);
+  box-shadow: 0 0 0 3px var(--cover);
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+
+.crowd__face:first-child {
+  margin-left: 0;
+}
+
+.crowd__face--you {
+  background: var(--you-tint);
 }
 
 .ring__line {
@@ -431,70 +591,19 @@
   color: var(--cover-soft);
 }
 
-/* The four objects come alive once, as How it works scrolls into view: the leaf turns down onto the
-   hearing day, the mic ring breathes as it does while listening, and the meter fills cell by cell.
-   With reduced motion they simply rest. */
-@media (prefers-reduced-motion: no-preference) {
-  .landing-steps--play .landing-steps__art--leaf .sb-stub {
-    transform-origin: 50% 0;
-    animation: sb-leaf-turn 640ms var(--ease-out) 150ms both;
-  }
-
-  .landing-steps--play .landing-steps__mic {
-    animation: sb-mic-ring 2400ms var(--ease-in-out) 350ms 2 both;
-  }
-
-  .landing-steps--play .landing-steps__score .sb-meter__fill {
-    transform-origin: left center;
-    animation: sb-fill 420ms var(--ease-out) both;
-  }
-
-  .landing-steps--play .landing-steps__score .sb-meter__cell:nth-child(1) .sb-meter__fill { animation-delay: 500ms; }
-  .landing-steps--play .landing-steps__score .sb-meter__cell:nth-child(2) .sb-meter__fill { animation-delay: 600ms; }
-  .landing-steps--play .landing-steps__score .sb-meter__cell:nth-child(3) .sb-meter__fill { animation-delay: 700ms; }
-  .landing-steps--play .landing-steps__score .sb-meter__cell:nth-child(4) .sb-meter__fill { animation-delay: 800ms; }
-}
-
-@keyframes sb-leaf-turn {
-  from {
-    opacity: 0;
-    transform: perspective(16rem) rotateX(-80deg);
-  }
-}
-
-@keyframes sb-mic-ring {
-  50% {
-    box-shadow: var(--shadow-control), 0 0 0 11px var(--you-tint);
-  }
-}
-
 /* Tablet: the cover spans the window over a wider column, two steps to a row, and the buttons
    sit side by side. */
 @media (min-width: 600px) {
-  .landing > .specimen {
-    width: calc(100% - 2 * var(--space-5));
-    max-width: 46rem;
-    margin-inline: auto;
+  .landing-hero__room {
+    aspect-ratio: 16 / 9;
   }
 
-  /* On a wider screen the round is a card on the page, not a phone. */
-  .specimen__device {
-    padding: 0 0 var(--space-3);
-    border-radius: 14px;
-    overflow: hidden;
-    box-shadow: 0 1px 1px rgba(22, 23, 27, 0.3), 0 18px 40px -12px rgba(22, 23, 27, 0.45);
+  .landing-hero__loop--square {
+    display: none;
   }
 
-  .specimen__cover {
-    margin: 0;
-    padding: var(--space-4) var(--space-4) var(--space-2);
-    border-radius: 0;
-    background: var(--cover-raise);
-  }
-
-  .specimen__device .sb-transcript {
-    max-width: none;
-    padding-inline: var(--space-3);
+  .landing-hero__loop--wide {
+    display: block;
   }
 
   .hero__ctas {
@@ -503,117 +612,119 @@
     gap: var(--space-3);
   }
 
-  .hero__ctas .sb-btn--full,
-  .ring .sb-btn--full {
+  .hero__ctas .sb-btn--full {
     width: auto;
   }
 
+  /* Two dividers a row, the drawing on top */
   .landing-steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-5);
+    gap: 46px var(--space-5);
   }
 
-  .landing-steps li {
-    grid-template-columns: none;
+  .landing-step {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    align-items: start;
     align-content: start;
-    gap: var(--space-3);
-    padding: var(--space-4) var(--space-4) var(--space-5);
-    border-radius: var(--radius-mark);
-    background: var(--paper);
-    box-shadow: var(--shadow-paper);
+    padding: 18px var(--space-5) var(--space-5);
   }
 
-  .landing-steps__art {
-    height: 8rem;
-    padding-left: var(--space-3);
-    place-items: center start;
-    border-radius: 0;
-    background: none;
-    box-shadow: inset 0 -1px 0 var(--rule);
+  .landing-step__art {
+    grid-row: auto;
+    width: 100%;
+    max-width: 220px;
+    margin: var(--space-1) 0 10px;
   }
 
-  .landing-steps__art > * {
-    transform: scale(1.25);
-    transform-origin: left center;
-  }
-
-  .ring .sb-btn--full {
-    justify-self: start;
+  .landing-step h3 {
+    font-size: 1.5rem;
+    line-height: 1.875rem;
   }
 }
 
-/* Laptop: the cover spans the window, the round sits beside the headline and hangs over the
-   cover's edge onto the page, and How it works and The lines we hold use the width. */
+/* Laptop: the words on solid night on the left, the room lit on the right, fading in from the
+   night; How it works and The lines we hold use the width. */
 @media (min-width: 960px) {
-  .landing {
+  .landing-hero {
+    --copy-w: clamp(420px, 38vw, 560px);
     display: grid;
-    grid-template-columns:
-      [full-start] minmax(var(--gutter-wide), 1fr)
-      [text-start] minmax(0, calc(var(--wide-max) * 5 / 12))
-      [aside-start] minmax(0, calc(var(--wide-max) * 7 / 12))
-      [aside-end] minmax(var(--gutter-wide), 1fr) [full-end];
-  }
-
-  .landing > * {
-    grid-column: full;
-  }
-
-  .landing > .sb-masthead:first-child {
-    display: grid;
-    grid-row: 1;
     grid-template-rows: auto 1fr;
+    min-height: 760px;
   }
 
-  .landing > .sb-masthead:first-child > .sb-masthead__body {
+  /* The room starts just inside the words' column edge; the shade keeps the words on solid night */
+  .landing-hero__room {
+    position: absolute;
+    inset: 0 0 0 calc(max(var(--gutter-wide), (100% - var(--wide-max)) / 2) + var(--copy-w) - 60px);
+    aspect-ratio: auto;
+  }
+
+  .landing-hero__still,
+  .landing-hero__loop {
+    object-position: 72% 40%;
+  }
+
+  .landing-hero__room::after {
+    background:
+      linear-gradient(90deg, var(--night) 0, var(--night) 92px, rgba(18, 17, 20, 0) calc(92px + 14vw)),
+      linear-gradient(180deg, rgba(18, 17, 20, 0.66), rgba(18, 17, 20, 0) 20%);
+  }
+
+  .landing-hero > .sb-appbar,
+  .landing-hero > .sb-offline {
+    position: relative;
+    top: auto;
+  }
+
+  .landing-hero > .sb-masthead__body {
     align-self: center;
-    padding-block: var(--space-6) var(--space-7);
+    margin-top: 0;
+    padding-block: var(--space-6) var(--space-8);
   }
 
   .landing .hero {
-    max-width: calc(var(--wide-max) * 5 / 12);
-    padding-top: 0;
+    max-width: var(--copy-w);
   }
 
   .landing .hero__title {
-    font-size: clamp(3rem, 4.4vw, 4.25rem);
-    line-height: 1.05;
-    letter-spacing: -0.025em;
+    font-size: clamp(3.5rem, 5.6vw, 5rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
   }
 
   .landing .hero__lead {
-    font-size: 1.1875rem;
-    line-height: 1.75rem;
+    max-width: 30em;
+    font-size: 1.25rem;
+    line-height: 1.55;
   }
 
-  .landing > .specimen {
-    grid-row: 1;
-    grid-column: aside;
-    align-self: end;
-    width: auto;
-    max-width: none;
-    margin: var(--space-7) 0 0 var(--space-7);
-    transform: translateY(6.5rem);
-  }
-
-  /* How it works starts right under the cover, beside the round that hangs over its edge: the
-     heading and the caption take the left five columns, and the steps begin below the round. */
-  .landing > .page--under {
-    padding-top: var(--space-6);
-  }
-
+  /* How it works: its heading and line on the left, their proof on the right, rising 56px onto
+     the room's foot; the steps below both. */
   .landing-how {
-    padding-top: 0;
-    box-shadow: none;
+    grid-template-columns: minmax(0, 1fr) min(660px, 55%);
+    align-items: start;
+    column-gap: var(--space-7);
   }
 
   .landing-how__head {
-    width: calc((100% - var(--space-7)) * 5 / 12);
-    min-height: 6.5rem;
-    margin-bottom: var(--space-5);
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .landing-proof {
+    position: relative;
+    z-index: 2;
+    grid-column: 2;
+    grid-row: 1;
+    margin: calc(-56px - var(--space-6)) 0 0;
   }
 
   .landing-steps {
+    grid-column: 1 / -1;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: var(--space-5);
   }
 
   .landing-lines {
@@ -621,19 +732,38 @@
     gap: var(--space-6);
   }
 
-  .landing-lines > div {
-    padding-top: var(--space-4);
-    box-shadow: inset 0 3px 0 var(--ink);
+  .landing-line {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+
+  .landing-line__art {
+    width: 110px;
+  }
+
+  .landing-line h3 {
+    font-size: 1.4375rem;
   }
 
   .ring {
-    justify-items: center;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    justify-items: stretch;
+    column-gap: var(--space-7);
     padding-block: var(--space-8);
-    text-align: center;
+    text-align: start;
   }
 
-  .ring .sb-btn--full {
-    justify-self: center;
+  .ring__words {
+    justify-items: start;
+  }
+
+  .ring .crowd {
+    justify-content: flex-start;
+  }
+
+  .crowd__face {
+    flex-basis: 104px;
+    margin-left: -18px;
   }
 
   .ring__line {
@@ -676,55 +806,123 @@
   }
 }
 
-/* Moving between screens: forward slides in from the right, back from the left, both fade */
+/* Moving between screens: forward slides in 24px from the right, back from the left, fading in;
+   with reduced motion it's only the fade. */
 ::view-transition-old(root) {
-  animation: 180ms var(--ease-out) both sb-nav-out;
+  animation: var(--duration-fast) var(--ease-move) both sb-nav-out;
 }
 
 ::view-transition-new(root) {
-  animation: 280ms var(--ease-out) both sb-nav-in;
+  animation: var(--duration-mid) var(--ease-move) both sb-nav-in, var(--duration-fast) ease both sb-fade;
 }
 
 html[data-sb-nav="back"]::view-transition-old(root) {
-  animation-name: sb-nav-out-back;
+  animation: var(--duration-fast) var(--ease-move) both sb-nav-out-back;
 }
 
 html[data-sb-nav="back"]::view-transition-new(root) {
-  animation-name: sb-nav-in-back;
+  animation: var(--duration-mid) var(--ease-move) both sb-nav-in-back, var(--duration-fast) ease both sb-fade;
 }
 
 @keyframes sb-nav-out {
   to {
     opacity: 0;
-    transform: translateX(-2rem);
+    transform: translateX(-24px);
   }
 }
 
 @keyframes sb-nav-in {
   from {
-    opacity: 0;
-    transform: translateX(2rem);
+    transform: translateX(24px);
   }
 }
 
 @keyframes sb-nav-out-back {
   to {
     opacity: 0;
-    transform: translateX(2rem);
+    transform: translateX(24px);
   }
 }
 
 @keyframes sb-nav-in-back {
   from {
-    opacity: 0;
-    transform: translateX(-2rem);
+    transform: translateX(-24px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  ::view-transition-group(*) {
     animation: none !important;
+  }
+
+  ::view-transition-old(root),
+  html[data-sb-nav="back"]::view-transition-old(root) {
+    animation: var(--duration-fast) ease both sb-fade-out;
+  }
+
+  ::view-transition-new(root),
+  html[data-sb-nav="back"]::view-transition-new(root) {
+    animation: var(--duration-fast) ease both sb-fade;
+  }
+}
+
+/* A form opened like a binder on the desk: one column on a phone; on a laptop two pages, five parts
+   to seven, rings on the spine. Sign in and New case use it. */
+.binder-spread {
+  position: relative;
+  gap: 22px;
+}
+
+.binder-spread__page {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  max-width: var(--page-max);
+}
+
+.binder-spread__rings {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .binder-screen {
+    flex: 1 0 auto;
+    padding-bottom: var(--space-8);
+    background: var(--shade);
+  }
+
+  .shell__main--flush > .binder-screen > .binder-spread {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 0;
+    width: min(100% - 2 * var(--gutter-wide), var(--wide-max));
+    margin: 0 auto;
+    padding: 0;
+  }
+
+  .binder-spread__page {
+    gap: 18px;
+    max-width: none;
+    padding: 36px 40px 40px;
+    background: var(--paper);
+  }
+
+  .binder-spread__page--left {
+    border-radius: 0 0 0 10px;
+    box-shadow: inset -10px 0 18px -14px rgba(22, 23, 27, 0.25);
+  }
+
+  .binder-spread__page--right {
+    border-radius: 0 0 10px 0;
+    box-shadow: inset 10px 0 18px -14px rgba(22, 23, 27, 0.25);
+  }
+
+  .binder-spread__rings {
+    display: flex;
+    top: 30px;
+    bottom: auto;
+    left: calc(100% * 5 / 12 - 14px);
+    width: 28px;
+    height: min(420px, calc(100% - 60px));
   }
 }

@@ -24,6 +24,12 @@ export interface RecognitionLike {
   onresult: ((e: RecognitionEventLike) => void) | null;
   onerror: ((e: RecognitionErrorLike) => void) | null;
   onend: (() => void) | null;
+  /** The mic opened; sound or speech began; it stopped. Not every browser sends all of them. */
+  onaudiostart?: (() => void) | null;
+  onsoundstart?: (() => void) | null;
+  onspeechstart?: (() => void) | null;
+  onspeechend?: (() => void) | null;
+  onsoundend?: (() => void) | null;
   start(): void;
   stop(): void;
   abort(): void;
@@ -127,6 +133,11 @@ type ListenOptions = {
   /** Everything heard so far: what's settled, then what's still being guessed. */
   onText: (settled: string, guessing: string) => void;
   onProblem: (code: string) => void;
+  /**
+   * What the recognizer says about the sound itself, for the mic check's bars: the mic is open,
+   * sound or speech started, or it stopped. Words, not loudness: there's no second mic stream.
+   */
+  onSound?: (event: "open" | "start" | "end") => void;
 };
 
 /**
@@ -172,6 +183,12 @@ export class Listener {
       this.sessionSettled = tidy(settled.join(" "));
       this.opts.onText(join(this.settled, this.sessionSettled), tidy(guessing.join(" ")));
     };
+    const sound = this.opts.onSound;
+    if (sound) {
+      rec.onaudiostart = () => sound("open");
+      rec.onsoundstart = rec.onspeechstart = () => sound("start");
+      rec.onspeechend = rec.onsoundend = () => sound("end");
+    }
     rec.onerror = (e) => {
       if (listenProblem(e.error)) {
         this.listening = false;

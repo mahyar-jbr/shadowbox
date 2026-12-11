@@ -1,12 +1,27 @@
-/** Shown for any address the app doesn't know. */
-import { Link } from "react-router";
+/** Shown for any address the app doesn't know: a loose page from the binder, and the way back. */
+import { ButtonLink } from "../components/Button";
+import { AppBar, Masthead } from "../components/frame";
+import { Brand } from "../components/Layout";
+import { EmptyState } from "../components/notices";
 
 export function NotFound() {
   return (
-    <div>
-      <h1>This page isn't here</h1>
-      <p>The link may be old, or the page isn't built yet.</p>
-      <Link to="/">Go to the start</Link>
+    <div className="not-found">
+      <Masthead bar={<AppBar brand={<Brand />} />} />
+      <div className="page">
+        <EmptyState
+          art="/art/scenes/not-found.svg"
+          title="This page isn't here"
+          level={1}
+          action={
+            <ButtonLink size="lg" to="/" viewTransition>
+              Go to the start
+            </ButtonLink>
+          }
+        >
+          <p>The link may be old, or the page isn't built yet.</p>
+        </EmptyState>
+      </div>
     </div>
   );
 }

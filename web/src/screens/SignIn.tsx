@@ -1,16 +1,41 @@
-/** Sign in, or create an account, with email and password. */
+/**
+ * Sign in, or create an account, with email and password: the title on the cover, then the binder
+ * open on two pages, the locked binder and why you need an account on the left, the form on the
+ * right. While you sign in, the lock in the lock line lifts.
+ */
 import { useState, type SubmitEvent } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { AuthError, MIN_PASSWORD } from "../auth/authClient";
 import { useAuth } from "../auth/AuthContext";
 import { MESSAGES } from "../api/client";
-import { Button } from "../components/Button";
+import { Button, ButtonLink } from "../components/Button";
 import { TextField } from "../components/fields";
+import { AppBar, Masthead } from "../components/frame";
+import { Brand } from "../components/Layout";
 import { Notice } from "../components/notices";
 
 /** Only paths inside the app, so a link can't send someone elsewhere after sign-in. */
 function safeNext(next: string | null): string {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/cases";
+}
+
+/** The lock from the icon set, with its shackle drawn on its own so it can lift while you sign in. */
+function LockIcon() {
+  return (
+    <svg
+      className="lucide sb-icon sign-in__lock"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x={3} y={11} width={18} height={11} rx={2} ry={2} />
+      <path className="sign-in__shackle" d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  );
 }
 
 export function SignIn() {
@@ -48,61 +73,93 @@ export function SignIn() {
   }
 
   return (
-    <form className="case-form" onSubmit={submit} noValidate>
-      {/* On a laptop the why sits on the left and the form on the right; on a phone they run in one column. */}
-      <div className="sign-in__intro">
-        <h1>{creating ? "Create an account" : "Sign in"}</h1>
-        <p>Your own cases need an account, so only you can see them. We use your email only to sign you in.</p>
-      </div>
+    <div className={busy ? "sign-in binder-screen is-busy" : "sign-in binder-screen"}>
+      <Masthead bar={<AppBar brand={<Brand />} />}>
+        <h1 className="sb-masthead__title">{creating ? "Create an account" : "Sign in"}</h1>
+      </Masthead>
 
-      <div className="sign-in__fields">
-        <TextField
-          label="Email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={errors.email}
-        />
+      {/* One column on a phone; on a laptop, two pages with rings on the spine */}
+      <form className="page binder-spread" onSubmit={submit} noValidate>
+        <div className="binder-spread__page binder-spread__page--left">
+          <figure className="sign-in__art" aria-hidden="true">
+            <img
+              src="/art/scenes/binder-lock-1200.webp"
+              srcSet="/art/scenes/binder-lock-1200.webp 1200w, /art/scenes/binder-lock-2400.webp 2400w"
+              sizes="(min-width: 960px) 560px, 100vw"
+              alt=""
+              width={1200}
+              height={514}
+              fetchPriority="high"
+              decoding="async"
+            />
+          </figure>
+          <p className="sb-lockline">
+            <LockIcon />
+            <span>Your own cases need an account, so only you can see them. We use your email only to sign you in.</span>
+          </p>
+        </div>
 
-        <TextField
-          label="Password"
-          hint={creating ? "At least 8 characters." : undefined}
-          type="password"
-          autoComplete={creating ? "new-password" : "current-password"}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={errors.password}
-        />
+        <div className="binder-spread__page binder-spread__page--right">
+          <TextField
+            label="Email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            error={errors.email}
+          />
 
-        {problem && (
-          <Notice kind="error">
-            <p>{problem}</p>
-          </Notice>
-        )}
+          <TextField
+            label="Password"
+            hint={creating ? "At least 8 characters." : undefined}
+            type="password"
+            autoComplete={creating ? "new-password" : "current-password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            error={errors.password}
+          />
 
-        <Button type="submit" loading={busy}>
-          {busy ? (creating ? "Creating your account…" : "Signing in…") : creating ? "Create account" : "Sign in"}
-        </Button>
+          {problem && (
+            <Notice kind="error">
+              <p>{problem}</p>
+            </Notice>
+          )}
 
-        <p>
-          {creating ? "Have an account? " : "New here? "}
-          <Button
-            variant="quiet"
-            className="sb-btn--inline"
-            onClick={() => {
-              setMode(creating ? "sign-in" : "create");
-              setErrors({});
-              setProblem(null);
-            }}
-          >
-            {creating ? "Sign in" : "Create an account"}
+          <Button type="submit" size="lg" full loading={busy}>
+            {busy ? (creating ? "Creating your account…" : "Signing in…") : creating ? "Create account" : "Sign in"}
           </Button>
-        </p>
-        <p>
-          Just looking? <Link to="/">Try the sample case</Link> with no account.
-        </p>
-      </div>
-    </form>
+
+          <p className="sign-in__switch">
+            {creating ? "Have an account? " : "New here? "}
+            <Button
+              variant="quiet"
+              className="sb-btn--inline"
+              onClick={() => {
+                setMode(creating ? "sign-in" : "create");
+                setErrors({});
+                setProblem(null);
+              }}
+            >
+              {creating ? "Sign in" : "Create an account"}
+            </Button>
+          </p>
+
+          {!creating && (
+            <>
+              <p className="sb-divider">Just looking?</p>
+              <ButtonLink variant="secondary" full to="/sample" viewTransition>
+                Try the sample case
+              </ButtonLink>
+            </>
+          )}
+        </div>
+
+        <span className="sb-rings binder-spread__rings" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      </form>
+    </div>
   );
 }

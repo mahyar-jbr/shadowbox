@@ -1,46 +1,46 @@
-/** Free legal help: where to get advice Shadowbox can't give, and the crisis line. */
+/**
+ * Free legal help: where to get the advice Shadowbox can't give, as a directory of index cards, the
+ * Duty Counsel line pulled out, and the crisis line on a plain card with no picture near it.
+ */
 import { ExternalLink, MessageSquare, Phone } from "lucide-react";
 import { ButtonAnchor } from "../../components/Button";
-import { Notice } from "../../components/notices";
+import { GuidePage } from "../../components/Guide";
 import { CRISIS_LINE, LEGAL_HELP } from "../../copy";
 
 export function FreeLegalHelp() {
   return (
-    <div className="info info--help">
-      <h1>Free legal help</h1>
-      <p>Shadowbox can't give legal advice. These services can.</p>
+    <GuidePage
+      title="Free legal help"
+      lead="Shadowbox can't give legal advice. These services can."
+      art={{ src: "/art/scenes/help-desk", small: 1200, large: 2400, at: "50% 60%" }}
+    >
       <ul className="help-list">
         {LEGAL_HELP.map((h) => (
           <li key={h.url} className="help-list__item">
             <a className="help-list__name" href={h.url} target="_blank" rel="noreferrer">
               {h.name}
-              <ExternalLink />
+              <ExternalLink aria-hidden="true" />
             </a>
             <span className="help-list__by">{h.by}</span>
             <p className="help-list__what">{h.what}</p>
           </li>
         ))}
       </ul>
-      <p>On your hearing day, you can also ask for Tenant Duty Counsel: free legal help at the hearing.</p>
-      <Notice
-        kind="crisis"
-        role="note"
-        actions={
-          <>
-            <ButtonAnchor variant="secondary" full href="tel:988" icon={<Phone className="sb-icon" />}>
-              Call or text 9-8-8
-            </ButtonAnchor>
-            <ButtonAnchor variant="secondary" full href="sms:988" icon={<MessageSquare className="sb-icon" />}>
-              Text 9-8-8
-            </ButtonAnchor>
-            <ButtonAnchor variant="secondary" full href="tel:911" icon={<Phone className="sb-icon" />}>
-              Call 9-1-1
-            </ButtonAnchor>
-          </>
-        }
-      >
+      <p className="guide-pull">On your hearing day, you can also ask for Tenant Duty Counsel: free legal help at the hearing.</p>
+      <div className="guide-care" role="note">
         <p>{CRISIS_LINE}</p>
-      </Notice>
-    </div>
+        <div className="guide-care__ways">
+          <ButtonAnchor variant="secondary" full href="tel:988" icon={<Phone className="sb-icon" />}>
+            Call or text 9-8-8
+          </ButtonAnchor>
+          <ButtonAnchor variant="secondary" full href="sms:988" icon={<MessageSquare className="sb-icon" />}>
+            Text 9-8-8
+          </ButtonAnchor>
+          <ButtonAnchor variant="secondary" full href="tel:911" icon={<Phone className="sb-icon" />}>
+            Call 9-1-1
+          </ButtonAnchor>
+        </div>
+      </div>
+    </GuidePage>
   );
 }

@@ -127,6 +127,9 @@ it("answers advice with the referral card, word for word", async () => {
   const lso = within(notice).getByRole("link", { name: /^Law Society Referral Service/ });
   expect(lso.textContent).toBe("Law Society Referral Service (opens in a new tab)");
   expect(screen.getByRole("textbox")).toBeTruthy(); // the round goes on
+  expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("serious"); // plain light until the next question
+  await say("I'm the tenant.");
+  await vi.waitFor(() => expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("writing"));
 });
 
 it("pauses the round on distress, with the crisis card focused", async () => {
@@ -139,13 +142,32 @@ it("pauses the round on distress, with the crisis card focused", async () => {
   expect(screen.getByRole("link", { name: "Call 9-1-1" }).getAttribute("href")).toBe("tel:911");
   expect(screen.getByRole("link", { name: "Text 9-8-8" }).getAttribute("href")).toBe("sms:988");
   expect(screen.getByRole("heading", { name: "Your practice is paused" })).toBeTruthy();
+  const card = text.closest(".sb-notice") as HTMLElement;
+  expect(card.textContent).toContain("The round is paused. Take the time you need.");
+  // The ways to reach someone: the 9-8-8 ones first, then 9-1-1, then Keep practising
+  expect(within(card).getAllByRole("link").map((l) => l.textContent)).toEqual(["Call or text 9-8-8", "Text 9-8-8", "Call 9-1-1"]);
+  // The record rests under paper, out of the way, and the card stands alone outside it
+  const record = document.querySelector(".round__record")!;
+  expect(record.hasAttribute("inert")).toBe(true);
+  expect(record.getAttribute("aria-hidden")).toBe("true");
+  expect(record.contains(card)).toBe(false);
   expect(screen.queryByRole("textbox")).toBeNull(); // the crisis card takes the dock's place
   expect(screen.queryByRole("navigation", { name: "Parts of the hearing" })).toBeNull();
-  expect(screen.getByText("Paused")).toBeTruthy(); // the cover says so
-  expect(screen.queryByRole("button", { name: "More" })).toBeNull();
-  expect(screen.getByRole("img", { name: "The hearing room." })).toBeTruthy(); // nobody lit
+  expect(within(document.querySelector(".sb-appbar") as HTMLElement).getByText("Paused")).toBeTruthy(); // the cover says so
+  // Pause shows pressed and can't resume by accident: only Keep practising does. Back and More stay usable
+  const pauseButton = screen.getByRole("button", { name: "Pause the round" });
+  expect(pauseButton.getAttribute("aria-pressed")).toBe("true");
+  expect((pauseButton as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "More" }) as HTMLButtonElement).disabled).toBe(false);
+  expect(screen.getByRole("button", { name: "Leave the round" })).toBeTruthy(); // the way out stays open
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The round is paused." })).toBeTruthy();
+  expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("care"); // the room steps back almost to dark
   await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
   await vi.waitFor(() => expect(screen.getByRole("textbox")).toBe(document.activeElement));
+  // Everything comes back as it was, the help still in the record
+  expect(document.querySelector(".round__record")?.hasAttribute("inert")).toBe(false);
+  expect(within(log()).getByText(CRISIS_TEXT)).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Your practice is paused" })).toBeNull();
 });
 
 it("marks the person's own dates and exhibits, never the other side's", async () => {
@@ -351,11 +373,22 @@ describe("extras", () => {
     await approveTimeline();
     await startRound();
     await userEvent.type(screen.getByRole("textbox"), "Half an answer");
-    await userEvent.click(screen.getByRole("button", { name: "Pause the round" }));
-    expect(screen.getByText("The round is paused. Take the time you need.")).toBeTruthy();
+    expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("writing"); // typing: the light rests on your seat
+    const pauseButton = screen.getByRole("button", { name: "Pause the round" });
+    expect(pauseButton.getAttribute("aria-pressed")).toBe("false");
+    await userEvent.click(pauseButton);
+    const sheet = await screen.findByRole("dialog", { name: "Your practice is paused" });
+    // The bar's Pause shows pressed, in its place, until the round goes on
+    expect(pauseButton.getAttribute("aria-pressed")).toBe("true");
+    expect((pauseButton as HTMLButtonElement).disabled).toBe(true);
+    expect(within(sheet).getByText("The round is paused. Take the time you need.")).toBeTruthy();
+    expect(within(sheet).getAllByRole("button").map((b) => b.textContent || b.getAttribute("aria-label"))).toEqual(["Close", "Keep practising", "End the round"]);
+    expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("hushed"); // the lights go down
     expect(screen.queryByRole("textbox")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Keep practising" }));
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Half an answer");
+    expect(pauseButton.getAttribute("aria-pressed")).toBe("false");
+    expect((pauseButton as HTMLButtonElement).disabled).toBe(false);
     expect(turnCalls).toBe(0);
   });
 });
@@ -406,4 +439,75 @@ describe("the browser's back during a round", () => {
     await act(() => router.navigate(-1));
     expect(await screen.findByText("Rehearse tab")).toBeTruthy();
   });
+});
+
+describe("the round begins", () => {
+  function motion(reduce: boolean) {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("reduced-motion") ? reduce : false,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+  }
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("waits in low light with the desks empty, brings the light up, seats everyone, then the first line", async () => {
+    motion(false);
+    await approveTimeline();
+    vi.useFakeTimers();
+    renderRehearsal();
+    // Small steps, so the start's promises and timers interleave as they would in a browser
+    const advance = async (ms: number) => {
+      for (let t = 0; t < ms; t += 50) await vi.advanceTimersByTimeAsync(Math.min(50, ms - t));
+    };
+    const room = () => document.querySelector(".sb-room")!;
+    expect(room().getAttribute("data-begin")).toBe("dim");
+    expect(screen.getByRole("img", { name: "The hearing room in morning light. The seats are still empty." })).toBeTruthy();
+    expect(screen.getByText("Starting the round…")).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Parts of the hearing" })).toBeTruthy(); // roll call, ready
+    await advance(450);
+    expect(room().getAttribute("data-begin")).toBe("dim"); // at least half a second, however quick the start
+    await advance(150); // 0.6 s
+    expect(room().getAttribute("data-begin")).toBe("lit");
+    await advance(1000); // 1.6 s
+    expect(room().getAttribute("data-begin")).toBe("settle");
+    expect(screen.queryByText(/Who is here for the tenant\?/)).toBeNull(); // the first line waits for everyone
+    await advance(800); // 2.4 s
+    expect(room().hasAttribute("data-begin")).toBe(false);
+    expect(screen.getByText(/Who is here for the tenant\?/)).toBeTruthy();
+    expect(document.querySelector(".sb-partcard")).toBeNull(); // roll call brings no card: this was its moment
+  });
+
+  it("with reduced motion, goes straight from the empty room to the first line", async () => {
+    motion(true);
+    await approveTimeline();
+    renderRehearsal();
+    expect(await screen.findByText(/Who is here for the tenant\?/)).toBeTruthy();
+    expect(document.querySelector(".sb-room")!.hasAttribute("data-begin")).toBe(false);
+  });
+});
+
+it("shows the bar whole from the first frame: the round, the case's name, and Pause and More waiting", async () => {
+  await approveTimeline();
+  render(
+    <MemoryRouter initialEntries={[{ pathname: `/cases/${caseId}/rehearse`, state: { mode: "typed", title: "No heat in winter", round: 3 } }]}>
+      <Routes>
+        <Route path="cases/:id/rehearse" element={<Rehearsal />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  // Before the case has loaded here, the bar already says which round of which case
+  const bar = document.querySelector(".sb-appbar") as HTMLElement;
+  expect(within(bar).getByText("Round 3")).toBeTruthy();
+  expect(within(bar).getByText("No heat in winter")).toBeTruthy();
+  // Pause and More are in their places from the start, and wait until the round is live
+  expect((screen.getByRole("button", { name: "Pause the round" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "More" }) as HTMLButtonElement).disabled).toBe(true);
+  await screen.findByText(/Who is here for the tenant\?/);
+  expect((screen.getByRole("button", { name: "Pause the round" }) as HTMLButtonElement).disabled).toBe(false);
+  expect((screen.getByRole("button", { name: "More" }) as HTMLButtonElement).disabled).toBe(false);
 });

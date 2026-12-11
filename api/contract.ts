@@ -270,6 +270,19 @@ export type RoundStepRes = {
   roundDone: boolean;
 };
 
+// POST /speech (session or guest). SB-88: one AI line of the caller's own round, spoken by
+// Amazon Polly. 200 is audio/mpeg with Cache-Control: no-store; 404 when the number isn't an AI
+// line of the caller's round; 503 when the voice isn't available, so the browser voice reads it.
+// Lines that are the same for everyone are static files at /voice/<key>.mp3 on the site (keys in
+// /voice/manifest.json; ai/src/voice.ts says how a key is made), so the browser asks here less.
+export type SpeechReq = {
+  roundId: string;
+  /** The line's `seq`, from the step's `replies`. The text is never sent. */
+  seq: number;
+  /** The turn that produced the line. Needed once the round has ended. */
+  clientTurnId?: string;
+};
+
 // POST /score (session or guest). Phase 2.
 /**
  * Ends the round if it's still open. A second call returns the saved score:

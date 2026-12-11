@@ -8,19 +8,18 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { AiSpeaker, NextTurnInfo, Phase, Referral, RoundStepRes, Turn } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { useCase } from "../api/useCase";
-import { Ellipsis, FileText, MessageSquare, Pause, Phone, RotateCcw, Square } from "lucide-react";
+import { Ellipsis, FileText, MessageSquare, Pause, Phone, RotateCcw } from "lucide-react";
 import { BackGuard } from "../components/BackGuard";
-import { type AnswerMode, savedMode } from "../components/BeforeRound";
+import { type AnswerMode, type RoundLabel, savedMode } from "../components/BeforeRound";
 import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Button";
 import { ExhibitItem, ExhibitList, exhibitLook } from "../components/casebits";
 import { AppBar, Masthead } from "../components/frame";
-import { AnswerDock, CasePage, HearingRoom, PhaseTrack, Transcript, Turn as TurnEntry } from "../components/round";
+import { AnswerDock, CasePage, HearingRoom, PhaseTrack, Transcript, Turn as TurnEntry, type RoomMood } from "../components/round";
 import { useWide } from "../components/useWide";
-import { Checkbox } from "../components/fields";
 import { Loading, Notice } from "../components/notices";
 import { ActionList, Dialog, Sheet } from "../components/overlays";
 import { formatDay, todayInToronto } from "../lib/dates";
-import { answerLabel, budgetLine, wordBudget, wordCount } from "../lib/hearing";
+import { PHASES, answerLabel, budgetLine, wordBudget, wordCount } from "../lib/hearing";
 import { markMove } from "../lib/nav";
 import {
   Listener,
@@ -40,6 +39,8 @@ import {
 const READ_ALOUD_KEY = "shadowbox.readAloud";
 /** The time now. Only event handlers and timers call it, never render. */
 const nowMs = () => Date.now();
+/** Motion only when the browser says it's welcome: reduced motion, or no way to ask, gets the calm version. */
+const calmMotion = () => typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Each entry in the record, with when it started in the round. */
 type Item = ({ key: string; turn: Turn } | { key: string; referral: Referral }) & { at?: number };
@@ -50,10 +51,15 @@ const errorMessage = (e: unknown) => (e instanceof ApiRequestError ? e.message :
 
 export function Rehearsal() {
   const { id: caseId = "" } = useParams();
-  const chosen = (useLocation().state as { mode?: AnswerMode } | null)?.mode;
+  // How the round was started, and the bar's words until the case has loaded here
+  const arrived = useLocation().state as ({ mode?: AnswerMode } & Partial<RoundLabel>) | null;
+  const chosen = arrived?.mode;
   const navigate = useNavigate();
 
   const [status, setStatus] = useState<Status>("starting");
+  // The room as the round begins: low and empty, then lit, then everyone settles (null once it's up)
+  const [arrival, setArrival] = useState<"dim" | "lit" | "settle" | null>("dim");
+  const openedAt = useRef(nowMs());
   const [roundId, setRoundId] = useState<string | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [phase, setPhase] = useState<Phase>("roll_call");
@@ -221,6 +227,7 @@ export function Rehearsal() {
   const answerStart = useRef(0);
   const [slow, setSlow] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const readAloudId = useId();
   const [exhibitsOpen, setExhibitsOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [crisisOpen, setCrisisOpen] = useState(false);
@@ -334,14 +341,36 @@ export function Rehearsal() {
     }
   }
 
+  /**
+   * As the round begins, once: the room waits in low light with its desks empty (at least half a
+   * second, however quick the start), the light comes up, everyone settles, and the first line
+   * comes. With reduced motion it's one short fade. Coming back from a pause never replays it.
+   */
+  async function lightsUp() {
+    if (calmMotion()) {
+      setArrival(null);
+      return;
+    }
+    const wait = (ms: number) => new Promise((done) => window.setTimeout(done, ms));
+    await wait(Math.max(0, 500 - (nowMs() - openedAt.current)));
+    setArrival("lit");
+    await wait(1000);
+    setArrival("settle");
+    await wait(800);
+    setArrival(null);
+  }
+
   /** Starts the round. The tap that opened this screen unlocked speech on iPhone. */
   async function begin() {
     try {
       const step = await api("POST /rounds", { body: { caseId, mode: micOn && !typing ? "voice" : "typed" } });
-      roundStart.current = nowMs();
-      setStartedAt(roundStart.current);
+      // Known at once, so the bar counts this round right while the lights come up
       submissionRef.current = { roundId: step.roundId, sending: false };
       setRoundId(step.roundId);
+      await lightsUp();
+      if (!mounted.current) return;
+      roundStart.current = nowMs();
+      setStartedAt(roundStart.current);
       setItems([]);
       addStep(step);
     } catch (e) {
@@ -360,11 +389,20 @@ export function Rehearsal() {
     }
     setStatus("starting");
     setStartProblem(null);
+    setArrival("dim");
+    openedAt.current = nowMs();
     void begin();
   }
 
   // The round starts as the screen opens, once.
   const begun = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   useEffect(() => {
     if (begun.current) return;
     begun.current = true;
@@ -460,22 +498,53 @@ export function Rehearsal() {
   const speakingTurn = items.find((it) => it.key === speakingKey);
   const lit = crisis ? null : listening ? "user" : speakingTurn && "turn" in speakingTurn ? speakingTurn.turn.speaker : null;
   const dockState = status === "sending" ? "waiting" : listening ? "listening" : speakingKey ? "speaking" : "ready";
+  // How the round feels, which the room shows in its light. An advice reply stays serious until the next question.
+  const last = items.at(-1);
+  const advising = last !== undefined && "referral" in last && last.referral.kind !== "crisis";
+  const late = listening && next !== null && elapsed > next.timeLimitSec;
+  const mood: RoomMood | null = crisis
+    ? "care"
+    : status === "paused"
+      ? "hushed"
+      : status === "sending"
+        ? "thinking"
+        : advising
+          ? "serious"
+          : late
+            ? "late"
+            : status === "active" && mode === "typed" && !speakingKey // a reply read aloud has the light
+              ? "writing"
+              : status === "active" && dockState === "ready"
+                ? "yourturn"
+                : null;
+  const held = moreOpen || exhibitsOpen || leaveOpen;
+  // Under way: the parts show, and the current part's moment is drawn over the room
+  const underway = status !== "starting" && status !== "failed" && !crisis;
+  const part = PHASES.find((p) => p.id === phase) ?? PHASES[0]!;
   // The room and the parts of the hearing: in the cover on a phone, at the top of the right page on a laptop.
   const stage = (
     <>
-      <HearingRoom speaking={lit} listening={listening} voice={lit !== null} />
-      {status !== "starting" && status !== "failed" && !crisis && <PhaseTrack phase={phase} />}
+      <HearingRoom
+        speaking={lit}
+        listening={listening}
+        voice={lit !== null}
+        lit
+        mood={mood}
+        moment={underway ? part.moment : undefined}
+        begin={(status === "starting" || status === "failed") && arrival ? arrival : undefined}
+      />
+      {status !== "failed" && !crisis && <PhaseTrack phase={phase} />}
     </>
   );
-  const roundNumber = caseState.status === "ready" ? caseState.data.rounds.filter((r) => r.id !== roundId).length + 1 : 1;
-  const caseTitle = caseState.status === "ready" ? caseState.data.title : "";
+  const roundNumber = caseState.status === "ready" ? caseState.data.rounds.filter((r) => r.id !== roundId).length + 1 : (arrived?.round ?? 1);
+  const caseTitle = caseState.status === "ready" ? caseState.data.title : (arrived?.title ?? "");
   const back = () => {
     if (inRound) setLeaveOpen(true);
     else navigate(`/cases/${caseId}/practice`);
   };
 
   return (
-    <div className="round">
+    <div className={held ? "round round--held" : "round"} data-mood={mood ?? undefined}>
       <Masthead
         bar={
           <AppBar
@@ -483,10 +552,26 @@ export function Rehearsal() {
             title={`Round ${roundNumber}`}
             subtitle={status === "paused" ? "Paused" : caseTitle}
             actions={
-              (status === "active" || status === "sending") && (
+              // Pause is the promise: one tap, in the same place in every state. While paused (and at the
+              // crisis pause) it shows pressed and only Keep practising resumes; Back and More stay usable.
+              // Whole from the first frame, so nothing shifts as the round begins: both wait until it's live
+              (inRound || status === "starting") && (
                 <>
-                  <IconButton label="Pause the round" icon={<Pause className="sb-icon" />} onClick={pause} disabled={status === "sending"} />
-                  <IconButton label="More" icon={<Ellipsis className="sb-icon" />} aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
+                  <IconButton
+                    label="Pause the round"
+                    icon={<Pause className="sb-icon" />}
+                    className="round__pause"
+                    aria-pressed={status === "paused"}
+                    onClick={pause}
+                    disabled={status !== "active"}
+                  />
+                  <IconButton
+                    label="More"
+                    icon={<Ellipsis className="sb-icon" />}
+                    aria-haspopup="dialog"
+                    onClick={() => setMoreOpen(true)}
+                    disabled={status === "starting"}
+                  />
                 </>
               )
             }
@@ -530,21 +615,23 @@ export function Rehearsal() {
               </Notice>
             )}
 
+            {/* The care card stands alone right under the room, the only thing at full strength */}
+            {crisis && lastCrisisItem && "referral" in lastCrisisItem && (
+              <ReferralCard referral={lastCrisisItem.referral} ref={crisisRef} onResume={resume} />
+            )}
+
             {items.length > 0 && (
+              // While the care card is up the record rests under paper, kept in place for Keep practising
+              <div className={crisis ? "round__record round__record--held" : "round__record"} inert={crisis} aria-hidden={crisis || undefined}>
               <Transcript ref={logRef}>
                 {items.map((item) => {
-                  if ("referral" in item)
-                    return (
-                      <ReferralCard
-                        key={item.key}
-                        referral={item.referral}
-                        ref={item.referral.kind === "crisis" ? crisisRef : undefined}
-                        onResume={crisis && item === lastCrisisItem ? resume : undefined}
-                      />
-                    );
+                  if ("referral" in item) {
+                    if (crisis && item === lastCrisisItem) return null;
+                    return <ReferralCard key={item.key} referral={item.referral} />;
+                  }
                   const { turn } = item;
                   return (
-                    <div key={item.key} className={crisis ? "round__receded" : undefined}>
+                    <div key={item.key}>
                       <TurnEntry
                         speaker={turn.speaker}
                         seconds={item.at}
@@ -583,12 +670,6 @@ export function Rehearsal() {
                   </Notice>
                 )}
               </Transcript>
-            )}
-
-            {status === "paused" && !crisis && (
-              <div className="rehearsal__paused" ref={endRef} tabIndex={-1}>
-                <p>The round is paused. Take the time you need.</p>
-                <Button onClick={resume}>Keep practising</Button>
               </div>
             )}
 
@@ -646,6 +727,7 @@ export function Rehearsal() {
                   setTyping((t) => !t);
                   setFocusTarget("answer");
                 }}
+                onExhibits={exhibits.length > 0 ? () => setExhibitsOpen(true) : undefined}
                 emptyError={emptyError}
                 answerRef={answerRef}
               />
@@ -653,15 +735,32 @@ export function Rehearsal() {
           )}
         </div>
         {wide && caseState.status === "ready" && (
-          <CasePage hearingDate={caseState.data.hearingDate} today={todayInToronto()} events={caseState.data.timeline} exhibits={exhibits} />
+          <CasePage
+            hearingDate={caseState.data.hearingDate}
+            today={todayInToronto()}
+            events={caseState.data.timeline}
+            exhibits={exhibits}
+            held={crisis}
+          />
         )}
       </div>
 
       <Sheet title="More" open={moreOpen} onClose={() => setMoreOpen(false)}>
         <ActionList
           items={[
-            { icon: <Square className="sb-icon" />, label: "End the round", description: "See how clearly you spoke", onClick: endRound },
-            ...(exhibits.length > 0
+            {
+              // The stop everyone knows: a filled square, so it can't pass for an empty checkbox
+              icon: (
+                <svg className="sb-stop" viewBox="0 0 12 12" aria-hidden="true">
+                  <rect width="12" height="12" rx="2" fill="currentColor" />
+                </svg>
+              ),
+              label: "End the round",
+              description: "See how clearly you spoke",
+              onClick: endRound,
+            },
+            // The voice dock has Your exhibits; while typing, the exhibits are here instead
+            ...(exhibits.length > 0 && mode === "typed"
               ? [
                   {
                     icon: <FileText className="sb-icon" />,
@@ -676,9 +775,36 @@ export function Rehearsal() {
               : []),
           ]}
         />
+        {/* A setting, drawn as the switch it is, apart from the actions above */}
         {voiceOut && (
-          <Checkbox role="switch" label="Read replies aloud" checked={readAloud} onChange={(e) => toggleReadAloud(e.target.checked)} />
+          <div className="sb-switchrow round__readaloud">
+            <label className="sb-switchrow__label" htmlFor={readAloudId}>
+              Read replies aloud
+            </label>
+            <input
+              id={readAloudId}
+              className="sb-switch"
+              type="checkbox"
+              role="switch"
+              checked={readAloud}
+              onChange={(e) => toggleReadAloud(e.target.checked)}
+            />
+          </div>
         )}
+      </Sheet>
+
+      <Sheet title="Your practice is paused" open={status === "paused" && !crisis} onClose={resume}>
+        <div className="rehearsal__paused">
+          <p>The round is paused. Take the time you need.</p>
+          <div className="rehearsal__paused-actions">
+            <Button size="lg" full onClick={resume}>
+              Keep practising
+            </Button>
+            <Button variant="secondary" size="lg" full onClick={endRound}>
+              End the round
+            </Button>
+          </div>
+        </div>
       </Sheet>
 
       <Sheet title="Your exhibits" open={exhibitsOpen} onClose={() => setExhibitsOpen(false)}>
@@ -747,6 +873,11 @@ function ReferralCard({ referral, ref, onResume }: { referral: Referral; ref?: R
       </Notice>
     );
   }
+  const call = (link: Referral["links"][number]) => (
+    <ButtonAnchor key={link.url} variant="secondary" full href={link.url} icon={<Phone className="sb-icon" />}>
+      {link.label}
+    </ButtonAnchor>
+  );
   return (
     <Notice
       kind="crisis"
@@ -755,16 +886,14 @@ function ReferralCard({ referral, ref, onResume }: { referral: Referral; ref?: R
       ref={ref}
       focusable
       fresh
+      className={onResume ? "rehearsal__care" : undefined}
       actions={
         <>
-          {referral.links.map((link) => (
-            <ButtonAnchor key={link.url} variant="secondary" full href={link.url} icon={<Phone className="sb-icon" />}>
-              {link.label}
-            </ButtonAnchor>
-          ))}
+          {referral.links.filter((link) => link.url === "tel:988").map(call)}
           <ButtonAnchor variant="secondary" full href="sms:988" icon={<MessageSquare className="sb-icon" />}>
             Text 9-8-8
           </ButtonAnchor>
+          {referral.links.filter((link) => link.url !== "tel:988").map(call)}
           {onResume && (
             <Button variant="quiet" onClick={onResume}>
               Keep practising
@@ -773,6 +902,7 @@ function ReferralCard({ referral, ref, onResume }: { referral: Referral; ref?: R
         </>
       }
     >
+      {onResume && <p>The round is paused. Take the time you need.</p>}
       <p>{referral.text}</p>
     </Notice>
   );

@@ -2,7 +2,13 @@
  * Between rounds: how clearly the person spoke, the four checks, the scorer's notes for next time,
  * the rounds so far, the two tester questions, and Start round N+1 or Get the hearing pack. On a
  * laptop the binder lies open: the Clarity card and your rounds on the left page, the rest on the
- * right.
+ * right. Behind the cover the hearing room rests, empty, under a night scrim.
+ *
+ * Just after a round, the score is revealed on one clock for the whole page: the caption and an
+ * empty ruler (a), the first two checks ink in as the ruler travels halfway (b), the other two and
+ * the rest of the way (c), then the number, with the notes and the rounds (d). The buttons rise
+ * after it. A tap or a key jumps to the end; with reduced motion it's the end at once. The card is
+ * complete in the page from the first frame, and one polite line says the score and its caption.
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
@@ -13,15 +19,18 @@ import { ApiRequestError, MESSAGES, api, loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";
 import { savedMode } from "../components/BeforeRound";
 import { Button, ButtonLink } from "../components/Button";
-import { ClarityCard, ClarityChecks, ClarityNotes } from "../components/ClarityCard";
+import { ClarityCard, ClarityChecks, ClarityNotes, type RevealStage } from "../components/ClarityCard";
 import { ActionBar, AppBar, Masthead } from "../components/frame";
 import { Loading, Notice } from "../components/notices";
+import { HearingRoom } from "../components/round";
 import { Survey } from "../components/Survey";
 import { useWide } from "../components/useWide";
 import { shortDay, todayInToronto } from "../lib/dates";
 import { PHASES } from "../lib/hearing";
 import { markMove } from "../lib/nav";
 import { canSpeak, unlockSpeech } from "../voice/voice";
+
+const reducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** POST /score returns the saved score, so opening this again never scores twice. */
 export function ScoreScreen() {
@@ -35,6 +44,8 @@ export function ScoreScreen() {
   });
   const [attempt, setAttempt] = useState(0);
   const inFlight = useRef<{ roundId: string; score: Promise<ScoreRes> } | null>(null);
+  // With reduced motion there's no reveal: the end state at once
+  const [stage, setStage] = useState<RevealStage>(() => (reducedMotion() ? "d" : "a"));
   const wide = useWide();
   const titleId = useId();
 
@@ -74,10 +85,29 @@ export function ScoreScreen() {
   }
 
   const ready = score.status === "ready" ? score.data : null;
-  const reveal = ended.fresh === true;
+  // The reveal plays once, just after a round, and never holds back a score that didn't load
+  const reveal = ended.fresh === true && score.status !== "error";
+  const hasScore = ready !== null;
+
+  useEffect(() => {
+    if (!reveal || !hasScore || reducedMotion()) return;
+    const timers = [setTimeout(() => setStage("b"), 600), setTimeout(() => setStage("c"), 1200), setTimeout(() => setStage("d"), 1800)];
+    // A tap or a key jumps to the end and stays there: the later stages mustn't bring the buttons down again
+    const skip = () => {
+      timers.forEach(clearTimeout);
+      setStage("d");
+    };
+    window.addEventListener("pointerdown", skip);
+    window.addEventListener("keydown", skip);
+    return () => {
+      timers.forEach(clearTimeout);
+      window.removeEventListener("pointerdown", skip);
+      window.removeEventListener("keydown", skip);
+    };
+  }, [reveal, hasScore]);
 
   const roundList = rounds.length > 0 && (
-    <section className="sb-rounds" aria-labelledby="rounds-title">
+    <section className="sb-rounds between__later" aria-labelledby="rounds-title">
       <h2 id="rounds-title" className="sb-rounds__title">
         Your rounds
       </h2>
@@ -107,8 +137,9 @@ export function ScoreScreen() {
     </>
   );
 
+  const pageClass = ["between", score.status === "loading" && "between--loading", reveal && "reveal", reveal && `reveal--${stage}`];
   return (
-    <div className="between">
+    <div className={pageClass.filter(Boolean).join(" ")}>
       <Masthead
         deep
         bar={
@@ -119,14 +150,23 @@ export function ScoreScreen() {
           />
         }
       >
+        {/* The hearing room rests behind the cover: empty, the light low, under a night scrim */}
+        <div className="between__rest" aria-hidden="true">
+          <HearingRoom speaking={null} listening={false} lit empty mood="rest" />
+        </div>
         <h1 className="sb-masthead__title">Between rounds</h1>
       </Masthead>
+      <p className="sb-visually-hidden" aria-live="polite">
+        {ready ? `Clarity ${ready.clarity} out of 100. ${ready.caption}` : ""}
+      </p>
 
       <div className="page page--under">
         {/* A sheet from the binder: on a laptop, its left page */}
         <div className="sb-lift between__sheet">
           {score.status === "loading" && (
-            <Loading className="between__loading">Checking how clearly you spoke</Loading>
+            <Loading className="between__loading" ruler>
+              Checking how clearly you spoke
+            </Loading>
           )}
           {score.status === "error" && (
             <Notice
@@ -141,7 +181,9 @@ export function ScoreScreen() {
               <p>{score.message}</p>
             </Notice>
           )}
-          {ready && <ClarityCard score={ready} titleId={titleId} round={round} previous={previous} firstRound={firstRound} reveal={reveal} />}
+          {ready && (
+            <ClarityCard score={ready} titleId={titleId} round={round} previous={previous} firstRound={firstRound} stage={reveal ? stage : undefined} />
+          )}
           {wide && roundList}
           {wide && (
             <span className="sb-rings between__rings" aria-hidden="true">
@@ -154,13 +196,21 @@ export function ScoreScreen() {
 
         {/* On a laptop this is the right page; on a phone it adds no box. */}
         <div className="between__side">
-          {ready && <ClarityChecks score={ready} titleId={titleId} reveal={reveal} />}
-          {ready && <ClarityNotes score={ready} round={round} />}
-          {notReached.length > 0 && <p className="between__note">Not reached this round: {notReached.map((p) => p.label).join(", ")}.</p>}
+          {ready && <ClarityChecks score={ready} titleId={titleId} />}
+          {ready && (
+            <div className="between__later">
+              <ClarityNotes score={ready} round={round} />
+            </div>
+          )}
+          {notReached.length > 0 && <p className="between__note between__later">Not reached this round: {notReached.map((p) => p.label).join(", ")}.</p>}
           {!wide && roundList}
-          {ready && <Survey metricsId={ready.metricsId} />}
+          {ready && (
+            <div className="between__later">
+              <Survey metricsId={ready.metricsId} />
+            </div>
+          )}
           {wide && <div className="between__actions">{actions}</div>}
-          {isGuest && <p className="between__guest">{GUEST_NOTE}</p>}
+          {isGuest && <p className="between__guest between__later">{GUEST_NOTE}</p>}
         </div>
       </div>
 

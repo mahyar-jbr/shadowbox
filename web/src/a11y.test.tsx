@@ -177,14 +177,15 @@ it("your own case: a file that couldn't be read, with Try again", async () => {
   await expectAccessible(view.container);
 });
 
-it("before a round: the brief on the Rehearse tab, and the microphone check", async () => {
+it("before a round: the Rehearse tab, Before you start, and the microphone check", async () => {
   const id = await sampleId(true);
   const c = await renderAt(`/cases/${id}/practice`);
-  await screen.findByRole("region", { name: "Before you start" });
+  await userEvent.click(await screen.findByRole("link", { name: "Start a new round" }));
+  await screen.findByRole("heading", { level: 1, name: "Before you start" });
   await expectAccessible(c);
-  await userEvent.click(screen.getByRole("button", { name: "Start round 1" }));
-  await screen.findByRole("dialog", { name: "Check your microphone" });
-  await expectAccessible(document.body);
+  await userEvent.click(screen.getByRole("link", { name: "Check your microphone" }));
+  await screen.findByRole("heading", { level: 1, name: "Check your microphone" });
+  await expectAccessible(c);
 });
 
 it("rehearsal: a round with the referral and crisis cards, and the score", async () => {

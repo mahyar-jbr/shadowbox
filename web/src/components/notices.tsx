@@ -84,15 +84,24 @@ export function Notice(props: {
  * What's loading, in words, beside a page that turns: never a bare spinner. After 10 seconds it
  * says it's still working, so a slow connection doesn't look stuck.
  */
-export function Loading(props: { children: ReactNode; className?: string }) {
+export function Loading(props: { children: ReactNode; className?: string; ruler?: boolean }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), 10_000);
     return () => clearTimeout(timer);
   }, []);
   return (
-    <p className={["sb-loading", props.className].filter(Boolean).join(" ")} role="status">
-      <span className="sb-pageturn" aria-hidden="true" />
+    <p className={["sb-loading", props.ruler && "sb-loading--ruler", props.className].filter(Boolean).join(" ")} role="status">
+      {props.ruler ? (
+        // A ruler measuring: its ticks draw in from left to right, again and again
+        <span className="sb-measure" aria-hidden="true">
+          {Array.from({ length: 21 }, (_, i) => (
+            <i key={i} style={{ ["--sb-i" as string]: i }} />
+          ))}
+        </span>
+      ) : (
+        <span className="sb-pageturn" aria-hidden="true" />
+      )}
       <span>
         {props.children}
         {slow && " Still working on it."}
@@ -133,8 +142,11 @@ export function OfflineLine() {
   );
 }
 
-/** One to three words saying what state something is in. Every tone but neutral has an icon. */
-export function StatusChip(props: { tone?: "neutral" | "working" | "done" | "alert" | "you"; children: ReactNode }) {
+/**
+ * One to three words saying what state something is in. Working, done and alert carry an icon;
+ * check is the highlighter's yellow, as on anything still to check, and you is what you added.
+ */
+export function StatusChip(props: { tone?: "neutral" | "working" | "done" | "alert" | "check" | "you"; children: ReactNode }) {
   const tone = props.tone ?? "neutral";
   return (
     <span className={`sb-chip sb-chip--${tone}`}>
@@ -146,17 +158,33 @@ export function StatusChip(props: { tone?: "neutral" | "working" | "done" | "ale
   );
 }
 
-/** What a place is for before anything is in it, and the one action that fills it. */
-export function EmptyState(props: { icon: ReactNode; title: ReactNode; children?: ReactNode; action?: ReactNode; level?: 2 | 3 }) {
-  const Title = props.level === 3 ? "h3" : "h2";
+/**
+ * What a place is for before anything is in it, and the one action that fills it. With `art`, a
+ * drawing of the moment instead of the small blank page (decorative: the words say the same).
+ */
+export function EmptyState(props: {
+  icon?: ReactNode;
+  art?: string;
+  title: ReactNode;
+  children?: ReactNode;
+  action?: ReactNode;
+  level?: 1 | 2 | 3;
+}) {
+  const Title = props.level === 1 ? "h1" : props.level === 3 ? "h3" : "h2";
   return (
-    <div className="sb-empty">
-      <span className="sb-empty__icon" aria-hidden="true">
-        {props.icon}
-      </span>
-      <Title className="sb-empty__title">{props.title}</Title>
-      {props.children && <div className="sb-empty__text">{props.children}</div>}
-      {props.action && <div className="sb-empty__action">{props.action}</div>}
+    <div className={props.art ? "sb-empty sb-empty--art" : "sb-empty"}>
+      {props.art ? (
+        <img className="sb-empty__art" src={props.art} alt="" width={320} height={200} decoding="async" />
+      ) : (
+        <span className="sb-empty__icon" aria-hidden="true">
+          {props.icon}
+        </span>
+      )}
+      <div className="sb-empty__body">
+        <Title className="sb-empty__title">{props.title}</Title>
+        {props.children && <div className="sb-empty__text">{props.children}</div>}
+        {props.action && <div className="sb-empty__action">{props.action}</div>}
+      </div>
     </div>
   );
 }

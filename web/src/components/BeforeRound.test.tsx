@@ -1,12 +1,11 @@
-/** Tests for the round brief and the first-time microphone check. */
-import { render, screen, within } from "@testing-library/react";
+/** Tests for the four checks and the microphone check. */
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
-import { GUEST_NOTE, SCORE_CAPTION } from "../../../api/contract";
+import { MemoryRouter } from "react-router";
 import { VOICE_NOTICE } from "../copy";
 import { FakeRecognition, fakeRecognitionCtor, fakeSynth } from "../voice/fakes";
 import { configureVoice } from "../voice/voice";
-import { MicSetup, RoundBrief, savedMode, type AnswerMode } from "./BeforeRound";
+import { MicCheck, ScoreChecks, savedMode, type AnswerMode } from "./BeforeRound";
 
 function setVoice(recognition = true) {
   FakeRecognition.reset();
@@ -19,61 +18,118 @@ beforeEach(() => {
   setVoice();
 });
 
-it("says what the score listens for, with the caption, the guest note and Start round 1", async () => {
-  const started: string[] = [];
-  render(<RoundBrief round={1} isGuest onStart={() => started.push("voice")} onType={() => started.push("typed")} />);
-  const brief = screen.getByRole("region", { name: "Before you start" });
-  expect(within(brief).getAllByRole("term").map((t) => t.textContent)).toEqual(["Dates", "Exhibits", "Answers", "Time"]);
-  expect(brief.textContent).toContain("The adjudicator runs your practice in the same order as a real LTB hearing. You can pause at any time.");
-  expect(brief.textContent).toContain("Answer the question in your first sentence, then explain.");
-  expect(brief.textContent).not.toContain("15 minutes");
-  expect(brief.textContent).toContain(SCORE_CAPTION);
-  expect(brief.textContent).toContain(GUEST_NOTE);
-  await userEvent.click(screen.getByRole("button", { name: "Start round 1" }));
-  await userEvent.click(screen.getByRole("button", { name: "Type my answers instead" }));
-  expect(started).toEqual(["voice", "typed"]);
-});
+/** The check on its page, with the way back on the cover. */
+const renderCheck = (onDone: (mode: AnswerMode) => void = () => {}) =>
+  render(
+    <MemoryRouter>
+      <MicCheck back={{ label: "Back to your case", to: "/cases/c1/practice" }} onDone={onDone} />
+    </MemoryRouter>,
+  );
+const scene = () => document.querySelector(".sb-micscene")!;
+/** What's happening now, said where focus lands (the cover has its own offline line). */
+const status = () => document.querySelector<HTMLElement>(".sb-miccheck__status")!;
 
-it("keeps the brief behind How your score works after round 1", () => {
-  render(<RoundBrief round={3} isGuest={false} compact onStart={() => {}} onType={() => {}} />);
-  expect(screen.getByRole("button", { name: "Start round 3" })).toBeTruthy();
-  expect(screen.getByText("How your score works")).toBeTruthy();
+it("lists the four things the score listens for, delivery only", () => {
+  render(<ScoreChecks />);
+  expect(screen.getAllByRole("term").map((t) => t.textContent)).toEqual(["Dates", "Exhibits", "Answers", "Time"]);
+  const all = document.body.textContent ?? "";
+  expect(all).toContain("Answer the question in your first sentence, then explain.");
+  expect(all).toContain("Keep your opening under 3 minutes and each answer under 1.");
+  expect(all).not.toContain("15 minutes");
 });
-
-function Setup(props: { onDone: (mode: AnswerMode) => void }) {
-  const [open, setOpen] = useState(true);
-  return <MicSetup open={open} onClose={() => setOpen(false)} onDone={props.onDone} />;
-}
 
 it("explains first, then hears the person's own words before the round", async () => {
   const done: AnswerMode[] = [];
-  render(<Setup onDone={(m) => done.push(m)} />);
-  const sheet = screen.getByRole("dialog", { name: "Check your microphone" });
-  expect(within(sheet).getByText(VOICE_NOTICE)).toBeTruthy();
-  expect(within(sheet).getByText("Shadowbox only gets the words, never a recording.")).toBeTruthy();
+  renderCheck((m) => done.push(m));
+  expect(screen.getByRole("heading", { level: 1, name: "Check your microphone" })).toBeTruthy();
+  expect(screen.getByText(VOICE_NOTICE)).toBeTruthy();
+  expect(screen.getByText("Shadowbox only gets the words, never a recording.")).toBeTruthy();
   expect(FakeRecognition.instances).toHaveLength(0); // no prompt before the explanation
 
-  await userEvent.click(await within(sheet).findByRole("button", { name: "Keep my speech on this device" }));
-  expect(await within(sheet).findByText("This browser turns your speech into text on this device.")).toBeTruthy();
+  // The browser can fetch on-device speech, so there's a choice: a switch, off until it's on the device
+  const keep = await screen.findByRole("switch", { name: "Keep my speech on this device" });
+  expect((keep as HTMLInputElement).checked).toBe(false);
+  await userEvent.click(keep);
+  expect(await screen.findByText("This browser turns your speech into text on this device.")).toBeTruthy();
+  expect((screen.getByRole("switch", { name: "Keep my speech on this device" }) as HTMLInputElement).checked).toBe(true);
+  expect(FakeRecognition.installs).toBe(1);
 
-  await userEvent.click(within(sheet).getByRole("button", { name: "Turn on the microphone" }));
-  expect((within(sheet).getByRole("button", { name: "Waiting to hear you" }) as HTMLButtonElement).disabled).toBe(true);
+  await userEvent.click(screen.getByRole("button", { name: "Turn on the microphone" }));
+  expect(status().textContent).toContain("Waiting to hear you");
+  expect(status().getAttribute("role")).toBe("status");
+  expect(document.activeElement).toBe(status()); // the button that was pressed is gone
   FakeRecognition.latest.hear("", "Sam Riv");
-  expect(await within(sheet).findByText("Sam Riv")).toBeTruthy();
+  expect(await screen.findByText("Sam Riv")).toBeTruthy();
   FakeRecognition.latest.hear("Sam Rivera, unit 4.");
-  expect(await within(sheet).findByText("We can hear you.")).toBeTruthy();
-  await userEvent.click(within(sheet).getByRole("button", { name: "Sounds good" }));
+  expect(await screen.findByText("We can hear you.")).toBeTruthy();
+  expect(screen.getByText("Sam Rivera, unit 4.")).toBeTruthy();
+  // It keeps listening, so the person can say more and see it
+  expect(screen.getByText("Listening… Nothing from this check is saved.")).toBeTruthy();
+  FakeRecognition.latest.hear("I live in unit 4.");
+  expect(await screen.findByText("Sam Rivera, unit 4. I live in unit 4.")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Sounds good" }));
   expect(done).toEqual(["voice"]);
   expect(savedMode()).toBe("voice");
 });
 
+it("moves the bars with what the recognizer hears, not with loudness", async () => {
+  renderCheck();
+  expect(scene().className).toContain("sb-micscene--idle"); // flat until the mic opens
+  await userEvent.click(screen.getByRole("button", { name: "Turn on the microphone" }));
+  expect(scene().className).toContain("sb-micscene--listen");
+  const rec = FakeRecognition.latest;
+  act(() => rec.sound("speechstart"));
+  expect(scene().className).toContain("sb-micscene--voice"); // speech began: they rise
+  act(() => rec.sound("speechend"));
+  expect(scene().className).not.toContain("sb-micscene--voice"); // and settle
+  act(() => rec.hear("", "My name"));
+  const bars = scene().querySelector(".sb-micscene__bars")!;
+  expect(scene().className).toContain("sb-micscene--voice"); // words do the rise where speechstart never comes
+  const first = bars.getAttribute("data-beat");
+  act(() => rec.hear("", "My name is Sam"));
+  expect(bars.getAttribute("data-beat")).not.toBe(first); // a pulse for each piece of words
+  expect(bars.querySelectorAll("i")).toHaveLength(13);
+});
+
+it("says only what's true about on-device speech", async () => {
+  FakeRecognition.availability = "available";
+  const view = renderCheck();
+  expect(await screen.findByText("This browser turns your speech into text on this device.")).toBeTruthy();
+  expect(screen.queryByRole("switch")).toBeNull(); // nothing to choose
+  view.unmount();
+
+  FakeRecognition.availability = "unavailable";
+  renderCheck();
+  await screen.findByRole("button", { name: "Turn on the microphone" });
+  await Promise.resolve();
+  expect(screen.queryByText("This browser turns your speech into text on this device.")).toBeNull();
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.getByText("Shadowbox only gets the words, never a recording.")).toBeTruthy();
+});
+
+it("when nothing comes through, offers the microphone again or typing", async () => {
+  const done: AnswerMode[] = [];
+  renderCheck((m) => done.push(m));
+  await userEvent.click(screen.getByRole("button", { name: "Turn on the microphone" }));
+  FakeRecognition.latest.fail("network");
+  await vi.waitFor(() => expect(status().textContent).toBe("Still nothing. Check the mic isn't muted, or type instead."));
+  await userEvent.click(screen.getByRole("button", { name: "Try the microphone again" }));
+  expect(FakeRecognition.instances).toHaveLength(2);
+  expect(status().textContent).toContain("Waiting to hear you");
+  await userEvent.click(screen.getByRole("button", { name: "Type my answers instead" }));
+  expect(done).toEqual(["typed"]);
+  expect(savedMode()).toBe("typed");
+});
+
 it("takes a no without blame, and the round is typed", async () => {
   const done: AnswerMode[] = [];
-  render(<Setup onDone={(m) => done.push(m)} />);
+  renderCheck((m) => done.push(m));
   await userEvent.click(screen.getByRole("button", { name: "Turn on the microphone" }));
   FakeRecognition.latest.fail("not-allowed");
   expect(await screen.findByText(/^That's fine\. You can type your answers/)).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Try the microphone again" })).toBeTruthy();
+  const actions = screen.getByRole("button", { name: "Type my answers" }).parentElement!;
+  // Typing first: it works right away, and fixing the browser's settings takes effort
+  expect(within(actions).getAllByRole("button").map((b) => b.textContent)).toEqual(["Type my answers", "Try the microphone again"]);
   await userEvent.click(screen.getByRole("button", { name: "Type my answers" }));
   expect(done).toEqual(["typed"]);
   expect(savedMode()).toBe("typed");
@@ -82,9 +138,10 @@ it("takes a no without blame, and the round is typed", async () => {
 it("offers typing only when the browser can't listen", async () => {
   setVoice(false);
   const done: AnswerMode[] = [];
-  render(<Setup onDone={(m) => done.push(m)} />);
+  renderCheck((m) => done.push(m));
   expect(screen.getByText(/^Speaking doesn't work in this browser\./)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Turn on the microphone" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Try the microphone again" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Type my answers" }));
   expect(done).toEqual(["typed"]);
 });

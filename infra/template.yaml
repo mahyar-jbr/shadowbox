@@ -49,6 +49,14 @@ Parameters:
       The US Region the API calls Nova 2 Lite from, through the us. profile, so prompts
       stay in US Regions wherever it is called from. us-east-1 unless the account has Nova
       access and quotas in another US Region first.
+  AiProvider:
+    Type: String
+    Default: nova
+    AllowedValues: [anthropic, nova]
+    Description: >-
+      Where the API's model calls go (D90): anthropic (Claude through the Anthropic API,
+      US inference only, with the key in the /shadowbox/anthropic-api-key SecureString)
+      or nova (Nova 2 Lite on Bedrock through the us. profile).
   DeployId:
     Type: String
     AllowedPattern: "^[0-9]{10}$"
@@ -99,6 +107,7 @@ Resources:
           EVIDENCE_BUCKET: !Ref EvidenceBucket
           PURGE_SECRET: !Ref PurgeSecret
           NOVA_REGION: !Ref NovaRegion
+          AI_PROVIDER: !Ref AiProvider
           WRITE_PROOF: !Ref WriteProof
           NODE_OPTIONS: --enable-source-maps
       Policies:
@@ -117,6 +126,19 @@ Resources:
                 - !Sub arn:${AWS::Partition}:bedrock:us-east-1::foundation-model/amazon.nova-2-lite-v1:0
                 - !Sub arn:${AWS::Partition}:bedrock:us-east-2::foundation-model/amazon.nova-2-lite-v1:0
                 - !Sub arn:${AWS::Partition}:bedrock:us-west-2::foundation-model/amazon.nova-2-lite-v1:0
+            # The Anthropic API key (D90, D91): read access to this one parameter only. It is
+            # encrypted with the AWS managed key, which Parameter Store uses on the role's behalf.
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:${AWS::Partition}:ssm:us-east-1:${AWS::AccountId}:parameter/shadowbox/anthropic-api-key
+            # Spoken replies (SB-88, D103): Polly's speech for the hearing's own lines, in
+            # us-east-1 only. SynthesizeSpeech has no resource to scope to without a lexicon.
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"
+              Condition:
+                StringEquals:
+                  aws:RequestedRegion: us-east-1
             - !If
               - HasBranchArn
               - Effect: Allow

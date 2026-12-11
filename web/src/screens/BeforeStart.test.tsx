@@ -1,0 +1,92 @@
+/** Tests for Before you start: the brief before every round, and the way in. */
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { GUEST_NOTE, SCORE_CAPTION } from "../../../api/contract";
+import { api, configureApi, ensureGuest } from "../api/client";
+import { createMockFetch } from "../api/mock";
+import { savedMode } from "../components/BeforeRound";
+import { BeforeStart } from "./BeforeStart";
+
+let sampleId: string;
+
+beforeEach(async () => {
+  localStorage.clear();
+  configureApi({ baseUrl: "/api", getAuthToken: async () => null, fetch: createMockFetch({ delayMs: 0 }) });
+  sampleId = (await ensureGuest()).sampleCaseId;
+});
+
+/** Where Before you start leads, and the way it asked for. */
+function Arrived(props: { at: string }) {
+  const arrived = useLocation().state as { mode?: string; title?: string; round?: number } | null;
+  return (
+    <>
+      <p>{`${props.at}: ${arrived?.mode ?? "no mode"}`}</p>
+      {arrived?.title && <p>{`For the bar: Round ${arrived.round}, ${arrived.title}`}</p>}
+    </>
+  );
+}
+
+function renderBefore() {
+  return render(
+    <MemoryRouter initialEntries={[`/cases/${sampleId}/before`]}>
+      <Routes>
+        <Route path="cases/:id/before" element={<BeforeStart />} />
+        <Route path="cases/:id/mic" element={<Arrived at="Mic check" />} />
+        <Route path="cases/:id/rehearse" element={<Arrived at="Round" />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+it("says how the practice runs and what the score listens for, the line included", async () => {
+  renderBefore();
+  expect(screen.getByRole("heading", { level: 1, name: "Before you start" })).toBeTruthy();
+  expect(screen.getByText("The adjudicator runs your practice in the same order as a real LTB hearing. You can pause at any time.")).toBeTruthy();
+  const checks = screen.getByRole("region", { name: "What your score listens for" });
+  expect(within(checks).getAllByRole("term").map((t) => t.textContent)).toEqual(["Dates", "Exhibits", "Answers", "Time"]);
+  expect(checks.textContent).toContain(SCORE_CAPTION);
+  expect(checks.textContent).toContain(GUEST_NOTE); // the sample's answers go after 24 hours
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The seats are still empty." })).toBeTruthy();
+  // The parts of the hearing, in order, with none under way yet
+  const parts = screen.getByRole("navigation", { name: "Parts of the hearing" });
+  expect(within(parts).getAllByRole("listitem")[0]?.textContent).toBe("Roll call");
+  expect(parts.querySelector("[aria-current]")).toBeNull();
+  expect(parts.textContent).not.toContain("Part 1 of 6");
+});
+
+it("on a first round, offers the microphone check or typing", async () => {
+  renderBefore();
+  expect(screen.getByRole("link", { name: "Check your microphone" }).getAttribute("href")).toBe(`/cases/${sampleId}/mic`);
+  await userEvent.click(screen.getByRole("button", { name: "Type my answers" }));
+  expect(await screen.findByText("Round: typed")).toBeTruthy();
+  expect(savedMode()).toBe("typed"); // next time it starts that way
+  // The round's bar can say which round of which case before the case loads there
+  expect(screen.getByText("For the bar: Round 1, No heat, Nov 3 to Dec 14 (sample)")).toBeTruthy();
+});
+
+it("once this device speaks, starts round N by voice, with the check and typing a tap away", async () => {
+  localStorage.setItem("shadowbox.answerMode", "voice");
+  const c = await api("GET /cases/:id", { params: { id: sampleId } });
+  renderBefore();
+  const start = await screen.findByRole("button", { name: `Start round ${c.rounds.length + 1}` });
+  expect(screen.getByRole("link", { name: "Check your microphone" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Type my answers" })).toBeTruthy();
+  await userEvent.click(start);
+  expect(await screen.findByText("Round: voice")).toBeTruthy();
+});
+
+it("once this device types, starts round N typed, with the check a tap away", async () => {
+  localStorage.setItem("shadowbox.answerMode", "typed");
+  renderBefore();
+  await userEvent.click(await screen.findByRole("button", { name: "Start round 1" }));
+  expect(await screen.findByText("Round: typed")).toBeTruthy();
+});
+
+it("leaves typing out when this device already types", async () => {
+  localStorage.setItem("shadowbox.answerMode", "typed");
+  renderBefore();
+  await screen.findByRole("button", { name: "Start round 1" });
+  expect(screen.getByRole("link", { name: "Check your microphone" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Type my answers" })).toBeNull();
+});

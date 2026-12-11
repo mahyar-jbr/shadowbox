@@ -1,5 +1,5 @@
 /** Tests for scoring a round, the Clarity card and the tester survey. */
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { SCORE_CAPTION } from "../../../api/contract";
@@ -18,16 +18,20 @@ async function endRound() {
 let mock: ReturnType<typeof createMockFetch>;
 let caseId: string;
 let failScore: boolean;
+/** While set, the score waits for this before it arrives. */
+let holdScore: Promise<void> | null;
 
 beforeEach(async () => {
   localStorage.clear();
   failScore = false;
+  holdScore = null;
   mock = createMockFetch({ delayMs: 0 });
   configureApi({
     baseUrl: "/api",
     getAuthToken: async () => null,
     fetch: async (input, init) => {
       if (failScore && String(input).endsWith("/score")) throw new TypeError("Failed to fetch");
+      if (holdScore && String(input).endsWith("/score")) await holdScore;
       return mock(input, init);
     },
   });
@@ -117,15 +121,18 @@ it("never says anything about winning, odds or being ready", async () => {
 
 it("draws a ruler with this round's pointer and a hollow one where the last round landed", () => {
   const score = { ...mockScore(FIVE, "x"), clarity: 76 };
-  render(<ClarityCard score={score} round={2} previous={62} reveal />);
+  const { rerender } = render(<ClarityCard score={score} round={2} previous={62} stage="a" />);
   const ruler = screen.getByRole("img", { name: "76 out of 100, up 14 from round 1" });
   expect(ruler.style.getPropertyValue("--sb-v")).toBe("76");
-  // On arrival the pointer and the ink bar travel from the last round's place
-  expect(ruler.style.getPropertyValue("--sb-from")).toBe("62");
+  // While the reveal plays the ink travels from the last round's place: there, halfway, all the way
+  expect(ruler.style.getPropertyValue("--sb-show")).toBe("62");
+  rerender(<ClarityCard score={score} round={2} previous={62} stage="b" />);
+  expect(ruler.style.getPropertyValue("--sb-show")).toBe("69");
+  rerender(<ClarityCard score={score} round={2} previous={62} stage="c" />);
+  expect(ruler.style.getPropertyValue("--sb-show")).toBe("76");
   expect(within(ruler).getByText("Round 1")).toBeTruthy();
   expect(ruler.querySelectorAll(".sb-ruler__tick")).toHaveLength(51); // every second point
   expect(ruler.querySelectorAll(".sb-ruler__tick--major")).toHaveLength(11); // every tenth
-  expect(screen.getByRole("region", { name: "Clarity" }).className).toContain("sb-clarity--reveal");
 });
 
 it("scores a round the user ends early, and says when there's nothing to score", async () => {
@@ -207,6 +214,54 @@ it("reopens a past round's score without scoring it again", async () => {
   renderAt(`/cases/${caseId}/rounds/${round.roundId}`);
   const card = await screen.findByRole("region", { name: "Clarity" });
   expect(within(card).getByText(String(first.clarity))).toBeTruthy();
+  expect(document.querySelector(".between")?.className).not.toContain("reveal"); // no reveal for a past round
   const again = await api("POST /score", { body: { roundId: round.roundId } });
   expect(again.metricsId).toBe(first.metricsId);
+});
+
+it("measures while the score is worked out, with the buttons down until it's in", async () => {
+  let release = () => {};
+  holdScore = new Promise((resolve) => (release = resolve));
+  renderAt(`/cases/${caseId}/rehearse`);
+  await playRound(["I'm the tenant."]);
+  await endRound();
+  const loading = await screen.findByText("Checking how clearly you spoke");
+  expect(loading.closest(".sb-loading")?.querySelectorAll(".sb-measure i")).toHaveLength(21); // a ruler, its ticks drawing in
+  expect(document.querySelector(".between")?.className).toContain("between--loading"); // the action bar stays down
+  release();
+  await screen.findByRole("region", { name: "Clarity" });
+  expect(document.querySelector(".between")?.className).not.toContain("between--loading");
+});
+
+it("reveals the caption first and the number last, says the score once, and a key jumps to the end", async () => {
+  renderAt(`/cases/${caseId}/rehearse`);
+  await playRound(["I'm the tenant."]);
+  await endRound();
+  const card = await screen.findByRole("region", { name: "Clarity" });
+  const page = document.querySelector<HTMLElement>(".between")!;
+  expect(page.className).toContain("reveal reveal--a");
+  // The card is complete in the page from the first frame; one polite line says the score and its caption
+  const num = card.querySelector(".sb-clarity__num")?.textContent;
+  expect(within(card).getByText(SCORE_CAPTION)).toBeTruthy();
+  const said = Array.from(document.querySelectorAll('[aria-live="polite"]')).map((el) => el.textContent);
+  expect(said).toContain(`Clarity ${num} out of 100. ${SCORE_CAPTION}`);
+  await vi.waitFor(() => expect(page.className).toContain("reveal--b"), { timeout: 1500 }); // the first checks ink in
+  fireEvent.keyDown(window, { key: "Tab" });
+  expect(page.className).toContain("reveal--d"); // straight to the end
+  // and it stays there: the stages still to come don't hide the buttons again
+  await new Promise((done) => setTimeout(done, 800));
+  expect(page.className).toContain("reveal--d");
+});
+
+it("shows the end at once with reduced motion", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener() {}, removeEventListener() {} }));
+  try {
+    renderAt(`/cases/${caseId}/rehearse`);
+    await playRound(["I'm the tenant."]);
+    await endRound();
+    await screen.findByRole("region", { name: "Clarity" });
+    expect(document.querySelector(".between")?.className).toContain("reveal--d");
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { AiStep, CaseFacts, Phase, Turn } from "../../api/contract.ts";
 import { CANADIAN_SPELLING } from "../src/config.ts";
 import type { AiCallLog } from "../src/log.ts";
-import { cutToWords, turnWithNova, type NovaDeps } from "../src/replies.ts";
+import { cutToWords, turnWithModel, type ModelDeps } from "../src/replies.ts";
 import { openRound } from "../src/hearing.ts";
 
 const facts: CaseFacts = {
@@ -47,7 +47,7 @@ function tool(input: unknown): ConverseCommandOutput {
 function fakeNova(script: Partial<Record<Kind, (input: ConverseCommandInput) => unknown>>) {
   const calls: Kind[] = [];
   const logs: AiCallLog[] = [];
-  const deps: NovaDeps = {
+  const deps: ModelDeps = {
     converse: async (input) => {
       const kind = kindOf(input);
       calls.push(kind);
@@ -63,7 +63,7 @@ function fakeNova(script: Partial<Record<Kind, (input: ConverseCommandInput) => 
 const ok = { judge: () => ({ answered: "yes", missing: "none" }) };
 
 /** Plays turns the way the route does, starting from `startPhase`. */
-async function play(deps: NovaDeps, answers: string[], startPhase: Phase = "applicant_case") {
+async function play(deps: ModelDeps, answers: string[], startPhase: Phase = "applicant_case") {
   const turns: Turn[] = [];
   const steps: AiStep[] = [];
   const save = (s: AiStep) => {
@@ -73,7 +73,7 @@ async function play(deps: NovaDeps, answers: string[], startPhase: Phase = "appl
   save(openRound(facts, { startPhase }));
   for (const text of answers) {
     if (steps.at(-1)!.roundDone) break;
-    const step = await turnWithNova(facts, { phase: steps.at(-1)!.phase, turns: [...turns] }, text, deps);
+    const step = await turnWithModel(facts, { phase: steps.at(-1)!.phase, turns: [...turns] }, text, deps);
     turns.push({ seq: turns.length + 1, speaker: "user", text });
     save(step);
   }
