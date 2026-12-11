@@ -2,7 +2,7 @@
 
 What happens when, who owns it, and whether we're on track. For what Shadowbox is, see [README.md](README.md). For how it's built, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Status (Dec 10, 2026):** Phase 1, setup and skeleton. **Gate 1 passed on Dec 9**, five days early: a typed practice round of the sample case runs on the live URL from the timeline to the replies. Since Dec 10 the AI runs on Claude Haiku 5.5 through the Anthropic API, after AWS turned down our Nova requests twice. Next: the before-testers check on Dec 15. **On track, with two risks:** Kasra's routes before testers (score and feedback, My cases, sign-in, uploads), and the natural voices and talking cast by Dec 20.
+> **Status (Dec 10, 2026):** Phase 1, setup and skeleton. **Gate 1 passed on Dec 9**, five days early: a typed practice round of the sample case runs on the live URL from the timeline to the replies. Since Dec 10 the AI runs on Claude Haiku 5.5 through the Anthropic API, after AWS turned down our Nova requests twice. Next: the before-testers check on Dec 15. **On track, with two risks:** Kasra's remaining pieces before testers (the score routes went live Dec 11; rate limits, My cases, sign-in, uploads and booking testers are still open), and the natural voices and talking cast by Dec 20.
 
 Everything we build holds to three rules: practice, never advice; clarity, not case strength; private by default. A milestone that breaks one of them isn't done.
 

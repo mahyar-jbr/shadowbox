@@ -122,7 +122,7 @@ Your browser turns speech into text and reads replies aloud, so each turn of a p
 | AWS Systems Manager Parameter Store | Holds the AI model's API key as an encrypted SecureString that only the API can read |
 | Amazon S3 | Private storage for evidence and hearing packs, one folder per user |
 | Amazon EventBridge | Every night: starts a Lambda that checks the app is healthy and within the free plan's limits, emails us if not, and deletes expired cases |
-| AWS Budgets and Cost Anomaly Detection | Email alerts at $25, $50 and $100 a month, and for any unusual spend from $5 |
+| AWS Budgets and Cost Anomaly Detection | Email alerts at $25, $50 and $100 a month after our AWS credit, and at $60, $120 and $160 of gross cost before it, so we hear long before the credit runs out; plus an alert for any unusual spend from $5 |
 | AWS Agent Toolkit, Amplify skill | Installed and used to build the app: its tested steps set up the Gen 3 app, sign-in, migrations and deploys. Proof of the install and each step it guided: [docs/proof/](docs/proof/) |
 
 **The AI model** is the one piece outside AWS. Claude Haiku 5.5, through the Anthropic API, reads evidence, plays the other side, words follow-ups, judges whether each question was answered, and checks every message. Every request asks for US-only inference, and our Anthropic workspace allows nothing else. We built for Amazon Nova 2 Lite on Amazon Bedrock, but AWS turned down our new account's request for access twice in December, so we moved to Claude on Dec 10. The AI module still has Nova behind one setting, ready if AWS opens access.

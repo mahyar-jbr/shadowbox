@@ -2,7 +2,7 @@
 
 Every ticket for the current phase: who owns it, what it needs first, and where it stands. For phases and gates, see [ROADMAP.md](ROADMAP.md). For how the parts fit together, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
-> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Gate 1 passed on Dec 9**, five days early: a typed round of the sample case runs on the live URL from the timeline to the replies. The AI runs on Claude Haiku 5.5 through the Anthropic API, live since Dec 10, so the Nova risk is closed. **Next:** the before-testers check on Dec 15. **On track, with two risks:** Kasra's routes before testers (SB-55 score and feedback, SB-40 My cases, SB-32 sign-in, SB-33 uploads; if they slip past Dec 13, testers use the sample case as guests), and the voices and talking cast by Dec 20 (SB-88, SB-89).
+> **Now:** Phase 1, setup and skeleton (Dec 7 to 13). **Gate 1 passed on Dec 9**, five days early: a typed round of the sample case runs on the live URL from the timeline to the replies. The AI runs on Claude Haiku 5.5 through the Anthropic API, live since Dec 10, so the Nova risk is closed. **Next:** the before-testers check on Dec 15. **On track, with two risks:** Kasra's remaining pieces before testers (the score and feedback routes went live Dec 11; still open are SB-54 rate limits, SB-40 My cases, SB-32 sign-in, SB-33 uploads and SB-35 booking testers; if they slip past Dec 13, testers use the sample case as guests), and the voices and talking cast by Dec 20 (SB-88, SB-89).
 
 **State:** ⬜ To do · 🔨 Doing · 👀 In review · ✅ Done · ⏳ Waiting · 🚫 Blocked
 **🎯 Gate 1 path:** do these first. Everything else can slip into next week without missing the gate.
@@ -126,14 +126,14 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | 📋 Accounts and admin | Mahyar | 1 | 0 | 1 of 1 |
 | ☁️ Hosting | Mahyar | 1 | 1 | 1 of 1 |
 | 🤖 AI | Mahyar | 2 | 2 | 2 of 2 |
-| 🎨 Front end | Mahyar | 5 | 1 | 4 of 5 |
+| 🎨 Front end | Mahyar | 5 | 1 | 5 of 5 |
 | 🗄️ Backend and data | Kasra | 4 | 2 | 1 of 4 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **17** | **9** | **9 of 17** |
+| **Total** | | **17** | **9** | **10 of 17** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
-| Mahyar, for the real Clarity card | Score and feedback routes | SB-55 | Kasra | Dec 15 |
+| The before-testers check (the last 🎯 route) | Rate limits | SB-54 | Kasra | Dec 15 |
 | Everyone, before any tester session | The before-testers check | SB-59 | Mahyar | Dec 15 |
 | Signed-in users (My cases fails on the live site) | Create, list and edit cases | SB-40 | Kasra | Dec 13 |
 | Testers using their own cases | Sign-in; evidence upload and read | SB-32; SB-33 | Kasra | Dec 12; Dec 13 |
@@ -177,7 +177,7 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | ✅ | SB-48 | Voice loop | L | SB-22 | Dec 18 | Tap to talk and tap to stop, live captions, on-device recognition where the browser offers it, the voice notice, two distinct voices with Skip, the mic off while a reply plays, a "Read replies aloud" switch, `spokenMs` sent per turn; typing works in every state; tested in Chrome and Safari on a phone |
 | ✅ | SB-49 | My case screen | S | SB-25 | Dec 19 | The delete date; **Delete my case** with a confirm; when the hearing is after the delete date, the one-time "keep until the day after my hearing" with copy approved by Mahyar; round history |
 | ✅ | SB-50 | Hearing pack view | M | SB-21 | Dec 20 | An HTML preview of the pack built from the case, a **Download PDF** button, and notes edited here (`PATCH /cases/:id`) |
-| 🔨 | SB-91 | Pre-tester sweep of the live site | S | SB-86 | Dec 14 | The guest sample-case flow, from the landing to the pack, checked on production at 390, 768 and 1440 in Chromium, WebKit and Firefox, keyboard-only and with screen reader basics, guest-only (D87); small fixes merged as their own PRs, anything bigger listed for the PM; the smoke test stays green |
+| ✅ | SB-91 | Pre-tester sweep of the live site | S | SB-86 | Dec 14 | The guest sample-case flow, from the landing to the pack, checked on production at 390, 768 and 1440 in Chromium, WebKit and Firefox, keyboard-only and with screen reader basics, guest-only (D87); small fixes merged as their own PRs, anything bigger listed for the PM; the smoke test stays green |
 
 ### 🗄️ Kasra · Backend and data
 
