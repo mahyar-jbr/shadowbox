@@ -55,6 +55,10 @@ export function HearingRoom(props: {
   lit?: boolean;
   empty?: boolean;
   mood?: RoomMood | null;
+  /** A part of the hearing drawn over the room (public/art/room/moment-*.svg), as How it works shows them. */
+  moment?: string;
+  /** In miniature: no name cards or voice bars (too small to read), and its pictures load as they come into view. */
+  mini?: boolean;
 }) {
   const on = props.empty ? null : props.speaking;
   const said = whoSpeaks(on, props.listening);
@@ -69,7 +73,7 @@ export function HearingRoom(props: {
       : "The hearing room.";
   return (
     <div
-      className={["sb-room", props.lit && "sb-room--lit", mood && `sb-room--mood-${mood}`].filter(Boolean).join(" ")}
+      className={["sb-room", props.lit && "sb-room--lit", mood && `sb-room--mood-${mood}`, props.mini && "sb-room--mini"].filter(Boolean).join(" ")}
       data-speaking={on ? ROOM_SEAT[on] : "none"}
       data-voice={props.voice && !props.empty ? "on" : "off"}
       data-phase={props.empty ? "empty" : undefined}
@@ -83,36 +87,40 @@ export function HearingRoom(props: {
             sizes="(min-width: 960px) 600px, 100vw"
             alt=""
             decoding="async"
+            loading={props.mini ? "lazy" : undefined}
           />
         ) : (
-          <img src="/art/room/room.svg" alt="" decoding="async" />
+          <img src="/art/room/room.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
         )}
         <div className="sb-room__stage">
           <span className="sb-room__light" />
           {props.empty ? (
             <>
-              <img className="sb-room__seat sb-room__seat--empty" src="/art/room/seat-rep-empty.svg" alt="" decoding="async" />
-              <img className="sb-room__seat sb-room__seat--empty" src="/art/room/seat-adjudicator-empty.svg" alt="" decoding="async" />
+              <img className="sb-room__seat sb-room__seat--empty" src="/art/room/seat-rep-empty.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
+              <img className="sb-room__seat sb-room__seat--empty" src="/art/room/seat-adjudicator-empty.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
             </>
           ) : (
             <>
-              <img className="sb-room__seat sb-room__seat--other" src="/art/room/seat-rep-listening.svg" alt="" decoding="async" />
+              <img className="sb-room__seat sb-room__seat--other" src="/art/room/seat-rep-listening.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
               <img
                 className="sb-room__seat sb-room__seat--other sb-room__face--speaking"
                 src="/art/room/seat-rep-speaking.svg"
                 alt=""
                 decoding="async"
+                loading={props.mini ? "lazy" : undefined}
               />
-              <img className="sb-room__seat sb-room__seat--adjudicator" src="/art/room/seat-adjudicator-listening.svg" alt="" decoding="async" />
+              <img className="sb-room__seat sb-room__seat--adjudicator" src="/art/room/seat-adjudicator-listening.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
               <img
                 className="sb-room__seat sb-room__seat--adjudicator sb-room__face--speaking"
                 src="/art/room/seat-adjudicator-speaking.svg"
                 alt=""
                 decoding="async"
+                loading={props.mini ? "lazy" : undefined}
               />
             </>
           )}
-          <img className="sb-room__seat sb-room__seat--you" src="/art/room/seat-you.svg" alt="" decoding="async" />
+          <img className="sb-room__seat sb-room__seat--you" src="/art/room/seat-you.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
+          {props.moment && <img className="sb-room__moment" src={`/art/room/moment-${props.moment}.svg`} alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />}
           {SEATS.filter((k) => !props.empty || k === "user").map((k) => (
             <span key={k} className={`sb-room__placard sb-room__placard--${ROOM_SEAT[k]}`}>
               {SEAT_NAMES[k]}
