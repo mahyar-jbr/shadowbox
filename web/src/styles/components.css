@@ -46,12 +46,13 @@
     border-color var(--duration-state, 200ms) var(--ease-out, ease-out),
     color var(--duration-state, 200ms) var(--ease-out, ease-out),
     box-shadow var(--duration-state, 200ms) var(--ease-out, ease-out),
-    transform var(--duration-press, 120ms) var(--ease-out, ease-out);
+    transform var(--duration-press) var(--ease-move);
 }
 .sb-btn .sb-icon { width: var(--icon-sm); height: var(--icon-sm); }
-.sb-btn__label--swap { animation: sb-swap 220ms var(--ease-out, ease-out) both; }
+.sb-btn__label--swap { animation: sb-swap var(--duration-fast) var(--ease-move) both; }
 @keyframes sb-swap { from { opacity: 0; filter: blur(2px); transform: translateY(2px); } }
-.sb-btn:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.97); }
+/* Press: buttons and tabs sink a pixel and give a little, for 90ms. Links never do. */
+.sb-btn:active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(1px) scale(0.985); }
 
 /* Primary: an ink key with a light top edge */
 .sb-btn--primary {
@@ -167,7 +168,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   transition:
     background-color var(--duration-state, 200ms) var(--ease-out, ease-out),
     border-color var(--duration-state, 200ms) var(--ease-out, ease-out),
-    transform var(--duration-press, 120ms) var(--ease-out, ease-out);
+    transform var(--duration-press) var(--ease-move);
 }
 .sb-check__input:active { transform: scale(0.9); }
 /* A box the person ticks is their own choice, so it's ticked in their blue */
@@ -184,7 +185,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.sb-check__mark path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 240ms var(--ease-out, ease-out) 60ms; }
+.sb-check__mark path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--duration-mark) var(--ease-move) 60ms; }
 .sb-check__input:checked + .sb-check__mark path { stroke-dashoffset: 0; }
 .sb-check__label { display: block; font-size: 1.125rem; line-height: 1.75rem; font-weight: 640; }
 .sb-check__desc { display: block; margin-top: 2px; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); }
@@ -259,11 +260,11 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press, 120ms) var(--ease-out, ease-out);
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press) var(--ease-move);
 }
 .sb-icon-btn .sb-icon { width: var(--icon-sm); height: var(--icon-sm); }
 @media (hover: hover) and (pointer: fine) { .sb-icon-btn:hover { background: var(--shade); } }
-.sb-icon-btn:active { transform: scale(0.94); background: var(--shade); }
+.sb-icon-btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); background: var(--shade); }
 
 
 /* ---------- Tabs: binder dividers ---------- */
@@ -295,10 +296,11 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   font-weight: 640;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), color var(--duration-state, 200ms) var(--ease-out, ease-out);
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press) var(--ease-move);
 }
 .sb-tab[aria-selected="true"] { z-index: 2; background: var(--desk); color: var(--ink); box-shadow: 0 -1px 0 var(--rule), 1px 0 0 var(--rule), -1px 0 0 var(--rule); }
 @media (hover: hover) and (pointer: fine) { .sb-tab:not([aria-selected="true"]):hover { color: var(--ink); } }
+.sb-tab:active { transform: translateY(1px) scale(0.985); }
 .sb-tab__count {
   min-width: 1.5rem;
   padding: 0 6px;
@@ -315,9 +317,13 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   position: relative;
   padding: var(--space-5) var(--space-4) var(--space-4);
   background: var(--desk);
-  animation: sb-panel-in 220ms var(--ease-out, ease-out) both;
+  animation: sb-fade var(--duration-fast) ease both;
 }
-@keyframes sb-panel-in { from { opacity: 0; transform: translateY(4px); } }
+/* Turning to another tab: the page slides 24px in the direction you moved, fading in */
+.sb-tabpanel[data-from="right"] { animation: sb-from-right var(--duration-mid) var(--ease-move) both, sb-fade var(--duration-fast) ease both; }
+.sb-tabpanel[data-from="left"] { animation: sb-from-left var(--duration-mid) var(--ease-move) both, sb-fade var(--duration-fast) ease both; }
+@keyframes sb-from-right { from { transform: translateX(24px); } }
+@keyframes sb-from-left { from { transform: translateX(-24px); } }
 
 
 /* ---------- Status chip ---------- */
@@ -358,7 +364,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   box-shadow: var(--shadow-paper);
 }
 .sb-notice > .sb-icon { width: var(--icon-md); height: var(--icon-md); margin-top: 2px; }
-.sb-notice--fresh { animation: sb-arrive 280ms var(--ease-out, ease-out) both; }
+.sb-notice--fresh { animation: sb-arrive var(--duration-mid) var(--ease-move) both; }
 .sb-notice__body { min-width: 0; display: grid; gap: var(--space-2); }
 .sb-notice__title { margin: 0; font-size: 1.3125rem; line-height: 1.75rem; font-weight: 680; }
 .sb-notice__text { margin: 0; font-size: 1.125rem; line-height: 1.75rem; }
@@ -389,7 +395,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 
 /* Something done: ink on paper, its check drawn as it arrives */
 .sb-notice--done > .sb-icon { color: var(--ink); }
-.sb-notice--done > .sb-icon path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: sb-draw 320ms var(--ease-out, ease-out) 80ms forwards; }
+.sb-notice--done > .sb-icon path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: sb-draw var(--duration-mark) var(--ease-move) 80ms forwards; }
 .sb-notice--done .sb-notice__text { font-weight: var(--weight-strong); }
 @keyframes sb-draw { to { stroke-dashoffset: 0; } }
 
@@ -460,7 +466,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-sheet-layer, .sb-dialog-layer { position: fixed; inset: 0; z-index: 20; display: grid; }
 .sb-sheet-layer { align-items: end; }
 .sb-dialog-layer { align-items: center; justify-items: center; padding: var(--space-4); }
-.sb-scrim { position: absolute; inset: 0; background: var(--scrim); animation: sb-fade 260ms ease backwards; transition: opacity 240ms ease; }
+.sb-scrim { position: absolute; inset: 0; background: var(--scrim); animation: sb-fade var(--duration-fast) ease backwards; transition: opacity var(--duration-fast) ease; }
 .sb-sheet {
   position: relative;
   display: grid;
@@ -501,7 +507,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 }
 .sb-sheet-layer--closing, .sb-dialog-layer--closing { pointer-events: none; }
 .sb-sheet-layer--closing .sb-scrim, .sb-dialog-layer--closing .sb-scrim { opacity: 0; }
-.sb-sheet-layer--closing .sb-sheet { transform: translateY(100%); transition-duration: 240ms; }
+.sb-sheet-layer--closing .sb-sheet { transform: translateY(100%); transition-duration: var(--duration-fast); }
 
 .sb-dialog {
   position: relative;
@@ -515,7 +521,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   box-shadow: var(--shadow-pop);
   outline: none;
   animation: sb-dialog-in var(--duration-state, 200ms) var(--ease-out, ease-out) backwards;
-  transition: opacity 150ms var(--ease-out, ease-out), transform 150ms var(--ease-out, ease-out);
+  transition: opacity var(--duration-fast) var(--ease-move), transform var(--duration-fast) var(--ease-move);
 }
 @keyframes sb-dialog-in { from { opacity: 0; transform: scale(0.97); } }
 .sb-dialog-layer--closing .sb-dialog { opacity: 0; transform: scale(0.97); }
@@ -543,10 +549,10 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out);
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press) var(--ease-move);
 }
 @media (hover: hover) and (pointer: fine) { .sb-action:hover { background: var(--shade); } }
-.sb-action:active { background: var(--shade); }
+.sb-action:active { background: var(--shade); transform: translateY(1px) scale(0.985); }
 .sb-action__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-control); background: var(--paper); box-shadow: 0 0 0 1px var(--rule), var(--shadow-lift); flex: none; }
 .sb-action__icon .sb-icon { width: var(--icon-md); height: var(--icon-md); }
 /* A filled stop square: the end of something, never an empty box to tick */
@@ -580,11 +586,11 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   font-weight: 640;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), border-color var(--duration-state, 200ms) var(--ease-out, ease-out), color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press, 120ms) var(--ease-out, ease-out);
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), border-color var(--duration-state, 200ms) var(--ease-out, ease-out), color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press) var(--ease-move);
 }
 .sb-choice:not(.sb-choice--scale) .sb-choice__label { justify-content: flex-start; }
 @media (hover: hover) and (pointer: fine) { .sb-choice__label:hover { border-color: var(--ink); } }
-.sb-choice__label:active { transform: scale(0.97); }
+.sb-choice__label:active { transform: translateY(1px) scale(0.985); }
 .sb-choice__input:checked + .sb-choice__label { background: var(--action); border-color: var(--action); color: var(--on-action); box-shadow: var(--shadow-control); }
 .sb-choice__input:focus-visible + .sb-choice__label { outline: var(--focus-ring, 3px) solid var(--focus); outline-offset: var(--focus-gap, 2px); }
 .sb-choice__ends { display: flex; justify-content: space-between; margin: var(--space-2) 0 0; font-size: 1rem; line-height: 1.375rem; color: var(--ink-soft); }
@@ -728,13 +734,15 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   list-style: none;
 }
 .sb-file { position: relative; display: grid; align-content: start; justify-items: start; gap: 2px; min-width: 0; }
-.sb-file--fresh { animation: sb-arrive 260ms var(--ease-out, ease-out) both; }
+.sb-file--fresh { animation: sb-arrive var(--duration-mid) var(--ease-move) both; }
+/* A file just read gets its sticker stamped on, the same stamp as in a round */
+.sb-file--fresh .sb-file__sticker { animation: sb-stamp var(--duration-mark) var(--ease-settle) both; }
 /* On its way: uploading fades the file with its bar under it; reading runs the highlighter down the
    page, as Shadowbox marks what it finds; a failed read goes grey, its reason and fix beside it. */
-.sb-file--uploading > .sb-docsheet { opacity: 0.55; transition: opacity 300ms ease; }
+.sb-file--uploading > .sb-docsheet { opacity: 0.55; transition: opacity var(--duration-fast) ease; }
 .sb-file__bar { appearance: none; display: block; width: 100%; height: 6px; margin-top: var(--space-2); border: 0; border-radius: 3px; background: var(--rule); color: var(--ink); overflow: hidden; }
 .sb-file__bar::-webkit-progress-bar { background: var(--rule); border-radius: 3px; }
-.sb-file__bar::-webkit-progress-value { background: var(--ink); border-radius: 3px; transition: width 200ms ease; }
+.sb-file__bar::-webkit-progress-value { background: var(--ink); border-radius: 3px; transition: width var(--duration-fast) ease; }
 .sb-file__bar::-moz-progress-bar { background: var(--ink); border-radius: 3px; }
 .sb-file--reading > .sb-docsheet::after {
   content: "";
@@ -916,7 +924,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   color: var(--on-cover);
   box-shadow: -10px 6px 16px -8px rgba(70, 40, 12, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
   text-decoration: none;
-  transition: transform var(--duration-mark) cubic-bezier(0.3, 1.25, 0.5, 1), box-shadow var(--duration-mark) cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform var(--duration-mark) var(--ease-settle), box-shadow var(--duration-mark) var(--ease-move);
 }
 .sb-binder::before { content: ""; position: absolute; inset: 6px; border: 1.5px dashed rgba(255, 255, 255, 0.2); border-radius: 4px; pointer-events: none; }
 .sb-binder::after { content: ""; position: absolute; top: 14px; bottom: 14px; left: 8px; width: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); }
@@ -985,7 +993,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-room__stage,
 .sb-room__stage > img,
 .sb-room__light { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sb-room__seat { transition: opacity 300ms var(--ease-out); }
+.sb-room__seat { transition: opacity var(--duration-fast) var(--ease-move); }
 /* The landlord's rep sits a little in from the room's edge, so her desk isn't cut off */
 .sb-room__seat--other { transform: translateX(3%); }
 .sb-room__face--speaking { opacity: 0; }
@@ -1005,7 +1013,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
     rgba(255, 255, 255, 0) 72%
   );
   opacity: 0;
-  transition: opacity 300ms var(--ease-out);
+  transition: opacity var(--duration-fast) var(--ease-move);
 }
 .sb-room[data-speaking="adjudicator"] .sb-room__light { --sb-light-x: 50%; --sb-light-y: 36%; opacity: 1; }
 .sb-room[data-speaking="other"] .sb-room__light { --sb-light-x: 19%; --sb-light-y: 48%; --sb-light-w: 22%; --sb-light-h: 36%; opacity: 1; }
@@ -1019,7 +1027,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   isolation: isolate;
   clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
   transform: translate(-50%, -100%);
-  transition: opacity 300ms var(--ease-out);
+  transition: opacity var(--duration-fast) var(--ease-move);
 }
 .sb-room__placard--adjudicator { left: 50%; top: 49%; background: var(--ink); color: var(--paper); }
 .sb-room__placard--other { left: 19.3%; top: 60.6%; background: var(--ink-soft); color: var(--ink-soft); }
@@ -1052,7 +1060,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
    lower to stand on its floor, light falling through the window, the corners softly shaded. Empty,
    before a round: the desks without their people, your seat ready, the room a little darker. */
 .sb-room--lit .sb-room__art { background: #2a241f; }
-.sb-room--lit .sb-room__back { object-fit: cover; transition: filter 900ms var(--ease-out); }
+.sb-room--lit .sb-room__back { object-fit: cover; transition: filter var(--duration-slow) var(--ease-move); }
 .sb-room--lit .sb-room__stage { transform: translateY(6.667%); }
 .sb-room--lit .sb-room__seat { filter: sepia(0.16) saturate(1.12); }
 .sb-room__beams { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0.55; filter: blur(1cqw); pointer-events: none; animation: sb-beams 14s ease-in-out infinite alternate; }
@@ -1064,13 +1072,13 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
    start; the light comes up and the sunbeams fade in; then everyone takes their seat, the empty
    desks crossfading out as the people come in, so the desks never flicker. Then the round starts,
    and the light glides to whoever speaks. Your name card stays until everyone settles. */
-.sb-room__stage { transition: filter 600ms var(--ease-out); }
-.sb-room--lit .sb-room__beams { transition: opacity 900ms var(--ease-out); }
+.sb-room__stage { transition: filter var(--duration-slow) var(--ease-move); }
+.sb-room--lit .sb-room__beams { transition: opacity var(--duration-slow) var(--ease-move); }
 .sb-room[data-begin="dim"] .sb-room__back { filter: brightness(0.4) saturate(0.5); }
 .sb-room[data-begin="dim"] .sb-room__stage { filter: brightness(0.45) saturate(0.5); }
 .sb-room[data-begin="dim"] .sb-room__beams { opacity: 0; animation: none; }
 .sb-room[data-begin="lit"] .sb-room__beams { animation: none; }
-.sb-room[data-begin] .sb-room__seat { transition-duration: 600ms; }
+.sb-room[data-begin] .sb-room__seat { transition-duration: var(--duration-mid); }
 .sb-room[data-begin] :is(.sb-room__seat--adjudicator, .sb-room__seat--other) { opacity: 0; }
 .sb-room[data-begin="settle"] :is(.sb-room__seat--adjudicator, .sb-room__seat--other):not(.sb-room__face--speaking) { opacity: 0.78; }
 .sb-room[data-begin="settle"] .sb-room__seat--empty { opacity: 0; }
@@ -1079,7 +1087,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 
 /* The part's moment over the room: a speech bubble with a picture, never words. It pops in as a
    part begins and goes with the rest of the room's life while the round is paused. */
-.sb-room__moment { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; animation: sb-moment-in 320ms var(--ease-out) both; transition: opacity 200ms ease; }
+.sb-room__moment { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; animation: sb-moment-in var(--duration-mid) var(--ease-settle) both; transition: opacity var(--duration-fast) ease; }
 .sb-room--mini .sb-room__moment { animation: none; }
 .sb-room--mood-hushed .sb-room__moment, .sb-room--mood-care .sb-room__moment { opacity: 0; }
 @keyframes sb-moment-in { from { opacity: 0; transform: translateY(1.5%) scale(0.98); } }
@@ -1097,7 +1105,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   inset: 0;
   pointer-events: none;
   background: radial-gradient(ellipse var(--sb-fw) var(--sb-fh) at var(--sb-fx) var(--sb-fy), rgba(22, 12, 4, 0) 40%, rgba(22, 12, 4, calc(var(--sb-fa) * 0.46)) 100%);
-  transition: --sb-fx 1.1s var(--ease-out), --sb-fy 1.1s var(--ease-out), --sb-fw 1.1s var(--ease-out), --sb-fh 1.1s var(--ease-out), --sb-fa 0.9s var(--ease-out);
+  transition: --sb-fx var(--duration-glide) var(--ease-move), --sb-fy var(--duration-glide) var(--ease-move), --sb-fw var(--duration-glide) var(--ease-move), --sb-fh var(--duration-glide) var(--ease-move), --sb-fa var(--duration-slow) var(--ease-move);
 }
 .sb-room--lit[data-speaking="adjudicator"] .sb-room__focus { --sb-fx: 50%; --sb-fy: 38%; --sb-fw: 30%; --sb-fh: 56%; --sb-fa: 1; }
 .sb-room--lit.sb-room--mood-thinking .sb-room__focus { --sb-fx: 50%; --sb-fy: 38%; --sb-fw: 30%; --sb-fh: 56%; --sb-fa: 0.7; }
@@ -1248,9 +1256,9 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   background: var(--paper);
   box-shadow: var(--shadow-pop);
   transform-origin: 50% 0;
-  animation: sb-card-in 420ms var(--ease-sheet) both;
+  animation: sb-card-in var(--duration-mid) var(--ease-settle) both;
 }
-.sb-partcard--folding { animation: sb-card-fold 280ms var(--ease-in-out) both; }
+.sb-partcard--folding { animation: sb-card-fold var(--duration-fast) var(--ease-move) both; }
 .sb-partcard__tab { display: flex; align-items: center; color: var(--ink); }
 .sb-partcard__tab .sb-icon { width: 20px; height: 20px; }
 .sb-partcard__name { margin: 0; font-family: var(--font-serif); font-size: 1.625rem; line-height: 1.12; font-weight: 600; letter-spacing: -0.01em; }
@@ -1516,13 +1524,13 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press, 120ms) var(--ease-out, ease-out);
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press) var(--ease-move);
 }
 .sb-dock__tool .sb-icon { width: var(--icon-md); height: var(--icon-md); }
-.sb-dock__tool:active:not(:disabled) { transform: scale(0.97); background: var(--shade); }
+.sb-dock__tool:active:not(:disabled) { transform: translateY(1px) scale(0.985); background: var(--shade); }
 .sb-dock__tool:disabled { color: var(--ink-soft); cursor: default; }
 @media (hover: hover) and (pointer: fine) { .sb-dock__tool:hover:not(:disabled) { background: var(--shade); } }
-.sb-dock__body { animation: sb-arrive 220ms var(--ease-out, ease-out) both; }
+.sb-dock__body { animation: sb-arrive var(--duration-fast) var(--ease-move) both; }
 .sb-dock__hint { margin: 0; text-align: center; font-size: 1rem; line-height: 1.5rem; color: var(--ink-soft); min-height: 24px; }
 .sb-dock__typed { display: grid; gap: var(--space-2); }
 .sb-dock__row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
@@ -1543,10 +1551,10 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   box-shadow: var(--shadow-control), 0 0 0 7px var(--shade), 0 0 0 8px var(--rule);
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), box-shadow var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press, 120ms) var(--ease-out, ease-out);
+  transition: background-color var(--duration-state, 200ms) var(--ease-out, ease-out), box-shadow var(--duration-state, 200ms) var(--ease-out, ease-out), transform var(--duration-press) var(--ease-move);
 }
 .sb-mic .sb-icon { width: 30px; height: 30px; }
-.sb-mic:active:not(:disabled) { transform: scale(0.96); }
+.sb-mic:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
 @media (hover: hover) and (pointer: fine) {
   .sb-mic:hover:not(:disabled) { background-color: var(--action-hover); }
   .sb-mic[data-state="listening"]:hover { background-color: var(--you-strong); }
@@ -1616,7 +1624,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
    listens; up when the recognizer hears sound or speech, a pulse for each piece of words; grey and
    dimmed when nothing came or the mic can't be used. Never a loudness meter, never red. */
 .sb-micscene { position: relative; overflow: hidden; aspect-ratio: 3 / 2; border-radius: 8px; background: #2a241f; container-type: inline-size; }
-.sb-micscene__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter 600ms var(--ease-out); }
+.sb-micscene__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter var(--duration-slow) var(--ease-move); }
 .sb-micscene__ring { position: absolute; left: 42.5%; top: 47.5%; width: 12cqw; height: 12cqw; margin: -6cqw 0 0 -6cqw; border: 0.6cqw solid var(--you); border-radius: 50%; opacity: 0; }
 .sb-micscene__bars { position: absolute; left: 49%; top: 36%; display: flex; align-items: center; gap: 1.1cqw; height: 20%; }
 .sb-micscene__bars i { display: block; width: 1.1cqw; height: calc(var(--h) * 2%); min-height: 4%; border-radius: 99px; background: var(--you); opacity: 0.9; transform: scaleY(0.12); transform-origin: 50% 50%; transition: transform 80ms linear, background-color 300ms var(--ease-out); }
@@ -1625,8 +1633,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-micscene--heard .sb-micscene__bars i { animation: sb-breathe 1.4s ease-in-out var(--d) infinite alternate both; }
 .sb-micscene--heard .sb-micscene__ring { opacity: 0.5; transform: scale(1.15); }
 .sb-micscene--voice .sb-micscene__bars i { animation: none; transform: scaleY(0.45); }
-.sb-micscene--voice .sb-micscene__bars[data-beat="a"] i { animation: sb-beat-a 420ms var(--ease-out) var(--db) both; }
-.sb-micscene--voice .sb-micscene__bars[data-beat="b"] i { animation: sb-beat-b 420ms var(--ease-out) var(--db) both; }
+.sb-micscene--voice .sb-micscene__bars[data-beat="a"] i { animation: sb-beat-a var(--duration-mid) var(--ease-move) var(--db) both; }
+.sb-micscene--voice .sb-micscene__bars[data-beat="b"] i { animation: sb-beat-b var(--duration-mid) var(--ease-move) var(--db) both; }
 .sb-micscene--off .sb-micscene__art { filter: saturate(0.35) brightness(0.78); }
 .sb-micscene--off .sb-micscene__bars i { background: #8c8a85; transform: scaleY(0.1); }
 @keyframes sb-ping { 0% { opacity: 0.75; transform: scale(0.7); } 100% { opacity: 0; transform: scale(1.7); } }
@@ -1766,21 +1774,21 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
    the first two checks ink in cell by cell as the ink travels halfway, then the other two and the
    rest of the way as the pointer drops, then the number, with the trend, the notes and the rounds.
    Only opacity and travel change: the card is complete in the page throughout. */
-.reveal .sb-clarity__figure { opacity: 0; transform: translateY(8px); transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out); }
+.reveal .sb-clarity__figure { opacity: 0; transform: translateY(8px); transition: opacity var(--duration-mid) var(--ease-move), transform var(--duration-mid) var(--ease-move); }
 .reveal--d .sb-clarity__figure { opacity: 1; transform: none; }
-.reveal .sb-ruler__ink { transition: width 800ms var(--ease-out); }
-.reveal .sb-ruler__mark, .reveal .sb-ruler__ghost, .reveal .sb-ruler__ghost-label { opacity: 0; transition: opacity 300ms var(--ease-out); }
+.reveal .sb-ruler__ink { transition: width var(--duration-slow) var(--ease-move); }
+.reveal .sb-ruler__mark, .reveal .sb-ruler__ghost, .reveal .sb-ruler__ghost-label { opacity: 0; transition: opacity var(--duration-fast) var(--ease-move); }
 .reveal--c .sb-ruler__mark, .reveal--d .sb-ruler__mark, .reveal--d .sb-ruler__ghost, .reveal--d .sb-ruler__ghost-label { opacity: 1; }
-.reveal .sb-crow { opacity: 0; transform: translateY(6px); transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out); }
+.reveal .sb-crow { opacity: 0; transform: translateY(6px); transition: opacity var(--duration-mark) var(--ease-move), transform var(--duration-mark) var(--ease-move); }
 .reveal .sb-crow:nth-child(2), .reveal .sb-crow:nth-child(4) { transition-delay: 120ms; }
 .reveal--b .sb-crow:nth-child(-n + 2), .reveal--c .sb-crow, .reveal--d .sb-crow { opacity: 1; transform: none; }
-.reveal .sb-meter__fill { transform: scaleX(0); transform-origin: left; transition: transform 340ms var(--ease-out); }
+.reveal .sb-meter__fill { transform: scaleX(0); transform-origin: left; transition: transform var(--duration-mark) var(--ease-move); }
 .reveal .sb-meter__cell:nth-child(2) .sb-meter__fill { transition-delay: 80ms; }
 .reveal .sb-meter__cell:nth-child(3) .sb-meter__fill { transition-delay: 160ms; }
 .reveal .sb-meter__cell:nth-child(4) .sb-meter__fill { transition-delay: 240ms; }
 .reveal .sb-meter__cell:nth-child(5) .sb-meter__fill { transition-delay: 320ms; }
 .reveal--b .sb-crow:nth-child(-n + 2) .sb-meter__fill, .reveal--c .sb-meter__fill, .reveal--d .sb-meter__fill { transform: none; }
-.reveal .sb-clarity__trend, .reveal .between__later { opacity: 0; transition: opacity 400ms var(--ease-out); }
+.reveal .sb-clarity__trend, .reveal .between__later { opacity: 0; transition: opacity var(--duration-mid) var(--ease-move); }
 .reveal--d .sb-clarity__trend, .reveal--d .between__later { opacity: 1; }
 .reveal--d .between__later { transition-delay: 200ms; }
 @keyframes sb-fill { from { transform: scaleX(0); } }
@@ -1832,13 +1840,13 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   .sb-micscene--heard .sb-micscene__bars i { transform: scaleY(0.7); }
   .sb-room__beams { animation: none; }
   /* The round begins with one 200 ms fade from the empty room */
-  .sb-room--lit .sb-room__back, .sb-room--lit .sb-room__beams, .sb-room__stage, .sb-room[data-begin] .sb-room__seat { transition-duration: 200ms; }
+  .sb-room--lit .sb-room__back, .sb-room--lit .sb-room__beams, .sb-room__stage, .sb-room[data-begin] .sb-room__seat { transition-duration: var(--duration-fast); }
   /* The wall's beams hold still and the binders don't lean */
   .sb-wall__beams { animation: none; }
   .sb-binder:hover, .sb-binder:focus-visible { transform: none; }
   /* A new part's card fades in and out; the moment just appears */
-  .sb-partcard { animation: sb-fade 200ms ease both; }
-  .sb-partcard--folding { animation: sb-fade-out 200ms ease both; }
+  .sb-partcard { animation: sb-fade var(--duration-fast) ease both; }
+  .sb-partcard--folding { animation: sb-fade-out var(--duration-fast) ease both; }
   .sb-room__moment { animation: none; }
   /* Every light holds still at its resting level; the mic's ring shows without moving */
   .sb-room__focus { transition: none; }
@@ -1846,22 +1854,22 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   .round[data-mood="yourturn"] .sb-mic[data-state="ready"]::after { animation: none; opacity: 0.45; transform: scale(1.06); }
   .sb-room--mood-thinking .sb-room__voice span { animation: none; opacity: 0.75; }
   .sb-room--mood-late .sb-room__beams { animation: none; transform: translateX(1.6%); }
-  .sb-check__input:active, .sb-icon-btn:active, .sb-choice__label:active { transform: none; }
+  .sb-check__input:active, .sb-choice__label:active { transform: none; }
   .sb-check__mark path { transition: none; }
   .sb-spinner { animation: sb-fade-loop 1.6s ease-in-out infinite; border-right-color: currentColor; }
-  .sb-sheet { animation: sb-fade 160ms ease backwards; transition: opacity 160ms ease; }
+  .sb-sheet { animation: sb-fade var(--duration-fast) ease backwards; transition: opacity var(--duration-fast) ease; }
   .sb-sheet-layer--closing .sb-sheet { transform: none; opacity: 0; }
-  .sb-dialog { animation: sb-fade 160ms ease backwards; transition: opacity 150ms ease; }
+  .sb-dialog { animation: sb-fade var(--duration-fast) ease backwards; transition: opacity var(--duration-fast) ease; }
   .sb-dialog-layer--closing .sb-dialog { transform: none; }
   .sb-action, .sb-choice__label, .sb-tab { transition: none; }
   .sb-btn, .sb-mic, .sb-dock__tool, .sb-check__input, .sb-icon-btn, .sb-choice__label { transition-property: background-color, border-color, color, opacity; }
-  .sb-btn__label--swap, .sb-dock__body, .sb-tabpanel, .sb-file--fresh, .sb-notice--fresh { animation: sb-fade 160ms ease both; }
-  .sb-btn:active:not(:disabled), .sb-mic:active:not(:disabled), .sb-dock__tool:active:not(:disabled) { transform: none; }
+  .sb-btn__label--swap, .sb-dock__body, .sb-tabpanel, .sb-tabpanel[data-from], .sb-file--fresh, .sb-file--fresh .sb-file__sticker, .sb-notice--fresh { animation: sb-fade var(--duration-fast) ease both; }
+  .sb-btn:active:not(:disabled), .sb-mic:active:not(:disabled), .sb-dock__tool:active:not(:disabled), .sb-tab:active, .sb-action:active, .sb-icon-btn:active:not(:disabled) { transform: none; }
   .sb-mic[data-state="listening"]::after { animation: none; opacity: 0.45; }
   .sb-eq span, .sb-room[data-voice="on"] .sb-room__voice span { animation: none; transform: scaleY(0.7); }
-  .sb-room__seat, .sb-room__light, .sb-room__placard { transition-duration: 150ms; }
+  .sb-room__seat, .sb-room__light, .sb-room__placard { transition-duration: var(--duration-fast); }
   .sb-turn__caret { animation: none; }
-  .sb-turn--fresh { animation: sb-fade 160ms ease both; }
+  .sb-turn--fresh { animation: sb-fade var(--duration-fast) ease both; }
   .sb-measure i { animation: none; opacity: 0.6; }
   .sb-notice--done > .sb-icon path { animation: none; stroke-dashoffset: 0; }
   .sb-pageturn::after { animation: none; }
@@ -1881,8 +1889,8 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
     padding: 22px 24px 24px;
     border-radius: 20px;
     animation-name: sb-dialog-in;
-    animation-duration: 220ms;
+    animation-duration: var(--duration-fast);
   }
   .sb-sheet__grabber { display: none; }
-  .sb-sheet-layer--closing .sb-sheet { transform: none; opacity: 0; transition: opacity 160ms ease; }
+  .sb-sheet-layer--closing .sb-sheet { transform: none; opacity: 0; transition: opacity var(--duration-fast) ease; }
 }

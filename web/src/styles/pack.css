@@ -90,11 +90,11 @@
 
 /* A page turns at a hand's pace: quick to lift, slow to settle (the studio's turning curve) */
 .pack-page.is-leaving {
-  animation: pack-leave 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: pack-leave var(--duration-turn) var(--ease-move) both;
 }
 
 .pack-page.is-arriving {
-  animation: pack-arrive 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: pack-arrive var(--duration-turn) var(--ease-move) both;
 }
 
 /* A shade crosses the page as it turns */
@@ -109,7 +109,7 @@
 }
 
 .pack-page.is-leaving::after {
-  animation: pack-shade 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: pack-shade var(--duration-turn) var(--ease-move) both;
 }
 
 @keyframes pack-leave {
@@ -198,11 +198,16 @@
   box-shadow: 2px 1px 0 rgba(22, 23, 27, 0.06);
   cursor: pointer;
   appearance: none;
+  transition: transform var(--duration-press) var(--ease-move);
 }
 
 .pack-tab[aria-selected="true"] {
   background: var(--ink);
   color: var(--paper);
+}
+
+.pack-tab:active {
+  transform: translateY(1px) scale(0.985);
 }
 
 .pack-tab:focus-visible {
@@ -545,6 +550,10 @@
   .pack-binder.is-making .pack-binder__edges i {
     animation: none;
   }
+
+  .pack-tab:active {
+    transform: none;
+  }
 }
 
 /* On a laptop the binder lies open: the cover on the left, its index the way in, the section on
@@ -820,5 +829,10 @@
      every page also keeps the one width a printer lays the whole document out at. */
   @page {
     margin: 12mm;
+  }
+
+  /* One plain outline on an exhibit's chip: it photocopies crisply */
+  .pack .exhibit-tab {
+    box-shadow: inset 0 0 0 1.5px var(--sticker-edge);
   }
 }

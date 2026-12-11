@@ -127,12 +127,44 @@
   --focus-ring: 3px;
   --focus-gap: 2px;
 
-  /* Motion: it answers a tap or shows a change, nothing else */
-  --duration-press: 120ms;
-  --duration-state: 200ms;
-  --duration-mark: 260ms;
+  /* Motion: it answers a tap or shows a change, nothing else. A few speeds and two curves, used
+     the same way on every screen:
+     - press: a button or tab giving under a finger (1px down, 98.5%)
+     - fast: fades, hovers, and every fade with reduced motion
+     - mark: the sticker stamping on, pencil turning to ink
+     - mid: cards that drop, the score's number, tab slides, the action bar rising, the
+       highlighter's wipe, a label writing in
+     - turn: a binder page turning
+     - slow: light coming up or going down
+     - glide: the light following a voice
+     - move: the curve for anything that moves; settle: for things that land (stickers, part
+       cards, the leaf clipping on, a binder leaning out, the lock lifting) */
+  --duration-press: 90ms;
+  --duration-fast: 200ms;
+  --duration-state: var(--duration-fast);
+  --duration-mark: 300ms;
   --duration-sheet: 320ms;
+  --duration-mid: 420ms;
+  --duration-turn: 560ms;
+  --duration-slow: 900ms;
+  --duration-glide: 1100ms;
+  --ease-move: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-settle: cubic-bezier(0.3, 1.25, 0.5, 1);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* With reduced motion every move's pair is a fade of 200ms at most, and nothing overshoots. What
+   moves, scales or turns is stopped where it's drawn; loops rest. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-mark: var(--duration-fast);
+    --duration-sheet: var(--duration-fast);
+    --duration-mid: var(--duration-fast);
+    --duration-turn: var(--duration-fast);
+    --duration-slow: var(--duration-fast);
+    --duration-glide: var(--duration-fast);
+    --ease-settle: var(--ease-move);
+  }
 }

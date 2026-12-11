@@ -142,7 +142,7 @@
 .sign-in__shackle {
   transform-box: view-box;
   transform-origin: 17px 11px;
-  transition: transform var(--duration-sheet) cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform var(--duration-mark) var(--ease-settle);
 }
 
 .sign-in.is-busy .sign-in__shackle {
