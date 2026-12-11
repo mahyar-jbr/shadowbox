@@ -393,3 +393,24 @@ it("leaves the site footer off a round, so the answer dock rests at the foot of 
   render(at("/cases/c-1/practice"));
   expect(within(screen.getByRole("contentinfo")).getByText(FOOTER_NOTE)).toBeTruthy(); // the binder's pages keep it
 });
+
+it("begins a round from the empty desks: low, then lit, then everyone settling in", async () => {
+  const { HearingRoom } = await import("./round");
+  const room = (begin?: "dim" | "lit" | "settle") => <HearingRoom speaking={null} listening={false} lit begin={begin} />;
+  const { container, rerender } = render(room("dim"));
+  const root = () => container.querySelector(".sb-room")!;
+  const empty = () => container.querySelectorAll(".sb-room__seat--empty").length;
+  const people = () => container.querySelectorAll(".sb-room__seat--adjudicator, .sb-room__seat--other").length;
+  expect(root().getAttribute("data-begin")).toBe("dim");
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The seats are still empty." })).toBeTruthy();
+  // Both the empty desks and the people are drawn, so one crossfades into the other without a flicker
+  expect([empty(), people()]).toEqual([2, 4]);
+  rerender(room("lit"));
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The seats are still empty." })).toBeTruthy();
+  rerender(room("settle"));
+  expect(screen.getByRole("img", { name: "The hearing room in morning light." })).toBeTruthy();
+  expect([empty(), people()]).toEqual([2, 4]);
+  rerender(room());
+  expect(root().hasAttribute("data-begin")).toBe(false);
+  expect([empty(), people()]).toEqual([0, 4]); // up: the empty desks are gone
+});
