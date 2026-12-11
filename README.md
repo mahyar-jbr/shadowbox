@@ -37,7 +37,7 @@ flowchart LR
 *From your own files to a practice hearing, a score and a pack for the day.*
 
 1. **Pick** a hearing: LTB Form T6 (a tenant's application about repairs), Small Claims (later), or the sample case.
-2. **Add evidence:** up to 10 files per case: photos, screenshots of texts, emails and PDFs (screenshots from one text thread can share one PDF). Amazon Nova reads each file into dated events and a numbered exhibit. You check and fix the timeline.
+2. **Add evidence:** up to 10 files per case: photos, screenshots of texts, emails and PDFs (screenshots from one text thread can share one PDF). Claude, Anthropic's AI, reads each file into dated events and a numbered exhibit. You check and fix the timeline.
 3. **Rehearse** out loud, or by typing, with an AI adjudicator and an AI "other side", in the same order a real LTB hearing runs.
 4. **Get a Clarity score:** four checks on how you spoke, never on the merits of your case.
 5. **Take the hearing pack:** a PDF with your timeline, your exhibit list, your own notes, a hearing-day checklist and links to free legal help.
@@ -104,14 +104,14 @@ flowchart LR
     B -- "direct upload" --> S3[("S3<br/>evidence and packs")]
     API --> AI["AI module<br/>hearing logic, guard, scorer"]
     QB["Question bank"] --> AI
-    AI --> NOVA["Amazon Nova 2 Lite"]
+    AI --> MODEL["Claude Haiku 5.5<br/>Anthropic API, US only"]
     API -- "as you" --> DB[("Postgres<br/>Gen 3")]
     API --> S3
     EB["EventBridge and Lambda<br/>nightly check and purge"] --> API
 ```
 *Amplify Gen 3 hosts the app and runs sign-in and the database. Our API runs on AWS Lambda in the same account.*
 
-Your browser turns speech into text and reads replies aloud, so each turn of a practice hearing is one HTTP call. The API passes your answer to the AI module. There, plain code runs the hearing in the LTB's order, a guard checks both sides, and Nova words the lines that need it. The API reads and writes the database as you, so the database itself checks that every row is yours. Evidence goes straight from your browser to private storage. The full design is in [ARCHITECTURE.md](ARCHITECTURE.md).
+Your browser turns speech into text and reads replies aloud, so each turn of a practice hearing is one HTTP call. The API passes your answer to the AI module. There, plain code runs the hearing in the LTB's order, a guard checks both sides, and Claude words the lines that need it. The API reads and writes the database as you, so the database itself checks that every row is yours. Evidence goes straight from your browser to private storage. The full design is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Built on AWS
 
@@ -119,11 +119,13 @@ Your browser turns speech into text and reads replies aloud, so each turn of a p
 |---|---|
 | AWS Amplify Gen 3, free Basic plan | Hosts the web app; runs the Postgres database, Better Auth sign-in and the Data API with row-level security. A separate dev app takes previews, so testing never uses production's free hours |
 | AWS Lambda, deployed with AWS SAM | Runs our Hono API and the AI module, the way the Amplify guide documents server logic |
-| Amazon Bedrock with Amazon Nova 2 Lite | Reads evidence, plays the adjudicator and the other side, scores clarity, and checks every message. Called through the US inference profile, so prompts stay in US Regions |
+| AWS Systems Manager Parameter Store | Holds the AI model's API key as an encrypted SecureString that only the API can read |
 | Amazon S3 | Private storage for evidence and hearing packs, one folder per user |
 | Amazon EventBridge | Every night: starts a Lambda that checks the app is healthy and within the free plan's limits, emails us if not, and deletes expired cases |
 | AWS Budgets and Cost Anomaly Detection | Email alerts at $25, $50 and $100 a month, and for any unusual spend from $5 |
 | AWS Agent Toolkit, Amplify skill | Installed and used to build the app: its tested steps set up the Gen 3 app, sign-in, migrations and deploys. Proof of the install and each step it guided: [docs/proof/](docs/proof/) |
+
+**The AI model** is the one piece outside AWS. Claude Haiku 5.5, through the Anthropic API, reads evidence, plays the other side, words follow-ups, judges whether each question was answered, and checks every message. Every request asks for US-only inference, and our Anthropic workspace allows nothing else. We built for Amazon Nova 2 Lite on Amazon Bedrock, but AWS turned down our new account's request for access twice in December, so we moved to Claude on Dec 10. The AI module still has Nova behind one setting, ready if AWS opens access.
 
 Gen 3 is new, so we checked every detail we rely on against the official docs on Dec 7, 2026. The results, and the few left to test, are in [ARCHITECTURE.md](ARCHITECTURE.md#14-to-verify).
 
@@ -142,19 +144,19 @@ Gen 3 is new, so we checked every detail we rely on against the official docs on
 - **Later hearing?** If your hearing is after the delete date, you can choose once to keep your case until the day after the hearing, 60 days at most.
 - **Your voice.** When your browser supports it, your speech is turned into text on your device. Otherwise your browser's speech service may process it. You can always type instead.
 - **Delete my case** removes your files and everything saved about the case right away.
-- **No transcripts in logs.** We log timings, token counts and guard flags, never what you say or write. AWS says Bedrock doesn't store prompts or use them to train models, and we send prompts only to AWS's US Regions.
+- **No transcripts in logs.** We log timings, token counts and guard flags, never what you say or write. Anthropic says it doesn't keep what we send after it answers, unless its safety checks flag something, and doesn't use it to train its AI. Every request asks for US-only inference.
 
 ## What it costs to run
 
 | Item | Monthly (estimate) |
 |---|---|
-| Nova 2 Lite, 240 to 900 practice rounds | $9 to $33 |
+| Claude Haiku 5.5, 240 to 900 practice rounds | about $1 |
 | S3 storage and uploads | $1 to $4 |
 | Lambda and EventBridge (the API and one nightly call fit the free tier) | $0 |
 | Amplify Gen 3, Basic plan | $0 |
-| **Total** | **$10 to $37** |
+| **Total** | **$2 to $5** |
 
-That is about 3.5 cents of AI per 15-minute practice round, plus about 1.5 cents to read a case's files. These are estimates based on Nova 2 Lite's price through the US inference profile ($0.33 per million input tokens and $2.75 per million output tokens). We will replace them with numbers from our own token logs. If guests hit our daily cap of 200 rounds every day, guest rounds alone would cost about $7 a day, and our budget alerts would catch it early.
+That is about 0.1 cent of AI per 15-minute practice round, plus about 0.2 cents to read a case's files, measured from our own token logs on Dec 10 at Claude Haiku 5.5's price with US-only inference ($0.11 per million input tokens and $0.55 per million output tokens). If guests hit our daily cap of 200 rounds every day, guest rounds would cost about 22 cents a day, and our Anthropic workspace has a $50 monthly spend limit.
 
 ## Results
 
