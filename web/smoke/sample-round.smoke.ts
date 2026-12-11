@@ -1,9 +1,8 @@
 /**
  * Live smoke test: one new guest walks the sample case on a real site, the way a judge would,
- * from the timeline through Before you start and a typed round to the hearing pack. It never makes
+ * from the timeline through a typed round, Clarity and feedback to the hearing pack. It never makes
  * an account; the guest's copy of the sample deletes itself after 24 hours. Each step names itself
- * when it fails. Until the score route (SB-55) is live, the walk stops at the Clarity card and
- * says so; any other error there still fails it.
+ * when it fails.
  *
  *   BASE_URL=https://shadowbox.amplify.app npm run smoke
  */
@@ -34,11 +33,6 @@ test("a guest runs a typed round of the sample case, from the timeline to the he
   const signUps: string[] = [];
   page.on("request", (request) => {
     if (/sign-?up/i.test(request.url())) signUps.push(request.url());
-  });
-  // The score's answer, to tell a score route that isn't there yet (404) from one that fails
-  let scoreStatus: number | null = null;
-  page.on("response", (response) => {
-    if (response.request().method() === "POST" && /\/score$/.test(new URL(response.url()).pathname)) scoreStatus = response.status();
   });
   const error = page.locator(".sb-notice--error").first();
   const roundIsOver = () => BETWEEN_ROUNDS.test(new URL(page.url()).pathname);
@@ -105,29 +99,31 @@ test("a guest runs a typed round of the sample case, from the timeline to the he
     await expect.poll(roundIsOver, { message: "End the round: Between rounds didn't open", timeout: 30_000 }).toBe(true);
   });
 
-  let scoreNotLive = false;
   await test.step("See the Clarity card and its caption, word for word", async () => {
     const caption = page.locator(".sb-clarity__caption");
     await expect(caption.or(error), "Clarity card: neither the score nor an error showed").toBeVisible({ timeout: 90_000 });
-    // Until the score route (SB-55) is live, the site answers 404 and there's no score to see.
-    // Delete this once it's live, so a missing route fails again.
-    if (scoreStatus === 404 && (await error.isVisible())) {
-      scoreNotLive = true;
-      const note = "Stopped at the Clarity card: the score route isn't live yet (SB-55), so there's no score or hearing pack to check.";
-      test.info().annotations.push({ type: "stopped", description: note });
-      console.log(note);
-      return;
-    }
     await failOnError(page, "Clarity card");
     await expect(caption, "Clarity card: the caption isn't word for word").toHaveText(SCORE_CAPTION);
   });
 
-  expect(signUps, "The smoke test must never make an account").toEqual([]);
-  if (scoreNotLive) return;
+  await test.step("Save the two survey answers", async () => {
+    const survey = page.getByRole("form", { name: "Two quick questions" });
+    await survey.getByRole("radio", { name: "4", exact: true }).check();
+    await survey.getByRole("radio", { name: "No", exact: true }).check();
+    const [reply] = await Promise.all([
+      page.waitForResponse((response) => response.request().method() === "POST" && /\/feedback$/.test(new URL(response.url()).pathname)),
+      survey.getByRole("button", { name: "Send answers" }).click(),
+    ]);
+    expect(reply.status(), "Feedback: the survey didn't save").toBe(200);
+    expect(await reply.json()).toEqual({ saved: true });
+    await expect(page.getByText("Thanks. Your answers are saved with no name or case attached.")).toBeVisible();
+  });
 
   await test.step("Open the hearing pack", async () => {
     await page.getByRole("link", { name: "Get the hearing pack" }).click();
     await expect(page.getByText("Shadowbox hearing pack"), "Hearing pack: the pack didn't open").toBeVisible();
     await failOnError(page, "Hearing pack");
   });
+
+  expect(signUps, "The smoke test must never make an account").toEqual([]);
 });

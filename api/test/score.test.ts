@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createAi } from "../../ai/src/index.ts";
+import { createAi, createModelAi, type ConverseFn } from "../../ai/src/index.ts";
 import { SCORE_CAPTION, type ScoreResult } from "../contract.ts";
 import { createApp } from "../src/app.ts";
 
@@ -49,6 +49,33 @@ it("masks scorer input and highlights, returns the exact caption and never score
   expect(write).toEqual({ round_id: roundId, claim_id: read.claim_id, token_digest: digest,
     result: { checks: score.checks, highlights: score.highlights } });
   expect(String(send.mock.calls[1][1]?.body)).not.toContain(token);
+});
+
+it("persists the answer check from the configured model scorer", async () => {
+  const converse = vi.fn<ConverseFn>().mockResolvedValue({
+    $metadata: {},
+    output: { message: { role: "assistant", content: [{ toolUse: {
+      toolUseId: "fixture", name: "result", input: { verdicts: [{ i: 1, answered: "no" }] },
+    } }] } },
+    stopReason: "tool_use",
+    usage: { inputTokens: 25, outputTokens: 10, totalTokens: 35 },
+    metrics: { latencyMs: 5 },
+  });
+  const log = vi.fn();
+  const send = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(opening))
+    .mockImplementationOnce(async (_target, request) => {
+      const { result } = JSON.parse(String(request?.body)) as { result: ScoreResult };
+      const clarity = Object.values(result.checks).reduce((total, points) => total + points, 0);
+      return Response.json({ status: "saved", score: { ...result, clarity, metricsId } });
+    });
+  const app = createApp({ ...env, fetch: send }, undefined, createModelAi({ converse, log }));
+  const result = await app.request("/score", request({ roundId }));
+  expect(result.status).toBe(200);
+  expect((await result.json()).checks.answers).toBe(0);
+  expect(converse).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify(converse.mock.calls[0])).not.toContain("12345678");
+  expect(log).toHaveBeenCalledWith(expect.objectContaining({ job: "scorer", outcome: "ok" }));
 });
 
 it("lets only one concurrent request score and releases a failed calculation", async () => {
