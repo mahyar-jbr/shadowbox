@@ -4,7 +4,7 @@
  * marked), and the answer dock with the mic set in a well, or typing. On a laptop, also the
  * case's own page beside it.
  */
-import { useEffect, useId, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import {
   Briefcase,
   Check,
@@ -300,6 +300,18 @@ export function PhaseTrack(props: { phase: Phase; before?: boolean }) {
   const carded = card ? PHASES[card.index]! : null;
   const CardIcon = carded ? PART_ICONS[carded.id] : null;
 
+  // Where the list scrolls (a short laptop window), the current part stays in view
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const box = list.current;
+    const part = box?.children[index];
+    if (!box || !part || box.scrollHeight <= box.clientHeight) return;
+    const at = part.getBoundingClientRect();
+    const view = box.getBoundingClientRect();
+    if (at.top < view.top) box.scrollTop -= view.top - at.top;
+    else if (at.bottom > view.bottom) box.scrollTop += at.bottom - view.bottom;
+  }, [index]);
+
   return (
     <nav className="sb-phases" aria-label="Parts of the hearing">
       {/* Before the round no part is under way yet: the list says the order, the first one marked */}
@@ -309,7 +321,7 @@ export function PhaseTrack(props: { phase: Phase; before?: boolean }) {
       <p className="sb-phases__title" aria-hidden="true">
         Parts of the hearing
       </p>
-      <ol className="sb-phases__parts">
+      <ol className="sb-phases__parts" ref={list}>
         {PHASES.map((p, i) => {
           const state = i < index ? "done" : i === index ? "current" : "next";
           const Icon = PART_ICONS[p.id];

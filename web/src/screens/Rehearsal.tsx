@@ -383,12 +383,20 @@ export function Rehearsal() {
   }, [wide]);
 
   // Keep the newest message in view, above the docked answer box. On a laptop the record scrolls
-  // inside its own page, so only that page moves and the window stays where it is.
+  // inside its own page, so only that page moves and the window stays where it is: new replies
+  // show from their start, just under the record's top fade (as tall as its top padding), so a
+  // reply's speaker and its first words are never faded, however short the record is.
+  const seenTurns = useRef(new WeakSet<Element>());
   useEffect(() => {
     const log = logRef.current;
     const page = log?.closest<HTMLElement>(".round__page");
+    const fresh = log ? [...log.querySelectorAll(".sb-turn")].filter((turn) => !seenTurns.current.has(turn)) : [];
+    for (const turn of fresh) seenTurns.current.add(turn);
     if (page && page.scrollHeight > page.clientHeight && getComputedStyle(page).overflowY === "auto") {
-      page.scrollTop = page.scrollHeight;
+      // Your own answer arrives with the reply to it: the reply is what's new to read
+      const start = fresh.find((turn) => !turn.classList.contains("sb-turn--user"));
+      if (start) page.scrollTop += start.getBoundingClientRect().top - page.getBoundingClientRect().top - parseFloat(getComputedStyle(page).paddingTop);
+      else page.scrollTop = page.scrollHeight;
       return;
     }
     const last = log?.lastElementChild;
