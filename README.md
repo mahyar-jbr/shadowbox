@@ -150,13 +150,14 @@ Gen 3 is new, so we checked every detail we rely on against the official docs on
 
 | Item | Monthly (estimate) |
 |---|---|
-| Claude Haiku 5.5, 240 to 900 practice rounds | about $1 |
+| Claude Haiku 5.5, 240 to 900 practice rounds and their files | $0.30 to $1.30 |
+| Claude Haiku 5.5, the live guard set on every push to `main`, while we build (to Jan 14) | $3 to $9 |
 | S3 storage and uploads | $1 to $4 |
 | Lambda and EventBridge (the API and one nightly call fit the free tier) | $0 |
 | Amplify Gen 3, Basic plan | $0 |
-| **Total** | **$2 to $5** |
+| **Total** | **$4 to $15 while we build, $1.50 to $6 after** |
 
-That is about 0.1 cent of AI per 15-minute practice round, plus about 0.2 cents to read a case's files, measured from our own token logs on Dec 10 at Claude Haiku 5.5's price with US-only inference ($0.11 per million input tokens and $0.55 per million output tokens). If guests hit our daily cap of 200 rounds every day, guest rounds would cost about 22 cents a day, and our Anthropic workspace has a $50 monthly spend limit.
+That is about 0.13 cents of AI per 15-minute practice round with its score (0.09 cents for the 20 turns, 0.04 cents for scoring), plus about 0.2 cents to read a case's files, measured from our own token logs on Dec 10 at Claude Haiku 5.5's price with US-only inference ($0.11 per million input tokens and $0.55 per million output tokens). Every push to `main` first plays the 58 guard prompts against the live model, for about 0.6 cents, and only then can CI deploy. If guests hit our daily cap of 200 rounds every day, guest rounds would cost about 26 cents a day, and our Anthropic workspace has a $50 monthly spend limit.
 
 ## Results
 
