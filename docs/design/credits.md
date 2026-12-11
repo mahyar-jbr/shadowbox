@@ -26,6 +26,7 @@ ids are kept with the design files, outside this repo (design-wip/higgsfield/TAL
 | File | What it shows | Made from |
 |---|---|---|
 | web/public/art/room/room-lit-1200.webp and room-lit-2400.webp | The hearing room in morning light, behind the seat drawings | Our hearing room drawing, repainted, then upscaled with ByteDance Image Upscale |
+| web/public/art/room/room-night-1200.webp and room-night-2400.webp | The same hearing room at night, behind the seat drawings: the moon in the window and a lamp over the desks | The morning-light picture above, regraded with ffmpeg by the studio (SB-73). Nothing new was generated |
 | web/public/art/scenes/mic-desk-phone-750.webp, mic-desk-phone-1500.webp, mic-desk-wide-1200.webp and mic-desk-wide-2400.webp | The mic check's close-up of your table, mic and binder | Crops of a generated close-up of our hearing room, repainted from our room drawing |
 | web/public/art/scenes/hero-1280.webp and hero-2560.webp | The hearing room in morning light with everyone seated, on the landing and How it works | Our hearing room drawing and its Open Peeps people, repainted, then upscaled with ByteDance Image Upscale |
 | web/public/art/scenes/hero-1280.webm, hero-1280.mp4, hero-phone-720.webp, hero-phone-720.webm and hero-phone-720.mp4 | The landing's lit room: its five-second loop, and the phone's square still and loop | The still above, animated with MAGI-2 (job bccacfef); the phone's files are a square crop of the still and the loop |

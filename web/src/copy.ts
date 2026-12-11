@@ -75,3 +75,6 @@ export const VOICE_NOTICE =
 
 /** The Day or night switch, in the footer and the round's More sheet (SB-73, D108). */
 export const DAY_NIGHT = { label: "Day or night", day: "Day", night: "Night", device: "Same as device" } as const;
+
+/** The hearing room's picture, named at night (SB-73, D108). */
+export const ROOM_AT_NIGHT = "The hearing room at night.";
