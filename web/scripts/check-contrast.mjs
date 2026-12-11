@@ -47,7 +47,7 @@ const NON_TEXT = 3;
 // colors are Day's in both themes); dayInk (real paper at night: its words keep Day's ink, while the
 // paper takes the theme's own shade); only ("day" or "night")
 const pairs = [
-  ["ink", "desk", TEXT, "body text on the page"],
+  ["ink", "desk", TEXT, "body text on the page; the current part of the hearing, a tab of the page on a phone's cover"],
   ["ink", "paper", TEXT, "body text on cards and inputs"],
   ["ink", "shade", TEXT, "the other side's turns"],
   ["ink", "you-tint", TEXT, "text on your band"],
@@ -87,7 +87,7 @@ const pairs = [
   ["on-cover", "cover", TEXT, "titles on the cover"],
   ["cover-soft", "cover", TEXT, "secondary text on the cover"],
   ["cover-soft", "cover-raise", TEXT, "the parts of the hearing still to come, on a cover"],
-  ["cover", "on-cover", TEXT, "the current part of the hearing and the pressed Pause, on a cover"],
+  ["cover", "on-cover", TEXT, "the pressed Pause, on a cover"],
   ["paper", "ink", TEXT, "the adjudicator's placard in the hearing room; the current part of the hearing"],
   ["paper", "you", TEXT, "your placard in the hearing room"],
   ["you-on-cover", "cover", TEXT, "you on the cover"],
