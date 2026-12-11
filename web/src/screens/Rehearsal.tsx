@@ -506,9 +506,18 @@ export function Rehearsal() {
             title={`Round ${roundNumber}`}
             subtitle={status === "paused" ? "Paused" : caseTitle}
             actions={
-              (status === "active" || status === "sending") && (
+              // Pause is the promise: one tap, in the same place in every state. While paused (and at the
+              // crisis pause) it shows pressed and only Keep practising resumes; Back and More stay usable.
+              inRound && (
                 <>
-                  <IconButton label="Pause the round" icon={<Pause className="sb-icon" />} onClick={pause} disabled={status === "sending"} />
+                  <IconButton
+                    label="Pause the round"
+                    icon={<Pause className="sb-icon" />}
+                    className="round__pause"
+                    aria-pressed={status === "paused"}
+                    onClick={pause}
+                    disabled={status !== "active"}
+                  />
                   <IconButton label="More" icon={<Ellipsis className="sb-icon" />} aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
                 </>
               )
@@ -665,6 +674,7 @@ export function Rehearsal() {
                   setTyping((t) => !t);
                   setFocusTarget("answer");
                 }}
+                onExhibits={exhibits.length > 0 ? () => setExhibitsOpen(true) : undefined}
                 emptyError={emptyError}
                 answerRef={answerRef}
               />
@@ -686,7 +696,8 @@ export function Rehearsal() {
         <ActionList
           items={[
             { icon: <Square className="sb-icon" />, label: "End the round", description: "See how clearly you spoke", onClick: endRound },
-            ...(exhibits.length > 0
+            // The voice dock has Your exhibits; while typing, the exhibits are here instead
+            ...(exhibits.length > 0 && mode === "typed"
               ? [
                   {
                     icon: <FileText className="sb-icon" />,

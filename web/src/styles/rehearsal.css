@@ -1,5 +1,40 @@
 /* The round: the record on the page, and the answer dock pinned to the bottom. */
 
+/* The round's bar: Back, the round over the case's name (Paused while paused) in the middle, then
+   Pause and More. Pause is one tap in the same place in every state; while paused it shows
+   pressed, filled, and only Keep practising resumes. */
+.round .sb-appbar {
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+}
+
+.round .sb-appbar__titles {
+  text-align: center;
+}
+
+.round .sb-appbar__subtitle {
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  color: #d6d6d2;
+}
+
+.round .sb-appbar__actions {
+  justify-self: end;
+}
+
+.round__pause {
+  border-radius: var(--radius-round);
+}
+
+.round__pause:disabled {
+  cursor: default;
+}
+
+.round__pause[aria-pressed="true"],
+.round__pause[aria-pressed="true"]:hover {
+  color: var(--ink);
+  background: var(--on-cover);
+}
+
 .round__page {
   display: grid;
   gap: var(--space-4);
@@ -29,7 +64,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 5; /* over everything on the page, the exhibit stickers (4) too */
   background: var(--paper);
 }
 

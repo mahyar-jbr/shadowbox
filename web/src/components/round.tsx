@@ -9,6 +9,7 @@ import {
   Briefcase,
   Check,
   ClipboardCheck,
+  FileText,
   Keyboard,
   ListOrdered,
   MessageCircleQuestionMark,
@@ -444,6 +445,8 @@ export function AnswerDock(props: {
   onMic: () => void;
   onSkip: () => void;
   onToggleMode: () => void;
+  /** Opens the exhibits sheet, from the voice dock's right side. */
+  onExhibits?: () => void;
   emptyError?: boolean;
   answerRef?: Ref<HTMLTextAreaElement>;
 }) {
@@ -502,6 +505,7 @@ export function AnswerDock(props: {
         <Clock left={props.timeLeftSec} limit={props.timeLimitSec} />
       </div>
       <div className="sb-dock__controls sb-dock__body" key="voice">
+        {/* You can always type instead, even while a reply plays */}
         <button type="button" className="sb-dock__tool" onClick={props.onToggleMode} disabled={state === "waiting"}>
           <Keyboard className="sb-icon" />
           <span>Type instead</span>
@@ -517,10 +521,17 @@ export function AnswerDock(props: {
         >
           {mic.icon}
         </button>
-        {state === "speaking" ? (
-          <button type="button" className="sb-dock__tool" onClick={props.onSkip}>
-            <SkipForward className="sb-icon" />
-            <span>Skip</span>
+        {/* While a reply plays, Skip takes Your exhibits' place. It's one button whose words change, so
+            focus on Skip stays put, on Your exhibits, when the reply ends. */}
+        {state === "speaking" || props.onExhibits ? (
+          <button
+            type="button"
+            className="sb-dock__tool"
+            aria-haspopup={state === "speaking" ? undefined : "dialog"}
+            onClick={state === "speaking" ? props.onSkip : props.onExhibits}
+          >
+            {state === "speaking" ? <SkipForward className="sb-icon" /> : <FileText className="sb-icon" />}
+            <span>{state === "speaking" ? "Skip" : "Your exhibits"}</span>
           </button>
         ) : (
           <span aria-hidden="true" />
