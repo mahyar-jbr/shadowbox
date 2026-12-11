@@ -18,8 +18,13 @@ beforeEach(async () => {
 
 /** Where Before you start leads, and the way it asked for. */
 function Arrived(props: { at: string }) {
-  const mode = (useLocation().state as { mode?: string } | null)?.mode;
-  return <p>{`${props.at}: ${mode ?? "no mode"}`}</p>;
+  const arrived = useLocation().state as { mode?: string; title?: string; round?: number } | null;
+  return (
+    <>
+      <p>{`${props.at}: ${arrived?.mode ?? "no mode"}`}</p>
+      {arrived?.title && <p>{`For the bar: Round ${arrived.round}, ${arrived.title}`}</p>}
+    </>
+  );
 }
 
 function renderBefore() {
@@ -56,6 +61,8 @@ it("on a first round, offers the microphone check or typing", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Type my answers" }));
   expect(await screen.findByText("Round: typed")).toBeTruthy();
   expect(savedMode()).toBe("typed"); // next time it starts that way
+  // The round's bar can say which round of which case before the case loads there
+  expect(screen.getByText("For the bar: Round 1, No heat, Nov 3 to Dec 14 (sample)")).toBeTruthy();
 });
 
 it("once this device speaks, starts round N by voice, with the check and typing a tap away", async () => {

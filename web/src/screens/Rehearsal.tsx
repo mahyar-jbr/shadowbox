@@ -10,7 +10,7 @@ import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { useCase } from "../api/useCase";
 import { Ellipsis, FileText, MessageSquare, Pause, Phone, RotateCcw } from "lucide-react";
 import { BackGuard } from "../components/BackGuard";
-import { type AnswerMode, savedMode } from "../components/BeforeRound";
+import { type AnswerMode, type RoundLabel, savedMode } from "../components/BeforeRound";
 import { Button, ButtonAnchor, ButtonLink, IconButton } from "../components/Button";
 import { ExhibitItem, ExhibitList, exhibitLook } from "../components/casebits";
 import { AppBar, Masthead } from "../components/frame";
@@ -51,7 +51,9 @@ const errorMessage = (e: unknown) => (e instanceof ApiRequestError ? e.message :
 
 export function Rehearsal() {
   const { id: caseId = "" } = useParams();
-  const chosen = (useLocation().state as { mode?: AnswerMode } | null)?.mode;
+  // How the round was started, and the bar's words until the case has loaded here
+  const arrived = useLocation().state as ({ mode?: AnswerMode } & Partial<RoundLabel>) | null;
+  const chosen = arrived?.mode;
   const navigate = useNavigate();
 
   const [status, setStatus] = useState<Status>("starting");
@@ -534,8 +536,8 @@ export function Rehearsal() {
       {status !== "failed" && !crisis && <PhaseTrack phase={phase} />}
     </>
   );
-  const roundNumber = caseState.status === "ready" ? caseState.data.rounds.filter((r) => r.id !== roundId).length + 1 : 1;
-  const caseTitle = caseState.status === "ready" ? caseState.data.title : "";
+  const roundNumber = caseState.status === "ready" ? caseState.data.rounds.filter((r) => r.id !== roundId).length + 1 : (arrived?.round ?? 1);
+  const caseTitle = caseState.status === "ready" ? caseState.data.title : (arrived?.title ?? "");
   const back = () => {
     if (inRound) setLeaveOpen(true);
     else navigate(`/cases/${caseId}/practice`);
@@ -552,7 +554,8 @@ export function Rehearsal() {
             actions={
               // Pause is the promise: one tap, in the same place in every state. While paused (and at the
               // crisis pause) it shows pressed and only Keep practising resumes; Back and More stay usable.
-              inRound && (
+              // Whole from the first frame, so nothing shifts as the round begins: both wait until it's live
+              (inRound || status === "starting") && (
                 <>
                   <IconButton
                     label="Pause the round"
@@ -562,7 +565,13 @@ export function Rehearsal() {
                     onClick={pause}
                     disabled={status !== "active"}
                   />
-                  <IconButton label="More" icon={<Ellipsis className="sb-icon" />} aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
+                  <IconButton
+                    label="More"
+                    icon={<Ellipsis className="sb-icon" />}
+                    aria-haspopup="dialog"
+                    onClick={() => setMoreOpen(true)}
+                    disabled={status === "starting"}
+                  />
                 </>
               )
             }

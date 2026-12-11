@@ -11,7 +11,7 @@ import { Keyboard, Lock, Mic } from "lucide-react";
 import { GUEST_NOTE, SCORE_CAPTION } from "../../../api/contract";
 import { loadGuest } from "../api/client";
 import { useCase } from "../api/useCase";
-import { ScoreChecks, saveMode, savedMode, useStartRound, type AnswerMode } from "../components/BeforeRound";
+import { ScoreChecks, nextRoundLabel, saveMode, savedMode, useStartRound, type AnswerMode } from "../components/BeforeRound";
 import { Button, ButtonLink } from "../components/Button";
 import { AppBar, Masthead } from "../components/frame";
 import { HearingRoom, PhaseTrack } from "../components/round";
@@ -21,7 +21,7 @@ export function BeforeStart() {
   const { id = "" } = useParams();
   const { state } = useCase(id);
   const wide = useWide();
-  const startRound = useStartRound(id);
+  const startRound = useStartRound(id, state.status === "ready" ? nextRoundLabel(state.data) : undefined);
   const mode = savedMode();
   const isGuest = loadGuest()?.sampleCaseId === id;
   const round = state.status === "ready" ? state.data.rounds.length + 1 : null;

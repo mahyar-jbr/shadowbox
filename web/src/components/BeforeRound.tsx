@@ -39,13 +39,22 @@ export function saveMode(mode: AnswerMode) {
  * Into the round, speaking or typing. iPhone reads replies aloud only after a tap, so the tap that
  * starts the round unlocks it.
  */
-export function useStartRound(caseId: string) {
+export function useStartRound(caseId: string, label?: RoundLabel) {
   const navigate = useNavigate();
   return (mode: AnswerMode, opts: { replace?: boolean } = {}) => {
     if (canSpeak()) unlockSpeech();
     markMove("forward");
-    navigate(`/cases/${caseId}/rehearse`, { state: { mode }, replace: opts.replace, viewTransition: true });
+    // The round's bar knows the case's name and the round's number from its first frame
+    navigate(`/cases/${caseId}/rehearse`, { state: { mode, ...label }, replace: opts.replace, viewTransition: true });
   };
+}
+
+/** What the round's bar says before the case has loaded there: the case's name and the round's number. */
+export type RoundLabel = { title: string; round: number };
+
+/** The bar's words for the next round of a loaded case. */
+export function nextRoundLabel(c: { title: string; rounds: readonly unknown[] }): RoundLabel {
+  return { title: c.title, round: c.rounds.length + 1 };
 }
 
 const CHECKS: { term: string; say: string; example?: ReactNode }[] = [
