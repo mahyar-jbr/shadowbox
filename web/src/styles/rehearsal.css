@@ -31,7 +31,7 @@
 
 .round__pause[aria-pressed="true"],
 .round__pause[aria-pressed="true"]:hover {
-  color: var(--ink);
+  color: var(--cover);
   background: var(--on-cover);
 }
 
