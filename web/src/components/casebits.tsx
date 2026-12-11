@@ -1,8 +1,8 @@
 /**
  * The case's own pieces: the calendar leaf for the hearing day, the case header on a
- * case's cover, and the rows on My cases.
+ * case's cover, and the binders on My cases' shelf.
  */
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { Exhibit } from "../../../api/contract";
 import { Plus } from "lucide-react";
@@ -88,18 +88,54 @@ export function CaseBinder(props: {
   );
 }
 
-/** The shelf the binders stand on, ending with an empty slot to start a new case. */
+/** Two beams of morning sun across the wall, behind whatever stands in front of it. */
+function WallBeams() {
+  const beam = useId();
+  return (
+    <svg className="sb-wall__beams" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={beam} x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffd9a0" stopOpacity=".9" />
+          <stop offset=".55" stopColor="#ffcf8a" stopOpacity=".35" />
+          <stop offset="1" stopColor="#ffcf8a" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points="980,0 1080,0 520,600 330,600" fill={`url(#${beam})`} />
+      <polygon points="1120,0 1190,0 760,600 640,600" fill={`url(#${beam})`} opacity=".8" />
+    </svg>
+  );
+}
+
+/** The shelf the binders stand on, on the lit wall, ending with an empty slot to start a new case. */
 export function CaseShelf(props: { children: ReactNode }) {
   return (
-    <ul className="sb-shelf" aria-label="My cases">
-      {props.children}
-      <li>
-        <Link className="sb-binder sb-binder--new" to="/cases/new" viewTransition onClick={() => markMove("forward")}>
-          <Plus className="sb-icon" />
-          Start a new case
-        </Link>
-      </li>
-    </ul>
+    <div className="sb-wall">
+      <ul className="sb-shelf" aria-label="My cases">
+        {props.children}
+        <li>
+          <Link className="sb-binder sb-binder--new" to="/cases/new" viewTransition onClick={() => markMove("forward")}>
+            <Plus className="sb-icon" />
+            Start a new case
+          </Link>
+        </li>
+      </ul>
+      <WallBeams />
+    </div>
+  );
+}
+
+/** No cases yet: the same wall with an empty plank, and what to do above it. */
+export function EmptyShelf(props: { title: string; lead: string; children: ReactNode }) {
+  return (
+    <div className="sb-wall sb-wall--empty">
+      <div className="sb-wall__stack">
+        <h2 className="sb-wall__title">{props.title}</h2>
+        <p className="sb-wall__lead">{props.lead}</p>
+        <div className="sb-wall__actions">{props.children}</div>
+      </div>
+      <span className="sb-wall__plank" aria-hidden="true" />
+      <WallBeams />
+    </div>
   );
 }
 
