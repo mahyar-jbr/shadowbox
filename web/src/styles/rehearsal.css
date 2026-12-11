@@ -14,7 +14,7 @@
 .round .sb-appbar__subtitle {
   font-size: 0.8125rem;
   line-height: 1.2;
-  color: #d6d6d2;
+  color: var(--on-scene-soft);
 }
 
 .round .sb-appbar__actions {
@@ -31,7 +31,7 @@
 
 .round__pause[aria-pressed="true"],
 .round__pause[aria-pressed="true"]:hover {
-  color: var(--ink);
+  color: var(--cover);
   background: var(--on-cover);
 }
 

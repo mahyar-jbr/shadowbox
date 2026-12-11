@@ -1,10 +1,12 @@
 /** The app's routes: which screen shows at which address, and which ones need sign-in. */
 import { Route, Routes } from "react-router";
 import { RequireAuth } from "./auth/AuthContext";
+import { RESET_PATH } from "./auth/authClient";
 import { Layout } from "./components/Layout";
 import { useNewPage } from "./components/newPage";
 import { BeforeStart } from "./screens/BeforeStart";
 import { CaseScreen } from "./screens/CaseScreen";
+import { ForgotPassword } from "./screens/ForgotPassword";
 import { Landing } from "./screens/Landing";
 import { MicCheckScreen } from "./screens/MicCheckScreen";
 import { MyCases } from "./screens/MyCases";
@@ -13,6 +15,7 @@ import { NotFound } from "./screens/NotFound";
 import { OpenSample } from "./screens/OpenSample";
 import { Pack } from "./screens/Pack";
 import { Rehearsal } from "./screens/Rehearsal";
+import { ResetPassword } from "./screens/ResetPassword";
 import { ScoreScreen } from "./screens/ScoreScreen";
 import { SignIn } from "./screens/SignIn";
 import { FreeLegalHelp } from "./screens/info/FreeLegalHelp";
@@ -51,6 +54,8 @@ export function App() {
         <Route path="cases/:id/rounds/:roundId" element={<ScoreScreen />} />
         <Route path="cases/:id/pack" element={<Pack />} />
         <Route path="sign-in" element={<SignIn />} />
+        <Route path="forgot-password" element={<ForgotPassword />} />
+        <Route path={RESET_PATH.slice(1)} element={<ResetPassword />} />
         <Route path="how-it-works" element={<HowItWorks />} />
         <Route path="free-legal-help" element={<FreeLegalHelp />} />
         <Route path="privacy" element={<Privacy />} />

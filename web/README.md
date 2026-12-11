@@ -54,6 +54,7 @@ Copy `.env.example` to `.env.local` to point the app at a real backend.
 | `VITE_MOCK_API` | `1` uses the mock even when an API address is set |
 | `VITE_FIXTURE_USER_TOKEN` | Dev only. Signs in on this device and sends this token, for the local API's signed-in routes. Use the API's `SHADOWBOX_FIXTURE_USER_TOKEN` |
 | `VITE_NATURAL_VOICES` | `1` reads replies in the natural voices (Amazon Polly, SB-88) and moves the cast's mouths with them. Set it per environment: `aws amplifygen3 var set VITE_NATURAL_VOICES 1 -e preview --app shadowbox-dev` once dev's API can use Polly. Production stays unset until the go-live window, when the privacy copy ships. Unset, replies use the device's own voices, which never leave the device |
+| `VITE_NIGHT_THEME` | `1` allows Night (SB-73): the app follows the device's dark mode until the person picks Day or Night. Dev first; production stays unset until after Gate 2 (Dec 21) |
 | `VITE_PACK_PDF` | `1` shows Download PDF on the hearing pack. Set it per environment once the pack's PDF route (SB-57) is live there. Without it the pack offers Print, which browsers can save as a PDF |
 
 ## Test, check and build
@@ -77,7 +78,7 @@ CI runs lint, tests and the build on every pull request and every push to `main`
 **Without JavaScript.** Search bots and AI judges may not run scripts, so the build writes the landing page into `dist/index.html` as plain HTML, and React replaces it when the app starts. The build fails if the headline, "The lines we hold" or the `/sample` link go missing. To see what they see, run `npm run build && npx vite preview`, then `curl -s http://localhost:4173/`.
 
 What the tests cover:
-- Every screen's behavior, against the mock: the timeline, the round brief and mic check, a typed and a spoken round, the browser's back during a round, the guard's referral and crisis cards, scoring, upload, sign-in and deletion.
+- Every screen's behavior, against the mock: the timeline, the round brief and mic check, a typed and a spoken round, the browser's back during a round, the guard's referral and crisis cards, scoring, upload, sign-in, a forgotten password and deletion.
 - **Accessibility:** `src/a11y.test.tsx` runs axe over every screen. `scripts/check-contrast.mjs` checks every color pair we use against WCAG 2.2 AA.
 - **Dates:** calendar days never shift with the device's time zone.
 

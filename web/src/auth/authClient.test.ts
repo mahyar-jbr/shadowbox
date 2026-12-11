@@ -1,7 +1,7 @@
 /** Tests for sign-in over Gen 3's client (plain errors, tokens only when signed in, nothing personal sent) and its local stand-in. */
 import { createClient } from "@aws-amplifygen3/backend-client-js";
 import { MESSAGES } from "../api/client";
-import { authClientOver, createAuthClient, type Gen3Auth } from "./authClient";
+import { authClientOver, createAuthClient, LINK_DEAD, ResetLinkError, type Gen3Auth } from "./authClient";
 import { createMockAuth } from "./mockAuth";
 
 vi.mock("@aws-amplifygen3/backend-client-js", () => ({
@@ -40,6 +40,15 @@ function gen3(options: { session?: { access_token: string } | null; problem?: Pr
       calls.push("signOut");
       session = null;
       return { error: null };
+    },
+    requestPasswordReset: async (params: object) => {
+      calls.push(`requestPasswordReset ${JSON.stringify(params)}`);
+      return result({});
+    },
+    resetPassword: async (params: object) => {
+      calls.push(`resetPassword ${JSON.stringify(params)}`);
+      if (!options.problem) session = null; // the backend ends every session
+      return result({});
     },
   };
   return { auth: auth as unknown as Gen3Auth, calls };
@@ -97,7 +106,54 @@ describe("authClient", () => {
   });
 });
 
+describe("password reset", () => {
+  it("asks for the link with only the email and where the link should open", async () => {
+    const { auth, calls } = gen3();
+    await authClientOver(auth).requestReset("sam@example.test", "https://shadowbox.test/reset-password");
+    expect(calls).toEqual([`requestPasswordReset ${JSON.stringify({ email: "sam@example.test", redirectTo: "https://shadowbox.test/reset-password" })}`]);
+    const offline = authClientOver(gen3({ problem: { status: 0, message: "Failed to fetch" } }).auth);
+    await expect(offline.requestReset("sam@example.test", "https://shadowbox.test/reset-password")).rejects.toThrow(MESSAGES.network);
+  });
+
+  it("saves the new password with the link's token, then forgets this tab's session", async () => {
+    const { auth, calls } = gen3({ session: { access_token: "old-jwt" } });
+    const client = authClientOver(auth);
+    await client.resetPassword("one-time-token", "a-new-password");
+    expect(calls).toEqual([`resetPassword ${JSON.stringify({ token: "one-time-token", newPassword: "a-new-password" })}`]);
+    expect(await client.getToken()).toBeNull();
+  });
+
+  it("calls a refused link dead, and keeps a refused password's own words", async () => {
+    const reset = (problem: Problem) => authClientOver(gen3({ problem }).auth).resetPassword("one-time-token", "a-new-password");
+    await expect(reset({ code: "INVALID_TOKEN", status: 400, message: "invalid token" })).rejects.toBeInstanceOf(ResetLinkError);
+    await expect(reset({ code: "something_new", status: 400, message: "x" })).rejects.toThrow(LINK_DEAD);
+    await expect(reset({ code: "PASSWORD_TOO_SHORT", status: 400, message: "x" })).rejects.toThrow("Use at least 8 characters for your password.");
+    await expect(reset({ code: "PASSWORD_TOO_SHORT", status: 400, message: "x" })).rejects.not.toBeInstanceOf(ResetLinkError);
+    await expect(reset({ status: 0, message: "Failed to fetch" })).rejects.toThrow(MESSAGES.network);
+    await expect(reset({ code: "over_request_rate_limit", status: 429, message: "x" })).rejects.toThrow(MESSAGES.server);
+    await expect(reset({ status: 500, message: "x" })).rejects.toThrow(MESSAGES.server);
+  });
+});
+
 describe("mockAuth", () => {
+  it("emails a link only for an account, answers the same either way, and lets a link work once", async () => {
+    const links: string[] = [];
+    const log = vi.spyOn(console, "info").mockImplementation((line: string) => void links.push(line));
+    const auth = createMockAuth();
+    await auth.signUp("sam@example.test", "old-password");
+    await auth.signOut();
+    await expect(auth.requestReset("nobody@example.test", "http://localhost/reset-password")).resolves.toBeUndefined();
+    expect(links).toEqual([]);
+    await expect(auth.requestReset("Sam@Example.test ", "http://localhost/reset-password")).resolves.toBeUndefined();
+    expect(links).toHaveLength(1);
+    const token = new URL(links[0]!.replace("Reset link: ", "")).searchParams.get("token")!;
+    await auth.resetPassword(token, "new-password");
+    await expect(auth.signIn("sam@example.test", "old-password")).rejects.toThrow("That email and password don't match.");
+    await expect(auth.signIn("sam@example.test", "new-password")).resolves.toMatchObject({ email: "sam@example.test" });
+    await expect(auth.resetPassword(token, "another-password")).rejects.toBeInstanceOf(ResetLinkError);
+    log.mockRestore();
+  });
+
   it("sends the local scripted API's fixture token once signed in, and none when signed out", async () => {
     const auth = createMockAuth("local-dev-token");
     expect(await auth.getToken()).toBeNull();

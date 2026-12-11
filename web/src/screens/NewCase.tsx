@@ -5,7 +5,7 @@
  */
 import { useRef, useState, type SubmitEvent } from "react";
 import { useNavigate } from "react-router";
-import { ChevronDown, CircleCheck, Clock, Cloud, Cpu, EyeOff, Lock, Shield } from "lucide-react";
+import { ChevronDown, CircleCheck, Clock, Cloud, Cpu, EyeOff, Lock, Shield, Volume2 } from "lucide-react";
 import type { CaseDetails } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { Button } from "../components/Button";
@@ -33,6 +33,7 @@ const DETAIL_FIELDS: { key: keyof CaseDetails; label: string }[] = [
  */
 export function pointIcon(point: string) {
   if (/\b(Claude|Anthropic)\b/i.test(point)) return Cpu; // where the AI runs, and that it isn't kept
+  if (/\bPolly\b/.test(point)) return Volume2; // the voices that read the hearing's lines aloud
   if (/private to your account/i.test(point)) return Lock;
   if (/\bstored\b/i.test(point)) return Cloud;
   if (/\bhidden\b/i.test(point)) return EyeOff;

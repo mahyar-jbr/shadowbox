@@ -21,8 +21,10 @@ import { configureApi } from "./api/client";
 import { App } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import { createAuthClient, type AuthClient } from "./auth/authClient";
+import { startTheme } from "./lib/theme";
 
 async function start() {
+  startTheme(); // Day or night: nothing changes unless the build allows Night (SB-73)
   const env = import.meta.env;
   const useMock = env.VITE_MOCK_API === "1" || (env.DEV && !env.VITE_API_BASE_URL);
   let auth: AuthClient | null = null;

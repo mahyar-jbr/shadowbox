@@ -5,7 +5,16 @@
   and must pass WCAG 2.2 AA. Run: node web/scripts/check-contrast.mjs
 */
 
-:root {
+/* Day, on the page and on any Day island inside a Night page ([data-theme="light"]). Real paper
+   keeps Day's values at night: the exhibit sticker (and its pin on the ribbon), the calendar leaf,
+   the binder's label, the mic check's slip and the person's own documents. So do the hearing
+   room's paper objects: the name cards, the Paused tag and the thinking bubble */
+:root,
+[data-theme="light"],
+[data-theme="dark"] :is(.exhibit-tab, .sb-ribbon__pin, .sb-stub, .sb-binder__holder, .sb-slip, .sb-docsheet__file),
+[data-theme="dark"] :is(.sb-room__names, .sb-room__paused, .sb-room--mood-thinking .sb-room__voice) {
+  color-scheme: light;
+
   /* Grounds: the page, sheets resting on it, and recessed places */
   --desk: #ffffff;
   --paper: #ffffff;
@@ -63,6 +72,43 @@
   /* Focus and overlays */
   --focus: var(--you);
   --scrim: rgba(22, 23, 27, 0.44);
+
+  /* The lit world (SB-73): the A++ pieces' own colours, named so Night can change them */
+  --wall: #f1f0eb; /* a room's wall, under the drawings while they load */
+  --scene: #2a241f; /* behind a painted scene while it loads */
+  --on-scene-soft: #d6d6d2; /* second-level words on a cover or a dark scene, in both themes */
+  --night-solid: #121114; /* the night behind Between rounds and the landing's hero */
+  --wall-1: #fbeedb; /* the lit wall: My cases, the fresh binder, the evidence table */
+  --wall-2: #f3e2ca;
+  --wall-3: #e9d4ba;
+  --wall-beams-filter: blur(8px);
+  --wall-beams-op: 0.6;
+  --beams-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 600' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd9a0' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23ffcf8a' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23ffcf8a' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='980,0 1080,0 520,600 330,600' fill='url(%23g)'/%3E%3Cpolygon points='1120,0 1190,0 760,600 640,600' fill='url(%23g)' opacity='.8'/%3E%3C/svg%3E");
+  --plank-top: #d6aa70; /* the shelf */
+  --plank: #b0814c;
+  --plank-low: #8f6234;
+  --plank-shade: rgba(70, 40, 12, 0.28);
+  --plank-lip: rgba(255, 240, 215, 0.6);
+  --warm-shadow: rgba(70, 40, 12, 0.55);
+  --warm-shadow-soft: rgba(70, 40, 12, 0.45);
+  --sleeve: rgba(255, 255, 255, 0.4); /* the empty slot for a new case or file */
+  --sleeve-edge: rgba(70, 45, 20, 0.5);
+  --tape: rgba(240, 226, 196, 0.82);
+  --hint-you: #5a6bb8; /* the mic check's slip, before you speak */
+  --mic-off: #8c8a85;
+  --pencil-line: rgba(79, 81, 88, 0.6); /* the dotted line under words still in pencil */
+  --tocheck-a: 0.16; /* the highlighter's wash on a row still to check */
+  --ruler-1: #fbfbf8;
+  --ruler-2: #f1f1ec;
+  --lined: #dfe5f2;
+  --page-edge: #fbfaf6;
+  --page-under: #f2f1ec;
+  --clip-1: #f4f4f1;
+  --clip-2: #b9b9b3;
+  --ring-1: #f4f5f7; /* the binder's rings */
+  --ring-2: #c9cbd1;
+  --ring-3: #9a9da5;
+  --ring-4: #e1e3e7;
 
   /* Type: serif for titles, sans for everything people read or tap, mono for the record */
   --font-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI",
@@ -167,5 +213,90 @@
     --duration-slow: var(--duration-fast);
     --duration-glide: var(--duration-fast);
     --ease-settle: var(--ease-move);
+  }
+}
+
+/* Night (SB-73): the same room after dark, composed for its own ground, not an inverted Day. The
+   values are docs/design/tokens.json's dark ones. Screens only, so the pack always prints in Day.
+   lib/theme.ts sets data-theme="dark" on <html>, only where the build sets VITE_NIGHT_THEME=1. */
+@media screen {
+  :root[data-theme="dark"],
+  [data-theme="dark"] {
+    color-scheme: dark;
+
+    --desk: #0d0e10;
+    --paper: #1d1e22;
+    --shade: #26272c;
+    --rule: #303238;
+    --rule-strong: #8b8d94;
+    --ink: #f2f1ed;
+    --ink-soft: #b2b3b9;
+    --you: #9fb3ff;
+    --you-strong: #c2cfff;
+    --you-tint: #1b2340;
+    --on-you: #0f1220;
+    --highlight: #ffe24a;
+    --highlight-edge: #ffe24a;
+    --on-highlight: #16171b;
+    --sticker: #f2f1ed;
+    --sticker-edge: #16171b;
+    --on-sticker: #16171b;
+    --cover: #17181b;
+    --on-cover: #f2f1ed;
+    --cover-soft: #9d9fa6;
+    --cover-rule: #2e3035;
+    --cover-raise: #26272c;
+    --you-on-cover: #a9bbff;
+    --action-hover: #ffffff;
+    --speaker-other: #b2b3b9;
+    --help: #63c9b4;
+    --help-tint: #10302a;
+    --alert: #ff8f85;
+    --alert-tint: #3b1917;
+    --scrim: rgba(0, 0, 0, 0.62);
+    --shadow-paper: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.6), 0 4px 10px -3px rgba(0, 0, 0, 0.55);
+    --shadow-control: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(0, 0, 0, 0.55);
+    --shadow-dock: 0 -1px 0 rgba(255, 255, 255, 0.07), 0 -6px 16px -6px rgba(0, 0, 0, 0.7);
+    --shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.08), 0 -12px 28px -10px rgba(0, 0, 0, 0.75);
+    --shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 4px rgba(0, 0, 0, 0.5), 0 14px 32px -10px rgba(0, 0, 0, 0.8);
+    --late: #ffcf7a;
+    --late-tint: #3a2c12;
+
+    /* The lit world after dark: lamp light, wood in shadow, moonlight for sunbeams */
+    --wall: #20222b;
+    --scene: #0e1016;
+    --night-solid: #0d0f15;
+    --wall-1: #2e2822;
+    --wall-2: #241f1b;
+    --wall-3: #1a1714;
+    --wall-beams-filter: blur(8px) hue-rotate(185deg) saturate(0.5);
+    --wall-beams-op: 0.16;
+    --beams-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 600' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23b9c6ff' stop-opacity='.13'/%3E%3Cstop offset='.55' stop-color='%23a8b8f0' stop-opacity='.05'/%3E%3Cstop offset='1' stop-color='%23a8b8f0' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='980,0 1080,0 520,600 330,600' fill='url(%23g)'/%3E%3Cpolygon points='1120,0 1190,0 760,600 640,600' fill='url(%23g)' opacity='.8'/%3E%3C/svg%3E");
+    --plank-top: #86653f;
+    --plank: #634830;
+    --plank-low: #47321f;
+    --plank-shade: rgba(0, 0, 0, 0.45);
+    --plank-lip: rgba(255, 214, 160, 0.22);
+    --warm-shadow: rgba(0, 0, 0, 0.62);
+    --warm-shadow-soft: rgba(0, 0, 0, 0.55);
+    --sleeve: rgba(255, 255, 255, 0.05);
+    --sleeve-edge: rgba(255, 232, 200, 0.38);
+    --tape: rgba(170, 158, 132, 0.55);
+    --hint-you: #8e9ee0;
+    --mic-off: #6e6d6a;
+    --pencil-line: rgba(178, 179, 185, 0.6);
+    --tocheck-a: 0.1;
+    --ruler-1: #2a2c33;
+    --ruler-2: #23252b;
+    --lined: #2b3550;
+    --page-edge: #2a2b31;
+    --page-under: #141518;
+    --clip-1: #c2c3c0;
+    --clip-2: #6d6e6a;
+    --ring-1: #a7aab1;
+    --ring-2: #6f727a;
+    --ring-3: #4b4e55;
+    --ring-4: #8d9097;
   }
 }

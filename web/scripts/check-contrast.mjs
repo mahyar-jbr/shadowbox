@@ -1,5 +1,6 @@
-// Checks every color pair we use against WCAG 2.2 AA.
-// Text needs 4.5:1. Control edges, bars and focus rings need 3:1.
+// Checks every color pair we use against WCAG 2.2 AA, in Day and in Night (SB-73).
+// Text needs 4.5:1. Control edges, bars and focus rings need 3:1. A pair with a color written out
+// (a drawn surface that isn't a token yet) is checked in Day only.
 // Run: node web/scripts/check-contrast.mjs [path/to/tokens.css]   (exits 1 if any pair fails)
 
 import { readFileSync } from "node:fs";
@@ -8,18 +9,22 @@ import { fileURLToPath } from "node:url";
 const tokensPath = process.argv[2] ?? fileURLToPath(new URL("../src/styles/tokens.css", import.meta.url));
 const css = readFileSync(tokensPath, "utf8");
 
-const tokens = {};
-for (const [, name, value] of css.matchAll(/--([\w-]+):\s*([^;]+);/g)) {
-  tokens[name] = value.trim();
-}
+/** Every --name: value; in some CSS. */
+const read = (text) => Object.fromEntries([...text.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]));
+// Night is the [data-theme="dark"] block; everything else is Day. Night falls back to Day's values.
+const nightBlock = css.match(/\[data-theme="dark"\]\s*\{([^}]*)\}/);
+const themes = {
+  day: read(nightBlock ? css.replace(nightBlock[0], "") : css),
+};
+if (nightBlock) themes.night = { ...themes.day, ...read(nightBlock[1]) };
 
-/** A token's color, or a color written out: the few drawn surfaces with words on them aren't tokens. */
-function resolve(name) {
+/** A token's color in a theme, or a color written out: the few drawn surfaces with words on them aren't tokens. */
+function resolve(name, tokens) {
   if (/^#[0-9a-f]{6}$/i.test(name)) return name;
   let value = tokens[name];
   if (value === undefined) throw new Error(`Unknown token --${name}`);
   const ref = value.match(/^var\(--([\w-]+)\)$/);
-  if (ref) return resolve(ref[1]);
+  if (ref) return resolve(ref[1], tokens);
   if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error(`--${name} is not a 6-digit hex color: ${value}`);
   return value;
 }
@@ -38,7 +43,8 @@ function contrast(a, b) {
 const TEXT = 4.5;
 const NON_TEXT = 3;
 
-// [foreground, background, minimum, where it's used]
+// [foreground, background, minimum, where it's used, options]. Options: island (real paper keeps
+// Day's colors at night, so it's checked in Day's in both themes); only ("day" or "night")
 const pairs = [
   ["ink", "desk", TEXT, "body text on the page"],
   ["ink", "paper", TEXT, "body text on cards and inputs"],
@@ -48,7 +54,7 @@ const pairs = [
   ["ink", "alert-tint", TEXT, "error message body"],
   ["ink-soft", "desk", TEXT, "hints and meta lines on the page"],
   ["ink-soft", "paper", TEXT, "hints and meta lines on cards; a timeline row still to check, in pencil"],
-  ["ink-soft", "sticker", TEXT, "a to-check day's exhibit on its outlined pin"],
+  ["ink-soft", "sticker", TEXT, "a to-check day's exhibit on its outlined pin", { island: true }],
   ["ink-soft", "shade", TEXT, "secondary text on shade, disabled buttons"],
   ["ink-soft", "you-tint", TEXT, "secondary text on your band"],
   ["on-highlight", "highlight", TEXT, "a date you said"],
@@ -73,21 +79,22 @@ const pairs = [
   ["on-cover", "cover", TEXT, "titles on the cover"],
   ["cover-soft", "cover", TEXT, "secondary text on the cover"],
   ["cover-soft", "cover-raise", TEXT, "the parts of the hearing still to come, on a cover"],
-  ["ink", "on-cover", TEXT, "the current part of the hearing, on a cover"],
+  ["cover", "on-cover", TEXT, "the current part of the hearing and the pressed Pause, on a cover"],
   ["paper", "ink", TEXT, "the adjudicator's placard in the hearing room; the current part of the hearing"],
   ["paper", "you", TEXT, "your placard in the hearing room"],
   ["you-on-cover", "cover", TEXT, "you on the cover"],
-  // My cases' lit wall (#e9d4ba at its darkest corner) and a binder's light streak (#3b362f where it's brightest)
+  // The lit wall at its darkest corner (wall-3), and a binder's light streak (#3b362f where it's brightest)
   // My cases' lit wall is also the evidence table, under the files
-  ["ink", "#e9d4ba", TEXT, "the empty shelf's title on the wall; a file's title on the evidence table"],
-  ["ink-soft", "#e9d4ba", TEXT, "the empty shelf's line on the wall; a file's kind and date on the evidence table"],
-  ["#d6d6d2", "#3b362f", TEXT, "the practice line on a binder, in its light streak"],
+  ["ink", "wall-3", TEXT, "the empty shelf's title on the wall; a file's title on the evidence table"],
+  ["ink-soft", "wall-3", TEXT, "the empty shelf's line on the wall; a file's kind and date on the evidence table"],
+  ["on-scene-soft", "#3b362f", TEXT, "the practice line on a binder, in its light streak"],
   ["rule-strong", "desk", NON_TEXT, "input and checkbox edges on the page"],
   ["rule-strong", "paper", NON_TEXT, "input edges on a card"],
   ["ink-soft", "paper", NON_TEXT, "a to-check day's outline on the ribbon, and its pin's edge"],
   ["rule-strong", "shade", NON_TEXT, "edges on shade"],
   ["highlight-edge", "desk", NON_TEXT, "the highlighter's bottom edge"],
-  ["sticker-edge", "desk", NON_TEXT, "the sticker's printed rule"],
+  ["sticker-edge", "desk", NON_TEXT, "the sticker's printed rule", { only: "day" }],
+  ["sticker", "desk", NON_TEXT, "a sticker's paper against the page at night", { only: "night" }],
   ["action", "desk", NON_TEXT, "a primary button on the page"],
   ["alert", "paper", NON_TEXT, "the Delete my case edge"],
   ["ink", "paper", NON_TEXT, "the crisis card's edge"],
@@ -99,18 +106,26 @@ const pairs = [
   ["focus", "help-tint", NON_TEXT, "focus ring in the help card"],
   ["focus", "alert-tint", NON_TEXT, "focus ring in an error"],
   ["you-on-cover", "cover", NON_TEXT, "focus ring on the cover"],
-  ["focus", "#e9d4ba", NON_TEXT, "focus ring on My cases' wall and on the evidence table"],
+  ["focus", "wall-3", NON_TEXT, "focus ring on My cases' wall and on the evidence table"],
 ];
 
 let failed = 0;
-for (const [fg, bg, min, where] of pairs) {
-  const ratio = contrast(resolve(fg), resolve(bg));
-  const ok = ratio >= min;
-  if (!ok) failed++;
-  const name = (c) => (c.startsWith("#") ? c : `--${c}`);
-  const line = `${ok ? "pass" : "FAIL"}  ${ratio.toFixed(2).padStart(5)} (needs ${min})  ${name(fg)} on ${name(bg)}: ${where}`;
-  console.log(line);
+let checked = 0;
+for (const [theme, tokens] of Object.entries(themes)) {
+  for (const [fg, bg, min, where, options = {}] of pairs) {
+    if (options.only && options.only !== theme) continue;
+    // A color written out is a Day drawing; it becomes a token when its surface gets a Night value
+    if (theme !== "day" && (fg.startsWith("#") || bg.startsWith("#"))) continue;
+    checked++;
+    const use = options.island ? themes.day : tokens;
+    const ratio = contrast(resolve(fg, use), resolve(bg, use));
+    const ok = ratio >= min;
+    if (!ok) failed++;
+    const name = (c) => (c.startsWith("#") ? c : `--${c}`);
+    console.log(`${ok ? "pass" : "FAIL"}  ${theme.padEnd(5)} ${ratio.toFixed(2).padStart(5)} (needs ${min})  ${name(fg)} on ${name(bg)}: ${where}`);
+  }
 }
 
-console.log(failed ? `\n${failed} of ${pairs.length} pairs fail WCAG AA.` : `\nAll ${pairs.length} pairs pass WCAG AA.`);
+const which = Object.keys(themes).join(" and ");
+console.log(failed ? `\n${failed} of ${checked} checks fail WCAG AA (${which}).` : `\nAll ${checked} checks pass WCAG AA (${pairs.length} pairs, ${which}).`);
 process.exit(failed ? 1 : 0);
