@@ -54,7 +54,8 @@ function whoSpeaks(on: Speaker | null, listening: boolean): string {
 /**
  * The hearing room from your seat: the adjudicator at a raised desk, the landlord's rep at a
  * side table, and you in blue from behind at your own table. Same-size drawings stacked in one
- * 2:1 box (public/art/room/); the names are HTML placards over them. Whoever is speaking keeps
+ * 2:1 box (public/art/room/); the names are HTML placards over them, above the light, so they
+ * keep their own colours and stay readable whoever speaks. Whoever is speaking keeps
  * full colour under a pool of light and shows their speaking face; the others dim. Voice bars
  * rise over the speaker's placard and move only while a voice plays. The room is one image named
  * by who is speaking, and a polite live region says each change in words.
@@ -155,11 +156,6 @@ export function HearingRoom(props: {
               loading={props.mini ? "lazy" : undefined}
             />
           )}
-          {SEATS.filter((k) => !props.empty || k === "user").map((k) => (
-            <span key={k} className={`sb-room__placard sb-room__placard--${ROOM_SEAT[k]}`}>
-              {SEAT_NAMES[k]}
-            </span>
-          ))}
           {!props.empty && (
             <span className="sb-room__voice">
               <span />
@@ -192,6 +188,14 @@ export function HearingRoom(props: {
             <span className="sb-room__vignette" />
           </>
         )}
+        {/* The name cards sit above the light, so each keeps its own colours as the light moves */}
+        <div className="sb-room__names">
+          {SEATS.filter((k) => !props.empty || k === "user").map((k) => (
+            <span key={k} className={`sb-room__placard sb-room__placard--${ROOM_SEAT[k]}`}>
+              {SEAT_NAMES[k]}
+            </span>
+          ))}
+        </div>
       </div>
       {!props.empty && (
         <p className="sb-visually-hidden" aria-live="polite">
