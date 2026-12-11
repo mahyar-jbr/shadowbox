@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { AccountLinks, Brand } from "./Layout";
 import { AppBar, Masthead } from "./frame";
 import { usePageTitle } from "./newPage";
+import { Plate } from "./Plate";
 
 export function GuidePage(props: {
   title: string;
@@ -26,11 +27,10 @@ export function GuidePage(props: {
       </Masthead>
       {/* Decorative: the words carry the page */}
       <figure className="guide__art" aria-hidden="true">
-        <img
+        <Plate
           src={`${art.src}-${art.small}.webp`}
           srcSet={`${art.src}-${art.small}.webp ${art.small}w, ${art.src}-${art.large}.webp ${art.large}w`}
           sizes="(min-width: 960px) 1240px, 100vw"
-          alt=""
           fetchPriority="high"
           style={{ objectPosition: art.at ?? "50% 50%" }}
         />

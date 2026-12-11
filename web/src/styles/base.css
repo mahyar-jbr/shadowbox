@@ -129,6 +129,16 @@ summary,
   display: block;
 }
 
+/* A painted scene's picture (components/Plate.tsx) lays out as the image inside it */
+.sb-scenepic {
+  display: contents;
+}
+
+/* Its sources only choose the picture: they never take a place in a grid or a line */
+.sb-scenepic > source {
+  display: none;
+}
+
 /* Drawings on a white ground (the spots, empty states, people and the plain room, all SVG in
    public/art) stay as drawn. At night each is a printed picture on a dark page, dimmed a little
    (--plain-room-filter). The lit room's seats take that room's own light instead. */
