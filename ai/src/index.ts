@@ -23,3 +23,4 @@ export { AI_PROVIDER, NOVA_MODEL_ID, NOVA_REGION, modelFor, type AiProvider } fr
 export { callModelJson, type ConverseFn, type JsonCallOptions, type JsonCallResult } from "./model.ts";
 export { modelConverse } from "./provider.ts";
 export { consoleLogger, type AiCallLog, type AiJob, type Logger } from "./log.ts";
+export { createSpeech, voiceKey, VOICES, MAX_SPOKEN_CHARS, SPEECH_CACHE_MS, type Speak, type SpeechLog, type VoicedSpeaker } from "./voice.ts";
