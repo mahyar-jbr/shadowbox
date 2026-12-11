@@ -122,14 +122,14 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 
 | Lane | Owner | Tickets | 🎯 | Done |
 |---|---|---|---|---|
-| 🧭 Setup and coordination | Mahyar | 2 | 2 | 0 of 2 |
+| 🧭 Setup and coordination | Mahyar | 3 | 2 | 0 of 3 |
 | 📋 Accounts and admin | Mahyar | 1 | 0 | 1 of 1 |
 | ☁️ Hosting | Mahyar | 1 | 1 | 1 of 1 |
 | 🤖 AI | Mahyar | 2 | 2 | 2 of 2 |
 | 🎨 Front end | Mahyar | 5 | 1 | 4 of 5 |
 | 🗄️ Backend and data | Kasra | 4 | 2 | 1 of 4 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **16** | **9** | **9 of 16** |
+| **Total** | | **17** | **9** | **9 of 17** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
@@ -140,6 +140,7 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | Gate 2 (10 tester rounds) | Wave 1 testers booked | SB-35 | Kasra | Dec 13 |
 | FE, to finish the talking cast (#126) | VITE_NATURAL_VOICES=1 on dev and the 57 voice lines (both wait on Mahyar's AWS sign-in) | SB-88 | Mahyar (AI tab) | Dec 11 |
 | FE, for the Night theme | The studio's night design | SB-73 | Mahyar (studio) | Dec 21 |
+| Testers, for Download PDF (hidden until then, D106; Print works) | The pack PDF route | SB-57 | Kasra | Dec 20 |
 
 ### 🧭 Mahyar · Setup and coordination
 
@@ -147,6 +148,7 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 |---|---|---|---|---|---|---|
 | ⬜ | SB-59 | 🎯 Before-testers check | S | SB-47, SB-51 to SB-55 | Dec 15 | On production: the full guard test set passes, a sample round ends with a Clarity card and the survey, rate limits answer with the plain message, and the nightly check is on; the result is in the ROADMAP status line; testers start only after it passes |
 | ⬜ | SB-60 | 🎯 Gate 2 check | S | SB-58 | Dec 21 | 10 or more real tester rounds with scores and survey answers; the numbers are in the ROADMAP status line; a miss is flagged the same day with its cut |
+| ⬜ | SB-92 | A person's screen reader pass | S | SB-91 | Dec 15 | Mahyar or a tester runs FE's 10-minute VoiceOver walk on an iPhone (TalkBack too if someone has Android), sent by email on Dec 11, and replies with step numbers and what was heard; FE fixes what's found |
 
 ### 📋 Mahyar · Accounts and admin
 
