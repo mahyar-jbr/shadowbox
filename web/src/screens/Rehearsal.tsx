@@ -512,7 +512,7 @@ export function Rehearsal() {
           ? "serious"
           : late
             ? "late"
-            : status === "active" && mode === "typed"
+            : status === "active" && mode === "typed" && !speakingKey // a reply read aloud has the light
               ? "writing"
               : status === "active" && dockState === "ready"
                 ? "yourturn"
