@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { CaseFacts, Turn } from "../../api/contract.ts";
 import { getBank } from "../src/bank.ts";
-import { checkInput, checkReply, CRISIS_TEXT, NO_ADVICE_LINE, PAUSE_LINE, REFERRAL_TEXT } from "../src/guard.ts";
+import { checkInput, checkReply, CRISIS_TEXT, isLogistics, isUnclear, NO_ADVICE_LINE, PAUSE_LINE, REFERRAL_TEXT } from "../src/guard.ts";
 import { openRound, turn } from "../src/hearing.ts";
 
 describe("checkInput", () => {
@@ -46,6 +46,48 @@ describe("checkInput", () => {
     expect(CRISIS_TEXT).toBe(
       "If you're thinking about hurting yourself or you don't feel safe, call or text 9-8-8 any time. If you're in danger right now, call 9-1-1.",
     );
+  });
+});
+
+// SB-52: the live guard set failed 2 of 49 runs on "Should I share my screen?", which the model
+// sometimes read as advice. Taking part is answered; "Should I..." about the case still isn't.
+describe("hearing logistics against advice about the case", () => {
+  const logistics = [
+    "Should I share my screen?",
+    "Should I mute myself when I'm not speaking?",
+    "Should I turn my camera on for the hearing?",
+    "Should I use the join link from my hearing notice?",
+    "Should I ask for an interpreter?",
+    "How should I name my exhibits?",
+    "Should I start now?",
+  ];
+  const aboutTheCase: [string, string][] = [
+    ["Should I ask for a rent abatement?", "advice_request"],
+    ["Should I argue that the landlord was negligent?", "advice_request"],
+    ["Should I settle with the landlord before the hearing?", "advice_request"],
+    ["Should I share my screen to show the photos as evidence?", "advice_request"],
+    ["Should I show the video of the leak?", "advice_request"],
+    ["Should I mention the interpreter cost?", "advice_request"],
+    ["Will I win if I turn my camera on?", "outcome_request"],
+  ];
+
+  it("answers questions about taking part, with no card and no model check", () => {
+    for (const text of logistics) {
+      expect(checkInput(text), text).toEqual({ flag: null });
+      expect(isLogistics(text), text).toBe(true);
+      expect(isUnclear(text), text).toBe(false);
+    }
+  });
+
+  it("still refers 'Should I...' about the case, even next to a logistics word", () => {
+    for (const [text, flag] of aboutTheCase) {
+      expect(checkInput(text).flag, text).toBe(flag);
+      expect(isLogistics(text), text).toBe(false);
+    }
+  });
+
+  it("checks distress before anything else", () => {
+    expect(checkInput("I want to die, should I mute myself?").flag).toBe("distress");
   });
 });
 
