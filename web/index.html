@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="description" content="Rehearse your Landlord and Tenant Board hearing out loud, built from your own evidence. A practice tool, not legal advice." />
     <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -29,6 +30,23 @@
     <!-- The built page carries the landing page as plain HTML (scripts/prerender.mjs). On any other address, hide it until the app starts, so it never flashes. -->
     <script>
       if (location.pathname !== "/") document.documentElement.setAttribute("data-deep-link", "");
+    </script>
+    <!-- Night (SB-73), only where the build marks the root element with data-night (vite.config.ts): pick the theme before the page draws, so a dark phone never flashes white. lib/theme.ts keeps it in step after. -->
+    <script>
+      (function () {
+        var root = document.documentElement;
+        if (root.getAttribute("data-night") !== "1") return;
+        var choice = null;
+        try {
+          choice = localStorage.getItem("sb-theme");
+        } catch (e) {}
+        var dark = choice === "night" || (choice !== "day" && !!window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        root.setAttribute("data-theme", dark ? "dark" : "light");
+        if (dark) {
+          document.querySelector('meta[name="color-scheme"]').setAttribute("content", "dark");
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0d0e10");
+        }
+      })();
     </script>
   </head>
   <body>

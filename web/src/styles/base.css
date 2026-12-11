@@ -87,6 +87,14 @@ a {
   }
 }
 
+/* Changing Day or night: the colours snap, nothing animates on the way (lib/theme.ts adds this for two frames) */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
 /* One focus ring everywhere, shown for keyboard use */
 :focus-visible {
   outline: var(--focus-ring) solid var(--focus);
