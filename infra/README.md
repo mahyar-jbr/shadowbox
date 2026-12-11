@@ -83,6 +83,10 @@ aws ssm get-parameter --region us-east-1 --name /shadowbox/anthropic-api-key --w
 
 To switch a stack, add `AiProvider=anthropic` (or `nova`) to its `sam deploy --parameter-overrides`. A new container reads a replaced key; to make every container read it at once, deploy the stack again.
 
+### Spoken replies
+
+The API's role may call Amazon Polly's `SynthesizeSpeech` in us-east-1 only (SB-88). `POST /speech` speaks one AI line of the caller's own round, found by its number, never text the client sends; lines that are the same for everyone are static files under `/voice` on the site (`npm run voices:prerender` in `ai/`). Each request logs one `tts_call` line with the characters billed, never the text. Polly bills by character: about $30 per million for the generative voices, so a full round with no static lines is about 6 cents.
+
 ### Nova's Region
 
 The API calls Nova 2 Lite through the `us.` profile, which keeps prompts in US Regions wherever it's called from. It calls from us-east-1 unless the stack's `NovaRegion` says otherwise (`us-east-1`, `us-east-2` or `us-west-2`, set as `NOVA_REGION` on the Lambda). A new account can get Nova access and quotas in one US Region before another (check with `aws bedrock get-foundation-model-availability --region <r> --model-id amazon.nova-2-lite-v1:0` and the Bedrock quotas in Service Quotas). To switch, add `NovaRegion=<r>` to the `sam deploy` above, update the CI role stack (`ci-role.yaml`, which already allows all three), and set the repo variable for the live guard set: `gh variable set NOVA_REGION --body <r>`.
