@@ -713,9 +713,9 @@
   .pack-page.pack-page--cover {
     position: relative !important;
     box-sizing: border-box;
-    min-height: 10.9in;
+    min-height: calc(11in - 24mm - 2px);
     margin: 0;
-    padding: 1.1in 1.75in 1in 1.2in;
+    padding: 0.75in 1.5in 0.8in 0.95in;
     background: #fff;
     break-after: page;
   }
@@ -745,8 +745,8 @@
   }
 
   .pack-page--cover > .sb-stub {
-    top: 1in;
-    right: 1.75in;
+    top: 0.65in;
+    right: 1.5in;
     transform: rotate(3deg);
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
@@ -780,7 +780,7 @@
 
   .pack-page__edge {
     position: absolute;
-    top: 4.3in;
+    top: 3.9in;
     right: 0;
     display: grid !important;
     gap: 8pt;
@@ -805,9 +805,9 @@
 
   .pack-page__printfoot {
     position: absolute;
-    right: 0.65in;
-    bottom: 0.45in;
-    left: 1.2in;
+    right: 0.6in;
+    bottom: 0.25in;
+    left: 0.95in;
     display: block !important;
     padding-top: 8pt;
     border-top: 1px solid var(--rule);
@@ -815,19 +815,10 @@
     font-size: 9pt;
   }
 
-  /* The cover runs to the paper's edge. The other pages keep their sides inside the page itself, so
-     every page is laid out at the paper's full width (a printer uses one width for the whole
-     document), and only their tops and bottoms come from the page margin. */
-  .pack-page:not(.pack-page--cover) {
-    padding-right: 0.6in;
-    padding-left: 0.6in;
-  }
-
+  /* Every page has the same 12 mm margin: most printers can't reach the paper's outer 5 or 6 mm,
+     so the cover's spine and tabs sit inside it, at the edges of its content box. One margin for
+     every page also keeps the one width a printer lays the whole document out at. */
   @page {
-    margin: 0.6in 0;
-  }
-
-  @page :first {
-    margin: 0;
+    margin: 12mm;
   }
 }
