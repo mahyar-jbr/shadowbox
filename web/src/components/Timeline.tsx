@@ -1,11 +1,12 @@
 /**
  * The Timeline tab: the events read from the files, in date order, each with its exhibit's sticker
  * and Edit. Events still to check are marked with the highlighter. Each can be edited or deleted
- * in a sheet, new ones added, and Looks right checks them all. On a laptop the binder lies open:
- * the calendar ribbon and Looks right on the left page, the events on the right. A phone shows
- * the ribbon over the list once the whole timeline is checked.
+ * in a sheet, new ones added, and Looks right checks them all. Pencil until you check it: a row
+ * still to check is in pencil, its day on the ribbon in outline, and Looks right inks them in one
+ * after another. On a laptop the binder lies open: the calendar ribbon and Looks right on the left
+ * page, the events on the right. A phone shows the ribbon over the list.
  */
-import { useEffect, useId, useRef, useState, type SubmitEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type SubmitEvent } from "react";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import type { Exhibit, TimelineEvent } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
@@ -22,6 +23,10 @@ type NewEvent = Omit<TimelineEvent, "id">;
 
 const MAX_WHAT = 300;
 
+const reducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** How long Looks right's ink takes to go in: 300ms a row, 60ms apart (from the 11th, together); 200ms with reduced motion. */
+const inkTime = (rows: number) => (rows === 0 ? 0 : reducedMotion() ? 200 : 300 + 60 * Math.min(rows - 1, 10));
+
 function toRequest(events: readonly (TimelineEvent | NewEvent)[]): NewEvent[] {
   return events.map(({ date, what, exhibitNumber, source, approved }) => ({
     date,
@@ -32,13 +37,30 @@ function toRequest(events: readonly (TimelineEvent | NewEvent)[]): NewEvent[] {
   }));
 }
 
+/**
+ * Each row's key from what it says. A save replaces the whole timeline and gives every event a new
+ * id, so keyed by id the rows would be drawn afresh, already in ink, and Looks right's inking would
+ * never show. Repeats of the same words on the same day are counted apart.
+ */
+function rowKeys(events: readonly TimelineEvent[]): string[] {
+  const seen = new Map<string, number>();
+  return events.map((e) => {
+    const base = `${e.date}|${e.exhibitNumber ?? ""}|${e.what}`;
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return n === 0 ? base : `${base}|${n}`;
+  });
+}
+
 /** One event: its date, what happened, To check or Added by you, and its sticker over Edit. */
-function EventRow(props: { event: TimelineEvent; onEdit: () => void; disabled: boolean }) {
+function EventRow(props: { event: TimelineEvent; onEdit: () => void; disabled: boolean; inkOrder?: number }) {
   const { event } = props;
   const toCheck = !event.approved;
   const mine = event.source === "user";
+  // When Looks right inks several rows, each waits its turn
+  const style = props.inkOrder === undefined ? undefined : ({ "--sb-ink": props.inkOrder } as CSSProperties);
   return (
-    <li className={toCheck ? "sb-event sb-event--check" : "sb-event"}>
+    <li className={toCheck ? "sb-event sb-event--check" : "sb-event"} style={style}>
       <time className="sb-event__date" dateTime={event.date}>
         {mediumDay(event.date)}
       </time>
@@ -74,6 +96,7 @@ export function Timeline(props: {
 }) {
   const { caseId, exhibits, onSaved } = props;
   const events = byDay(props.events);
+  const keys = rowKeys(events);
   const wide = useWide();
   const titleId = useId();
   const [editing, setEditing] = useState<TimelineEvent | "new" | null>(null);
@@ -82,6 +105,21 @@ export function Timeline(props: {
   const [status, setStatus] = useState("");
   const statusRef = useRef<HTMLElement>(null);
   const [saves, setSaves] = useState(0);
+  // The rows Looks right is inking, in their turn, until they're done
+  const [inking, setInking] = useState<Record<string, number>>({});
+  const inkCount = Object.keys(inking).length;
+  useEffect(() => {
+    if (inkCount === 0) return;
+    const done = setTimeout(() => setInking({}), inkTime(inkCount) + 200);
+    return () => clearTimeout(done);
+  }, [inkCount]);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
 
   // After each save, move focus to the message so screen readers hear what happened.
   useEffect(() => {
@@ -115,11 +153,19 @@ export function Timeline(props: {
   }
 
   async function approveAll() {
+    const toInk = keys.filter((_, i) => !events[i]!.approved);
+    setInking(Object.fromEntries(toInk.map((key, turn) => [key, turn])));
     const ok = await save(
       events.map((e) => ({ ...e, approved: true })),
       "Timeline saved. You can start practising.",
     );
-    if (ok) props.onApproved?.();
+    if (!ok) {
+      setInking({});
+      return;
+    }
+    // The rows ink in where you can see them, then the case moves on to Rehearse
+    await new Promise((done) => setTimeout(done, inkTime(toInk.length)));
+    if (live.current) props.onApproved?.();
   }
 
   const saveDraft = (target: TimelineEvent | "new", draft: Draft) => {
@@ -153,8 +199,8 @@ export function Timeline(props: {
 
   const list = events.length > 0 && (
     <ol className="sb-timeline" aria-label="Timeline">
-      {events.map((event) => (
-        <EventRow key={event.id} event={event} onEdit={() => open(event)} disabled={saving} />
+      {events.map((event, i) => (
+        <EventRow key={keys[i]} event={event} onEdit={() => open(event)} disabled={saving} inkOrder={inking[keys[i]!]} />
       ))}
     </ol>
   );
@@ -212,14 +258,13 @@ export function Timeline(props: {
   );
 
   // A laptop opens the binder: the ribbon and Looks right on the left page, the events on the right.
-  // A phone shows the ribbon once everything is checked, as the case at a glance; until then the
-  // list comes first, as checking it is the job.
+  // The ribbon shows from the first event, sketched in pencil, so nothing pops in as events are checked.
   const page =
     wide && events.length > 0 ? (
       <div className="case-spread timeline-spread">
         <section className="case-spread__page timeline__page" aria-labelledby={titleId}>
           {intro}
-          {events.some((e) => e.approved) && <CalendarRibbon events={events} hearingDate={props.hearingDate} />}
+          <CalendarRibbon events={events} hearingDate={props.hearingDate} />
           {check}
         </section>
         <div className="case-spread__page timeline__page">
@@ -235,7 +280,7 @@ export function Timeline(props: {
     ) : (
       <div className="timeline">
         {intro}
-        {allChecked && <CalendarRibbon events={events} hearingDate={props.hearingDate} />}
+        {events.length > 0 && <CalendarRibbon events={events} hearingDate={props.hearingDate} />}
         {list}
         {add}
         {check}
