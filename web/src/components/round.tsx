@@ -4,8 +4,23 @@
  * marked), and the answer dock with the mic set in a well, or typing. On a laptop, also the
  * case's own page beside it.
  */
-import { useId, type KeyboardEvent, type ReactNode, type Ref } from "react";
-import { Check, Keyboard, Mic, MicOff, Pause, SkipForward, Square } from "lucide-react";
+import { useEffect, useId, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import {
+  Briefcase,
+  Check,
+  ClipboardCheck,
+  Keyboard,
+  ListOrdered,
+  MessageCircleQuestionMark,
+  Mic,
+  MicOff,
+  Pause,
+  Quote,
+  SkipForward,
+  Square,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import type { Exhibit, Phase, Speaker, TimelineEvent } from "../../../api/contract";
 import { byDay, hearingLine, shortDay } from "../lib/dates";
 import { PHASES, markParts, timecode } from "../lib/hearing";
@@ -55,7 +70,7 @@ export function HearingRoom(props: {
   lit?: boolean;
   empty?: boolean;
   mood?: RoomMood | null;
-  /** A part of the hearing drawn over the room (public/art/room/moment-*.svg), as How it works shows them. */
+  /** The part of the hearing drawn over the room (public/art/room/moment-*.svg): in the round, and on How it works. */
   moment?: string;
   /** In miniature: no name cards or voice bars (too small to read), and its pictures load as they come into view. */
   mini?: boolean;
@@ -120,7 +135,16 @@ export function HearingRoom(props: {
             </>
           )}
           <img className="sb-room__seat sb-room__seat--you" src="/art/room/seat-you.svg" alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />
-          {props.moment && <img className="sb-room__moment" src={`/art/room/moment-${props.moment}.svg`} alt="" decoding="async" loading={props.mini ? "lazy" : undefined} />}
+          {props.moment && (
+            <img
+              key={props.moment}
+              className="sb-room__moment"
+              src={`/art/room/moment-${props.moment}.svg`}
+              alt=""
+              decoding="async"
+              loading={props.mini ? "lazy" : undefined}
+            />
+          )}
           {SEATS.filter((k) => !props.empty || k === "user").map((k) => (
             <span key={k} className={`sb-room__placard sb-room__placard--${ROOM_SEAT[k]}`}>
               {SEAT_NAMES[k]}
@@ -168,11 +192,28 @@ export function HearingRoom(props: {
   );
 }
 
+/** Each part's divider icon (wave 2's part icons are these Lucide shapes). */
+const PART_ICONS: Record<Phase, LucideIcon> = {
+  roll_call: ClipboardCheck,
+  procedure: ListOrdered,
+  applicant_case: UserRound,
+  respondent_case: Briefcase,
+  questions: MessageCircleQuestionMark,
+  closing: Quote,
+};
+
+/** How long a new part's card stays before it folds back into the track, and how long the fold takes. */
+const CARD_MS = 3000;
+const FOLD_MS = 280;
+
 /**
- * The parts of the hearing, in order: done ones ticked, the current one filled. On a phone's
- * cover they are chips (the current part and what comes next); on a laptop, a list beside the
- * room. Screen readers get the part and what's next in one sentence, then the list. `before`, on
- * Before you start, marks the first part without saying it's under way.
+ * The parts of the hearing, in order, each with its divider icon: done ones ticked, the current
+ * one open. On a phone they hang from the cover as binder dividers, the current one named; on a
+ * laptop, a list beside the room, the current part with who has the floor in it. When the hearing
+ * moves to a new part, its card drops in from the track for three seconds, then folds back into
+ * it, and a polite live region reads the part's name and line. Screen readers also get the part
+ * and what's next in one sentence. `before`, on Before you start, marks the first part without
+ * saying it's under way.
  */
 export function PhaseTrack(props: { phase: Phase; before?: boolean }) {
   const index = Math.max(
@@ -181,6 +222,25 @@ export function PhaseTrack(props: { phase: Phase; before?: boolean }) {
   );
   const current = PHASES[index]!;
   const next = PHASES[index + 1];
+
+  // A new part, later in the hearing than the last one shown, brings its card
+  const [shown, setShown] = useState(index);
+  const [card, setCard] = useState<{ index: number; folding: boolean } | null>(null);
+  if (index !== shown) {
+    setShown(index);
+    if (index > shown && !props.before) setCard({ index, folding: false });
+  }
+  useEffect(() => {
+    if (!card) return;
+    const timer = window.setTimeout(
+      () => (card.folding ? setCard(null) : setCard({ ...card, folding: true })),
+      card.folding ? FOLD_MS : CARD_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [card]);
+  const carded = card ? PHASES[card.index]! : null;
+  const CardIcon = carded ? PART_ICONS[carded.id] : null;
+
   return (
     <nav className="sb-phases" aria-label="Parts of the hearing">
       {/* Before the round no part is under way yet: the list says the order, the first one marked */}
@@ -193,19 +253,40 @@ export function PhaseTrack(props: { phase: Phase; before?: boolean }) {
       <ol className="sb-phases__parts">
         {PHASES.map((p, i) => {
           const state = i < index ? "done" : i === index ? "current" : "next";
+          const Icon = PART_ICONS[p.id];
           return (
             <li
               key={p.id}
               className={`sb-phases__part sb-phases__part--${state}`}
               aria-current={state === "current" && !props.before ? "step" : undefined}
             >
-              {state === "done" && <Check className="sb-icon" aria-hidden="true" />}
-              {p.label}
-              {state === "done" && <span className="sb-visually-hidden">, done</span>}
+              <Icon className="sb-icon sb-phases__icon" aria-hidden="true" />
+              <span className="sb-phases__name">
+                {p.label}
+                {state === "done" && <span className="sb-visually-hidden">, done</span>}
+              </span>
+              {state === "done" && (
+                <span className="sb-phases__check" aria-hidden="true">
+                  <Check className="sb-icon" />
+                </span>
+              )}
+              {state === "current" && !props.before && <span className="sb-phases__line">{p.line}</span>}
             </li>
           );
         })}
       </ol>
+      {/* The new part's card, for the eye; its words go to the live region below */}
+      {carded && (
+        <div className={card?.folding ? "sb-partcard sb-partcard--folding" : "sb-partcard"} aria-hidden="true" key={carded.id}>
+          <span className="sb-partcard__tab">{CardIcon && <CardIcon className="sb-icon" />}</span>
+          <p className="sb-partcard__name">{carded.label}</p>
+          <p className="sb-partcard__line">{carded.line}</p>
+          <span className="sb-partcard__time" />
+        </div>
+      )}
+      <p className="sb-visually-hidden" role="status">
+        {carded && !card?.folding ? `${carded.label}. ${carded.line}` : ""}
+      </p>
     </nav>
   );
 }
