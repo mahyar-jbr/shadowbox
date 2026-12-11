@@ -7,7 +7,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { MAX_SPOKEN_CHARS, type Speak, type VoicedSpeaker } from "../../ai/src/voice.ts";
+import { MAX_SPOKEN_CHARS, SpeechCapReached, type Speak, type VoicedSpeaker } from "../../ai/src/voice.ts";
 import { tokenDigest } from "../../db/guest.ts";
 import type { ApiError, SpeechReq } from "../contract.ts";
 import type { AppEnv } from "./app.ts";
@@ -99,7 +99,9 @@ export function registerSpeechRoutes(app: Hono, env: AppEnv, access: ReturnType<
     try {
       const audio = await speak(line.speaker, line.text);
       return c.body(audio as Uint8Array<ArrayBuffer>, 200, { "Content-Type": "audio/mpeg" });
-    } catch {
+    } catch (err) {
+      // Past the day's cap the browser reads the line in the device's own voice instead.
+      if (err instanceof SpeechCapReached) return fail(c, 429, "rate_limited", "The natural voices are off for now.");
       return fail(c, 503, "server_error", "The voice isn't available right now.");
     }
   });
