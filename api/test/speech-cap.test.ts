@@ -48,16 +48,16 @@ function cap(fake: ReturnType<typeof bucket>, limit: number, time = () => DAY) {
 }
 
 describe("the voices' daily cap", () => {
-  it("is 15,000 characters a day in production and 2,000 anywhere else", () => {
-    expect(SPEECH_DAILY_CHARS).toEqual({ production: 15_000, dev: 2_000 });
-    expect(speechDailyLimit("shadowbox")).toBe(15_000);
+  it("is 14,000 characters a day in production and 2,000 anywhere else", () => {
+    expect(SPEECH_DAILY_CHARS).toEqual({ production: 14_000, dev: 2_000 });
+    expect(speechDailyLimit("shadowbox")).toBe(14_000);
     expect(speechDailyLimit("shadowbox-dev")).toBe(2_000);
     expect(speechDailyLimit(undefined)).toBe(2_000);
   });
 
   it("starts the day's count with the first line, outside every user's folder, holding only the date and the count", async () => {
     const fake = bucket();
-    const { reserve } = cap(fake, 15_000);
+    const { reserve } = cap(fake, SPEECH_DAILY_CHARS.production);
     expect(await reserve(120)).toBe(true);
     expect([...fake.store.keys()]).toEqual([KEY]);
     expect(fake.count()).toEqual({ date: "2026-12-11", characters: 120 });
@@ -67,7 +67,7 @@ describe("the voices' daily cap", () => {
 
   it("adds each later line, writing only over the count it read", async () => {
     const fake = bucket();
-    const { reserve } = cap(fake, 15_000);
+    const { reserve } = cap(fake, SPEECH_DAILY_CHARS.production);
     await reserve(120);
     expect(await reserve(80)).toBe(true);
     expect(fake.count()).toEqual({ date: "2026-12-11", characters: 200 });
@@ -108,7 +108,7 @@ describe("the voices' daily cap", () => {
       },
     });
     fake.write(KEY, JSON.stringify({ date: "2026-12-11", characters: 100 }));
-    const { reserve } = cap(fake, 15_000);
+    const { reserve } = cap(fake, SPEECH_DAILY_CHARS.production);
     expect(await reserve(200)).toBe(true);
     expect(fake.count().characters).toBe(450);
   });
@@ -138,7 +138,7 @@ describe("the voices' daily cap", () => {
 
   it("fails closed when the count can't be read or written, logging only the error's name", async () => {
     for (const fake of [bucket({ getFails: s3Error("AccessDenied", 403, "secret detail") }), bucket({ putFails: s3Error("SlowDown", 503, "secret detail") })]) {
-      const { reserve, logs } = cap(fake, 15_000);
+      const { reserve, logs } = cap(fake, SPEECH_DAILY_CHARS.production);
       expect(await reserve(100)).toBe(false);
       expect(logs).toEqual([expect.objectContaining({ type: "tts_cap", reason: "error", wanted: 100, errorName: expect.stringMatching(/^(AccessDenied|SlowDown)$/) })]);
       expect(JSON.stringify(logs)).not.toContain("secret");
@@ -148,7 +148,7 @@ describe("the voices' daily cap", () => {
   it("fails closed on a count it can't make sense of", async () => {
     const fake = bucket();
     fake.write(KEY, "not a count");
-    const { reserve, logs } = cap(fake, 15_000);
+    const { reserve, logs } = cap(fake, SPEECH_DAILY_CHARS.production);
     expect(await reserve(100)).toBe(false);
     expect(logs).toEqual([expect.objectContaining({ reason: "error", errorName: "UnreadableCount" })]);
     expect(fake.puts).toHaveLength(0);
@@ -156,7 +156,7 @@ describe("the voices' daily cap", () => {
 
   it("gives up, closed, when other servers keep writing first", async () => {
     const fake = bucket({ beforePut: (store) => fake.write(KEY, store.get(KEY)?.body ?? JSON.stringify({ date: "2026-12-11", characters: 0 })) });
-    const { reserve, logs } = cap(fake, 15_000);
+    const { reserve, logs } = cap(fake, SPEECH_DAILY_CHARS.production);
     expect(await reserve(100)).toBe(false);
     expect(logs).toEqual([expect.objectContaining({ reason: "error", errorName: "TooManyWriters" })]);
   });
