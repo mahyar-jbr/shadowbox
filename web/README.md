@@ -78,7 +78,7 @@ CI runs lint, tests and the build on every pull request and every push to `main`
 **Without JavaScript.** Search bots and AI judges may not run scripts, so the build writes the landing page into `dist/index.html` as plain HTML, and React replaces it when the app starts. The build fails if the headline, "The lines we hold" or the `/sample` link go missing. To see what they see, run `npm run build && npx vite preview`, then `curl -s http://localhost:4173/`.
 
 What the tests cover:
-- Every screen's behavior, against the mock: the timeline, the round brief and mic check, a typed and a spoken round, the browser's back during a round, the guard's referral and crisis cards, scoring, upload, sign-in and deletion.
+- Every screen's behavior, against the mock: the timeline, the round brief and mic check, a typed and a spoken round, the browser's back during a round, the guard's referral and crisis cards, scoring, upload, sign-in, a forgotten password and deletion.
 - **Accessibility:** `src/a11y.test.tsx` runs axe over every screen. `scripts/check-contrast.mjs` checks every color pair we use against WCAG 2.2 AA.
 - **Dates:** calendar days never shift with the device's time zone.
 

@@ -38,6 +38,8 @@ it("names the landing, the guides and the sample case by their screens", async (
     ["/", "Rehearse your hearing out loud.", HOME_TITLE],
     ["/privacy", "Privacy", "Privacy | Shadowbox"],
     ["/free-legal-help", "Free legal help", "Free legal help | Shadowbox"],
+    ["/forgot-password", "Reset your password", "Reset your password | Shadowbox"],
+    ["/reset-password?token=one-time", "Choose a new password", "Choose a new password | Shadowbox"],
     [`/cases/${id}/timeline`, sample.title, "Timeline | Shadowbox"],
     [`/cases/${id}/before`, "Before you start", "Before you start | Shadowbox"],
     [`/cases/${id}/pack`, "Hearing pack", "Hearing pack | Shadowbox"],

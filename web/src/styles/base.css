@@ -129,6 +129,13 @@ summary,
   display: block;
 }
 
+/* Drawings on a white ground (the spots, empty states, people and the plain room, all SVG in
+   public/art) stay as drawn. At night each is a printed picture on a dark page, dimmed a little
+   (--plain-room-filter). The lit room's seats take that room's own light instead. */
+img[src^="/art/"][src$=".svg"]:not(.sb-room--lit *) {
+  filter: var(--plain-room-filter);
+}
+
 .sb-nowrap {
   white-space: nowrap;
 }

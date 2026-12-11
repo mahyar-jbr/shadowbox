@@ -126,7 +126,7 @@
   aspect-ratio: 21 / 9;
   overflow: hidden;
   border-radius: 8px;
-  background: #2a241f;
+  background: var(--scene);
   box-shadow: var(--shadow-paper);
 }
 
@@ -152,6 +152,12 @@
 .sign-in__switch {
   margin: 0;
   color: var(--ink-soft);
+}
+
+/* Forgot your password? under the password, and Back to sign in under the button: text links, left */
+.sign-in__forgot,
+.sign-in__back {
+  justify-self: start;
 }
 
 @media (min-width: 960px) {
@@ -327,14 +333,14 @@
   padding: 26px 14px 18px;
   border-radius: 12px;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 600' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd9a0' stop-opacity='.9'/%3E%3Cstop offset='.55' stop-color='%23ffcf8a' stop-opacity='.35'/%3E%3Cstop offset='1' stop-color='%23ffcf8a' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='980,0 1080,0 520,600 330,600' fill='url(%23g)'/%3E%3Cpolygon points='1120,0 1190,0 760,600 640,600' fill='url(%23g)' opacity='.8'/%3E%3C/svg%3E") 50% 0 / 100% 100% no-repeat,
-    radial-gradient(120% 90% at 82% 0%, #fbeedb 0%, #f3e2ca 48%, #e9d4ba 100%);
+    var(--beams-svg) 50% 0 / 100% 100% no-repeat,
+    radial-gradient(120% 90% at 82% 0%, var(--wall-1) 0%, var(--wall-2) 48%, var(--wall-3) 100%);
   background-blend-mode: screen, normal;
   box-shadow: inset 0 0 0 1px rgba(120, 80, 30, 0.08);
 }
 
 .evidence .sb-docsheet__file {
-  box-shadow: -6px 8px 14px -8px rgba(70, 40, 12, 0.45), 0 1px 2px rgba(70, 40, 12, 0.18);
+  box-shadow: -6px 8px 14px -8px var(--warm-shadow-soft), 0 1px 2px rgba(70, 40, 12, 0.18);
 }
 
 /* Warm light, blended normally: screened onto a white sheet it would vanish */
@@ -358,8 +364,8 @@
 }
 
 .evidence .sb-file__sleeve {
-  border-color: rgba(70, 45, 20, 0.45);
-  background: rgba(255, 255, 255, 0.4);
+  border-color: var(--sleeve-edge);
+  background: var(--sleeve);
 }
 
 .sb-file__bar {

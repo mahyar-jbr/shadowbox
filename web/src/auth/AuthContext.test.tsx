@@ -30,6 +30,8 @@ it("hands the API the user's token before any screen's first call", async () => 
     signUp: async () => ({ id: "u1", email: "a@b.test" }),
     signOut: async () => {},
     getToken: async () => "the-users-token",
+    requestReset: async () => {},
+    resetPassword: async () => {},
   };
   render(
     <AuthProvider client={client}>
