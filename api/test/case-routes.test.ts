@@ -8,6 +8,10 @@ const path = `/cases/${caseId}`;
 const signingKey = await generateKeyPair("ES256");
 const wrongKey = await generateKeyPair("ES256");
 const jwk = { ...await exportJWK(signingKey.publicKey), alg: "ES256", kid: "fixture" };
+const summary = {
+  id: caseId, type: "LTB_T6", title: "Fictional case", details: {},
+  deleteAfter: "2027-01-10T16:00:00Z", canExtendDelete: false,
+};
 
 async function sign(options: { issuer?: string; audience?: string; subject?: string; expires?: number; forged?: boolean } = {}) {
   const now = Math.floor(Date.now() / 1000);
@@ -20,10 +24,13 @@ async function sign(options: { issuer?: string; audience?: string; subject?: str
     .sign(options.forged ? wrongKey.privateKey : signingKey.privateKey);
 }
 
-function appFixture(env: { writeProof?: string; backendUrl?: string; publishableKey?: string } = {}) {
+function appFixture(env: { writeProof?: string; backendUrl?: string; publishableKey?: string } = {}, editResult: unknown = summary) {
   const send = vi.fn<typeof fetch>().mockImplementation(async (target) => {
     if (String(target).endsWith("/auth/jwks")) return Response.json({ keys: [jwk] });
     if (String(target).endsWith("/rest/rpc/read_case_snapshot")) return Response.json(null);
+    if (String(target).endsWith("/rest/rpc/list_owned_cases")) return Response.json({ cases: [{ ...summary, roundCount: 2, lastClarity: 0 }] });
+    if (String(target).endsWith("/rest/rpc/create_owned_case")) return Response.json(summary);
+    if (String(target).endsWith("/rest/rpc/edit_owned_case")) return Response.json(editResult);
     return Response.json({ timeline: [] });
   });
   const app = createApp({ backendUrl, publishableKey: "public-fixture", version: "test", fetch: send, ...env });
@@ -116,5 +123,102 @@ describe("case routes", () => {
     expect(malformed.status).toBe(400);
     expect(await malformed.json()).toMatchObject({ error: { code: "invalid_input" } });
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("signed-in case management", () => {
+  const newCase = { type: "LTB_T6", title: "Fictional case", consent: true };
+
+  it("rejects missing credentials, guest credentials and invalid Bearer tokens paired with a guest", async () => {
+    const { app, send } = appFixture({ writeProof: "server-proof-fixture" });
+    const guest = { "X-Guest-Token": "g".repeat(43) };
+    for (const headers of [new Headers(), new Headers(guest), new Headers({ ...guest, Authorization: "Bearer invalid" })]) {
+      for (const [method, route] of [["GET", "/cases"], ["POST", "/cases"], ["PATCH", path]]) {
+        const response = await app.request(route, { method, headers });
+        expect(response.status).toBe(401);
+        expect(response.headers.get("cache-control")).toBe("no-store");
+        expect(await response.json()).toMatchObject({ error: { code: "unauthorized" } });
+      }
+    }
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("forwards the verified JWT, masks title and notes and preserves the private roll-call details", async () => {
+    const { app, send } = appFixture({ writeProof: "server-proof-fixture" });
+    const jwt = await sign();
+    const headers = { Authorization: `Bearer ${jwt}`, "X-User-Id": "unverified-owner" };
+    const details = { fileNumber: "123456789", unitAddress: "12 Fictional Lane", tenantName: "Fictional Tenant" };
+    const initial = await app.request("/cases", {
+      method: "POST", headers, body: JSON.stringify({
+        ...newCase, title: "  Account number is 12345678  ", hearingDate: "2028-02-29", details,
+      }),
+    });
+    const edited = await app.request(path, {
+      method: "PATCH", headers, body: JSON.stringify({
+        title: "  SIN 123 456 789  ", notes: "Card 4111 1111 1111 1111, rent $1,450.", hearingDate: null, details: {},
+      }),
+    });
+    const list = await app.request("/cases", { headers });
+    for (const response of [initial, edited, list]) {
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+    expect(await initial.json()).toEqual(summary);
+    expect(await edited.json()).toEqual(summary);
+    expect(await list.json()).toEqual({ cases: [{ ...summary, roundCount: 2, lastClarity: 0 }] });
+    const calls = send.mock.calls.slice(1);
+    expect(calls.map(([url]) => String(url).split("/").at(-1))).toEqual(["create_owned_case", "edit_owned_case", "list_owned_cases"]);
+    for (const [, options] of calls) {
+      expect(new Headers(options?.headers).get("Authorization")).toBe(`Bearer ${jwt}`);
+      expect(new Headers(options?.headers).get("X-User-Id")).toBeNull();
+    }
+    expect(calls.map(([, options]) => JSON.parse(String(options?.body)))).toEqual([
+      { p_type: "LTB_T6", p_title: "Account number is [hidden]", p_consent: true, p_hearing_date: "2028-02-29",
+        p_details: details, p_proof: "server-proof-fixture" },
+      { p_case_id: caseId, p_changes: { title: "SIN [hidden]", notes: "Card [hidden], rent $1,450.", hearingDate: null, details: {} },
+        p_proof: "server-proof-fixture" },
+      {},
+    ]);
+  });
+
+  it("rejects consent, ownership, date, size and field violations before calling a case RPC", async () => {
+    const { app, send } = appFixture({ writeProof: "server-proof-fixture" });
+    const headers = { Authorization: `Bearer ${await sign()}` };
+    for (const body of [
+      { ...newCase, consent: false }, { ...newCase, consent: "true" }, { ...newCase, consent: undefined },
+      { ...newCase, userId: "foreign-owner" }, { ...newCase, type: "OTHER" }, { ...newCase, title: " " },
+      { ...newCase, title: "x".repeat(81) }, { ...newCase, hearingDate: "2027-02-29" }, { ...newCase, hearingDate: null },
+      { ...newCase, details: { tenantName: "x".repeat(121) } }, { ...newCase, details: { notes: "extra field" } },
+    ]) {
+      const response = await app.request("/cases", { method: "POST", headers, body: JSON.stringify(body) });
+      expect(response.status).toBe(400);
+    }
+    for (const body of [
+      { extendDelete: true }, { deleteAfter: "2099-01-01" }, { type: "SMALL_CLAIMS" }, { notes: "x".repeat(2001) },
+      { notes: "embedded\0null" }, { details: [] }, { notes: null },
+    ]) {
+      const response = await app.request(path, { method: "PATCH", headers, body: JSON.stringify(body) });
+      expect(response.status).toBe(400);
+    }
+    expect((await app.request(path, { method: "PATCH", headers, body: '{"notes":' })).status).toBe(400);
+    const oversized = await app.request("/cases", {
+      method: "POST", headers: { ...headers, "content-length": "1" }, body: "x".repeat(16385),
+    });
+    expect(oversized.status).toBe(413);
+    expect(oversized.headers.get("cache-control")).toBe("no-store");
+    expect((await app.request("/cases/not-an-id", { method: "PATCH", headers, body: "{}" })).status).toBe(404);
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it("fails closed without a write proof and hides a non-owned case behind 404", async () => {
+    const headers = { Authorization: `Bearer ${await sign()}` };
+    const noProof = appFixture();
+    expect((await noProof.app.request("/cases", { method: "POST", headers, body: JSON.stringify(newCase) })).status).toBe(403);
+    expect((await noProof.app.request(path, { method: "PATCH", headers, body: '{"notes":"Fictional"}' })).status).toBe(403);
+    expect(noProof.send).toHaveBeenCalledOnce();
+    const { app } = appFixture({ writeProof: "server-proof-fixture" }, null);
+    const denied = await app.request(path, { method: "PATCH", headers, body: '{"notes":"Fictional"}' });
+    expect(denied.status).toBe(404);
+    expect(await denied.json()).toMatchObject({ error: { code: "not_found" } });
   });
 });

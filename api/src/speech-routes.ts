@@ -79,7 +79,7 @@ export function registerSpeechRoutes(app: Hono, env: AppEnv, access: ReturnType<
 
     const caller = identity.kind === "guest"
       ? `g:${tokenDigest(identity.token)}`
-      : `u:${createHash("sha256").update(identity.jwt).digest("hex")}`;
+      : `u:${createHash("sha256").update(identity.userId).digest("hex")}`;
     if (!allow(caller)) return fail(c, 429, "rate_limited", "You've practised a lot today. Come back tomorrow.");
 
     let context: HearingContext | null;
