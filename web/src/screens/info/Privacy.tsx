@@ -4,7 +4,7 @@
  */
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
-import { Calendar, CircleCheck, EyeOff, FileText, Image, Mic, Trash2 } from "lucide-react";
+import { Calendar, CircleCheck, Cpu, EyeOff, FileText, Image, Mic, Trash2 } from "lucide-react";
 import { GuidePage, GuideSection } from "../../components/Guide";
 
 const KEEP = [
@@ -45,7 +45,12 @@ const PROTECT: { icon: ReactNode; title: string; text: string }[] = [
   {
     icon: <FileText className="sb-icon" />,
     title: "No transcripts in our logs.",
-    text: "We log timings and counts, never what you say or write. AWS says its AI service doesn't use what you send to train models.",
+    text: "We log timings and counts, never what you say or write.",
+  },
+  {
+    icon: <Cpu className="sb-icon" />,
+    title: "The AI.",
+    text: "Shadowbox's AI is Claude, made by Anthropic. To read your files and run your practice, we send them and your answers to Anthropic, which processes them in the United States. Anthropic says it doesn't keep them after it answers, unless its safety checks flag something, and doesn't use them to train its AI.",
   },
 ];
 

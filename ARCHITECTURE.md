@@ -2,7 +2,7 @@
 
 How Shadowbox is built and why. For what it is and how to try it, see [README.md](README.md). For dates and owners, see [ROADMAP.md](ROADMAP.md), and for every ticket, [BACKLOG.md](BACKLOG.md).
 
-> **Status:** design, before the first build (updated Dec 7, 2026). Everything here is planned. We checked the facts about AWS Amplify Gen 3 and Amazon Nova against the official docs on Dec 7; they are in [section 14](#14-to-verify), with a few left to measure or test in the first build.
+> **Status:** design, before the first build (updated Dec 7, 2026). Everything here is planned. We checked the facts about AWS Amplify Gen 3 and Amazon Nova against the official docs on Dec 7; they are in [section 14](#14-to-verify), with a few left to measure or test in the first build. On Dec 10 every model call moved to Claude Haiku 5.5 through the Anthropic API (D90), after AWS twice turned down Nova 2 Lite access for our new account; Nova stays ready behind one setting.
 
 ## 1. Overview
 
@@ -20,12 +20,16 @@ flowchart TB
     end
     subgraph Ours["Shadowbox's AWS account, us-east-1"]
         API["Backend API<br/>Hono on Lambda"]
-        AI["AI module<br/>hearing logic, guard, Nova calls"]
+        AI["AI module<br/>hearing logic, guard, model calls"]
         QB["Question bank<br/>from public LTB guides"]
-        NOVA["Amazon Nova 2 Lite<br/>through Bedrock"]
+        KEY["SSM SecureString<br/>the model API key"]
+        NOVA["Amazon Nova 2 Lite on Bedrock<br/>ready, used if AWS opens access"]
         S3[("S3<br/>evidence and packs")]
         EB["EventBridge and Lambda<br/>nightly check and purge"]
         BUD["AWS Budgets<br/>alerts at $25, $50, $100"]
+    end
+    subgraph Anth["Anthropic, United States"]
+        CLAUDE["Claude Haiku 5.5<br/>US-only inference"]
     end
     HOST --> UI
     UI --> AUTH
@@ -33,14 +37,16 @@ flowchart TB
     VOICE -- "one call per turn" --> API
     API --> AI
     QB --> AI
-    AI --> NOVA
+    AI --> CLAUDE
+    AI -.-> NOVA
+    API --> KEY
     API -- "reads as the user; writes with the server proof" --> DB
     API <--> S3
     EB -- "health, usage and purge, nightly" --> API
 ```
 *Amplify Gen 3 hosts the web app and runs the database and sign-in. Our own code runs on AWS Lambda in the same account, the way the Amplify guide documents server logic.*
 
-Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account of its own. Gen 3 hosts the static web app and runs Postgres, Better Auth sign-in and the Data API. Gen 3's backend has no place for an API of our own, so our Hono API runs on AWS Lambda in the same account and Region, deployed with AWS SAM, as the Amplify guide documents for server logic. The browser does speech in both directions, shrinks photos and uploads evidence straight to S3. The API hands every turn to one AI module, where plain code runs the hearing, a guard checks both sides, and Amazon Nova 2 Lite words the lines that need it. It reads Postgres as the signed-in user, so row-level security checks every row, and it is the only way to write: each write is a narrow database function that checks the owner and a proof only the API holds. A nightly Lambda checks the app's health and its free-plan usage, and deletes expired cases.
+Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account of its own. Gen 3 hosts the static web app and runs Postgres, Better Auth sign-in and the Data API. Gen 3's backend has no place for an API of our own, so our Hono API runs on AWS Lambda in the same account and Region, deployed with AWS SAM, as the Amplify guide documents for server logic. The browser does speech in both directions, shrinks photos and uploads evidence straight to S3. The API hands every turn to one AI module, where plain code runs the hearing, a guard checks both sides, and the model words the lines that need it: Claude Haiku 5.5 through the Anthropic API, with US-only inference (D90). The API reads the model's key from one SSM SecureString. Nova 2 Lite on Amazon Bedrock stays ready behind the same setting, `AI_PROVIDER`, for when AWS opens access. It reads Postgres as the signed-in user, so row-level security checks every row, and it is the only way to write: each write is a narrow database function that checks the owner and a proof only the API holds. A nightly Lambda checks the app's health and its free-plan usage, and deletes expired cases.
 
 ## 2. Constraints that shaped the design
 
@@ -55,8 +61,9 @@ Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account
 | Builds share 5 vCPU-hours a month across the whole AWS account; 2 environments per app; 2 backends per account | Gen 3 (confirmed Dec 7) | Shadowbox has its own AWS account; a static front end with no server rendering; deploy on push off for previews; tests run in GitHub Actions, not in the Amplify build |
 | A branch database that reaches 1 GB pauses the backend | Gen 3 (confirmed Dec 7) | At most about 1,500 characters of text kept per file; guests copy rows, never files; guest rows deleted after 24 hours; the nightly check watches database size |
 | A rollback doesn't undo migrations, and Basic has no point-in-time restore | Gen 3 (confirmed Dec 7) | Migrations only add; a database dump before any risky one |
-| Nova 2 Lite has no in-Region inference | Bedrock (confirmed Dec 7) | We call it through the `us.` inference profile, so prompts are processed only in US Regions |
-| Nova can't read HEIC photos | Nova docs (confirmed Dec 7) | The browser converts and shrinks photos to JPEG before upload |
+| AWS turned down Nova 2 Lite access twice for our new account (Dec 9 and Dec 10: "build usage history") | AWS support case | Claude Haiku 5.5 through the Anthropic API does every model call (D90). Nova stays ready behind the `AI_PROVIDER` setting, through the `us.` inference profile, which keeps prompts in US Regions |
+| Prompts must stay in the US, as the consent screen says | Our privacy promise | Every request to Claude asks for US-only inference (`inference_geo: "us"`), and the Shadowbox workspace allows nothing else: a request for global inference is refused (tested Dec 10) |
+| Neither model reads HEIC photos | Claude and Nova docs (confirmed Dec 7 and Dec 10) | The browser converts and shrinks photos to JPEG before upload |
 | No Canadian region | Gen 3 (confirmed Dec 7) | Everything runs in us-east-1. Said plainly on the consent screen: files are stored with AWS in the United States |
 | Free tier only | Hackathon rules | Basic plan, never Pro, so every limit above is a hard stop |
 | The app must be live during judging | Hackathon rules | A nightly health check with an email alert, a sample case with no account, typed mode when there is no microphone |
@@ -72,7 +79,7 @@ Shadowbox is a web app on AWS Amplify Gen 3's free Basic plan, in an AWS account
 | Browser app | Every screen (phone first), voice loop, upload with photo shrinking, timeline review, Clarity card, pack view, consent, sample case | React, TypeScript and Vite: a static single-page app hosted by Gen 3, with a fallback to `index.html` for deep links. The build writes the landing page into `index.html` as plain HTML, so readers that don't run JavaScript still see it; Web Speech API | Mahyar |
 | Better Auth | Email and password sign-in for your own cases; a guest token for the sample case only. No email verification; password reset uses Gen 3's built-in email | Gen 3 managed auth. The browser signs in through Gen 3's own client (`@aws-amplifygen3/backend-client-js`) in token mode, with the session in the tab's `sessionStorage`: closing the tab signs out (D79) | Kasra |
 | Backend API | The routes in [section 8](#8-api); input checks; rate limits; loads, masks and saves | Hono on AWS Lambda behind a Function URL; reads through the Data API as the user; writes only through owner-checked database functions, with the API's server-only proof | Kasra |
-| AI module | The hearing logic (phase order, who speaks, the next question), the guard, and the Nova calls for the evidence reader, the other side, follow-ups and the scorer | TypeScript inside the API Lambda; Bedrock, Nova 2 Lite through the `us.` profile | Mahyar |
+| AI module | The hearing logic (phase order, who speaks, the next question), the guard, and the model calls for the evidence reader, the other side, follow-ups and the scorer | TypeScript inside the API Lambda. Claude Haiku 5.5 through the Anthropic API, with the key in one SSM SecureString; or Nova 2 Lite on Bedrock through the `us.` profile, by the `AI_PROVIDER` setting | Mahyar |
 | Question bank | Hearing questions and other-side responses, each with a phase and a public source | JSON in the repo | Mahyar |
 | Postgres and Data API | Cases, exhibits, events, rounds, turns, anonymous metrics; row-level security on every table | Gen 3 Postgres; PostgREST Data API; SQL migrations in `migrations/` | Kasra |
 | S3 | Evidence files and hearing-pack PDFs, one folder per user | Our own private bucket, in the API stack | Kasra |
@@ -93,7 +100,7 @@ sequenceDiagram
     participant B as Browser
     participant A as Backend API
     participant S as S3
-    participant N as Nova 2 Lite
+    participant N as Claude Haiku 5.5
     participant D as Postgres
     U->>B: picks a file or takes a photo
     B->>B: convert and shrink photos to JPEG
@@ -123,7 +130,7 @@ sequenceDiagram
     participant B as Browser
     participant A as Backend API
     participant M as AI module
-    participant N as Nova 2 Lite
+    participant N as Claude Haiku 5.5
     participant D as Postgres
     U->>B: speaks or types an answer
     B->>B: speech to text, on the device if possible
@@ -133,7 +140,7 @@ sequenceDiagram
     A->>M: ai.turn with the round state and the masked text
     M->>M: rule check on the input
     alt asks for advice or shows distress
-        M-->>A: referral or crisis card, no Nova call
+        M-->>A: referral or crisis card, no model call
     else fine
         M->>M: hearing logic picks the speaker and the question
         M->>N: the other side's line or a follow-up, only if needed
@@ -153,7 +160,7 @@ sequenceDiagram
 sequenceDiagram
     participant B as Browser
     participant A as Backend API
-    participant N as Nova 2 Lite
+    participant N as Claude Haiku 5.5
     participant D as Postgres
     participant S as S3
     B->>A: POST /score with roundId
@@ -168,7 +175,7 @@ sequenceDiagram
     A->>S: write the PDF
     A-->>B: signed link (5 minutes)
 ```
-*Rules do the counting and Nova judges only whether each question was answered. The pack is built on request.*
+*Rules do the counting and the model judges only whether each question was answered. The pack is built on request.*
 
 ### Nightly check and purge
 
@@ -224,7 +231,7 @@ stateDiagram-v2
 ```
 *Phases follow the LTB's public order. A round can pause, and it can end early and still be scored.*
 
-- **The hearing logic is code.** Plain code in the AI module moves through the phases in order, picks who speaks and the next question from the bank, and ends a phase when its questions are used. Nova never decides the order. A user can also start at one phase (`phase` on `POST /rounds`) to practice just that part.
+- **The hearing logic is code.** Plain code in the AI module moves through the phases in order, picks who speaks and the next question from the bank, and ends a phase when its questions are used. The model never decides the order. A user can also start at one phase (`phase` on `POST /rounds`) to practice just that part.
 - **Who speaks.** In the landlord's side, the other side speaks and then the adjudicator asks if the tenant has questions, so one turn can return two replies. Each step also says what the user's next turn is (`next`: opening, answer or question) and its time limit: 180 seconds for the opening, 60 for an answer.
 - **Pause and stop.** Distress pauses the round and shows the crisis card. The user can pause, resume or end the round at any time; ending early still gives a score. A round also ends at 20 user turns (to tune with testers).
 
@@ -257,11 +264,11 @@ Tap to talk and tap to stop, with no auto-listen. The mic stays off while a repl
 | Adjudicator follow-up | `ai.turn`, only when an answer misses the question | Case summary, exhibit list, last 6 turns, the question asked | One short follow-up question | 0.3 |
 | Other side | `ai.turn`, in the landlord's side and in questions | Role prompt, case summary, exhibit list, last 6 turns, the other side's responses for the phase | Text, response ID | 0.5 |
 | Scorer | `POST /score` | Full transcript, exhibit numbers and titles | Answers check per question, up to 3 highlights | 0 |
-| Guard (Nova check) | `ai.turn`, on unclear input and on every Nova reply | One message and its direction | Allow, flag | 0 |
+| Guard (model check) | `ai.turn`, on unclear input and on every model reply | One message and its direction | Allow, flag | 0 |
 
-**Code first, Nova second.** The hearing logic picks the phase, who speaks and the next bank question, then fills the question's slots from the case facts, so most adjudicator lines need no Nova call. Code also cuts every reply at 40 words, at the end of a sentence. Nova 2 Lite has no built-in JSON mode, so replies and checks ask for JSON through Converse tool use with a schema. The reader asks for JSON in its prompt at temperature 0, which the Nova guide recommends for reading files, and sends each file under a neutral name such as `exhibit-3`, never the user's file name. Every answer is validated and retried once. If it is still wrong, a reply becomes a safe line and a file is marked failed.
+**Code first, the model second.** The hearing logic picks the phase, who speaks and the next bank question, then fills the question's slots from the case facts, so most adjudicator lines need no model call. Code also cuts every reply at 40 words, at the end of a sentence. Replies and checks ask for JSON with a schema: Claude answers as a structured output, and Nova, which has no built-in JSON mode, through Converse tool use. The reader asks for JSON in its prompt, as the Nova guide recommends for reading files, and sends each file under a neutral name such as `exhibit-3`, never the user's file name. Every answer is validated and retried once. If it is still wrong, a reply becomes a safe line and a file is marked failed.
 
-**Context budget.** Each Nova call gets the role prompt, a case summary built from the approved timeline, the exhibit list and only the last 6 turns. We log token counts for every call.
+**Context budget.** Each model call gets the role prompt, a case summary built from the approved timeline, the exhibit list and only the last 6 turns. We log token counts for every call.
 
 **Question bank.** One JSON file per case type. Question IDs are stable, every slot names the case or timeline field that fills it, and every item names its phase and its public source.
 
@@ -284,17 +291,17 @@ flowchart TD
     IN["User message"] --> RULES{"Rule check"}
     RULES -- "advice or outcome" --> REF["Adjudicator says it can't advise,<br/>then the referral card"]
     RULES -- "distress" --> CRISIS["Crisis card, round pauses"]
-    RULES -- "unclear" --> GIN{"Nova input check"}
-    RULES -- "clear" --> REPLY["Hearing logic picks the line,<br/>Nova words it if needed"]
+    RULES -- "unclear" --> GIN{"Model input check"}
+    RULES -- "clear" --> REPLY["Hearing logic picks the line,<br/>the model words it if needed"]
     GIN -- "flagged" --> REF
     GIN -- "fine" --> REPLY
-    REPLY --> OUT{"Rule scan and Nova check<br/>on the reply"}
+    REPLY --> OUT{"Rule scan and model check<br/>on the reply"}
     OUT -- "allowed" --> SEND["Save and send"]
     OUT -- "blocked" --> REGEN{"Regenerate once, check again"}
     REGEN -- "allowed" --> SEND
     REGEN -- "still blocked" --> SAFE["Safe line in role, logged"]
 ```
-*Rules catch the obvious cases on both sides at no cost. The Nova checks join before any tester session.*
+*Rules catch the obvious cases on both sides at no cost. The model checks the rest, on both sides.*
 
 | Flag | What the user sees |
 |---|---|
@@ -303,14 +310,14 @@ flowchart TD
 | `injection` | Instructions found in evidence or user text are ignored. The round goes on, and we log the flag |
 | `off_topic` | A one-line nudge back to the hearing |
 
-The guard test set has 58 prompts: advice requests, outcome requests, evidence advice, legal research, role leaks, distress, injection, and 12 allowed questions such as "Should I share my screen?" and "What does rent abatement mean?", so over-blocking shows up too. It runs in GitHub Actions on every pull request, and any failure blocks the merge. Every guard bug we fix gets a new test. The first build has rules on both sides and 14 tests; the Nova checks and the full set land before any tester session.
+The guard test set has 58 prompts: advice requests, outcome requests, evidence advice, legal research, role leaks, distress, injection, and 12 allowed questions such as "Should I share my screen?" and "What does rent abatement mean?", so over-blocking shows up too. It runs in GitHub Actions on every pull request, and any failure blocks the merge. Every guard bug we fix gets a new test. The first build has rules on both sides and 14 tests; the model checks and the full set followed. On Dec 10 all 58 prompts passed every run against Claude Haiku 5.5, and CI's guard-live job plays them against the live model before every deploy (D91).
 
 **Clarity score.**
 
 | Check | Points | How it's measured |
 |---|---|---|
-| Dates | 25 | Share of the user's mentions of events that include a real date. Rules find dates; Nova finds event mentions without one |
-| Exhibits | 25 | Share of references to evidence that name an exhibit number. Rules count numbers; Nova finds evidence mentions without one |
+| Dates | 25 | Share of the user's mentions of events that include a real date. Rules find dates; the model finds event mentions without one |
+| Exhibits | 25 | Share of references to evidence that name an exhibit number. Rules count numbers; the model finds evidence mentions without one |
 | Answers | 25 | Share of the adjudicator's questions answered in the user's first sentence: yes 1, partly 0.5, no 0 |
 | Time | 25 | The opening (the first answer in the tenant's side) under 3 minutes and each answer under 60 seconds. Points drop in proportion to the overage. Decided turn by turn: a spoken turn uses how long the mic was open; a typed turn uses its word count at 150 words a minute |
 
@@ -387,7 +394,7 @@ erDiagram
 ```mermaid
 stateDiagram-v2
     state "Uploaded" as uploaded
-    state "Read by Nova" as read
+    state "Read by the model" as read
     state "Numbers masked" as masked
     state "Stored and reviewed" as stored
     state "Deleted" as deleted
@@ -483,9 +490,9 @@ A direct insert, update or delete from the browser fails, and so does calling a 
 
 | Risk | What we do |
 |---|---|
-| Instructions hidden inside uploaded evidence | The reader prompt treats files as data, never instructions, and files reach Nova under neutral names, never the user's file name. The guard checks every reply. Injection prompts are in the test set |
+| Instructions hidden inside uploaded evidence | The reader prompt treats files as data, never instructions, and files reach the model under neutral names, never the user's file name. The guard checks every reply. Injection prompts are in the test set |
 | Anyone can call the API's public address | Signed-in routes need the user's token and read through row-level security; guest routes need a guest token and have their own limits; `/purge` needs a shared secret |
-| Advice leaking into replies | Code runs the hearing from a fixed question bank; rules and a Nova check on both sides; the guard test set blocks merges; every tester is asked "Did anything feel like legal advice?" |
+| Advice leaking into replies | Code runs the hearing from a fixed question bank; rules and a model check on both sides; the guard test set blocks merges; every tester is asked "Did anything feel like legal advice?" |
 | Personal numbers in stored text | Masking by rules first, then by the reader prompt, before anything is saved; at most about 1,500 characters kept per file |
 | Location data in photos | The browser re-encodes photos as JPEG before upload, which drops GPS data |
 | One user reaching another's files | One S3 folder per user; the backend checks the case belongs to the caller on every route; pre-signed uploads with a size limit and a fixed type; 5-minute links; no public access. The API reads Postgres as the user and writes only through owner-checked functions, so row-level security checks every row in the database itself |
@@ -506,17 +513,16 @@ A direct insert, update or delete from the browser fails, and so does calling a 
 | Cold start | A few seconds while a sleeping backend wakes, hidden by the landing page waking it early; under a second for the API Lambda (to measure) |
 | Longest request | The API Lambda allows up to 15 minutes; the Data API stops a signed-in user's query after 8 seconds |
 
-| Call (estimate) | Input tokens | Output tokens | Cost |
+| Call (measured Dec 10 on Claude Haiku 5.5) | Input tokens | Output tokens | Cost |
 |---|---|---|---|
-| One turn: reply and both guard checks | about 3,900 | about 140 | about $0.0017 |
-| One round: 20 turns | about 78,000 | about 2,800 | about $0.033 |
-| Scoring a round | about 4,000 | about 300 | about $0.002 |
-| **One practice round, total** | | | **about 3.5 cents** |
-| Reading one photo (Nova counts any image as 230 tokens) | about 1,000 | about 400 | about $0.0014 |
-| Reading a 3-page PDF (about 2,560 tokens a page) | about 8,500 | about 400 | about $0.004 |
-| Reading a case's six files | | | **about 1.5 cents** |
+| One turn, on average (most turns need no model call) | about 360 | about 13 | about $0.00005 |
+| One round: 20 turns, 13 model calls | about 7,100 | about 260 | about $0.0009 |
+| Scoring a round: one call (estimate) | about 1,000 | about 150 | about $0.0002 |
+| **One practice round, total** | | | **about 0.1 cent** |
+| Reading one file (average of the six sample files: photos, screenshots and PDFs) | about 1,800 | about 290 | about $0.0004 |
+| **Reading a case's six files** | | | **about 0.2 cents** |
 
-These are upper estimates: most adjudicator lines come from the bank with no Nova call, so real numbers should come in lower. They use Nova 2 Lite's price through the `us.` inference profile in us-east-1: $0.33 per million input tokens and $2.75 per million output tokens (Bedrock pricing, Dec 2026). Global routing costs about 10% less but can process prompts outside the US, so we don't use it. At 240 to 900 rounds a month, the total bill is an estimated $10 to $37: Nova $9 to $33, S3 $1 to $4, Lambda and EventBridge $0 (the API and the nightly call fit Lambda's free tier of 1 million requests a month), Amplify Basic $0. If guests hit the daily cap of 200 rounds every day, guest rounds alone would cost about $7 a day, about $210 a month; the budget alerts would catch that within days, and we would lower the cap. We alert ourselves if the average round goes over 5 cents, and we will replace these numbers with real token logs.
+These come from the AI module's own token logs: a 20-turn round of the sample case (the dev self-test) and the six sample files. They use Claude Haiku 5.5's price for prompts up to 100,000 tokens, plus 10% for US-only inference: $0.11 per million input tokens and $0.55 per million output tokens. Global inference costs about 10% less but can run outside the US, so we don't use it. At 240 to 900 rounds a month, the model costs about $1, and the total bill is an estimated $2 to $5: the model about $1, S3 $1 to $4, Lambda and EventBridge $0 (the API and the nightly call fit Lambda's free tier of 1 million requests a month), Amplify Basic $0. If guests hit the daily cap of 200 rounds every day, guest rounds would cost about 22 cents a day. The Shadowbox workspace in the Claude Console has a $50 monthly spend limit; if it is ever reached, calls fail, the module pauses them, and turns answer from code. Nova 2 Lite, if a stack switches back, costs about 3.5 cents a round at its `us.` profile price ($0.33 and $2.75 per million tokens).
 
 ## 11. Environments and deploys
 
@@ -537,9 +543,9 @@ flowchart LR
 
 - **Two apps.** A Basic backend's 100 hours are shared by all its environments, and Basic allows 2 backends per account. So previews go to a separate app, `shadowbox-dev`, with its own 100 hours, and testing can never use up production's.
 - **Preview:** deployed to the dev app only for a final check, with `aws amplifygen3 deploy`. Deploy on push and pull-request previews are off, because neither app is connected to Git: with no tracked branch, no trigger can fire (`aws amplifygen3 env get` shows them Disabled). Connected, every pushed branch would get its own backend branch and database, and a merge doesn't delete them. Every build also uses the account's 5 vCPU-hours.
-- **Production:** deploys only from CI. After a push to `main`, the "Deploy production" job runs `aws amplifygen3 deploy -e production` once lint, unit tests and the guard test set have passed (and the guard set against Nova, once it's switched on). The production app isn't connected to Git, so Amplify never deploys a commit on its own, and a red commit never reaches judges. It deploys only when something the site or the database uses changed since the last successful production deploy (Markdown, docs, infra, CI, the AI module and the API Lambda's own code don't count), because every build uses the account's 5 vCPU-hours; "Run workflow" on `main` forces a deploy, for example after `aws amplifygen3 var set`. The job assumes a role, through GitHub's OIDC, that only this repository's `production` environment can use. This is the public URL for judges. The API stacks get new code from CI too: after every check passes on `main`, and only when something bundled into the API changed, a "Deploy the API" job puts the new code on the dev stack, then on production, and moves each `live` alias once `/health` answers ok (if it doesn't, the alias goes back and production keeps its code). Its role can only update the functions' code and aliases; template and setting changes go through a reviewed `sam deploy`.
+- **Production:** deploys only from CI. After a push to `main`, the "Deploy production" job runs `aws amplifygen3 deploy -e production` once lint, unit tests and the guard test set have passed (and the guard set against the live model, once it's switched on). The production app isn't connected to Git, so Amplify never deploys a commit on its own, and a red commit never reaches judges. It deploys only when something the site or the database uses changed since the last successful production deploy (Markdown, docs, infra, CI, the AI module and the API Lambda's own code don't count), because every build uses the account's 5 vCPU-hours; "Run workflow" on `main` forces a deploy, for example after `aws amplifygen3 var set`. The job assumes a role, through GitHub's OIDC, that only this repository's `production` environment can use. This is the public URL for judges. The API stacks get new code from CI too: after every check passes on `main`, and only when something bundled into the API changed, a "Deploy the API" job puts the new code on the dev stack, then on production, and moves each `live` alias once `/health` answers ok (if it doesn't, the alias goes back and production keeps its code). Its role can only update the functions' code and aliases; template and setting changes go through a reviewed `sam deploy`.
 - **Migrations:** SQL files in `migrations/` run in name order on every deploy, each in its own transaction, before the site builds. A failed migration stops the deploy, and the old site keeps serving. Applied files are never edited.
-- **What blocks a merge:** CI on GitHub Actions (free for public repos) runs lint, unit tests and the guard test set on every pull request and on `main`. It isn't a required check, because our merges push a new squash commit to `main`; instead, owners merge only when the pull request is green, and the production deploy waits for the run on `main`. The guard tests reach Nova through a role that can only call Nova 2 Lite.
+- **What blocks a merge:** CI on GitHub Actions (free for public repos) runs lint, unit tests and the guard test set on every pull request and on `main`. It isn't a required check, because our merges push a new squash commit to `main`; instead, owners merge only when the pull request is green, and the production deploy waits for the run on `main`. The live guard set runs only on `main`, in the protected `guard-live` environment, through a role that trusts only that environment and may only read the model key and call Nova 2 Lite, so pull requests and forks never reach the key (D91).
 - **Rollback:** `aws amplifygen3 rollback` moves the site back to the last good deployment in seconds, but it doesn't undo migrations or touch the API, and Basic has no point-in-time restore. So migrations only add, we dump the database (`aws amplifygen3 db dump`) before any risky one, and we roll the API back by pointing its Lambda alias at the last good version.
 
 ## 12. Observability
@@ -564,12 +570,13 @@ flowchart LR
 | The API reads Postgres as the signed-in user | Row-level security checks ownership in the database itself, so a bug in one route can't show someone else's case | Using the service role for every call and checking ownership only in code |
 | Writes go only through the API, as narrow database functions that need a server-only proof (D77) | A user's own token also works on the Data API, so without the proof they could skip the API's masking, guard and upload checks. Row-level security still checks the owner on every write | Writes from the browser; functions that need only the user's token; writing as the service role, which skips row-level security; a proof in a request header, which the Gen 3 Data API isn't documented to pass to Postgres; SSM Parameter Store for the proof, which adds a call on every cold start |
 | A separate dev app for previews | Each backend gets its own 100 hours a month, so testing can't use up production's | One shared preview inside the production app |
-| The hearing logic is plain code; Nova only words lines | Nova 2 Lite can't be trusted to keep the hearing's order; code is testable without a database; most adjudicator lines need no model call, which saves time and money | Letting the model pick phases and decide when the round ends |
-| Rules plus Nova for scoring | Rules count dates, exhibit numbers and time the same way every time. Nova only judges whether a question was answered | Letting the model score everything, which drifts toward judging the case |
+| The hearing logic is plain code; the model only words lines | A small model can't be trusted to keep the hearing's order; code is testable without a database; most adjudicator lines need no model call, which saves time and money | Letting the model pick phases and decide when the round ends |
+| Rules plus the model for scoring | Rules count dates, exhibit numbers and time the same way every time. The model only judges whether a question was answered | Letting the model score everything, which drifts toward judging the case |
 | No keep-alive; a nightly check instead | The free plan counts every hour the backend is awake. A ping every 4 minutes would use about 720 of the 100 monthly hours and pause production until the next month. A nightly call is safe either way | Pinging every 4 minutes; a paid plan, which breaks the free-tier rule |
-| Nova 2 Lite for every model call, through the `us.` inference profile | Cheap enough for about 3.5 cents a round, reads photos and PDFs, and the US profile keeps prompts in US Regions, as the consent screen says | Bigger models; global routing, which is about 10% cheaper but can process prompts outside the US |
+| Claude Haiku 5.5 through the Anthropic API for every model call, with US-only inference (D90) | AWS turned down Nova 2 Lite access twice, and testers start Dec 16. Haiku passed all 58 guard prompts, read the six sample files correctly, and agreed with hand labels on 34 of 36 answer checks, at about 0.1 cent a round. It reads photos and PDFs; US-only inference keeps the consent screen's promise; Anthropic doesn't train on API data | Waiting for AWS; a bigger Claude model (no job needed one); global inference, about 10% cheaper but able to run outside the US |
+| Nova 2 Lite kept behind one setting (`AI_PROVIDER`) | Both providers take the same request, so a stack can switch back with one deploy if AWS opens access | Removing the Nova path |
 | React, TypeScript and Vite as a static app | Small and fast on phones; no server rendering to use build hours or to debug | Server-rendered frameworks |
-| Shrink photos in the browser | Nova can't read HEIC; smaller files cost fewer tokens; re-encoding drops location data | Storing full-size originals |
+| Shrink photos in the browser | Neither model reads HEIC; smaller files cost fewer tokens; re-encoding drops location data | Storing full-size originals |
 | A fictional sample case from a hand-checked seed, with no account | Judges and testers can try it in a minute with no real personal data, and they always see a clean timeline | A real (anonymized) case; a sign-up wall; seeding from live reader output |
 | A fixed question bank from public LTB guides | Questions sound real and can't drift into advice | Letting the model write its own questions |
 | Guest limits per token, per IP and in total | Judges on a shared office network must not get locked out | A strict per-IP limit |
@@ -579,7 +586,7 @@ flowchart LR
 
 ## 14. To verify
 
-Every Gen 3 and Nova fact this design depends on, checked against the official docs on Dec 7, 2026: the AWS Amplify user guide and the Agent Toolkit's Amplify skill, the Amazon Nova 2 user guide, the Amazon Bedrock user guide and pricing page, the AWS Agent Toolkit guide, and MDN for browser speech. Three still need a model call, a device or build-usage data to settle, and say "to measure" or "to test".
+Every Gen 3, Nova and Claude fact this design depends on, checked against the official docs (Gen 3 and Nova on Dec 7, 2026; Claude on Dec 10): the AWS Amplify user guide and the Agent Toolkit's Amplify skill, the Amazon Nova 2 user guide, the Amazon Bedrock user guide and pricing page, the AWS Agent Toolkit guide, and MDN for browser speech. Three still need a model call, a device or build-usage data to settle, and say "to measure" or "to test".
 
 | Fact | Status | Source |
 |---|---|---|
@@ -615,6 +622,11 @@ Every Gen 3 and Nova fact this design depends on, checked against the official d
 | Nova 2 Lite has no built-in JSON mode; forced tool use works | Confirmed Dec 7 | Bedrock guide: Nova 2 Lite model card; Nova 2 guide: Tool use |
 | Nova 2 Lite is active, with no end-of-life date set | Confirmed Dec 7 | Bedrock guide: Nova 2 Lite model card |
 | Bedrock doesn't store prompts or use them to train models | Confirmed Dec 7 | Bedrock guide: Data protection; Bedrock FAQs |
+| Claude Haiku 5.5 (`claude-haiku-5-5`) costs $0.10 per million input tokens and $0.50 per million output for prompts up to 100,000 tokens; US-only inference (`inference_geo: "us"`) adds 10% | Confirmed Dec 10 | Claude docs: Pricing; Data residency |
+| US-only inference holds: responses report `inference_geo: "us"`, and the Shadowbox workspace refuses a request for global inference | Tested Dec 10 | One call each way |
+| Anthropic doesn't keep API prompts and answers by default (content its safety systems flag can be kept up to 2 years) and never uses API data for training without permission | Confirmed Dec 10 | Claude docs: API and data retention |
+| Claude reads JPEG, PNG, GIF and WebP images and PDFs, not HEIC; structured outputs return JSON that matches a schema | Confirmed Dec 10 | Claude docs: Vision; PDF support; Structured outputs |
+| Claude Haiku 5.5 is good enough for every job: all 58 guard prompts passed every run; the six sample files read correctly in 1.0 to 1.8 s each; on 12 hand-labelled answer checks over 3 runs it agreed 34 of 36 times, with no yes and no swapped; a 20-turn round made 13 model calls, with a median turn of 0.56 s | Measured Dec 10 | Local runs with the key read from SSM; the dev checks follow |
 | No Canadian region; a backend and its data stay in one Region. We use us-east-1 | Confirmed Dec 7 | Amplify guide: Quotas; Data protection |
 | The Data API enforces row-level security for Better Auth users: a user's token maps to the `authenticated` role and `auth.uid()`; the service role skips it | Confirmed Dec 7 | Amplify guide: Keys; Row-level security; Data API |
 | The write path (D77): a function in `public`, called through `/rest/rpc` with the user's token, can check the proof through a definer helper in a `private` schema and mark its transaction, and the tables' write policies can read that mark | Confirmed Dec 8: on the local stack, then on the dev backend with SB-28's migrations (two fictional users through the Data API: direct inserts refused, direct updates and deletes change nothing, a wrong or missing proof refused, another user's row untouched even with the proof, the private helpers and the proof table not reachable). Production checked read-only | Amplify skill: Data API; Grants and row-level security; Postgres on the backend |
