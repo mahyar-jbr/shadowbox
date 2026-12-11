@@ -1,5 +1,6 @@
 /** Server-side case reads and timeline replacement. */
 import type { ApiError, CaseRes, TimelineReq, TimelineRes } from "../api/contract.ts";
+import { isCaseId, isDate, isRecord } from "./case-input.ts";
 import { tokenDigest } from "./guest.ts";
 import { maskNumbers } from "./mask.ts";
 
@@ -14,7 +15,6 @@ export type CaseTimelineTransport = {
 };
 
 type Result<T> = { status: 200; body: T } | { status: 400 | 401 | 403 | 404 | 500; body: ApiError };
-const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const guestToken = /^[A-Za-z0-9_-]{43}$/;
 
 const unauthorized = { status: 401, body: { error: { code: "unauthorized", message: "Sign in or open the sample case." } } } as const;
@@ -29,16 +29,6 @@ function validAccess(access: CaseAccess): access is NonNullable<CaseAccess> {
 
 function guestArgs(caseId: string, token: string): GuestCase {
   return { case_id: caseId, token_digest: tokenDigest(token) };
-}
-
-function isDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return false;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function parseTimeline(body: unknown): TimelineReq | undefined {
@@ -61,7 +51,7 @@ function parseTimeline(body: unknown): TimelineReq | undefined {
 /** Read a case using its guest credentials or the signed-in user's JWT and RLS. */
 export async function readCase(transport: CaseTimelineTransport, access: CaseAccess, caseId: string): Promise<Result<CaseRes>> {
   if (!validAccess(access)) return unauthorized;
-  if (!uuid.test(caseId)) return notFound;
+  if (!isCaseId(caseId)) return notFound;
 
   try {
     const snapshot = access.kind === "guest"
@@ -95,7 +85,7 @@ export async function readCase(transport: CaseTimelineTransport, access: CaseAcc
 /** Replace the complete timeline with validated and masked events. */
 export async function replaceTimeline(transport: CaseTimelineTransport, access: CaseAccess, caseId: string, body: unknown): Promise<Result<TimelineRes>> {
   if (!validAccess(access)) return unauthorized;
-  if (!uuid.test(caseId)) return notFound;
+  if (!isCaseId(caseId)) return notFound;
   const request = parseTimeline(body);
   if (!request) return invalidTimeline;
 
