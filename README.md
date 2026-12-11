@@ -105,13 +105,14 @@ flowchart LR
     API --> AI["AI module<br/>hearing logic, guard, scorer"]
     QB["Question bank"] --> AI
     AI --> MODEL["Claude Haiku 5.5<br/>Anthropic API, US only"]
+    API -- "the AI's lines" --> VOX["Amazon Polly<br/>two voices, US"]
     API -- "as you" --> DB[("Postgres<br/>Gen 3")]
     API --> S3
     EB["EventBridge and Lambda<br/>nightly check and purge"] --> API
 ```
 *Amplify Gen 3 hosts the app and runs sign-in and the database. Our API runs on AWS Lambda in the same account.*
 
-Your browser turns speech into text and reads replies aloud, so each turn of a practice hearing is one HTTP call. The API passes your answer to the AI module. There, plain code runs the hearing in the LTB's order, a guard checks both sides, and Claude words the lines that need it. The API reads and writes the database as you, so the database itself checks that every row is yours. Evidence goes straight from your browser to private storage. The full design is in [ARCHITECTURE.md](ARCHITECTURE.md).
+Your browser turns speech into text, so each turn of a practice hearing is one HTTP call. The API passes your answer to the AI module. There, plain code runs the hearing in the LTB's order, a guard checks both sides, and Claude words the lines that need it. The adjudicator and the landlord's representative then speak in two Amazon Polly voices: lines that are the same for everyone are sound files on the site, and the API has Polly speak the rest. If Polly can't, your device's own voice reads the line. The API reads and writes the database as you, so the database itself checks that every row is yours. Evidence goes straight from your browser to private storage. The full design is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Built on AWS
 
@@ -121,6 +122,7 @@ Your browser turns speech into text and reads replies aloud, so each turn of a p
 | AWS Lambda, deployed with AWS SAM | Runs our Hono API and the AI module, the way the Amplify guide documents server logic |
 | AWS Systems Manager Parameter Store | Holds the AI model's API key as an encrypted SecureString that only the API can read |
 | Amazon S3 | Private storage for evidence and hearing packs, one folder per user |
+| Amazon Polly | The voices of the adjudicator and the landlord's representative: generative Matthew and Danielle, in us-east-1. The 57 lines that are the same for everyone are made once and served as files; the API speaks the rest, up to a daily cap |
 | Amazon EventBridge | Every night: starts a Lambda that checks the app is healthy and within the free plan's limits, emails us if not, and deletes expired cases |
 | AWS Budgets and Cost Anomaly Detection | Email alerts at $25, $50 and $100 a month, and for any unusual spend from $5 |
 | AWS Agent Toolkit, Amplify skill | Installed and used to build the app: its tested steps set up the Gen 3 app, sign-in, migrations and deploys. Proof of the install and each step it guided: [docs/proof/](docs/proof/) |
@@ -143,8 +145,9 @@ Gen 3 is new, so we checked every detail we rely on against the official docs on
 - **Photos.** Your browser shrinks photos before upload, which also removes location data.
 - **Later hearing?** If your hearing is after the delete date, you can choose once to keep your case until the day after the hearing, 60 days at most.
 - **Your voice.** When your browser supports it, your speech is turned into text on your device. Otherwise your browser's speech service may process it. You can always type instead.
+- **Spoken replies.** The adjudicator's and the landlord's representative's lines go to Amazon Polly, AWS's voice service, in the United States, to be read aloud. Those lines can include details from your case, such as names, dates and your address. We didn't opt out of AWS's use of them: AWS says it may keep them to run and improve its AI services. Only their lines go to Polly, never your own answers. We keep each spoken line in memory for ten minutes at most, so a replay costs nothing, and never store it.
 - **Delete my case** removes your files and everything saved about the case right away.
-- **No transcripts in logs.** We log timings, token counts and guard flags, never what you say or write. Anthropic says it doesn't keep what we send after it answers, unless its safety checks flag something, and doesn't use it to train its AI. Every request asks for US-only inference.
+- **No transcripts in logs.** We log timings, token counts, guard flags and how many characters each spoken line used, never what you say or write. Anthropic says it doesn't keep what we send after it answers, unless its safety checks flag something, and doesn't use it to train its AI. Every request asks for US-only inference.
 
 ## What it costs to run
 
@@ -152,12 +155,13 @@ Gen 3 is new, so we checked every detail we rely on against the official docs on
 |---|---|
 | Claude Haiku 5.5, 240 to 900 practice rounds and their files | $0.30 to $1.30 |
 | Claude Haiku 5.5, the live guard set on every push to `main`, while we build (to Jan 14) | $3 to $9 |
+| Amazon Polly, the two voices for those rounds and our testing (daily caps keep it under $16) | $1 to $16 |
 | S3 storage and uploads | $1 to $4 |
 | Lambda and EventBridge (the API and one nightly call fit the free tier) | $0 |
 | Amplify Gen 3, Basic plan | $0 |
-| **Total** | **$4 to $15 while we build, $1.50 to $6 after** |
+| **Total** | **$5 to $31 while we build, $2.50 to $22 after** |
 
-That is about 0.13 cents of AI per 15-minute practice round with its score (0.09 cents for the 20 turns, 0.04 cents for scoring), plus about 0.2 cents to read a case's files, measured from our own token logs on Dec 10 at Claude Haiku 5.5's price with US-only inference ($0.11 per million input tokens and $0.55 per million output tokens). Every push to `main` first plays the 58 guard prompts against the live model, for about 0.6 cents, and only then can CI deploy. If guests hit our daily cap of 200 rounds every day, guest rounds would cost about 26 cents a day, and our Anthropic workspace has a $50 monthly spend limit.
+That is about 0.13 cents of AI per 15-minute practice round with its score (0.09 cents for the 20 turns, 0.04 cents for scoring), plus about 0.2 cents to read a case's files, measured from our own token logs on Dec 10 at Claude Haiku 5.5's price with US-only inference ($0.11 per million input tokens and $0.55 per million output tokens). Every push to `main` first plays the 58 guard prompts against the live model, for about 0.6 cents, and only then can CI deploy. If guests hit our daily cap of 200 rounds every day, guest rounds would cost about 26 cents a day, and our Anthropic workspace has a $50 monthly spend limit. The voices cost $30 per million characters. The 57 shared lines were made once, for about 10 cents; after that, a sample round uses about 0.3 to 1 cent of voice and a round of your own case about 1 to 2 cents. A daily cap of 15,000 characters in production and 2,000 on dev keeps the voices under $16 a month, all paid from our AWS credit; past it, your device's own voice reads.
 
 ## Results
 
