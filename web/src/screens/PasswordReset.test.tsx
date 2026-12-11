@@ -9,7 +9,7 @@ import { AuthProvider } from "../auth/AuthContext";
 import { AuthError, LINK_DEAD, type AuthClient } from "../auth/authClient";
 import { createMockAuth } from "../auth/mockAuth";
 
-const CHANGED = "Your password is changed. Sign in with your new password.";
+const CHANGED = "Your password has been changed. Sign in with your new password.";
 
 beforeEach(() => {
   localStorage.clear();

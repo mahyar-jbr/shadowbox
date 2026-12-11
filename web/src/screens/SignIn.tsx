@@ -67,7 +67,7 @@ export function SignIn() {
     >
       {changed && !creating && (
         <Notice kind="done">
-          <p>Your password is changed. Sign in with your new password.</p>
+          <p>Your password has been changed. Sign in with your new password.</p>
         </Notice>
       )}
 
