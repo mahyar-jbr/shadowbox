@@ -133,7 +133,7 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
-| Testers using their own cases | Evidence upload and read | SB-33 | Kasra | Dec 13 |
+| Testers using their own cases | Evidence upload and read; Delete my case and the purge (the consent screen promises them) | SB-33; SB-56 | Kasra | Dec 13; Dec 15 |
 | Gate 2 (10 tester rounds) | Wave 1 testers booked | SB-35 | Kasra | Dec 13 |
 | Testers, for Download PDF (hidden until then, D106; Print works) | The pack PDF route | SB-57 | Kasra | Dec 20 |
 
@@ -182,14 +182,14 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 |---|---|---|---|---|---|---|
 | ✅ | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practised a lot today. Come back tomorrow." |
 | ✅ | SB-55 | 🎯 Score and feedback routes | M | SB-31, SB-51 | Dec 15 | `POST /score` ends an open round, calls `ai.score`, saves Clarity and its four checks on the round and an anonymous metrics row, and returns `metricsId`; `GET /cases/:id` returns `rounds[].checks` (new contract field, added in this PR); a repeat call returns the saved score; `POST /feedback` saves the structured survey answers on that row, through an owned, unexpired round (D77); the live smoke test's temporary stop at the Clarity card (marked "delete once SB-55 is live") is removed, so the test runs through the pack again |
-| ⬜ | SB-56 | Delete, extend and purge | M | SB-40, SB-46 | Dec 18 | `DELETE /cases/:id` removes the S3 folder, then the rows, at once; `PATCH /cases/:id` handles the one-time extension; `POST /purge` (shared secret) deletes cases past their date and guest rows over 24 hours, and the nightly Lambda calls it; `POST /guest` also deletes up to 20 expired cases |
+| ⬜ | SB-56 | Delete, extend and purge | M | SB-40, SB-46 | Dec 15 | `DELETE /cases/:id` removes the S3 folder, then the rows, at once; `PATCH /cases/:id` handles the one-time extension; `POST /purge` (shared secret) deletes cases past their date and guest rows over 24 hours, and the nightly Lambda calls it; `POST /guest` also deletes up to 20 expired cases |
 | ⬜ | SB-57 | Hearing pack PDF | M | SB-61 | Dec 20 | `GET /pack/:caseId` builds the PDF (timeline, exhibit list, notes, the approved checklist from `api/checklist.ts` for LTB T6 cases, free legal help links) into S3 and returns a 5-minute link |
 
 ### 📣 Kasra · Sample files and testers
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-58 | 🎯 Run wave 1 tester sessions | M | SB-59 | Dec 21 | 10 or more real rounds from Dec 16 to 21, run by Mahyar and Kasra; every tester is asked before any quote is used; the numbers land in `metrics` |
+| ⬜ | SB-58 | 🎯 Run wave 1 tester sessions | M | SB-59 | Dec 21 | 10 or more real rounds from Dec 16 to 21, run by Mahyar and Kasra; every tester is asked before any quote is used; the numbers land in `metrics`; testers use their own cases and files only once SB-56 (Delete my case at once, and the purge) is live in production, since the consent screen promises it, and until then they use the sample case as guests |
 
 ---
 
