@@ -490,3 +490,24 @@ describe("the round begins", () => {
     expect(document.querySelector(".sb-room")!.hasAttribute("data-begin")).toBe(false);
   });
 });
+
+it("shows the bar whole from the first frame: the round, the case's name, and Pause and More waiting", async () => {
+  await approveTimeline();
+  render(
+    <MemoryRouter initialEntries={[{ pathname: `/cases/${caseId}/rehearse`, state: { mode: "typed", title: "No heat in winter", round: 3 } }]}>
+      <Routes>
+        <Route path="cases/:id/rehearse" element={<Rehearsal />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  // Before the case has loaded here, the bar already says which round of which case
+  const bar = document.querySelector(".sb-appbar") as HTMLElement;
+  expect(within(bar).getByText("Round 3")).toBeTruthy();
+  expect(within(bar).getByText("No heat in winter")).toBeTruthy();
+  // Pause and More are in their places from the start, and wait until the round is live
+  expect((screen.getByRole("button", { name: "Pause the round" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "More" }) as HTMLButtonElement).disabled).toBe(true);
+  await screen.findByText(/Who is here for the tenant\?/);
+  expect((screen.getByRole("button", { name: "Pause the round" }) as HTMLButtonElement).disabled).toBe(false);
+  expect((screen.getByRole("button", { name: "More" }) as HTMLButtonElement).disabled).toBe(false);
+});
