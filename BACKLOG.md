@@ -20,34 +20,18 @@ Every ticket for the current phase: who owns it, what it needs first, and where 
 
 | Lane | Owner | Tickets | 🎯 | Done |
 |---|---|---|---|---|
-| 🧭 Setup and coordination | Mahyar | 8 | 6 | 7 of 8 |
+| 🧭 Setup and coordination | Mahyar | 8 | 6 | 8 of 8 |
 | 📋 Accounts and admin | Mahyar | 3 | 1 | 2 of 3 |
 | ☁️ Hosting | Mahyar | 7 | 6 | 7 of 7 |
-| 🤖 AI | Mahyar | 7 | 6 | 4 of 7 |
-| 🎨 Front end | Mahyar | 10 | 5 | 9 of 10 |
+| 🤖 AI | Mahyar | 7 | 6 | 7 of 7 |
+| 🎨 Front end | Mahyar | 10 | 5 | 10 of 10 |
 | 🗄️ Backend and data | Kasra | 9 | 6 | 6 of 9 |
 | 📣 Sample files and testers | Kasra | 2 | 0 | 1 of 2 |
-| **Total** | | **46** | **30** | **36 of 46** |
+| **Total** | | **46** | **30** | **41 of 46** |
 
 ## Who waits on whom
 
-| Who waits | What they need | Ticket | From | Due |
-|---|---|---|---|---|
-| Everyone working on AWS | Shadowbox's own AWS account | SB-45 | Mahyar | Dec 7 |
-| Kasra, to push code | Accepting the repo invite | SB-4 | Kasra | Dec 7 |
-| Kasra, for stubs and routes | Signed API contract | SB-5 | Mahyar and Kasra | Dec 8 |
-| Kasra, for stubs, tables and sign-in | Scaffolded app | SB-11 | Mahyar | Dec 8 |
-| Kasra, for rounds and turns | AI module with canned replies | SB-14 | Mahyar | Dec 10 |
-| Everyone, for routes on the live URL | The API stack on Lambda | SB-46 | Mahyar | Dec 10 |
-| Kasra, for guest mode | Hand-checked sample seed | SB-42 | Mahyar | Dec 9 |
-| Mahyar, for every screen with data | Scripted route stubs | SB-27 | Kasra | Dec 9 |
-| Mahyar, for testing the evidence reader | Six sample files | SB-34 | Kasra | Dec 9 |
-| Mahyar, to wire up the gate round | Guest mode, case reads, rounds and turns | SB-29, SB-30, SB-31 | Kasra | Dec 11 |
-| Kasra, for real replies in his routes | Hearing logic; replies | SB-43; SB-17 | Mahyar | Dec 11; Dec 12 |
-
-Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo access. Neither needs anything else.
-
----
+Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phase-2-dec-14-to-20-score-guard-voice-pack) table.
 
 ## 🧭 Mahyar · Setup and coordination
 
@@ -140,19 +124,21 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 |---|---|---|---|---|
 | 🧭 Setup and coordination | Mahyar | 2 | 2 | 0 of 2 |
 | 📋 Accounts and admin | Mahyar | 1 | 0 | 1 of 1 |
-| ☁️ Hosting | Mahyar | 1 | 1 | 0 of 1 |
-| 🤖 AI | Mahyar | 2 | 2 | 1 of 2 |
+| ☁️ Hosting | Mahyar | 1 | 1 | 1 of 1 |
+| 🤖 AI | Mahyar | 2 | 2 | 2 of 2 |
 | 🎨 Front end | Mahyar | 4 | 1 | 4 of 4 |
 | 🗄️ Backend and data | Kasra | 4 | 2 | 0 of 4 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **15** | **9** | **6 of 15** |
+| **Total** | | **15** | **9** | **8 of 15** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
-| Kasra, for the score route | The Clarity scorer | SB-51 | Mahyar | Dec 14 |
 | Mahyar, for the real Clarity card | Score and feedback routes | SB-55 | Kasra | Dec 15 |
 | Everyone, before any tester session | The before-testers check | SB-59 | Mahyar | Dec 15 |
-| Kasra, for the pack PDF | Approved checklist copy | SB-61 | Mahyar | Dec 17 |
+| Signed-in users (My cases fails on the live site) | Create, list and edit cases | SB-40 | Kasra | Dec 13 |
+| Testers using their own cases | Sign-in; evidence upload and read | SB-32; SB-33 | Kasra | Dec 12; Dec 13 |
+| Gate 2 (10 tester rounds) | Wave 1 testers booked | SB-35 | Kasra | Dec 13 |
+| FE, to finish the talking cast (#126) | Polly on in dev, with VITE_NATURAL_VOICES=1 there | SB-88 | Mahyar (AI tab) | Dec 11 |
 
 ### 🧭 Mahyar · Setup and coordination
 
@@ -193,8 +179,8 @@ Kasra can start SB-26 (masking) and SB-34 (sample files) as soon as he has repo 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| ⬜ | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practised a lot today. Come back tomorrow." |
-| ⬜ | SB-55 | 🎯 Score and feedback routes | M | SB-31, SB-51 | Dec 15 | `POST /score` ends an open round, calls `ai.score`, saves Clarity and its four checks on the round and an anonymous metrics row, and returns `metricsId`; `GET /cases/:id` returns `rounds[].checks` (new contract field, added in this PR); a repeat call returns the saved score; `POST /feedback` saves the structured survey answers on that row, through an owned, unexpired round (D77); the live smoke test's temporary stop at the Clarity card (marked "delete once SB-55 is live") is removed, so the test runs through the pack again |
+| 🔨 | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practised a lot today. Come back tomorrow." |
+| 🔨 | SB-55 | 🎯 Score and feedback routes | M | SB-31, SB-51 | Dec 15 | `POST /score` ends an open round, calls `ai.score`, saves Clarity and its four checks on the round and an anonymous metrics row, and returns `metricsId`; `GET /cases/:id` returns `rounds[].checks` (new contract field, added in this PR); a repeat call returns the saved score; `POST /feedback` saves the structured survey answers on that row, through an owned, unexpired round (D77); the live smoke test's temporary stop at the Clarity card (marked "delete once SB-55 is live") is removed, so the test runs through the pack again |
 | ⬜ | SB-56 | Delete, extend and purge | M | SB-40, SB-46 | Dec 18 | `DELETE /cases/:id` removes the S3 folder, then the rows, at once; `PATCH /cases/:id` handles the one-time extension; `POST /purge` (shared secret) deletes cases past their date and guest rows over 24 hours, and the nightly Lambda calls it; `POST /guest` also deletes up to 20 expired cases |
 | ⬜ | SB-57 | Hearing pack PDF | M | SB-61 | Dec 20 | `GET /pack/:caseId` builds the PDF (timeline, exhibit list, notes, the approved checklist from `api/checklist.ts` for LTB T6 cases, free legal help links) into S3 and returns a 5-minute link |
 
@@ -293,7 +279,7 @@ The adjudicator and the landlord's representative speak with natural voices and 
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| 🔨 | SB-88 | 🤖 Natural voices with Amazon Polly | M | SB-87 | Dec 18 | A voice sample set passes Mahyar's ear test (ElevenLabs only if Polly doesn't); replies are spoken by the chosen voices from a server route, with captions always shown, Skip and the browser voices as fallback; no transcript in logs; guest caps apply; costs logged; the privacy page names the voice service, in wording Mahyar approves |
+| 🔨 | SB-88 | 🤖 Natural voices with Amazon Polly | M | SB-87 | Dec 18 | Mahyar picked the voices by ear: Polly generative Matthew for the adjudicator and Danielle for the rep (D104). Replies are spoken by them from a server route, with captions always shown, Skip, and the on-device browser voices as fallback; no transcript in logs; guest caps apply, plus a daily Polly cap of 15,000 characters that falls back to the browser voice (D105); costs logged; the privacy page and the consent card name the voice service in Mahyar's approved wording, and say AWS may keep the lines (no opt-out, D104) |
 | 🔨 | SB-89 | 🎨 An expressive, talking cast | M | SB-86, SB-88 | Dec 20 | The adjudicator and the rep each have an expression set (respectful: never angry or mocking) and talking mouths in sync with the voice; expressions follow the role and the moment, never the quality of an answer; the crisis and advice states stay still; reduced motion swaps faces without mouth movement |
 
 ---
