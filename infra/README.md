@@ -160,6 +160,8 @@ Gen 3's backend sends sign-in emails (password reset, for us) from a shared no-r
 
 So in the tester week (Dec 16 to 21), run at most one reset check on dev. To test resets, use a real inbox you can read; the fictional `@example.com` accounts never get mail.
 
+What we saw on Dec 11: every reset request that answered `200` sent its email within seconds, so none were dropped. Gmail files reset emails with the same subject in one conversation, so open the whole thread to find the newest link. Two requests made a second after the user was created answered `400`; we didn't keep their bodies, and it didn't happen again.
+
 ## Set up the CI roles
 
 Once, with the account's admin profile:
