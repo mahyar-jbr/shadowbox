@@ -271,7 +271,7 @@ AWS turned down Nova 2 Lite access twice (Dec 9 and Dec 10), and testers start D
 
 | State | ID | Task | Size | Needs | Due | Done when |
 |---|---|---|---|---|---|---|
-| 🔨 | SB-87 | 🎯 Claude as the AI module's provider | M | SB-14 | Dec 12 | One setting picks Claude (Anthropic API, US inference only) or Nova (Bedrock) behind the same interface, and the breaker and code-only answers still work. Claude Haiku 5.5 by default; a stronger model only where reader or scorer numbers show the need. The key lives only in an SSM SecureString that the API roles can read. All 58 guard prompts pass on Claude before any deploy. The live checks of SB-14, SB-15, SB-17, SB-52, SB-53 and SB-31's step 3 pass on dev, then production. Mahyar approves the consent and privacy wording; ARCHITECTURE and the README say what runs |
+| ✅ | SB-87 | 🎯 Claude as the AI module's provider | M | SB-14 | Dec 12 | One setting picks Claude (Anthropic API, US inference only) or Nova (Bedrock) behind the same interface, and the breaker and code-only answers still work. Claude Haiku 5.5 by default; a stronger model only where reader or scorer numbers show the need. The key lives only in an SSM SecureString that the API roles can read. All 58 guard prompts pass on Claude before any deploy. The live checks of SB-14, SB-15, SB-17, SB-52, SB-53 and SB-31's step 3 pass on dev, then production. Mahyar approves the consent and privacy wording; ARCHITECTURE and the README say what runs |
 
 ---
 
