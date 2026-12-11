@@ -218,7 +218,7 @@
   box-shadow: inset 4px 0 0 var(--help), var(--shadow-paper);
 }
 
-.guide__body .help-list__name {
+.guide__body a.help-list__name {
   display: inline-flex;
   align-items: center;
   gap: 6px;
