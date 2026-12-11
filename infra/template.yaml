@@ -131,6 +131,14 @@ Resources:
             - Effect: Allow
               Action: ssm:GetParameter
               Resource: !Sub arn:${AWS::Partition}:ssm:us-east-1:${AWS::AccountId}:parameter/shadowbox/anthropic-api-key
+            # Spoken replies (SB-88, D103): Polly's speech for the hearing's own lines, in
+            # us-east-1 only. SynthesizeSpeech has no resource to scope to without a lexicon.
+            - Effect: Allow
+              Action: polly:SynthesizeSpeech
+              Resource: "*"
+              Condition:
+                StringEquals:
+                  aws:RequestedRegion: us-east-1
             - !If
               - HasBranchArn
               - Effect: Allow

@@ -12,11 +12,13 @@
     "guard": "node guard-set/run.ts",
     "guard:live": "node guard-set/run.ts --live",
     "reader:live": "node scripts/check-reader.ts",
-    "nova:live": "node scripts/live-check.ts"
+    "nova:live": "node scripts/live-check.ts",
+    "voices:prerender": "node scripts/prerender-voices.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
     "@aws-sdk/client-bedrock-runtime": "^3.1185.0",
+    "@aws-sdk/client-polly": "^3.1189.0",
     "@aws-sdk/client-ssm": "^3.1189.0",
     "zod": "^4.6.7"
   },
