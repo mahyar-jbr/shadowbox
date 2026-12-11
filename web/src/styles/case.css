@@ -243,9 +243,11 @@
   transform: rotate(180deg);
 }
 
-/* The drawing waits for a laptop's right page */
-.new-case__art {
-  display: none;
+/* On a phone the fresh binder lies under the cover, overlapping its foot a little */
+.new-case__top {
+  position: relative;
+  z-index: 2;
+  margin: -14px 14px 0;
 }
 
 /* Before you upload: a card, each promise with its own icon, then the box and the button */
@@ -687,15 +689,8 @@
   display: none;
 }
 
-/* New case on a laptop: the drawing tops the right page, and the card gets more room */
+/* New case on a laptop: the fresh binder stands atop the right page, and the card gets more room */
 @media (min-width: 960px) {
-  .new-case__art {
-    display: block;
-    width: 100%;
-    max-width: 420px;
-    height: auto;
-  }
-
   .new-case__consent {
     padding: var(--space-5);
   }

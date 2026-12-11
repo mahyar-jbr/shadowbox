@@ -24,6 +24,7 @@ async function as(role, sql, params = [], userId = null) {
     await connection.query("begin");
     await connection.query(`set local role ${role}`);
     await connection.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId })]);
+    await connection.query("set local timezone to 'Pacific/Kiritimati'");
     const result = await connection.query(sql, params);
     await connection.query("commit");
     return result.rows;
@@ -37,7 +38,7 @@ async function as(role, sql, params = [], userId = null) {
 
 const alice = { role: "authenticated", userId: "fictional-alice", proof };
 const bob = { ...alice, userId: "fictional-bob" };
-const guest = () => ({ role: "service_role", digest: hash(randomUUID()) });
+const guest = (ipKey = hash("fictional-ip")) => ({ role: "service_role", digest: hash(randomUUID()), ipKey });
 const rpc = async (caller, sql, params) => (await as(caller.role, sql, params, caller.userId))[0].value;
 
 async function makeCase(caller, approved = true) {
@@ -58,8 +59,8 @@ const answerStep = (seq, roundDone = false) => ({
   replies: [{ seq, speaker: "other_side", questionId: "fixture.bank.reply", text: "Fictional reply." }],
 });
 const start = (caller, caseId, step = opening) => rpc(caller,
-  "select public.start_hearing_round($1, $2, $3, token_digest => $4, p_proof => $5) as value",
-  [caseId, "typed", JSON.stringify(step), caller.digest ?? null, caller.proof ?? null]);
+  "select public.start_hearing_round($1, $2, $3, token_digest => $4, p_proof => $5, guest_ip_key => $6) as value",
+  [caseId, "typed", JSON.stringify(step), caller.digest ?? null, caller.proof ?? null, caller.ipKey ?? null]);
 const context = (caller, roundId, clientId) => rpc(caller, "select public.hearing_turn_context($1,$2,$3) as value",
   [roundId, clientId, caller.digest ?? null]);
 const save = (caller, roundId, clientId, expected, step) => rpc(caller,
@@ -85,11 +86,46 @@ before(async () => {
   `);
   const directory = new URL("../../migrations/", import.meta.url);
   for (const file of (await readdir(directory)).filter((file) => /^\d{14}_\w+\.sql$/.test(file)).sort()) {
+    if (file.endsWith("_limit_hearing_rounds.sql")) {
+      for (const caller of [{ ...alice, userId: "fictional-cutover" }, guest()]) {
+        const id = await makeCase(caller);
+        await pool.query(`insert into public.rounds (case_id, mode, started_at) values
+          ($1, 'typed', statement_timestamp()), ($1, 'typed', statement_timestamp() - interval '1 day')`, [id]);
+      }
+    }
     await as("sb31_migration_owner", await readFile(new URL(file, directory), "utf8"));
   }
   await as("sb31_migration_owner", "insert into private.write_proof (hash) values ($1)", [hash(proof)]);
 });
 after(() => pool.end());
+
+const quotas = async () => (await pool.query(`select scope, used, quota_day::text as day,
+    encode(scope_key, 'hex') as key from shadowbox_rate_limits.round_counts order by quota_day, scope, scope_key`)).rows;
+
+test("the migration seeds today's retained rounds, hides counters, and retires the legacy RPC signature", async () => {
+  const { rows: [{ day, old_signature }] } = await pool.query(`select
+    ((statement_timestamp() at time zone 'UTC')::date)::text as day,
+    to_regprocedure('public.start_hearing_round(uuid,text,jsonb,bytea,text)') as old_signature`);
+  assert.equal(old_signature, null);
+  assert.deepEqual(await quotas(), [
+    { scope: "guest_total", used: 1, day, key: "" },
+    { scope: "user", used: 1, day, key: hash("fictional-cutover").toString("hex") },
+  ]);
+  for (const role of ["anon", "authenticated", "service_role"]) {
+    await assert.rejects(as(role, "select * from shadowbox_rate_limits.round_counts"), { code: "42501" });
+  }
+  await assert.rejects(as("authenticated", "select shadowbox_rate_limits.count_guest_round($1)", [hash("fictional-ip")]), { code: "42501" });
+  await assert.rejects(as("service_role", "select shadowbox_rate_limits.count_user_round()"), { code: "42501" });
+  await assert.rejects(as("authenticated", "select shadowbox_rate_limits.count_user_round()", [], alice.userId), { code: "42501" });
+
+  const owner = guest();
+  const id = await makeCase(owner);
+  const oldResult = await rpc(owner, "select public.start_hearing_round($1, $2, $3, $4, null) as value",
+    [id, "typed", opening, owner.digest]);
+  assert.equal(oldResult, null);
+  assert.equal(await start({ ...owner, ipKey: Buffer.alloc(31) }, id), null);
+  assert.equal((await quotas()).find(({ scope }) => scope === "guest_total").used, 1);
+});
 
 test("guest opens count atomically under concurrency and unapproved cases cannot open", async () => {
   const owner = guest();
@@ -179,4 +215,98 @@ test("the database closes at the contract turn limit even if an incoming AI step
   assert.equal(receipt.roundDone, true);
   assert.equal(receipt.next, null);
   assert.equal((await save(alice, roundId, randomUUID(), 41, answerStep(43))).status, "closed");
+});
+
+test("the verified owner gets 15 concurrent openings across cases, even after deleting a case", async () => {
+  const owner = { ...alice, userId: "fictional-user-limit" };
+  const ids = await Promise.all([makeCase(owner), makeCase(owner)]);
+  const attempts = await Promise.all(Array.from({ length: 18 }, (_, i) => start(owner, ids[i % ids.length])));
+  assert.equal(attempts.filter(({ status }) => status === "saved").length, LIMITS.roundsPerUserPerDay);
+  assert.equal(attempts.filter(({ status }) => status === "daily_limit").length, 3);
+  await pool.query("delete from public.cases where id = any($1::uuid[])", [ids]);
+  const replacement = await makeCase(owner);
+  assert.equal((await start(owner, replacement)).status, "daily_limit");
+  const legacySignedIn = await rpc(owner, "select public.start_hearing_round($1, $2, $3, null, $4) as value",
+    [replacement, "typed", opening, proof]);
+  assert.equal(legacySignedIn.status, "daily_limit");
+  assert.equal(await start(bob, replacement), null);
+  assert.equal((await start(bob, await makeCase(bob))).status, "saved");
+});
+
+test("guest IP and global quotas serialize across tokens and survive case deletion", async () => {
+  await pool.query("delete from shadowbox_rate_limits.round_counts where scope in ('guest_total', 'guest_ip')");
+  async function guestsOn(label, count) {
+    return Promise.all(Array.from({ length: count }, async () => {
+      const caller = guest(hash(label));
+      return { caller, caseId: await makeCase(caller) };
+    }));
+  }
+  async function openFive(group) {
+    return Promise.all(group.flatMap(({ caller, caseId }) =>
+      Array.from({ length: LIMITS.roundsPerGuestToken }, () => start(caller, caseId))));
+  }
+
+  const ipGroup = await guestsOn("fictional-shared-ip", 11);
+  const ipResults = await openFive(ipGroup);
+  assert.equal(ipResults.filter(({ status }) => status === "saved").length, LIMITS.guestRoundsPerIpPerDay);
+  assert.equal(ipResults.filter(({ status }) => status === "daily_limit").length, 5);
+  const ipQuotas = await quotas();
+  assert.equal(ipQuotas.find(({ scope }) => scope === "guest_total").used, 50);
+  const ipQuota = ipQuotas.find(({ scope }) => scope === "guest_ip");
+  const daySuffix = Buffer.alloc(4);
+  daySuffix.writeInt32BE((Date.parse(ipQuota.day) - Date.UTC(2000, 0, 1)) / 86_400_000);
+  assert.equal(ipQuota.used, LIMITS.guestRoundsPerIpPerDay);
+  assert.equal(ipQuota.key, hash(Buffer.concat([ipGroup[0].caller.ipKey, daySuffix])).toString("hex"));
+  for (const { caseId } of ipGroup) await pool.query("delete from public.cases where id = $1", [caseId]);
+  const freshToken = guest(hash("fictional-shared-ip"));
+  assert.equal((await start(freshToken, await makeCase(freshToken))).status, "daily_limit");
+
+  for (const label of ["fictional-ip-2", "fictional-ip-3"]) {
+    const opened = await openFive(await guestsOn(label, 10));
+    assert(opened.every(({ status }) => status === "saved"));
+  }
+  const crossing = await openFive([
+    ...await guestsOn("fictional-ip-4", 6), ...await guestsOn("fictional-ip-5", 6),
+  ]);
+  assert.equal(crossing.filter(({ status }) => status === "saved").length, 50);
+  assert.equal(crossing.filter(({ status }) => status === "daily_limit").length, 10);
+  const newest = guest(hash("fictional-ip-6"));
+  assert.equal((await start(newest, await makeCase(newest))).status, "daily_limit");
+  const rows = await quotas();
+  assert.equal(rows.find(({ scope }) => scope === "guest_total").used, LIMITS.guestRoundsPerDay);
+  assert.equal(rows.filter(({ scope }) => scope === "guest_ip").reduce((sum, row) => sum + row.used, 0), LIMITS.guestRoundsPerDay);
+  assert.equal((await start(bob, await makeCase(bob))).status, "saved");
+});
+
+test("quota keys reset and stale counters are pruned using the database UTC day", async () => {
+  await pool.query("update shadowbox_rate_limits.round_counts set quota_day = quota_day - 1");
+  const owner = { ...alice, userId: "fictional-user-limit" };
+  assert.equal((await start(owner, await makeCase(owner))).status, "saved");
+  const sameIp = guest(hash("fictional-shared-ip"));
+  assert.equal((await start(sameIp, await makeCase(sameIp))).status, "saved");
+  const { rows: [{ day }] } = await pool.query("select ((statement_timestamp() at time zone 'UTC')::date)::text as day");
+  const rows = await quotas();
+  assert.deepEqual(rows.map(({ scope, used }) => [scope, used]), [["guest_ip", 1], ["guest_total", 1], ["user", 1]]);
+  assert(rows.every((row) => row.day === day));
+});
+
+test("invalid credentials, unapproved cases and a failed reply insert never consume quota", async () => {
+  const owner = guest(hash("fictional-rollback-ip"));
+  const caseId = await makeCase(owner, false);
+  const userCase = await makeCase(alice);
+  const before = await quotas();
+  assert.equal((await start(owner, caseId)).status, "unapproved");
+  assert.equal(await start(guest(owner.ipKey), caseId), null);
+  assert.equal(await start(bob, userCase), null);
+  await assert.rejects(start({ ...alice, proof: undefined }, userCase), { code: "42501" });
+  await pool.query("update public.events set approved = true where case_id = $1", [caseId]);
+
+  const duplicate = { ...opening, replies: [...opening.replies, ...opening.replies] };
+  await assert.rejects(start(owner, caseId, duplicate), { code: "23505" });
+  await assert.rejects(start(alice, userCase, duplicate), { code: "23505" });
+  assert.deepEqual(await quotas(), before);
+  const { rows: [{ count }] } = await pool.query("select count(*)::int from public.rounds where case_id in ($1,$2)", [caseId, userCase]);
+  assert.equal(count, 0);
+  assert.equal((await start(owner, caseId)).status, "saved");
+  assert.equal((await start(alice, userCase)).status, "saved");
 });

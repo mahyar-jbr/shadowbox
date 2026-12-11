@@ -9,13 +9,15 @@ import { ChevronDown, CircleCheck, Clock, Cloud, Cpu, EyeOff, Lock, Shield } fro
 import type { CaseDetails } from "../../../api/contract";
 import { ApiRequestError, MESSAGES, api } from "../api/client";
 import { Button } from "../components/Button";
+import { FreshBinder } from "../components/casebits";
 import { Checkbox, TextField } from "../components/fields";
 import { AppBar, Masthead } from "../components/frame";
 import { Notice } from "../components/notices";
 import { CONSENT_CHECKBOX, CONSENT_INTRO, CONSENT_POINTS } from "../copy";
-import { isDay } from "../lib/dates";
+import { isDay, todayInToronto } from "../lib/dates";
 import { markMove } from "../lib/nav";
 import { usePageTitle } from "../components/newPage";
+import { useWide } from "../components/useWide";
 
 /** In the order a roll call goes: who you are, where, who the landlord is, then the file. */
 const DETAIL_FIELDS: { key: keyof CaseDetails; label: string }[] = [
@@ -52,6 +54,9 @@ export function NewCase() {
   const [errors, setErrors] = useState<{ title?: string; hearingDate?: string; consent?: string }>({});
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const wide = useWide();
+  // The fresh binder labels itself as you type: the title, and the date once it's a real day
+  const binder = <FreshBinder title={title} hearingDate={isDay(hearingDate) ? hearingDate : undefined} today={todayInToronto()} stand={wide} />;
 
   async function create(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -94,6 +99,8 @@ export function NewCase() {
       <Masthead bar={<AppBar back={{ label: "Back to my cases", to: "/cases" }} />}>
         <h1 className="sb-masthead__title">Start your case</h1>
       </Masthead>
+      {/* On a phone the binder lies under the cover; on a laptop it stands on the right page */}
+      {!wide && <div className="new-case__top">{binder}</div>}
 
       <form className="page binder-spread" onSubmit={create} noValidate>
         <div className="binder-spread__page binder-spread__page--left">
@@ -159,7 +166,7 @@ export function NewCase() {
         </div>
 
         <div className="binder-spread__page binder-spread__page--right">
-          <img className="new-case__art" src="/art/scenes/new-case.svg" alt="" width={320} height={200} decoding="async" />
+          {wide && binder}
           <section className="new-case__consent" aria-labelledby="new-case-consent">
             <h2 id="new-case-consent" className="new-case__consent-title">
               {CONSENT_INTRO}

@@ -46,7 +46,8 @@ it("names the landing, the guides and the sample case by their screens", async (
   for (const [path, heading, title] of cases) {
     const view = renderAt(path);
     await screen.findByRole("heading", { level: 1, name: heading });
-    expect(document.title, path).toBe(title);
+    // The title is set just after the page shows, so wait for it rather than read it at once
+    await vi.waitFor(() => expect(document.title, path).toBe(title));
     view.unmount();
   }
   // Leaving a page puts the site's own title back
@@ -71,7 +72,7 @@ it("never puts a case's own words in the tab, on any of its screens", async () =
     const view = renderAt(path, auth);
     // Each screen shows the person's words on the page, which is where they belong
     await screen.findAllByText(new RegExp(PRIVATE.title));
-    expect(document.title, path).toBe(title);
+    await vi.waitFor(() => expect(document.title, path).toBe(title));
     seen.push(document.title);
     view.unmount();
   }
