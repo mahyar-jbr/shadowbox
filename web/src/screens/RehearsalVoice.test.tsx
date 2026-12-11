@@ -96,6 +96,17 @@ it("reads replies in the adjudicator's voice, with a Speaking label and Skip; th
   expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("yourturn"); // the warm pool on your seat
 });
 
+it("moves the light to a reply read aloud while you type, then back to your seat", async () => {
+  const speech = await setup({ manualSpeech: true, typed: true });
+  await startRound();
+  await vi.waitFor(() => expect(speech.isSpeaking()).toBe(true));
+  expect(screen.getByRole("textbox")).toBeTruthy(); // typed mode
+  expect(screen.getByRole("img", { name: "The hearing room in morning light. The adjudicator is speaking." })).toBeTruthy();
+  expect(document.querySelector(".round")?.hasAttribute("data-mood")).toBe(false); // the light is on the speaker, not your seat
+  speech.finish();
+  await vi.waitFor(() => expect(document.querySelector(".round")?.getAttribute("data-mood")).toBe("writing"));
+});
+
 it("gives the other side a different voice", async () => {
   const speech = await setup();
   await startRound();

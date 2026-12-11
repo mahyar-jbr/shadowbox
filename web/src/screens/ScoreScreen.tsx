@@ -10,7 +10,7 @@
  * after it. A tap or a key jumps to the end; with reduced motion it's the end at once. The card is
  * complete in the page from the first frame, and one polite line says the score and its caption.
  */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { Download, Mic } from "lucide-react";
 import type { Phase, ScoreRes } from "../../../api/contract";
@@ -30,11 +30,13 @@ import { PHASES } from "../lib/hearing";
 import { markMove } from "../lib/nav";
 import { canSpeak, unlockSpeech } from "../voice/voice";
 import { unlockAudio } from "../voice/player";
+import { usePageTitle } from "../components/newPage";
 
 const reducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** POST /score returns the saved score, so opening this again never scores twice. */
 export function ScoreScreen() {
+  usePageTitle("Between rounds");
   const { id: caseId = "", roundId = "" } = useParams();
   const navigate = useNavigate();
   const ended = (useLocation().state as { endedAt?: Phase; fresh?: boolean } | null) ?? {};
@@ -44,6 +46,7 @@ export function ScoreScreen() {
     status: "loading",
   });
   const [attempt, setAttempt] = useState(0);
+  const inFlight = useRef<{ roundId: string; score: Promise<ScoreRes> } | null>(null);
   // With reduced motion there's no reveal: the end state at once
   const [stage, setStage] = useState<RevealStage>(() => (reducedMotion() ? "d" : "a"));
   const wide = useWide();
@@ -51,13 +54,18 @@ export function ScoreScreen() {
 
   useEffect(() => {
     let live = true;
-    api("POST /score", { body: { roundId } })
+    const request = inFlight.current?.roundId === roundId ? inFlight.current : {
+      roundId, score: api("POST /score", { body: { roundId } }),
+    };
+    inFlight.current = request;
+    request.score
       .then((data) => {
         if (!live) return;
         setScore({ status: "ready", data });
         reloadCase(); // so this round's score counts in the comparison and the list
       })
-      .catch((e: unknown) => live && setScore({ status: "error", message: e instanceof ApiRequestError ? e.message : MESSAGES.server }));
+      .catch((e: unknown) => live && setScore({ status: "error", message: e instanceof ApiRequestError ? e.message : MESSAGES.server }))
+      .finally(() => { if (inFlight.current === request) inFlight.current = null; });
     return () => {
       live = false;
     };
@@ -88,7 +96,11 @@ export function ScoreScreen() {
   useEffect(() => {
     if (!reveal || !hasScore || reducedMotion()) return;
     const timers = [setTimeout(() => setStage("b"), 600), setTimeout(() => setStage("c"), 1200), setTimeout(() => setStage("d"), 1800)];
-    const skip = () => setStage("d");
+    // A tap or a key jumps to the end and stays there: the later stages mustn't bring the buttons down again
+    const skip = () => {
+      timers.forEach(clearTimeout);
+      setStage("d");
+    };
     window.addEventListener("pointerdown", skip);
     window.addEventListener("keydown", skip);
     return () => {

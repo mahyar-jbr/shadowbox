@@ -39,6 +39,7 @@ import {
 } from "../voice/voice";
 import { LETTERS_MAX_MS, lettersMs } from "../voice/mouth";
 import { naturalVoicesOn, playLine, prepareLine, restAudio, unlockAudio } from "../voice/player";
+import { usePageTitle } from "../components/newPage";
 
 const READ_ALOUD_KEY = "shadowbox.readAloud";
 /** The time now. Only event handlers and timers call it, never render. */
@@ -633,7 +634,7 @@ export function Rehearsal() {
           ? "serious"
           : late
             ? "late"
-            : status === "active" && mode === "typed"
+            : status === "active" && mode === "typed" && !speakingKey // a reply read aloud has the light
               ? "writing"
               : status === "active" && dockState === "ready"
                 ? "yourturn"
@@ -659,6 +660,7 @@ export function Rehearsal() {
     </>
   );
   const roundNumber = caseState.status === "ready" ? caseState.data.rounds.filter((r) => r.id !== roundId).length + 1 : (arrived?.round ?? 1);
+  usePageTitle(`Round ${roundNumber}`);
   const caseTitle = caseState.status === "ready" ? caseState.data.title : (arrived?.title ?? "");
   const back = () => {
     if (inRound) setLeaveOpen(true);

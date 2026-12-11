@@ -268,7 +268,7 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
     rounds: [...rounds.entries()].map(([id, r]) => ({
       id,
       startedAt: r.startedAt,
-      ...(r.score ? { clarity: r.score.clarity } : {}),
+      ...(r.score ? { clarity: r.score.clarity, checks: r.score.checks } : {}),
     })),
   });
 
@@ -435,9 +435,15 @@ export function createMockFetch({ delayMs = 400 }: MockOptions = {}) {
       return json(200, res);
     }
     if (route === "POST /feedback") {
+      if (!body || typeof body !== "object" || Object.keys(body).length !== 3) {
+        return fail(400, "invalid_input", "Pick an answer for each question.");
+      }
       const { metricsId, morePrepared, feltLikeAdvice } = body as FeedbackReq;
-      if (!metricsId || !(morePrepared >= 1 && morePrepared <= 5)) return fail(400, "invalid_input", "Pick an answer for each question.");
-      // Only the structured answers are kept, as in the real table; anything else sent along is dropped.
+      if (typeof metricsId !== "string" || !Number.isInteger(morePrepared) || morePrepared < 1 || morePrepared > 5 ||
+        typeof feltLikeAdvice !== "boolean") return fail(400, "invalid_input", "Pick an answer for each question.");
+      if (![...rounds.values()].some((round) => round.score?.metricsId === metricsId)) {
+        return fail(404, "not_found", "We couldn't find that round.");
+      }
       feedback.push({ metricsId, morePrepared, feltLikeAdvice });
       return json(200, { saved: true });
     }

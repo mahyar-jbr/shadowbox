@@ -16,8 +16,10 @@ import { Button, ButtonLink } from "../components/Button";
 import { AppBar, Masthead } from "../components/frame";
 import { HearingRoom, PhaseTrack } from "../components/round";
 import { useWide } from "../components/useWide";
+import { usePageTitle } from "../components/newPage";
 
 export function BeforeStart() {
+  usePageTitle("Before you start");
   const { id = "" } = useParams();
   const { state } = useCase(id);
   const wide = useWide();

@@ -22,6 +22,7 @@ import { ActionBar, AppBar, Masthead } from "../components/frame";
 import { TextField } from "../components/fields";
 import { Loading, Notice } from "../components/notices";
 import { useWide } from "../components/useWide";
+import { usePageTitle } from "../components/newPage";
 
 const MAX_NOTES = 2000;
 
@@ -43,6 +44,7 @@ function sectionsFor(c: CaseRes): { id: SectionId; title: string }[] {
 
 /** The hearing pack: a binder built from the case, its notes, and a PDF from the API. */
 export function Pack() {
+  usePageTitle("Hearing pack");
   const { id: caseId = "" } = useParams();
   const { state, reload, replace } = useCase(caseId);
   const isSample = loadGuest()?.sampleCaseId === caseId;

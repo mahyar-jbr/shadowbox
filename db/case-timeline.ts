@@ -80,8 +80,9 @@ export async function readCase(transport: CaseTimelineTransport, access: CaseAcc
           return { id, number, title, status, ...(date === undefined ? {} : { date }), ...(fileUrl ? { fileUrl } : {}) };
         }),
         timeline,
-        rounds: rounds.map(({ id, startedAt, clarity }) => ({
-          id, startedAt: new Date(startedAt).toISOString(), ...(clarity === undefined ? {} : { clarity }),
+        rounds: rounds.map(({ id, startedAt, clarity, checks }) => ({
+          id, startedAt: new Date(startedAt).toISOString(),
+          ...(clarity === undefined ? {} : { clarity, ...(checks === undefined ? {} : { checks }) }),
         })),
       },
     };

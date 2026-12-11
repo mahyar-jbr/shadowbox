@@ -87,6 +87,14 @@ To switch a stack, add `AiProvider=anthropic` (or `nova`) to its `sam deploy --p
 
 The API's role may call Amazon Polly's `SynthesizeSpeech` in us-east-1 only (SB-88). `POST /speech` speaks one AI line of the caller's own round, found by its number, never text the client sends; lines that are the same for everyone are static files under `/voice` on the site (`npm run voices:prerender` in `ai/`). Each request logs one `tts_call` line with the characters billed, never the text. Polly bills by character: about $30 per million for the generative voices, so a full round with no static lines is about 6 cents.
 
+**The daily cap (D105).** Before each call to Polly, the API adds the line's characters to the day's count: `usage/speech/<YYYY-MM-DD>.json` (UTC days) in the stack's own bucket, outside every user's folder, holding only `{date, characters}`. It writes with `If-Match` on the ETag it read (`If-None-Match: *` for the day's first line), so two servers can't both spend the last characters. Past 14,000 characters a day in production (`AppName=shadowbox`) or 2,000 on dev, or when the count can't be read or written, `/speech` answers `429`, logs a `tts_cap` line (counts only) and the browser reads the line in the device's own voice. Lines kept in memory and the static files never count. The role's existing S3 access to its bucket covers it, so there is no template change. Today's count:
+
+```bash
+BUCKET=$(aws cloudformation describe-stacks --stack-name shadowbox-api \
+  --query "Stacks[0].Outputs[?OutputKey=='EvidenceBucketName'].OutputValue" --output text)
+aws s3 cp "s3://${BUCKET}/usage/speech/$(date -u +%F).json" -
+```
+
 ### Nova's Region
 
 The API calls Nova 2 Lite through the `us.` profile, which keeps prompts in US Regions wherever it's called from. It calls from us-east-1 unless the stack's `NovaRegion` says otherwise (`us-east-1`, `us-east-2` or `us-west-2`, set as `NOVA_REGION` on the Lambda). A new account can get Nova access and quotas in one US Region before another (check with `aws bedrock get-foundation-model-availability --region <r> --model-id amazon.nova-2-lite-v1:0` and the Bedrock quotas in Service Quotas). To switch, add `NovaRegion=<r>` to the `sam deploy` above, update the CI role stack (`ci-role.yaml`, which already allows all three), and set the repo variable for the live guard set: `gh variable set NOVA_REGION --body <r>`.
