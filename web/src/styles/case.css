@@ -119,12 +119,34 @@
   }
 }
 
-/* Sign in: the drawing and why on the left page, the form on the right (binder-spread) */
+/* Sign in: the locked binder and why on the left page, the form on the right (binder-spread).
+   The picture is wide on a phone and cut to 4:3 on a laptop's left page, the lock kept in view. */
 .sign-in__art {
-  justify-self: center;
+  margin: 0;
+  aspect-ratio: 21 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #2a241f;
+  box-shadow: var(--shadow-paper);
+}
+
+.sign-in__art img {
+  display: block;
   width: 100%;
-  max-width: 340px;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+
+/* While you sign in, the lock opens: its shackle lifts and swings on its right foot */
+.sign-in__shackle {
+  transform-box: view-box;
+  transform-origin: 17px 11px;
+  transition: transform var(--duration-sheet) cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.sign-in.is-busy .sign-in__shackle {
+  transform: translateY(-2.5px) rotate(-16deg);
 }
 
 .sign-in__switch {
@@ -134,7 +156,14 @@
 
 @media (min-width: 960px) {
   .sign-in__art {
-    max-width: none;
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/* With reduced motion on, the lock opens at once */
+@media (prefers-reduced-motion: reduce) {
+  .sign-in__shackle {
+    transition: none;
   }
 }
 

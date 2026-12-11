@@ -878,45 +878,87 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 
 /* ---------- Case rows ---------- */
 
-/* My cases: each case a binder on the shelf. Cloth with a stitched edge, a light down its spine,
-   the case's name in a metal label holder, and the hearing day's leaf at its foot. */
-.sb-shelf { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; max-width: var(--page-max); }
+/* My cases: the shelf in the lit room. A warm wall with sunbeams across it, a wooden plank under
+   each row, and each case a binder standing on it: cloth with a stitched edge, a light down its
+   spine, the case's name in a metal label holder, and the hearing day's leaf at its foot. A binder
+   leans out when you point at it. The beams light the wall behind the binders, never the words. */
+.sb-wall {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  overflow: clip;
+  margin: 0 calc(-1 * max(var(--space-4), env(safe-area-inset-right))) 0 calc(-1 * max(var(--space-4), env(safe-area-inset-left)));
+  padding: 26px max(var(--space-4), env(safe-area-inset-right)) 6px max(var(--space-4), env(safe-area-inset-left));
+  background: radial-gradient(120% 90% at 82% 0%, #fbeedb 0%, #f3e2ca 48%, #e9d4ba 100%);
+}
+.sb-wall__beams { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0.6; filter: blur(8px); pointer-events: none; animation: sb-beams 14s ease-in-out infinite alternate; }
+/* Binders are 280px tall (340px on a laptop) and grow only if their words need it; each row's
+   first binder lays the plank, the wall's full width, so a taller row still stands on its own. */
+.sb-shelf { --bk: 280px; position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); align-items: end; gap: 30px 14px; margin: 0; padding: 0; list-style: none; }
+.sb-shelf > li { position: relative; padding-bottom: 14px; }
+.sb-shelf > li::after { position: absolute; bottom: 0; left: -100vw; right: -100vw; height: 14px; background: linear-gradient(180deg, #d6aa70 0 3px, #b0814c 3px 10px, #8f6234 10px 14px); box-shadow: 0 5px 0 rgba(70, 40, 12, 0.28); }
+.sb-shelf > li:nth-child(2n + 1)::after { content: ""; }
 .sb-binder {
   position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px 14px;
-  min-height: 64px;
-  padding: 16px 16px 16px 22px;
-  border-radius: 8px;
-  background: var(--cover) url("/art/textures/cloth.webp") 0 0 / 128px 128px;
+  grid-template-rows: auto 1fr auto;
+  gap: 10px;
+  min-height: var(--bk);
+  padding: 16px 12px 12px 18px;
+  border-radius: 6px 6px 2px 2px;
+  background:
+    linear-gradient(112deg, rgba(255, 214, 150, 0) 38%, rgba(255, 214, 150, 0.16) 50%, rgba(255, 214, 150, 0) 62%),
+    var(--cover) url("/art/textures/cloth.webp") 0 0 / 128px 128px;
   color: var(--on-cover);
-  box-shadow: var(--shadow-lift);
+  box-shadow: -10px 6px 16px -8px rgba(70, 40, 12, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
   text-decoration: none;
+  transition: transform var(--duration-mark) cubic-bezier(0.3, 1.25, 0.5, 1), box-shadow var(--duration-mark) cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.sb-binder::before { content: ""; position: absolute; inset: 6px; border: 1.5px dashed rgba(255, 255, 255, 0.2); border-radius: 5px; pointer-events: none; }
+.sb-binder::before { content: ""; position: absolute; inset: 6px; border: 1.5px dashed rgba(255, 255, 255, 0.2); border-radius: 4px; pointer-events: none; }
 .sb-binder::after { content: ""; position: absolute; top: 14px; bottom: 14px; left: 8px; width: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); }
-.sb-binder:focus-visible { outline-offset: 3px; }
-.sb-binder__holder { position: relative; z-index: 1; display: grid; gap: 4px; padding: 10px 12px; border-radius: 4px; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 2.5px #c4c6cc, 0 1px 0 rgba(255, 255, 255, 0.25); }
-.sb-binder__title { font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; }
-.sb-binder__when { font-size: 0.875rem; line-height: 1.375rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-.sb-binder__practice { position: relative; z-index: 1; grid-column: 1 / -1; font-size: 0.875rem; line-height: 1.375rem; color: var(--cover-soft); }
-.sb-binder__foot { position: relative; z-index: 1; grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.sb-binder__foot .sb-stub { transform: rotate(3deg); }
+.sb-binder:focus-visible { outline-offset: 3px; transform: translateY(-8px) rotate(-1.2deg); box-shadow: -14px 16px 24px -10px rgba(70, 40, 12, 0.55); }
+@media (hover: hover) and (pointer: fine) { .sb-binder:hover { transform: translateY(-8px) rotate(-1.2deg); box-shadow: -14px 16px 24px -10px rgba(70, 40, 12, 0.55); } }
+.sb-binder__holder { position: relative; z-index: 1; display: block; padding: 10px; border-radius: 4px; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 2.5px #c4c6cc, 0 1px 0 rgba(255, 255, 255, 0.25); }
+.sb-binder__title { display: block; font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.sb-binder__when { display: block; margin-top: 6px; font-size: 0.8125rem; line-height: 1.35; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+/* A shade lighter than the cover's soft grey: it sits in the light streak across the cloth */
+.sb-binder__practice { position: relative; z-index: 1; align-self: start; font-size: 0.84375rem; line-height: 1.35; color: #d6d6d2; }
+.sb-binder__foot { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-end; gap: 6px; }
+.sb-binder__foot .sb-stub { transform: rotate(3deg) scale(0.82); transform-origin: left bottom; }
 .sb-binder .sb-chip { background: var(--cover-raise); color: var(--on-cover); }
-@media (hover: hover) and (pointer: fine) { .sb-binder:not(.sb-binder--new):hover { box-shadow: var(--shadow-pop); } }
 /* The empty slot at the end of the shelf */
-.sb-binder--new { display: flex; justify-content: center; align-items: center; gap: 10px; background: none; color: var(--ink); box-shadow: none; border: 2px dashed var(--rule-strong); font-size: 1.0625rem; line-height: 1; font-weight: 640; }
+.sb-binder--new { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.4); color: var(--ink); border: 2px dashed rgba(70, 45, 20, 0.5); box-shadow: none; font-size: 1rem; line-height: 1.25; font-weight: 640; text-align: center; }
 .sb-binder--new::before, .sb-binder--new::after { display: none; }
-@media (hover: hover) and (pointer: fine) { .sb-binder--new:hover { background: var(--shade); } }
-/* A laptop stands the binders up on a shelf */
+.sb-binder--new .sb-icon { width: 26px; height: 26px; }
+/* No cases yet: the wall with an empty plank, and the two ways in above it */
+.sb-wall--empty { padding-top: 30px; padding-bottom: 40px; }
+.sb-wall__stack { position: relative; z-index: 1; display: grid; justify-items: start; gap: 12px; padding-bottom: 26px; }
+.sb-wall__title { margin: 0; font-family: var(--font-serif); font-size: 1.4375rem; line-height: 1.75rem; font-weight: 600; }
+.sb-wall__lead { margin: 0; font-size: 1.0625rem; line-height: 1.5; color: var(--ink-soft); }
+.sb-wall__actions { display: grid; gap: 10px; width: 100%; }
+.sb-wall__plank { position: absolute; left: max(var(--space-4), env(safe-area-inset-left)); right: max(var(--space-4), env(safe-area-inset-right)); bottom: 24px; height: 14px; border-radius: 2px; background: linear-gradient(180deg, #d1a46b, #b0814c 55%, #8f6234); box-shadow: inset 0 1px 0 rgba(255, 240, 215, 0.6), 0 9px 12px -6px rgba(70, 40, 12, 0.55); }
+/* From a tablet up the wall is a panel in the page's column, three binders to a row */
+@media (min-width: 600px) {
+  .sb-wall { margin: 0; padding: 32px 24px 8px; border-radius: var(--radius-card); }
+  .sb-shelf { grid-template-columns: repeat(3, minmax(0, 220px)); }
+  .sb-shelf > li:nth-child(2n + 1)::after { content: none; }
+  .sb-shelf > li:nth-child(3n + 1)::after { content: ""; }
+  .sb-wall--empty { padding: 40px 32px 52px; }
+  .sb-wall__actions { grid-template-columns: repeat(2, max-content); width: auto; }
+  .sb-wall__plank { left: 32px; right: 32px; bottom: 32px; }
+}
+/* A laptop stands four to a row, taller */
 @media (min-width: 960px) {
-  .sb-shelf { grid-template-columns: repeat(4, minmax(0, 220px)); align-items: end; gap: 22px; max-width: none; padding-bottom: 18px; border-bottom: 12px solid #d7d4cc; box-shadow: 0 14px 0 -6px #c4c0b6; }
-  .sb-binder { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; align-items: start; height: 360px; padding: 22px 20px 22px 26px; }
-  .sb-binder__practice { grid-column: 1; }
-  .sb-binder__foot { grid-column: 1; grid-row: 3; align-self: end; flex-direction: row; justify-content: space-between; align-items: flex-end; }
-  .sb-binder--new { flex-direction: column; align-items: center; height: 360px; }
+  .sb-wall { padding: 48px 40px 8px; }
+  .sb-shelf { --bk: 340px; grid-template-columns: repeat(4, minmax(0, 220px)); gap: 30px 22px; }
+  .sb-shelf > li:nth-child(3n + 1)::after { content: none; }
+  .sb-shelf > li:nth-child(4n + 1)::after { content: ""; }
+  .sb-binder { padding: 22px 18px 18px 26px; }
+  .sb-binder__title { font-size: 1.25rem; }
+  .sb-binder__foot .sb-stub { transform: rotate(3deg); }
+  .sb-wall--empty { padding: 56px 48px 64px; }
+  .sb-wall__plank { left: 48px; right: 48px; bottom: 40px; }
 }
 
 .sb-masthead .sb-casehead__kind { color: var(--cover-soft); }
@@ -1704,6 +1746,9 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
   .sb-micscene--listen .sb-micscene__ring { opacity: 0.5; }
   .sb-micscene--heard .sb-micscene__bars i { transform: scaleY(0.7); }
   .sb-room__beams { animation: none; }
+  /* The wall's beams hold still and the binders don't lean */
+  .sb-wall__beams { animation: none; }
+  .sb-binder:hover, .sb-binder:focus-visible { transform: none; }
   /* Every light holds still at its resting level; the mic's ring shows without moving */
   .sb-room__focus { transition: none; }
   .sb-room--mood-yourturn .sb-room__light, .sb-room--mood-thinking .sb-room__light { animation: none; }

@@ -58,21 +58,18 @@ async function sampleWithTimelineChecked() {
   return id;
 }
 
-it("previews the pack from the case: checked events, exhibits, help links and the footer note", async () => {
+/** Opens a section from its divider tab and gives back its region. */
+async function openSection(binder: HTMLElement, tab: string, region: string) {
+  await userEvent.click(within(binder).getByRole("tab", { name: tab }));
+  return within(binder).findByRole("region", { name: region });
+}
+
+it("opens on the cover, then turns to each section from its tab: checked events, exhibits, the checklist and help", async () => {
   renderPack(await sampleWithTimelineChecked());
-  const page = await screen.findByRole("article", { name: "Pack preview" });
-  const timeline = within(page).getByRole("region", { name: "Your timeline" });
-  expect(within(timeline).getAllByRole("row")).toHaveLength(6); // the header and only the checked ones
-  expect(timeline.textContent).toContain("Nov 3, 2026");
-  expect(timeline.querySelector(".exhibit-tab")?.textContent).toBe("Exhibit 1");
-  const exhibits = within(page).getByRole("region", { name: "Your exhibits" });
-  expect(within(exhibits).getAllByRole("row")).toHaveLength(7); // the header and 6 exhibits
-  for (const help of LEGAL_HELP) expect(page.textContent).toContain(help.url);
-  expect(within(page).getByText(FOOTER_NOTE)).toBeTruthy();
-  const checklist = within(page).getByRole("region", { name: "Hearing-day checklist" });
-  expect(within(checklist).getAllByRole("listitem").map((li) => li.textContent)).toEqual(APPROVED_CHECKLIST);
-  expect(screen.queryByLabelText("Edit your notes")).toBeNull(); // the sample case has no notes to edit
-  const facts = Array.from(page.querySelectorAll(".pack__facts > div")).map((d) => [d.querySelector("dt")?.textContent, d.querySelector("dd")?.textContent]);
+  const binder = await screen.findByRole("article", { name: "Pack preview" });
+  // The cover: the brand line, the facts and the index
+  expect(within(binder).getByText("Shadowbox hearing pack")).toBeTruthy();
+  const facts = Array.from(binder.querySelectorAll(".pack-page__facts > div")).map((d) => [d.querySelector("dt")?.textContent, d.querySelector("dd")?.textContent]);
   expect(facts).toEqual([
     ["Hearing", "January 20, 2027"],
     ["Application", "LTB Form T6, repairs"],
@@ -81,7 +78,45 @@ it("previews the pack from the case: checked events, exhibits, help links and th
     ["Address", "Unit 4, 88 Example Avenue, Toronto"],
     ["File number", "TST-00000-26"],
   ]);
-  expect(within(page).getByText("Shadowbox hearing pack")).toBeTruthy();
+  // The divider tabs: the cover's, then 1 to 5, the open one selected
+  const tabs = within(binder).getAllByRole("tab");
+  expect(tabs.map((t) => t.getAttribute("aria-label"))).toEqual(["Cover", "1 Your timeline", "2 Your exhibits", "3 Hearing-day checklist", "4 Your notes", "5 Free legal help"]);
+  expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
+
+  const timeline = await openSection(binder, "1 Your timeline", "Your timeline");
+  expect(within(timeline).getAllByRole("row")).toHaveLength(6); // the header and only the checked ones
+  expect(timeline.textContent).toContain("Nov 3, 2026");
+  expect(timeline.querySelector(".exhibit-tab")?.textContent).toBe("Exhibit 1");
+  expect(within(binder).getByRole("tab", { name: "1 Your timeline" }).getAttribute("aria-selected")).toBe("true");
+
+  const exhibits = await openSection(binder, "2 Your exhibits", "Your exhibits");
+  expect(within(exhibits).getAllByRole("row")).toHaveLength(7); // the header and 6 exhibits
+  const checklist = await openSection(binder, "3 Hearing-day checklist", "Hearing-day checklist");
+  expect(within(checklist).getAllByRole("listitem").map((li) => li.textContent)).toEqual(APPROVED_CHECKLIST);
+  const notes = await openSection(binder, "4 Your notes", "Your notes");
+  expect(within(notes).getByText("No notes yet.")).toBeTruthy();
+  expect(screen.queryByLabelText("Edit your notes")).toBeNull(); // the sample case has no notes to edit
+  const help = await openSection(binder, "5 Free legal help", "Free legal help");
+  for (const h of LEGAL_HELP) expect(help.textContent).toContain(h.url);
+  expect(within(help).getByText(FOOTER_NOTE)).toBeTruthy();
+});
+
+it("turns the page from the cover's index, moves focus to the new page, and the arrow keys move between tabs", async () => {
+  renderPack(await sampleWithTimelineChecked());
+  const binder = await screen.findByRole("article", { name: "Pack preview" });
+  await userEvent.click(within(binder).getByRole("button", { name: /Your exhibits/ }));
+  const page = document.getElementById("pack-page-exhibits")!;
+  expect(page.getAttribute("role")).toBe("tabpanel");
+  expect(document.activeElement).toBe(page); // the new page, where focus lands
+  await vi.waitFor(() => expect(document.getElementById("pack-page-cover")?.hidden).toBe(true)); // the cover has turned away
+
+  const tab = within(binder).getByRole("tab", { name: "2 Your exhibits" });
+  tab.focus();
+  await userEvent.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(within(binder).getByRole("tab", { name: "3 Hearing-day checklist" }));
+  expect(within(binder).getByRole("tab", { name: "3 Hearing-day checklist" }).getAttribute("aria-selected")).toBe("true");
+  await userEvent.keyboard("{Home}");
+  expect(within(binder).getByRole("tab", { name: "Cover" }).getAttribute("aria-selected")).toBe("true");
 });
 
 it("makes the PDF and links to it, saying how long the link lasts", async () => {
@@ -104,22 +139,30 @@ it("saves notes for your own case and shows them in the pack", async () => {
     body: { type: "LTB_T6", title: "No heat", details: { fileNumber: "TST-12345-26" }, consent: true },
   });
   renderPack(id);
-  const page = await screen.findByRole("article", { name: "Pack preview" });
-  expect(page.querySelector(".pack__facts")?.textContent).toContain("File numberTST-12345-26");
-  expect(within(page).getByText("No checked events yet.", { exact: false })).toBeTruthy();
-  expect(within(page).getByText("No notes yet.")).toBeTruthy();
+  const binder = await screen.findByRole("article", { name: "Pack preview" });
+  expect(binder.querySelector(".pack-page__facts")?.textContent).toContain("File numberTST-12345-26");
+  const timeline = await openSection(binder, "1 Your timeline", "Your timeline");
+  expect(within(timeline).getByText("No checked events yet.", { exact: false })).toBeTruthy();
+  const notes = await openSection(binder, "4 Your notes", "Your notes");
+  expect(within(notes).getByText("No notes yet.")).toBeTruthy();
 
-  await userEvent.type(screen.getByLabelText("Edit your notes"), "Bring the hydro bill.");
-  await userEvent.click(screen.getByRole("button", { name: "Save notes" }));
+  await userEvent.type(within(notes).getByLabelText("Edit your notes"), "Bring the hydro bill.");
+  await userEvent.click(within(notes).getByRole("button", { name: "Save notes" }));
   expect(await screen.findByText("Notes saved.")).toBeTruthy();
-  expect(within(page).getByText("Bring the hydro bill.")).toBeTruthy();
+  expect(within(notes).getByText("Bring the hydro bill.", { selector: ".pack__notes" })).toBeTruthy(); // on the lined page
   expect(patches).toEqual([{ notes: "Bring the hydro bill." }]);
 });
 
 it("leaves out the LTB checklist for a Small Claims case", async () => {
   const { id } = await api("POST /cases", { body: { type: "SMALL_CLAIMS", title: "Unpaid invoice", consent: true } });
   renderPack(id);
-  const page = await screen.findByRole("article", { name: "Pack preview" });
-  expect(within(page).queryByRole("region", { name: "Hearing-day checklist" })).toBeNull();
-  expect(within(page).getByRole("region", { name: "Free legal help" })).toBeTruthy();
+  const binder = await screen.findByRole("article", { name: "Pack preview" });
+  expect(within(binder).getAllByRole("tab").map((t) => t.getAttribute("aria-label"))).toEqual([
+    "Cover",
+    "1 Your timeline",
+    "2 Your exhibits",
+    "3 Your notes",
+    "4 Free legal help",
+  ]);
+  expect(await openSection(binder, "4 Free legal help", "Free legal help")).toBeTruthy();
 });
