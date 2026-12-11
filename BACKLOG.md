@@ -126,10 +126,10 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | 📋 Accounts and admin | Mahyar | 1 | 0 | 1 of 1 |
 | ☁️ Hosting | Mahyar | 1 | 1 | 1 of 1 |
 | 🤖 AI | Mahyar | 3 | 2 | 3 of 3 |
-| 🎨 Front end | Mahyar | 6 | 1 | 6 of 6 |
-| 🗄️ Backend and data | Kasra | 4 | 2 | 2 of 4 |
+| 🎨 Front end | Mahyar | 7 | 1 | 6 of 7 |
+| 🗄️ Backend and data | Kasra | 5 | 2 | 2 of 5 |
 | 📣 Sample files and testers | Kasra | 1 | 1 | 0 of 1 |
-| **Total** | | **19** | **9** | **14 of 19** |
+| **Total** | | **21** | **9** | **14 of 21** |
 
 | Who waits | What they need | Ticket | From | Due |
 |---|---|---|---|---|
@@ -175,6 +175,7 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | ✅ | SB-50 | Hearing pack view | M | SB-21 | Dec 20 | An HTML preview of the pack built from the case, a **Download PDF** button, and notes edited here (`PATCH /cases/:id`) |
 | ✅ | SB-91 | Pre-tester sweep of the live site | S | SB-86 | Dec 14 | The guest sample-case flow, from the landing to the pack, checked on production at 390, 768 and 1440 in Chromium, WebKit and Firefox, keyboard-only and with screen reader basics, guest-only (D87); small fixes merged as their own PRs, anything bigger listed for the PM; the smoke test stays green |
 | ✅ | SB-95 | Forgot password screens | S | SB-32 | Dec 12 | "Forgot your password?" on Sign in, Reset your password (the same answer whether or not an account exists) and Choose a new password where the email's link lands (the one-time token taken out of the address bar), through Gen 3's Better Auth client in token mode (D79), in the 11 lines Mahyar approved (D107); a used, expired or broken link offers Get a new link; the full reset checked on dev with a real email to a plus address on Mahyar's Gmail; Kasra's #142 acceptance then runs |
+| ⬜ | SB-96 | The round on short laptop windows | S | SB-91 | Dec 12 | Built to the studio's short-window frame (CSS only, no new words): on windows 960 px wide or more and up to 1000 px tall, a letterboxed room that keeps every face, card and bubble, the parts list at the room's height, a typed dock of 2 to 5 lines and less padding, so the record is about 330 px or more at 1440x790 (a real 1440x900 laptop's browser), up from 140; nothing changes at 1000 px and taller; the crisis card and the advice line with its Free legal help card fit whole; shots at 1440x790, 1440x900 and 1440x1080 |
 
 ### 🗄️ Kasra · Backend and data
 
@@ -183,6 +184,7 @@ Every Phase 1 wait is cleared. What people wait on now is in the [Phase 2](#phas
 | ✅ | SB-54 | 🎯 Rate limits | S | SB-31 | Dec 15 | 15 rounds a day per signed-in user; guests: 5 per token, 50 a day per IP, 200 a day in total; over a limit, `429 rate_limited` with "You've practised a lot today. Come back tomorrow." |
 | ✅ | SB-55 | 🎯 Score and feedback routes | M | SB-31, SB-51 | Dec 15 | `POST /score` ends an open round, calls `ai.score`, saves Clarity and its four checks on the round and an anonymous metrics row, and returns `metricsId`; `GET /cases/:id` returns `rounds[].checks` (new contract field, added in this PR); a repeat call returns the saved score; `POST /feedback` saves the structured survey answers on that row, through an owned, unexpired round (D77); the live smoke test's temporary stop at the Clarity card (marked "delete once SB-55 is live") is removed, so the test runs through the pack again |
 | ⬜ | SB-56 | Delete, extend and purge | M | SB-40, SB-46 | Dec 15 | `DELETE /cases/:id` removes the S3 folder, then the rows, at once; `PATCH /cases/:id` handles the one-time extension; `POST /purge` (shared secret) deletes cases past their date and guest rows over 24 hours, and the nightly Lambda calls it; `POST /guest` also deletes up to 20 expired cases |
+| ⬜ | SB-97 | Replace a failed file in place | S | SB-33, SB-56 | Dec 15 | A file that failed (too_many_pages or unreadable) is replaced through its row's "Choose another file": the new upload takes the same exhibit number and slot, and the failed object is deleted from S3; until it's replaced, failed files are left out of the pack and the round's case page. The backend is Kasra's; the front end's side (the replace flow, skipping failed files, the button wrap at 1440) is FE's after the SB-33 merge |
 | ⬜ | SB-57 | Hearing pack PDF | M | SB-61 | Dec 20 | `GET /pack/:caseId` builds the PDF (timeline, exhibit list, notes, the approved checklist from `api/checklist.ts` for LTB T6 cases, free legal help links) into S3 and returns a 5-minute link |
 
 ### 📣 Kasra · Sample files and testers
