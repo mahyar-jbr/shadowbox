@@ -50,8 +50,14 @@ export function CaseScreen(props: { tab?: CaseTab }) {
   const [evidenceCount, setEvidenceCount] = useState<number | null>(null);
   const wide = useWide();
   const isSample = loadGuest()?.sampleCaseId === id;
-  // The tab on show (a case opened without one shows the part that needs attention), for the slide
-  const shown = props.tab ?? (state.status === "ready" ? attentionTab(state.data, isSample) : undefined);
+  // Opened without a tab, a case shows the part that needed attention when it opened, and stays
+  // there until you choose another: a save (Looks right, a file read) never swaps the page out from
+  // under you. Looks right moves on to Rehearse itself, once its ink has gone in.
+  const [opened, setOpened] = useState<{ id: string; tab: CaseTab } | null>(null);
+  if (!props.tab && state.status === "ready" && opened?.id !== id) setOpened({ id, tab: attentionTab(state.data, isSample) });
+  const openedTab = opened?.id === id ? opened.tab : undefined;
+  // The tab on show, for the slide
+  const shown = props.tab ?? openedTab ?? (state.status === "ready" ? attentionTab(state.data, isSample) : undefined);
   const slideFrom = useTabSlide(shown);
   // The tab names the page, never the case's own title: tab titles show in history and screen shares
   usePageTitle(shown ? TAB_LABELS[shown] : "Your case");
@@ -100,7 +106,7 @@ export function CaseScreen(props: { tab?: CaseTab }) {
   }
 
   const c = state.data;
-  const tab = props.tab ?? attentionTab(c, isSample);
+  const tab = props.tab ?? openedTab ?? attentionTab(c, isSample);
   const exhibits = [...c.exhibits].sort((a, b) => a.number - b.number);
   const open = (next: CaseTab, state?: unknown) => navigate(`/cases/${c.id}/${next}`, { replace: true, state });
 

@@ -885,6 +885,18 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-event__side .exhibit-tab { margin-top: 1px; }
 .sb-event__edit { margin: 0; background: var(--shade); }
 @media (hover: hover) and (pointer: fine) { .sb-event__edit:hover { background: var(--rule); } }
+/* Pencil until you check it, ink once you have (the round's words work the same way). A row read
+   from your files that still needs a look is in pencil: ink-soft with a dotted line, 7.9:1 on
+   white, under the highlighter's wash. Looks right inks the rows in, one after another (--sb-ink
+   is a row's turn, 60ms apart), each over duration-mark; the ribbon inks its days with them. */
+.sb-event__date,
+.sb-event__what {
+  text-decoration: underline dotted 1.5px transparent;
+  text-underline-offset: 4px;
+  transition: color var(--duration-mark) var(--ease-move), text-decoration-color var(--duration-mark) var(--ease-move);
+  transition-delay: calc(var(--sb-ink, 0) * 60ms);
+}
+.sb-event--check :is(.sb-event__date, .sb-event__what) { color: var(--ink-soft); text-decoration-color: rgb(79 81 88 / 0.55); }
 
 
 /* ---------- Case rows ---------- */
@@ -1377,6 +1389,15 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 }
 /* The stem stays on its day while the sticker slides (--sb-dx); rows sit 26px apart */
 .sb-ribbon__pin::after { content: ""; position: absolute; left: calc(50% - var(--sb-dx, 0px)); top: 100%; width: 1.5px; height: 6px; background: var(--ink); }
+/* A day still to check is sketched in pencil: an outline, and its pin outlined too, 1.5px ink-soft
+   on paper (7.9:1). It inks with its row and never moves as it does. */
+.sb-ribbon__day { transition: background-color var(--duration-mark) var(--ease-move), box-shadow var(--duration-mark) var(--ease-move); }
+.sb-ribbon__day--event.sb-ribbon__day--check { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
+.sb-ribbon__day--event.sb-ribbon__day--check.sb-ribbon__day--span { box-shadow: inset 0 0 0 1.5px var(--ink-soft), inset 0 -4px 0 var(--highlight); }
+.sb-ribbon__pin { transition: color var(--duration-mark) var(--ease-move), border-color var(--duration-mark) var(--ease-move), box-shadow var(--duration-mark) var(--ease-move); }
+.sb-ribbon__pin::after { transition: background-color var(--duration-mark) var(--ease-move); }
+.sb-ribbon__pin--check { border-style: dashed; border-color: var(--ink-soft); box-shadow: none; color: var(--ink-soft); }
+.sb-ribbon__pin--check::after { background: var(--ink-soft); }
 .sb-ribbon__pin--1 { bottom: calc(100% + 32px); }
 .sb-ribbon__pin--1::after { height: 32px; }
 .sb-ribbon__pin--2 { bottom: calc(100% + 58px); }
@@ -1894,6 +1915,7 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 /* ---------- Motion preferences ---------- */
 
 @media (prefers-reduced-motion: reduce) {
+  .sb-event__date, .sb-event__what { transition-delay: 0s; } /* inking is a short fade, all rows at once */
   .sb-binder--fresh .sb-binder__title, .sb-binder--fresh .sb-stub { animation: none; }
   /* The sound check holds still: no ping, the bars at one level, the words are the feedback */
   .sb-micscene__ring, .sb-micscene__bars i { animation: none !important; transition: none; }

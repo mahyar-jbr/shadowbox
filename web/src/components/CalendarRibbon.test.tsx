@@ -19,10 +19,17 @@ it("lays out every day from the first event's month to the day after the last, D
   expect(months[1]!.days.find((d) => d.date === "2026-12-15")!.inSpan).toBe(false);
 });
 
-it("uses only the events the person checked", () => {
-  expect(ribbonMonths(sample.map((e) => ({ ...e, approved: false })))).toEqual([]);
-  const months = ribbonMonths([ev("2026-11-03", 1), ev("2026-12-02", 6, false)]);
-  expect(months.map((m) => m.name)).toEqual(["November 2026"]);
+it("draws every event, in outline while every event on its day is still to check", () => {
+  const months = ribbonMonths([ev("2026-11-03", 1), ev("2026-11-10", 2, false), ev("2026-11-10", 3), ev("2026-12-02", 6, false)]);
+  expect(months.map((m) => m.name)).toEqual(["November 2026", "December 2026"]);
+  const day = (date: string) => months.flatMap((m) => m.days).find((d) => d.date === date)!;
+  expect(day("2026-11-03").event).toEqual({ exhibit: 1, check: false });
+  expect(day("2026-12-02").event).toEqual({ exhibit: 6, check: true }); // pencil until checked
+  expect(day("2026-11-10").event).toEqual({ exhibit: 2, check: false }); // one of its events is checked
+  // Nothing checked yet: the whole ribbon is sketched in pencil
+  const sketched = ribbonMonths(sample.map((e) => ({ ...e, approved: false }))).flatMap((m) => m.days.filter((d) => d.event));
+  expect(sketched.length).toBeGreaterThan(0);
+  expect(sketched.every((d) => d.event!.check)).toBe(true);
 });
 
 it("fits the days to the ribbon's own width, and stacks months when narrow", () => {

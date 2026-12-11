@@ -1,6 +1,7 @@
 /**
- * The timeline as a calendar ribbon: a strip of tear-off days from the first checked event's month
- * to the last checked event. Days with an event are inked and carry their exhibit's sticker on a
+ * The timeline as a calendar ribbon: a strip of tear-off days from the first event's month to the
+ * last event. Pencil until you check it: a day whose events are still to check is drawn in outline,
+ * and inks with its row once checked. Days with an event carry their exhibit's sticker on a
  * pin, as low as it can sit without touching another sticker or crossing another pin's stem
  * (placePins, measured after each layout). A highlighter edge runs
  * along the span from the first event to the last, as yellow always marks dates. Then a dotted
@@ -8,8 +9,8 @@
  * the months stack, one whole month a row, so nothing scrolls sideways and no row stops short; a
  * hearing in the last event's month or the next one ends its row, outlined, with the leaf beside
  * it, and a later one sits after the break. It works nothing out from the dates ("42 days without
- * heat" and the like): only the days the person checked. Decorative: the list of events beside it
- * says the same in words.
+ * heat" and the like): only the events' own days. Decorative: the list of events beside it says the
+ * same in words, To check included.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { TimelineEvent } from "../../../api/contract";
@@ -36,7 +37,8 @@ type RibbonDay = {
   /** Its number shows under it. */
   label: boolean;
   hearing: boolean;
-  event?: { exhibit?: number };
+  /** An event's day, its pin the first event's exhibit; `check` while every event that day is still to check. */
+  event?: { exhibit?: number; check: boolean };
 };
 export type RibbonMonth = {
   name: string;
@@ -55,15 +57,16 @@ const monthOf = (t: number) => {
 };
 
 /**
- * The ribbon's days, a month at a time. In one row they run from the first checked event's month
- * to the day after the last checked event. Stacked, every month runs to its end; a hearing in the
- * last event's month or the next one ends the rows instead, as their last day.
+ * The ribbon's days, a month at a time. In one row they run from the first event's month to the
+ * day after the last. Stacked, every month runs to its end; a hearing in the last event's month or
+ * the next one ends the rows instead, as their last day. Pencil until you check it: a day whose
+ * events are all still to check is drawn in outline, and inks once one of them is checked.
  */
 export function ribbonMonths(events: TimelineEvent[], opts: { stacked?: boolean; hearingDate?: string } = {}): RibbonMonth[] {
-  const checked = events.filter((e) => e.approved).sort((a, b) => a.date.localeCompare(b.date));
-  if (checked.length === 0) return [];
-  const first = utc(checked[0]!.date);
-  const last = utc(checked.at(-1)!.date);
+  const sorted = [...events].sort((a, b) => a.date.localeCompare(b.date));
+  if (sorted.length === 0) return [];
+  const first = utc(sorted[0]!.date);
+  const last = utc(sorted.at(-1)!.date);
   const firstDay = new Date(first);
   const start = Date.UTC(firstDay.getUTCFullYear(), firstDay.getUTCMonth(), 1);
   let end = last + DAY_MS;
@@ -75,9 +78,11 @@ export function ribbonMonths(events: TimelineEvent[], opts: { stacked?: boolean;
     if (h !== undefined && h > last && monthOf(h) - monthOf(last) <= 1) end = hearing = h;
   }
   const byDay = new Map<string, RibbonDay["event"]>();
-  // One pin a day, the first event's exhibit
-  for (const e of checked) {
-    if (!byDay.has(e.date)) byDay.set(e.date, { exhibit: e.exhibitNumber });
+  // One pin a day, the first event's exhibit, in outline while every event that day is still to check
+  for (const e of sorted) {
+    const day = byDay.get(e.date);
+    if (!day) byDay.set(e.date, { exhibit: e.exhibitNumber, check: !e.approved });
+    else if (e.approved) day.check = false;
   }
   // Each event's day and the hearing's always show their number; a weekly one gives way near them
   const anchors = [...byDay.keys()].map(utc).concat(hearing ?? []);
@@ -196,10 +201,10 @@ export function placePins(pins: readonly { x: number; w: number }[], minL: numbe
 }
 
 /** An exhibit's sticker on its pin, in its row, slid by --sb-dx while the stem stays on its day. */
-function Pin(props: { date: string; exhibit: number; place?: PinPlace }) {
+function Pin(props: { date: string; exhibit: number; check: boolean; place?: PinPlace }) {
   const row = props.place?.row ?? 0;
   return (
-    <span className={`sb-ribbon__pin sb-ribbon__pin--${row}`} data-date={props.date} style={{ "--sb-dx": `${(props.place?.dx ?? 0).toFixed(1)}px` } as CSSProperties}>
+    <span className={`sb-ribbon__pin sb-ribbon__pin--${row}${props.check ? " sb-ribbon__pin--check" : ""}`} data-date={props.date} style={{ "--sb-dx": `${(props.place?.dx ?? 0).toFixed(1)}px` } as CSSProperties}>
       Exhibit {props.exhibit}
     </span>
   );
@@ -216,13 +221,14 @@ function Month(props: { month: RibbonMonth; leaf?: ReactNode; places?: Record<st
               "sb-ribbon__day",
               d.weekend && "sb-ribbon__day--weekend",
               d.event && "sb-ribbon__day--event",
+              d.event?.check && "sb-ribbon__day--check",
               d.inSpan && "sb-ribbon__day--span",
               d.hearing && "sb-ribbon__day--hearing",
             ]
               .filter(Boolean)
               .join(" ")}
           >
-            {d.event?.exhibit !== undefined && <Pin date={d.date} exhibit={d.event.exhibit} place={props.places?.[d.date]} />}
+            {d.event?.exhibit !== undefined && <Pin date={d.date} exhibit={d.event.exhibit} check={d.event.check} place={props.places?.[d.date]} />}
             {d.label && <span className="sb-ribbon__num">{d.day}</span>}
           </span>
         ))}
@@ -260,7 +266,7 @@ export function CalendarRibbon(props: { events: TimelineEvent[]; hearingDate?: s
 
   const narrow = width < NARROW;
   const months = ribbonMonths(props.events, { stacked: narrow, hearingDate: props.hearingDate });
-  const layoutKey = [width, fontsReady, props.hearingDate, ...props.events.filter((e) => e.approved).map((e) => `${e.date}:${e.exhibitNumber ?? ""}`)].join("|");
+  const layoutKey = [width, fontsReady, props.hearingDate, ...props.events.map((e) => `${e.date}:${e.exhibitNumber ?? ""}`)].join("|");
   const [placed, setPlaced] = useState<{ key: string; pins: Record<string, PinPlace>; rise: number[] } | null>(null);
   // After each layout, measure each track's stickers and days, and place them before the paint.
   useLayoutEffect(() => {
