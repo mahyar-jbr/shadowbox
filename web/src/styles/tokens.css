@@ -112,6 +112,8 @@
   --now-soft: #d6d6d2; /* the current part's line, on its ink pill */
   --on-wall-soft: var(--ink-soft); /* the empty shelf's line on the lit wall */
   --plain-room-filter: none; /* drawings on a white ground: spots, empty states, the plain room */
+  --dn-track: #f3f3f0; /* Day or night: the switch's track */
+  --dn-chosen: #ffffff; /* the chosen choice, which sits higher on it */
 
   /* Type: serif for titles, sans for everything people read or tap, mono for the record */
   --font-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI",
@@ -315,6 +317,8 @@
     --now-soft: #4a4c52;
     --on-wall-soft: #cfcdc6;
     --plain-room-filter: brightness(0.86);
+    --dn-track: #131417;
+    --dn-chosen: #34363d;
 
     /* Real paper, a shade dimmer under the lamp */
     --sticker-bg: #f2f1ed;

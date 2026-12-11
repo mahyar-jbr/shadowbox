@@ -655,6 +655,49 @@ textarea.sb-field__input { min-height: 132px; resize: vertical; }
 .sb-footer__line { margin: 0; font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-soft); }
 .sb-footer__links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; padding: 0; list-style: none; }
 .sb-footer__links a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--ink); }
+/* Day or night sits under the links on a phone, and at the right end of the footer's row on a laptop */
+.sb-footer__daynight { margin-top: var(--space-2); }
+.sb-footer__daynight .sb-daynight__label { font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-soft); }
+@media (min-width: 960px) {
+  .sb-footer:has(> .sb-footer__daynight) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-6); align-items: end; }
+  .sb-footer:has(> .sb-footer__daynight) > :not(.sb-footer__daynight) { grid-column: 1; }
+  .sb-footer__daynight { grid-column: 2; grid-row: 1 / span 2; min-width: 23.75rem; margin-top: 0; }
+}
+
+/* Day or night (SB-73): three choices on a track. The chosen one sits higher (lighter at night) and is
+   edged, so the choice shows by more than its shade */
+.sb-daynight { display: grid; gap: var(--space-2); }
+.sb-daynight__label { font-weight: 640; line-height: 1.375rem; color: var(--ink); }
+.sb-daynight__set { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--dn-track); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.sb-daynight__set button {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 4px var(--space-3);
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-weight: 640;
+  /* On the narrowest phones a choice wraps rather than push the page sideways */
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.sb-daynight__set button .sb-icon { width: 20px; height: 20px; }
+.sb-daynight__set button[aria-checked="true"] { background: var(--dn-chosen); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink-soft), var(--shadow-lift); }
+.sb-daynight__set button:active { transform: translateY(1px) scale(0.985); }
+@media (max-width: 399px) {
+  .sb-daynight__set button { padding-inline: var(--space-2); }
+}
 
 
 /* ---------- On the cover ---------- */

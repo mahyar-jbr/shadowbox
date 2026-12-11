@@ -66,6 +66,8 @@ const pairs = [
   ["you", "leaf-bg", TEXT, "your words on the mic check's slip and on a quote's slip", { dayInk: true }],
   ["slip-hint", "leaf-bg", TEXT, "the mic check slip's hint, before you speak"],
   ["now-soft", "ink", TEXT, "the current part's line, on its ink pill"],
+  ["ink-soft", "dn-track", TEXT, "Day or night: the choices not chosen, on the switch's track"],
+  ["ink", "dn-chosen", TEXT, "Day or night: the chosen choice"],
   ["on-action", "action", TEXT, "primary button label"],
   ["on-action", "action-hover", TEXT, "primary button label, hovered"],
   ["you", "desk", TEXT, "your words on the page"],
@@ -114,6 +116,10 @@ const pairs = [
   ["focus", "alert-tint", NON_TEXT, "focus ring in an error"],
   ["you-on-cover", "cover", NON_TEXT, "focus ring on the cover"],
   ["focus", "wall-3", NON_TEXT, "focus ring on My cases' wall and on the evidence table"],
+  ["ink-soft", "dn-chosen", NON_TEXT, "Day or night: the chosen choice's edge, inside"],
+  ["ink-soft", "dn-track", NON_TEXT, "Day or night: the chosen choice's edge, against the track"],
+  ["rule-strong", "dn-track", NON_TEXT, "Day or night: the track's edge"],
+  ["focus", "dn-track", NON_TEXT, "focus ring on the switch's track"],
 ];
 
 let failed = 0;
