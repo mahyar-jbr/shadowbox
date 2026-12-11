@@ -3,8 +3,10 @@ import { ButtonLink } from "../components/Button";
 import { AppBar, Masthead } from "../components/frame";
 import { Brand } from "../components/Layout";
 import { EmptyState } from "../components/notices";
+import { usePageTitle } from "../components/newPage";
 
 export function NotFound() {
+  usePageTitle("This page isn't here");
   return (
     <div className="not-found">
       <Masthead bar={<AppBar brand={<Brand />} />} />

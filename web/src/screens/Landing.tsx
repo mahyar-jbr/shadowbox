@@ -11,6 +11,7 @@ import { AppBar, Masthead } from "../components/frame";
 import { AccountLinks, Brand } from "../components/Layout";
 import { Notice } from "../components/notices";
 import { Turn as TurnEntry } from "../components/round";
+import { usePageTitle } from "../components/newPage";
 
 /** The free services named on the landing page, at the addresses we've checked. */
 const HELP_LINKS = [
@@ -179,6 +180,7 @@ function Spot(props: { art: string; className: string }) {
 }
 
 export function Landing() {
+  usePageTitle(null); // the landing keeps the site's own title
   // The backend sleeps when nobody uses it. Wake it now, so the first real call is quick.
   useEffect(() => {
     const controller = new AbortController();
