@@ -5,13 +5,14 @@ import { cors } from "hono/cors";
 import { createScriptedApi } from "../stubs/index.ts";
 import { createApp, envFromProcess } from "./app.ts";
 
-const mode = process.env.SHADOWBOX_API_MODE;
-const fixtureToken = process.env.SHADOWBOX_FIXTURE_USER_TOKEN;
+// Old local scripts still work. An explicitly supplied Nolo setting wins.
+const mode = process.env.NOLO_API_MODE ?? process.env.SHADOWBOX_API_MODE;
+const fixtureToken = process.env.NOLO_FIXTURE_USER_TOKEN ?? process.env.SHADOWBOX_FIXTURE_USER_TOKEN;
 const scripted = mode === "local-scripted" ? createScriptedApi({
   mode,
   fixtureUser: (headers) => fixtureToken && headers.get("Authorization") === `Bearer ${fixtureToken}`
     ? "local-fixture-user" : undefined,
-  purgeSecret: process.env.SHADOWBOX_FIXTURE_PURGE_SECRET,
+  purgeSecret: process.env.NOLO_FIXTURE_PURGE_SECRET ?? process.env.SHADOWBOX_FIXTURE_PURGE_SECRET,
 }) : undefined;
 
 const app = createApp(envFromProcess(), scripted && ((local) => {
@@ -27,5 +28,5 @@ const port = Number(process.env.PORT ?? 8787);
 // Requests to this listener are always local, so they share one guest IP bucket.
 serve({ fetch: (request) => app.fetch(request, { requestContext: { http: { sourceIp: "127.0.0.1" } } }),
   hostname: "127.0.0.1", port }, (address) => {
-  console.log(`Shadowbox API on http://${address.address}:${address.port}`);
+  console.log(`Nolo API on http://${address.address}:${address.port}`);
 });

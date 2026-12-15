@@ -1,6 +1,6 @@
 # Database helpers
 
-Shared data-layer helpers used before Shadowbox stores user text.
+Shared data-layer helpers used before Nolo stores user text.
 
 `mask.ts` exports `maskNumbers(text)`, a pure TypeScript function that replaces sensitive-number candidates with `[hidden]`. It has no dependencies and never logs its input. The API routes will call it before saving exhibit text, events, turns and feedback; the evidence reader already uses the same function as a second layer after Nova.
 
@@ -80,7 +80,7 @@ To exercise the real HTTP route, start a disposable Amplify Gen 3 backend using 
 
 ```sh
 cd api
-env -u SHADOWBOX_API_MODE -u AWS_PROFILE -u AWS_SESSION_TOKEN \
+env -u NOLO_API_MODE -u SHADOWBOX_API_MODE -u AWS_PROFILE -u AWS_SESSION_TOKEN \
   AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local AWS_REGION=us-east-1 \
   AMPLIFY_BACKEND_URL=http://127.0.0.1:3001 npm run dev
 ```
